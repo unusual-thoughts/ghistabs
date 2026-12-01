@@ -73,7 +73,7 @@ internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> {
                     ids.size,
                     it.seqnum.target,
                     directCallee(it),
-                    it[1]?.takeIf { v -> v.isConstant }?.offset,
+                    it[1]?.asConstant(),
                 )
             } ?: CalledObject.Local(ids.size)
         }
@@ -98,7 +98,7 @@ internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> {
                     inSlot,
                     next = next.takeUnless { inSlot },
                     args = if (inSlot) 0 else (op.numInputs - callee.thisIndex() - 2).coerceAtLeast(0),
-                    flag = after?.takeIf { it.isConstant && !inSlot }?.offset,
+                    flag = after?.takeUnless { inSlot }?.asConstant(),
                 )
             }
     }.toList()
@@ -120,7 +120,6 @@ private val TRACED = setOf(PcodeOp.CAST, PcodeOp.COPY, PcodeOp.INT_ADD, PcodeOp.
 private const val MAX_TRACE_BACK = 16
 
 /** The function [op] calls directly, through a thunk to what it thunks, or null for no direct call. */
-internal fun HighFunction.directCallee(op: PcodeOp): Function? {
-    if (op.opcode != PcodeOp.CALL || op.numInputs < 2) return null
-    return function.program.functionManager.getFunctionAt(op.getInput(0).address)?.orThunked
+internal fun HighFunction.directCallee(op: PcodeOp): Function? = op.asCallAddr()?.let {
+    function.program.functionManager.getFunctionAt(it)?.orThunked
 }

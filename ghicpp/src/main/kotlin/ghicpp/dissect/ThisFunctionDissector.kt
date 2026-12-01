@@ -213,7 +213,7 @@ class ThisFunctionDissector(
         at: Map<Address, List<Pair<ClassDecl, Long>>>,
         objectCalls: List<ObjectCall>,
     ): List<InlinedConstruction> = high.pcodeOps.asSequence().filter { it.isOperatorNew() }.toList().mapNotNull { new ->
-        val size = new[1]?.takeIf { it.isConstant }?.offset?.takeIf { it > 0 } ?: return@mapNotNull null
+        val size = new[1]?.asConstant()?.takeIf { it > 0 } ?: return@mapNotNull null
         val fresh = new.output?.high ?: return@mapNotNull null
         processStructure(fresh, high.function, true, false, null)
         val stores = storePcodeOps.toList()
@@ -251,8 +251,9 @@ class ThisFunctionDissector(
             .also { debug("structor-inlined", "${it.built.name} after operator new($size)", it.at) }
     }
 
-    private fun PcodeOp.isOperatorNew(): Boolean = !(opcode != PcodeOp.CALL || numInputs < 2) &&
-        program.functionManager.getFunctionAt(getInput(0).address)?.isOperatorNew() == true
+    private fun PcodeOp.isOperatorNew(): Boolean = asCallAddr()?.let {
+        program.functionManager.getFunctionAt(it)
+    }?.isOperatorNew() == true
 
     private fun Function.isOperatorNew() = orThunked.name in operatorNewNames
 
@@ -329,10 +330,10 @@ class ThisFunctionDissector(
     /** `memset(this + k, c, n)`'s n bytes at k, where `memset` is named so and n is a constant. */
     private fun memsetFill(call: PcodeOp, into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
         if (call.numInputs < 4) return null
-        val callee = program.functionManager.getFunctionAt(call.getInput(0).address) ?: return null
+        val callee = program.functionManager.getFunctionAt(call.asCallAddr() ?: return null) ?: return null
         if (callee.orThunked.name !in MEMSET_NAMES) return null
         val at = call[1]?.uncopied()?.offsetInto(into) ?: return null
-        val n = call[3]?.uncopied()?.takeIf { it.isConstant }?.offset?.toInt()?.takeIf { it in 1..MAX_FILL }
+        val n = call[3]?.uncopied()?.asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL }
             ?: return null
         return at.toInt() to ArrayDataType(Undefined1DataType.dataType, n, 1, program.dataTypeManager)
     }
@@ -340,7 +341,7 @@ class ThisFunctionDissector(
     /** Whether [this] is [from] stepped by [by] bytes, `from + by` or `from[1]` of [by]-byte elements. */
     private fun Varnode.steps(from: Varnode, by: Long): Boolean {
         val op = def ?: return false
-        fun const(i: Int, value: Long) = op[i].let { it?.offset == value && it.isConstant }
+        fun const(i: Int, value: Long) = op[i]?.asConstant() == value
         return op[0] == from && when (op.opcode) {
             PcodeOp.PTRADD -> const(1, 1L) && const(2, by)
             PcodeOp.INT_ADD -> const(1, by)
@@ -353,21 +354,19 @@ class ThisFunctionDissector(
         .filter { it.opcode == PcodeOp.MULTIEQUAL }
         .mapNotNull { phi ->
             val inputs = phi.inputs.map { it.uncopied() }
-            val decrements = inputs.any { v ->
-                val op = v.def
-                op != null && op.opcode == PcodeOp.INT_ADD && op.getInput(0) == phi.output &&
-                    op.getInput(1).let {
-                        it.isConstant && Scalar(it.size * Byte.SIZE_BITS, it.offset).signedValue == -1L
-                    }
+            val decrements = inputs.mapNotNull { it.def?.asAdd() }.any { (left, right) ->
+                left == phi.output && right.asConstant()?.let {
+                    Scalar(right.size * Byte.SIZE_BITS, it).signedValue
+                } == -1L
             }
-            inputs.singleOrNull { it.isConstant }?.offset?.toInt()?.takeIf { decrements && it in 1..MAX_FILL }
+            inputs.mapNotNull { it.asConstant()?.toInt() }.singleOrNull()?.takeIf { decrements && it in 1..MAX_FILL }
         }
         .singleOrNull()
 
     /** [this] through the copies the decompiler leaves where it merges a loop's variables. */
     private fun Varnode.uncopied(): Varnode {
         var v = this
-        repeat(MAX_COPIES) { v = v.def?.takeIf { it.opcode == PcodeOp.COPY }?.getInput(0) ?: return v }
+        repeat(MAX_COPIES) { v = v.def?.asCopy() ?: return v }
         return v
     }
 

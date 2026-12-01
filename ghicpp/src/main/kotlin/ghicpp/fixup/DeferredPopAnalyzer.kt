@@ -400,7 +400,7 @@ private class EspWalk(private val program: Program, private val f: Function) {
     }
 
     private fun MutableMap<Varnode, Long>.step(insn: Instruction, op: PcodeOp): Boolean {
-        fun value(v: Varnode) = if (v.isConstant) null else get(v)
+        fun Varnode.value() = takeUnless { it.isConstant }?.let { get(it) }
         fun set(v: Long?) = op.output?.let { if (v == null) remove(it) else put(it, v) }
         when (op.opcode) {
             PcodeOp.CALL, PcodeOp.CALLIND -> {
@@ -413,11 +413,11 @@ private class EspWalk(private val program: Program, private val f: Function) {
 
             PcodeOp.RETURN -> return false
 
-            PcodeOp.COPY, PcodeOp.INT_AND -> set(value(op.getInput(0)))
+            PcodeOp.COPY, PcodeOp.INT_AND -> set(op[0]?.value())
 
             PcodeOp.INT_ADD, PcodeOp.INT_SUB -> {
-                val x = value(op.getInput(0))
-                val k = op[1]?.takeIf { it.isConstant }?.offset?.toInt()?.toLong()
+                val x = op[0]?.value()
+                val k = op[1]?.asConstant()?.toInt()?.toLong()
                 set(
                     when {
                         x == null || k == null -> null
@@ -438,9 +438,8 @@ private class EspWalk(private val program: Program, private val f: Function) {
      * returns, or if neither is known, which also sets [unmodelled].
      */
     private fun PcodeOp.calleePurge(): Int? {
-        val callee = this[0]
-            ?.takeIf { opcode == PcodeOp.CALL }
-            ?.let { program.functionManager.getFunctionAt(it.address) }
+        val callee = asCallAddr()
+            ?.let { program.functionManager.getFunctionAt(it) }
             ?.orThunked
         if (callee?.hasNoReturn() == true) return null
         callee?.stackPurgeSize?.takeUnless {
