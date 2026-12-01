@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghicpp.abi
 
 import ghicpp.*
@@ -14,6 +16,7 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
 

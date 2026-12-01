@@ -1,4 +1,6 @@
-package ghidrakt
+@file:UsesShims
+
+package ghidrakt.options
 import docking.widgets.filechooser.GhidraFileChooserMode
 import docking.widgets.filechooser.GhidraFileChooserPanel
 import ghidra.app.util.AddressFactoryService
@@ -9,6 +11,8 @@ import ghidra.app.util.importer.options.StringOption
 import ghidra.framework.options.OptionType
 import ghidra.framework.options.Options
 import ghidra.program.model.listing.Program
+import ghidrakt.*
+import ghidrakt.compat.*
 import java.awt.Component
 import java.beans.PropertyEditor
 import java.util.function.Supplier

@@ -9,6 +9,8 @@ import ghidra.program.model.listing.Program
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.options.analyzerOptions
+import ghidrakt.options.set
 import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.*
@@ -33,7 +35,7 @@ abstract class ClassStructsFixtureTest(
         loaded = loadProgram(File(TestBinaries.HELLOS, fixture), compiler)
         program.runTransaction("vfptr model") {
             for (analyzer in listOf(ItaniumClassAnalyzer.NAME, MsvcClassAnalyzer.NAME)) {
-                program.getOptions(Program.ANALYSIS_PROPERTIES).getOptions(analyzer)[VfptrModel.OPTION] = vfptrModel
+                program.analyzerOptions(analyzer)[VfptrModel.OPTION] = vfptrModel
             }
         }
         analyzeAll()

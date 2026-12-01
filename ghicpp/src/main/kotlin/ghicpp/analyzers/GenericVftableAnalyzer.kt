@@ -18,10 +18,11 @@ import ghidra.framework.options.Options
 import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
-import ghidrakt.*
 import ghidrakt.diagnose.AnalysisProbe
 import ghidrakt.diagnose.MessageLogSink
 import ghidrakt.diagnose.report
+import ghidrakt.options.analyzerOptions
+import ghidrakt.options.register
 
 /**
  * Seed vftables where no RTTI says where they are, absent or in a format no analyzer reads, off the tables of

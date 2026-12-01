@@ -18,6 +18,9 @@ import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
+import ghidrakt.options.BoolOption
+import ghidrakt.options.get
+import ghidrakt.options.set
 
 /**
  * Lays the vtables no class claimed ([isVtableClaimed]), Itanium's and gcc 2.x's, typed off the functions

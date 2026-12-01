@@ -1,4 +1,4 @@
-package ghidrakt
+package ghidrakt.compat
 import db.DBHandle
 import ghidra.framework.data.OpenMode
 import ghidra.program.database.ProgramDB

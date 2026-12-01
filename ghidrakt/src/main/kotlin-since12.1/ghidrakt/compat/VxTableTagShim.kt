@@ -1,4 +1,4 @@
-package ghidrakt
+package ghidrakt.compat
 
 import ghidra.program.model.gclass.ClassUtils
 import kotlin.reflect.KClass

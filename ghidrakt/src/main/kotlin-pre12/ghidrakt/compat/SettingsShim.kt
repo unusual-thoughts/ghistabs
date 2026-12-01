@@ -1,4 +1,4 @@
-package ghidrakt
+package ghidrakt.compat
 import ghidra.docking.settings.Settings
 import ghidra.docking.settings.SettingsImpl
 
@@ -9,7 +9,7 @@ import ghidra.docking.settings.SettingsImpl
  * what 12's `SettingsImpl` returns; the other implementations a component hands out
  * (`ComponentDBSettings`) answer false there too.
  *
- * Callers reach it through `import ghidrakt.*`, a package that exists on every version, so 12.0+, where
+ * Callers reach it through `import ghidrakt.compat.*`, a package that exists on every version, so 12.0+, where
  * this file is not compiled, has no import left pointing at nothing.
  */
 val Settings.isImmutableSettings: Boolean

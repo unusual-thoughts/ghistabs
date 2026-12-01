@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghicpp
 
 import ghidra.program.database.ProgramBuilder
@@ -8,6 +10,7 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.CapturingSink
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.AfterEach

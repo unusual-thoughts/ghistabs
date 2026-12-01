@@ -1,0 +1,71 @@
+package ghidrakt
+
+import ghidra.app.util.PseudoDisassembler
+import ghidra.program.model.address.Address
+import ghidra.program.model.address.AddressRange
+import ghidra.program.model.address.AddressSet
+import ghidra.program.model.data.Composite
+import ghidra.program.model.data.DataType
+import ghidra.program.model.data.DataUtilities
+import ghidra.program.model.listing.*
+import ghidra.program.model.scalar.Scalar
+import ghidra.util.task.TaskMonitor
+
+val Data.components get() = (0 until numComponents).mapNotNull { i -> getComponent(i) }
+operator fun Data.get(i: Int): Data? = getComponent(i)
+operator fun Data.get(name: String): Data? =
+    (dataType as? Composite)?.components?.firstOrNull { it.fieldName == name }?.ordinal?.let(::get)
+inline fun <reified T> Data.valueOf(i: Int): T? = getComponent(i)?.value as? T
+inline fun <reified T> Data.valueOf(name: String): T? = get(name)?.value as? T
+fun Data.getScalar(name: String): Scalar? = valueOf(name)
+
+/** Whether the one-bit field [name] is set. */
+fun Data.flag(name: String) = getScalar(name)?.unsignedValue == 1L
+
+/** Undefined runs in [range]: the gaps between instructions and defined data, as `getUndefinedRanges` walks them. */
+fun Listing.undefinedRangesIn(range: AddressRange, monitor: TaskMonitor? = null) = getCodeUnits(AddressSet(range), true)
+    .filter { (it as? Data)?.isDefined != false } // instructions + defined data
+    .map { it.range }
+    .monitoredGapsIn(range, monitor)
+
+val CodeUnit.range get() = minAddress..maxAddress
+
+/** Instructions decoded from the bytes, whatever the listing has made of them. */
+fun PseudoDisassembler.instructionAt(addr: Address): Instruction? =
+    runCatching { disassemble(addr) }.getOrNull()?.takeIf { it.length > 0 }
+
+/**
+ * Clear any instructions covering [range]; true if there were any. An empty [range]
+ * (a `Dynamic` type that would not resolve) clears nothing rather than guess a span.
+ *
+ * *Anywhere* in the range, not just at its first byte: `createData` refuses the whole span if one
+ * instruction sits anywhere in it.
+ */
+fun Listing.clearAnyDisassembly(range: AddressRange): Boolean {
+    val covered = range.length != 0L && (
+        getInstructionContaining(range.minAddress) != null ||
+            getInstructions(AddressSet(range.minAddress, range.maxAddress), true).hasNext()
+        )
+    if (!covered) return false
+    clearCodeUnits(range.minAddress, range.maxAddress, false)
+    return true
+}
+
+/**
+ * Lay [dt] at [addr] over whatever is there, conflicting data *and* disassembly. Every
+ * [DataUtilities.ClearDataMode] clears data only, and createData refuses an instruction address
+ * outright, so a caller that knows the address holds data has to clear the code itself.
+ *
+ * [length] is both what gets cleared and what createData is given; a `Dynamic` type passing -1 sizes
+ * itself and so clears nothing. [onClearedCode] fires only when there was disassembly to remove, for
+ * a caller that wants to count or report it. Throws like the API it wraps.
+ */
+fun Program.forceCreateData(
+    addr: Address,
+    dt: DataType,
+    length: Int = dt.length,
+    onClearedCode: () -> Unit = {},
+): Data {
+    if (listing.clearAnyDisassembly(addr..<addr + length)) onClearedCode()
+    return DataUtilities.createData(this, addr, dt, length, DataUtilities.ClearDataMode.CLEAR_ALL_CONFLICT_DATA)
+}

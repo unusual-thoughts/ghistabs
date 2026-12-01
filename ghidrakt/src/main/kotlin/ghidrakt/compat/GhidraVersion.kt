@@ -1,4 +1,7 @@
-package ghidrakt
+package ghidrakt.compat
+
+import ghidrakt.Demangler
+
 /**
  * Capabilities that need no *compile-time* variance, probed from the jars actually on the classpath.
  *

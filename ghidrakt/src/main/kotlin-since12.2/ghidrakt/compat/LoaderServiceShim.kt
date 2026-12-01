@@ -1,4 +1,4 @@
-package ghidrakt
+package ghidrakt.compat
 import ghidra.app.util.bin.ByteProvider
 import ghidra.app.util.opinion.LoaderMap
 import ghidra.app.util.opinion.LoaderService
