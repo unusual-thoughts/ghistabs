@@ -9,7 +9,7 @@ import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
-import ghidrakt.serde.isAnalyzerEnabled
+import ghidrakt.options.*
 
 /**
  * The analyzers that read what a stabs import applied, in their analysis order: auto-analysis runs them

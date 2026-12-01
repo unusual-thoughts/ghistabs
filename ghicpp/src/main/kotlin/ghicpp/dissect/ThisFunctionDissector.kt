@@ -11,7 +11,6 @@ import ghidra.program.model.data.Undefined1DataType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.pcode.*
-import ghidra.program.model.scalar.Scalar
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
@@ -251,9 +250,7 @@ class ThisFunctionDissector(
             .also { debug("structor-inlined", "${it.built.name} after operator new($size)", it.at) }
     }
 
-    private fun PcodeOp.isOperatorNew(): Boolean = asCallAddr()?.let {
-        program.functionManager.getFunctionAt(it)
-    }?.isOperatorNew() == true
+    private fun PcodeOp.isOperatorNew() = directCallee(program)?.isOperatorNew() == true
 
     private fun Function.isOperatorNew() = orThunked.name in operatorNewNames
 
@@ -329,9 +326,7 @@ class ThisFunctionDissector(
 
     /** `memset(this + k, c, n)`'s n bytes at k, where `memset` is named so and n is a constant. */
     private fun memsetFill(call: PcodeOp, into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
-        if (call.numInputs < 4) return null
-        val callee = program.functionManager.getFunctionAt(call.asCallAddr() ?: return null) ?: return null
-        if (callee.orThunked.name !in MEMSET_NAMES) return null
+        if (call.directCallee(program)?.name !in MEMSET_NAMES) return null
         val at = call[1]?.uncopied()?.offsetInto(into) ?: return null
         val n = call[3]?.uncopied()?.asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL }
             ?: return null
@@ -355,9 +350,7 @@ class ThisFunctionDissector(
         .mapNotNull { phi ->
             val inputs = phi.inputs.map { it.uncopied() }
             val decrements = inputs.mapNotNull { it.def?.asAdd() }.any { (left, right) ->
-                left == phi.output && right.asConstant()?.let {
-                    Scalar(right.size * Byte.SIZE_BITS, it).signedValue
-                } == -1L
+                left == phi.output && right.signedConstant == -1L
             }
             inputs.mapNotNull { it.asConstant()?.toInt() }.singleOrNull()?.takeIf { decrements && it in 1..MAX_FILL }
         }

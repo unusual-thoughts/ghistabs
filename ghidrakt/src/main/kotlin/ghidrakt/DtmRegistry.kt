@@ -1,8 +1,11 @@
+@file:UsesShims
+
 package ghidrakt
 import ghidra.docking.settings.FormatSettingsDefinition
 import ghidra.program.model.data.*
 import ghidra.program.model.data.Array as DataArray
 import ghidra.program.model.data.Enum as GhidraEnum
+import ghidrakt.compat.*
 
 /**
  * Thin layer over [dtm]: resolves types into it under one shared conflict handler, and records which
@@ -116,13 +119,12 @@ private val DataType.element: DataType get() = (this as? DataArray)?.dataType?.e
 /** [from]'s field display formats, onto [to] and the layouts nested in it, array elements included. */
 private fun Composite.copyFormats(from: Composite) {
     from.components.zip(components).forEach { (f, t) ->
-        FormatSettingsDefinition.DEF.apply {
+        with(FormatSettingsDefinition.DEF) {
             if (hasValue(f.defaultSettings) && !t.defaultSettings.isImmutableSettings) {
                 setChoice(t.defaultSettings, getChoice(f.defaultSettings))
             }
         }
-        (f.dataType.element as? Composite)?.let {
-            (t.dataType.element as? Composite)?.copyFormats(it)
-        }
+        val nested = f.dataType.element as? Composite ?: return@forEach
+        (t.dataType.element as? Composite)?.copyFormats(nested)
     }
 }

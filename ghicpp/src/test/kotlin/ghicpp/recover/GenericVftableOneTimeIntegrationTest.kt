@@ -11,8 +11,7 @@ import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DummySink
-import ghidrakt.serde.analyzerOptions
-import ghidrakt.serde.setAnalyzerEnabled
+import ghidrakt.options.*
 import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeTrue

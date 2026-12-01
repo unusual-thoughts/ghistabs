@@ -1,4 +1,6 @@
-package ghidrakt.serde
+@file:UsesShims
+
+package ghidrakt.options
 import docking.widgets.filechooser.GhidraFileChooserMode
 import docking.widgets.filechooser.GhidraFileChooserPanel
 import ghidra.app.util.AddressFactoryService
@@ -15,6 +17,7 @@ import java.beans.PropertyEditor
 import java.util.function.Supplier
 import kotlin.properties.PropertyDelegateProvider
 import kotlin.reflect.KProperty
+import ghidrakt.compat.*
 
 /**
  * One declaration — name, description, default, and how the value crosses each API boundary — for an

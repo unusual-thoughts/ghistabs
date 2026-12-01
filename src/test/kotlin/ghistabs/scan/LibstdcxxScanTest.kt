@@ -1,6 +1,6 @@
 package ghistabs.scan
 
-import ghidrakt.compat.ECHOES_DROPPED_LINES
+import ghidrakt.compat.*
 import ghidrakt.diagnose.CapturingSink
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Assumptions.assumeTrue

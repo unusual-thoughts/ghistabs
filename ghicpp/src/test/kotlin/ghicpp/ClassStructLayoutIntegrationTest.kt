@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghicpp
 
 import ghidra.program.database.ProgramBuilder
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
+import ghidrakt.compat.*
 
 /**
  * [placeMember], [ownData] and [sizeClassStruct] on hand-built class structs: `Owner`, 0x20 bytes, a `{vfptr}`

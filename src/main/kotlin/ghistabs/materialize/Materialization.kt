@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghistabs.materialize
 
 import ghicpp.isVptrFieldName
@@ -10,6 +12,7 @@ import ghistabs.parse.GlobalTypeDecl
 import ghistabs.parse.GlobalTypeId
 import ghistabs.parse.TypeDecl
 import ghidra.program.model.data.Enum as GhidraEnum
+import ghidrakt.compat.*
 
 internal fun DataTypeRegistry.materializeBody(ast: Type, category: CategoryPath, placeholder: DataType): DataType =
     when (val body = ast.body) {

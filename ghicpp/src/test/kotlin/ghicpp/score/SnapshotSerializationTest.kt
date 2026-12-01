@@ -1,6 +1,6 @@
 package ghicpp.score
 
-import ghidrakt.serde.DetachedAddresses
+import ghidrakt.serde.*
 import ghidrakt.test.mustBe
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Test

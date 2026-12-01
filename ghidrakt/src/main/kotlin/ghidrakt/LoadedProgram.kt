@@ -1,10 +1,14 @@
 package ghidrakt
+import ghidra.app.util.bin.FileByteProvider
 import ghidra.app.util.importer.MessageLog
 import ghidra.app.util.importer.ProgramLoader
+import ghidra.app.util.opinion.LoaderTier
 import ghidra.framework.store.db.PackedDatabase
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
 import java.io.File
+import java.nio.file.AccessMode
+import ghidrakt.compat.*
 
 class LoadedProgram internal constructor(val program: Program, private val consumer: Any) : AutoCloseable {
     override fun close() {
@@ -60,3 +64,11 @@ fun <R> Any.withProgram(
     monitor: TaskMonitor? = null,
     func: (Program) -> R,
 ): R = loadProgram(binary, compiler, log, monitor).use { func(it.program) }
+
+/** Whether some loader that actually targets this file offers a spec carrying [compiler].  */
+internal fun File.offersCompilerSpec(compiler: String) = FileByteProvider(this, null, AccessMode.READ).use { provider ->
+    provider.allSupportedLoadSpecs().any { (loader, specs) ->
+        loader.tier != LoaderTier.UNTARGETED_LOADER &&
+            specs.any { it.languageCompilerSpec?.compilerSpecID?.idAsString == compiler }
+    }
+}

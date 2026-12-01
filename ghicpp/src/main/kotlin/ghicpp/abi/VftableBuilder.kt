@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghicpp.abi
 
 import ghicpp.*
@@ -16,6 +18,7 @@ import ghidra.program.model.symbol.SourceType
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
+import ghidrakt.compat.*
 
 /**
  * Lays vtables and their slots, typed off the functions the slots point at: the toolkit the stabs import

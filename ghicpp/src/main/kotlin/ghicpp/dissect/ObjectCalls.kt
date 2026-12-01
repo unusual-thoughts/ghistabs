@@ -72,19 +72,19 @@ internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> {
                 CalledObject.Returned(
                     ids.size,
                     it.seqnum.target,
-                    directCallee(it),
+                    it.directCallee(function.program),
                     it[1]?.asConstant(),
                 )
             } ?: CalledObject.Local(ids.size)
         }
     }
     return pcodeOps.asSequence().flatMap { op ->
-        val callee = directCallee(op) ?: return@flatMap emptySequence()
+        val callee = op.directCallee(function.program) ?: return@flatMap emptySequence()
         val returns = op.output?.let { out ->
             out.pointerInto()?.let { objectOf(out, it.root) as? CalledObject.Returned }
         }
         val slot = op[1]?.takeIf { callee.returnsInSlot() }
-        val after = (callee.thisIndex() + 2).takeIf { it < op.numInputs }?.let(op::getInput)
+        val after = op[callee.thisIndex() + 2]
         val next = after?.constantAddress(function.program)
         listOfNotNull(op.thisArgument(callee)?.let { it to false }, slot?.let { it to true }).asSequence()
             .mapNotNull { (arg, inSlot) ->
@@ -118,8 +118,3 @@ private fun Varnode.returnedBy(depth: Int = 0): PcodeOp? {
 private val TRACED = setOf(PcodeOp.CAST, PcodeOp.COPY, PcodeOp.INT_ADD, PcodeOp.PTRSUB, PcodeOp.PTRADD)
 
 private const val MAX_TRACE_BACK = 16
-
-/** The function [op] calls directly, through a thunk to what it thunks, or null for no direct call. */
-internal fun HighFunction.directCallee(op: PcodeOp): Function? = op.asCallAddr()?.let {
-    function.program.functionManager.getFunctionAt(it)?.orThunked
-}

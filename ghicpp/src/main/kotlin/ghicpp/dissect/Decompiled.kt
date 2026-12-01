@@ -116,7 +116,8 @@ internal fun HighFunction.objectsBuilt(
 internal fun Varnode.constantAddress(program: Program): Address? = castless().constant()?.let { program.addressIn(it) }
 
 /** This varnode with all the casts around it removed. */
-private tailrec fun Varnode.castless(): Varnode = def?.asCast()?.castless() ?: this
+private tailrec fun Varnode.castless(): Varnode =
+    def?.takeIf { it.opcode == PcodeOp.CAST }?.get(0)?.castless() ?: this
 
 /** The constant [this] is, the decompiler's `&DAT_…` (`PTRSUB 0, addr`) included. */
 private fun Varnode.constant(): Long? = when {

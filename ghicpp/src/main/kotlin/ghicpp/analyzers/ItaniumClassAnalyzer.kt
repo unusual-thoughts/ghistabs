@@ -19,8 +19,7 @@ import ghidra.util.task.TaskMonitor
 import ghidrakt.diagnose.AnalysisProbe
 import ghidrakt.diagnose.MessageLogSink
 import ghidrakt.diagnose.report
-import ghidrakt.serde.analyzerOptions
-import ghidrakt.serde.register
+import ghidrakt.options.*
 
 /**
  * Class records and virtual members off the Itanium RTTI ([ItaniumRttiParser]), what [MsvcClassAnalyzer] does

@@ -11,7 +11,7 @@ import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.*
-import ghidrakt.serde.isAnalyzerEnabled
+import ghidrakt.options.*
 import ghistabs.entrypoints.analyzeAfterImport
 import ghistabs.harvest.*
 import ghistabs.importer.*

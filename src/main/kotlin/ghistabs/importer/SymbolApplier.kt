@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghistabs.importer
 
 import ghicpp.MemberAttrs
@@ -27,6 +29,7 @@ import ghistabs.harvest.*
 import ghistabs.materialize.*
 import ghistabs.parse.*
 import ghidra.program.model.data.Array as GhidraArray
+import ghidrakt.compat.*
 
 /**
  * The apply phase: writes harvested functions, params, locals, globals, statics, labels and scope

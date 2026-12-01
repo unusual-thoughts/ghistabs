@@ -10,9 +10,7 @@ import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.findPointers
 import ghidrakt.isData
 import ghidrakt.pointerAt
-import ghidrakt.serde.BoolOption
-import ghidrakt.serde.get
-import ghidrakt.serde.set
+import ghidrakt.options.*
 import kotlin.ranges.rangeTo
 
 /**

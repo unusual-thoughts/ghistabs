@@ -72,11 +72,11 @@ fun Program.cursorAt(start: Address = memory.minAddress): MutableMemBuffer = Mem
 
 /** Every aligned word in the initialized data blocks of the default space, with the address it holds. */
 fun Program.findPointers() = cursorAt().run {
+    val dataBlocks = memory.blocks.filter {
+        it.isInitialized && !it.isExecute && it.start.addressSpace == addressFactory.defaultAddressSpace
+    }
     sequence {
-        for (b in memory.blocks.filter {
-            it.isInitialized && !it.isExecute &&
-                it.start.addressSpace == addressFactory.defaultAddressSpace
-        }) {
+        for (b in dataBlocks) {
             seek(b.start.alignTo(defaultPointerSize.toLong()))
             while (address in b) {
                 yield(address to (nextPointer() ?: break))
@@ -90,8 +90,8 @@ fun Program.bytesAt(addr: Address): MemBuffer = DumbMemBufferImpl(memory, addr)
 
 /**
  * [dt] read over the bytes at [addr] without laying anything in the listing, or null if they are not
- * all readable. The data type does the decoding — width, endianness, sign, which address space a
- * pointer lands in — so a caller never reassembles bytes by hand.
+ * all readable. The data type does the decoding: width, endianness, sign, and which address space a
+ * pointer lands in. A caller never reassembles bytes by hand.
  */
 fun Program.dataAt(addr: Address, dt: DataType): Data? = bytesAt(addr).dataHere(dt)
 

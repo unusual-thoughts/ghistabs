@@ -1,6 +1,6 @@
 package ghistabs.scan
 
-import ghidrakt.compat.ECHOES_DROPPED_LINES
+import ghidrakt.compat.*
 import ghidrakt.diagnose.CapturingSink
 import ghidrakt.test.must
 import ghidrakt.test.mustBe

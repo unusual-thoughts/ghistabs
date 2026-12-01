@@ -6,7 +6,7 @@ import ghidra.program.model.address.Address
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
-import ghidrakt.serde.AddressSerializer
+import ghidrakt.serde.*
 import ghistabs.parse.VariableLocation
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers

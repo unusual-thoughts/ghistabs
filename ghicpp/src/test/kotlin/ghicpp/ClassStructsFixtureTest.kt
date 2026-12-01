@@ -9,8 +9,7 @@ import ghidra.program.model.listing.Program
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
-import ghidrakt.serde.analyzerOptions
-import ghidrakt.serde.set
+import ghidrakt.options.*
 import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.*

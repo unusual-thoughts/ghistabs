@@ -9,6 +9,7 @@ import ghidra.program.model.data.ParameterDefinitionImpl
 import ghidrakt.*
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Test
+import ghidrakt.compat.*
 
 class SlotDefinitionTest {
     @Test

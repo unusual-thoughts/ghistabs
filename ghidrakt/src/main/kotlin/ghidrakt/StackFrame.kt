@@ -6,20 +6,10 @@ import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.lang.Register
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
-import ghidra.program.model.pcode.PcodeOp
-import ghidra.program.model.pcode.Varnode
 import ghidra.util.task.TaskMonitor
 
-operator fun PcodeOp.get(i: Int): Varnode? = getInput(i)
-fun PcodeOp.asAdd(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.INT_ADD }?.inputs?.let { it[0] to it[1] }
-fun PcodeOp.asCopy() = takeIf { opcode == PcodeOp.COPY }?.get(0)
-fun PcodeOp.asCast() = takeIf { opcode == PcodeOp.CAST }?.get(0)
-fun PcodeOp.asCallAddr() = takeIf { opcode == PcodeOp.CALL }?.get(0)?.address
-fun PcodeOp.asPtrAddStride() = takeIf { opcode == PcodeOp.PTRADD }?.get(2)
-fun Varnode.asConstant() = takeIf { isConstant }?.offset
-
 /**
- * Where the program's default calling convention starts its stack parameters — the bias between a
+ * Where the program's default calling convention starts its stack parameters. This is the bias between a
  * gcc frame offset and a Ghidra one.
  *
  * The *default* convention, not [ghidra.program.model.listing.VariableUtilities.getBaseStackParamOffset]'s
@@ -110,8 +100,7 @@ fun Function.staleFrameShift(offsets: Collection<Int>, span: AddressSetView): In
     val used = program.listing.getInstructions(span, true).iterator().asSequence()
         .flatMap { it.pcode.asSequence() }
         .mapNotNull { it.asAdd()?.takeIf { (first, _) -> program.getRegister(first) == fp }?.second }
-        .filter { it.isConstant }
-        .map { (it.offset shl (64 - 8 * it.size) shr (64 - 8 * it.size)).toInt() }
+        .mapNotNull { it.signedConstant?.toInt() }
         // Above that, the saves themselves and the epilogue's `lea -saves(%ebp),%esp`.
         .filterTo(mutableSetOf()) { it < -saves }
     val hfp = 2 * word

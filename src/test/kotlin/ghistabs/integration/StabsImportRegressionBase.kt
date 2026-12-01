@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghistabs.integration
 
 import ghicpp.*
@@ -60,6 +62,7 @@ import java.io.File
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
+import ghidrakt.compat.*
 
 /** Cap on the words scanned inside one `_ZTV` group, for the fixture whose next symbol is far off. */
 private const val MAX_GROUP_WORDS = 512

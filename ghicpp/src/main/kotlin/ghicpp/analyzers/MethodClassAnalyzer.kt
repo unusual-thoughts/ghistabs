@@ -13,7 +13,7 @@ import ghidra.util.task.TaskMonitor
 import ghidrakt.diagnose.AnalysisProbe
 import ghidrakt.diagnose.MessageLogSink
 import ghidrakt.diagnose.report
-import ghidrakt.serde.*
+import ghidrakt.options.*
 
 /**
  * Guess the class of each unnamed function that takes a `this`, off the objects its callers pass it

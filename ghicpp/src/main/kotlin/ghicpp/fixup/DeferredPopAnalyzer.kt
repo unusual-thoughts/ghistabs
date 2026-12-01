@@ -400,7 +400,7 @@ private class EspWalk(private val program: Program, private val f: Function) {
     }
 
     private fun MutableMap<Varnode, Long>.step(insn: Instruction, op: PcodeOp): Boolean {
-        fun Varnode.value() = takeUnless { it.isConstant }?.let { get(it) }
+        fun Varnode.value() = if (isConstant) null else get(this)
         fun set(v: Long?) = op.output?.let { if (v == null) remove(it) else put(it, v) }
         when (op.opcode) {
             PcodeOp.CALL, PcodeOp.CALLIND -> {
@@ -438,9 +438,7 @@ private class EspWalk(private val program: Program, private val f: Function) {
      * returns, or if neither is known, which also sets [unmodelled].
      */
     private fun PcodeOp.calleePurge(): Int? {
-        val callee = asCallAddr()
-            ?.let { program.functionManager.getFunctionAt(it) }
-            ?.orThunked
+        val callee = directCallee(program)
         if (callee?.hasNoReturn() == true) return null
         callee?.stackPurgeSize?.takeUnless {
             it == Function.UNKNOWN_STACK_DEPTH_CHANGE || it == Function.INVALID_STACK_DEPTH_CHANGE

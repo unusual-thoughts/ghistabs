@@ -18,8 +18,7 @@ import ghidra.util.task.TaskMonitor
 import ghidrakt.diagnose.AnalysisProbe
 import ghidrakt.diagnose.MessageLogSink
 import ghidrakt.diagnose.report
-import ghidrakt.serde.analyzerOptions
-import ghidrakt.serde.register
+import ghidrakt.options.*
 
 /**
  * Class records and virtual members off the MSVC RTTI ([MsvcRttiParser]), for the Class Hierarchy window

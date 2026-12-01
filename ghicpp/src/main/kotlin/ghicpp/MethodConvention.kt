@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghicpp
 
 import ghidra.program.model.address.Address
@@ -10,6 +12,7 @@ import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
 import ghidra.program.model.symbol.SourceType
 import ghidrakt.*
+import ghidrakt.compat.*
 
 /** Where `this` comes in: ECX under x86 `__thiscall`, the first argument register elsewhere. */
 fun Program.thisStorage(): Address? {

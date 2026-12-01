@@ -20,6 +20,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
+import ghidrakt.compat.*
 
 /**
  * Three Itanium classes, laid by hand: `A` declares the pure virtual `f`, `C` derives from `A` at offset 4 and

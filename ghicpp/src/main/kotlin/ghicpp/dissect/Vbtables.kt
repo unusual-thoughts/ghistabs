@@ -54,9 +54,7 @@ fun Program.findVbtables(uses: Dissections, vbptrs: Map<ClassDecl, Set<Long>>): 
 fun HighVariable.throughVbtable(program: Program, stores: Map<HighVariable, Map<Long, Address>>): PointerInto? {
     val (first, second) = instances.firstNotNullOfOrNull { v ->
         v.def?.takeIf { it.opcode == PcodeOp.INT_ADD || it.opcode == PcodeOp.PTRADD }
-    }?.takeIf { sum ->
-        sum.asPtrAddStride().let { it == null || it.asConstant() == 1L }
-    }?.inputs ?: return null
+    }?.takeUnless { it.opcode == PcodeOp.PTRADD && it[2]?.asConstant() != 1L }?.inputs ?: return null
 
     fun resolve(ptr: Varnode, table: Varnode): PointerInto? {
         val vbptr = ptr.pointerInto() ?: return null
@@ -166,7 +164,7 @@ fun HighFunction.storesThroughVbtables(self: HighVariable): Map<Address, Long> {
     if (vbtables.isEmpty()) return emptyMap()
     return VbaseReader(program, self, vbtables).run {
         pcodeOps.asSequence()
-            .filter { it.opcode == PcodeOp.STORE && it.getInput(2).isConstantPointer() }
+            .filter { it.opcode == PcodeOp.STORE && it[2]?.isConstantPointer() == true }
             .mapNotNull { op ->
                 op[1]?.read()?.takeIf { it.root == self && it.throughVbtable }?.let {
                     (op.seqnum.target to it.offset)

@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghistabs.importer
 
 import ghicpp.*
@@ -25,6 +27,7 @@ import ghistabs.materialize.TemplateNameShortener
 import ghistabs.materialize.typedefAliases
 import ghistabs.parse.CATEGORY
 import java.util.*
+import ghidrakt.compat.*
 
 sealed class Skip(open val reason: String) {
     data class NoReplacement(val name: String) : Skip("no-replacement-for-$name")

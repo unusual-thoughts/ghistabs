@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghistabs.render
 
 import ghicpp.isTemplated
@@ -27,6 +29,7 @@ import ghistabs.scan.Preprocessed
 import ghistabs.scan.SourceIndexes
 import java.io.Closeable
 import java.io.File
+import ghidrakt.compat.*
 
 /**
  * The decompilation and render state shared by every file of one render, and the owner of the
