@@ -7,7 +7,7 @@ import ghicpp.VirtKind
 import ghicpp.abi.itanium.ItaniumStructor
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
-import ghidrakt.DetachedAddresses
+import ghidrakt.*
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Test
 
@@ -292,7 +292,7 @@ class ScorerTest {
                             0x120,
                             bases = listOf(base("Shape", null), base("Empty", 11)),
                         ),
-                        ClassHierarchy.ClassView(
+                        ClassView(
                             11, listOf("ns", "Empty"), Origin.ITANIUM_RTTI,
                             null, null, null, null, null, false, emptyList(), emptyList(), null,
                         ),

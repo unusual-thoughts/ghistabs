@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghistabs.render
 
 import ghicpp.isTemplated
@@ -8,6 +10,7 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.sourcemap.SourceMapEntry
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghistabs.harvest.Func
 import ghistabs.harvest.GhidraSourceFile

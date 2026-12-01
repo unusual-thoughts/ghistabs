@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghistabs.importer
 
 import ghicpp.MemberAttrs
@@ -21,6 +23,7 @@ import ghidra.program.model.pcode.Varnode
 import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.SymbolTable
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.Level
 import ghistabs.harvest.*

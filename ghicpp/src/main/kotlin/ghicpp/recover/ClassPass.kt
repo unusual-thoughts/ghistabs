@@ -21,6 +21,8 @@ import ghidra.util.task.TaskMonitor
 import ghidra.util.task.TaskMonitor.DUMMY
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
+import ghidrakt.options.BoolOption
+import ghidrakt.options.OptionContainer
 
 /**
  * What a class pass does once an ABI's records have given it the classes ([RttiParser], [ClassPassInput]): each virtual

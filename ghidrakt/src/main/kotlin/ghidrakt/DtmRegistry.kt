@@ -1,6 +1,9 @@
+@file:UsesShims
+
 package ghidrakt
 import ghidra.docking.settings.FormatSettingsDefinition
 import ghidra.program.model.data.*
+import ghidrakt.compat.*
 import ghidra.program.model.data.Array as DataArray
 import ghidra.program.model.data.Enum as GhidraEnum
 

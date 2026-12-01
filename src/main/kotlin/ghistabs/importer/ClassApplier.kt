@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghistabs.importer
 
 import ghicpp.*
@@ -14,6 +16,7 @@ import ghidra.program.model.listing.Function
 import ghidra.program.model.symbol.*
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.Level
 import ghistabs.harvest.AddressResolver

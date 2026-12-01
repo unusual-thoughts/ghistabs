@@ -4,6 +4,7 @@ import ghidra.program.model.data.*
 import ghidra.program.model.gclass.ClassUtils
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
+import ghidrakt.options.EnumOption
 
 /**
  * Splits a polymorphic base subobject around the vptr a deriving class takes over, whatever laid the

@@ -1,9 +1,12 @@
+@file:UsesShims
+
 package ghicpp.abi.itanium
 
 import ghicpp.ClassNaming
 import ghidra.docking.settings.FormatSettingsDefinition
 import ghidra.program.model.data.*
 import ghidrakt.*
+import ghidrakt.compat.*
 
 /**
  * The structs of the Itanium `__cxxabiv1` typeinfo objects, after Ghidra's `RTTIGccClassRecoverer`, for
