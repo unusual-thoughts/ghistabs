@@ -7,7 +7,7 @@ import ghicpp.VirtKind
 import ghicpp.abi.itanium.ItaniumStructor
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
-import ghidrakt.serde.*
+import ghidrakt.*
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Test
 
