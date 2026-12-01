@@ -1,0 +1,53 @@
+package ghidrakt
+
+import ghidra.app.cmd.disassemble.DisassembleCommand
+import ghidra.app.cmd.function.CreateFunctionCmd
+import ghidra.program.model.address.Address
+import ghidra.program.model.listing.*
+import ghidra.program.model.listing.Function
+import ghidra.program.model.symbol.SourceType
+
+/** The two [ghidra.program.model.listing.AutoParameterType] display names. */
+private val INJECTED_PARAM_NAMES = setOf(Function.THIS_PARAM_NAME, Function.RETURN_PTR_PARAM_NAME)
+
+/** The convention's parameter, not the source's: an auto-param, or the stored copy of one left by an
+ *  analyzer that committed in custom storage. */
+val Parameter.isInjected get() = isAutoParameter || name in INJECTED_PARAM_NAMES
+
+/** A local wearing an injected parameter's name. It blocks the auto-param that a convention change reinstates. */
+val Variable.collidesWithInjectedParameter get() = name in INJECTED_PARAM_NAMES
+
+inline val FunctionManager.functionsIterable get() = this.getFunctions(true) as Iterable<Function>
+inline val FunctionManager.functions get() = functionsIterable.asSequence()
+inline val Program.functions get() = functionManager.functions
+
+/** find a function, if any, such that [addr] falls within its convex hull [entry, body.maxAddress]  */
+fun FunctionManager.getFunctionWrapping(addr: Address) = getFunctionContaining(addr)
+    ?: getFunctions(addr, false).asIterable().firstOrNull()?.takeIf { addr <= it.body.maxAddress }
+
+/** [addr] falls within the convex hull [entry, body.maxAddress] of a function. */
+fun FunctionManager.inHull(addr: Address) = getFunctionWrapping(addr) != null
+
+val Function.isMethod get() = parentNamespace is GhidraClass
+
+/**
+ * The function this thunk ends at, following a chain of thunks to the last ([Function.getThunkedFunction] with
+ * `recursive`): often an import's external function. Null when this isn't a thunk.
+ */
+val Function.thunked get(): Function? = getThunkedFunction(true)
+
+/** The function a call of this one runs: the one it ends at if a thunk ([thunked]), else itself. */
+val Function.orThunked get() = thunked ?: this
+
+/**
+ * The function at [addr], made there if code with none sits there: disassembled first, as nothing may have
+ * reached code only a pointer leads to (a function called only through its vtable). Null outside initialized
+ * code, inside another function's body, or where Ghidra can't make one.
+ */
+fun Program.functionAtOrCreate(addr: Address): Function? {
+    functionManager.getFunctionAt(addr)?.let { return it }
+    if (!isCode(addr) || !isInitialized(addr) || functionManager.getFunctionContaining(addr) != null) return null
+    if (listing.getInstructionAt(addr) == null && !DisassembleCommand(addr, null, true).applyTo(this)) return null
+    if (!CreateFunctionCmd(null, addr, null, SourceType.ANALYSIS).applyTo(this)) return null
+    return functionManager.getFunctionAt(addr)
+}
