@@ -136,6 +136,19 @@ class PlainBasesIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `classes whose tables are identical are tied, each told so`() {
+        val tables = mapOf(cls("X") to listOf(fn("x1"), fn("same")), cls("Y") to listOf(fn("x1"), fn("same")))
+        val candidates = BaseCandidates(tables)
+        candidates.inferBases(classes.values, Dissections(emptyMap()))
+        classes.values.all { it.bases.isEmpty() } mustBe true
+        candidates.tied.keys.map { it.name }.sorted() mustBe listOf("X", "Y")
+        candidates.tied.getValue(
+            cls("X"),
+        ).startsWith("tied with Y for 2 shared slot(s): their tables are identical") mustBe
+            true
+    }
+
+    @Test
     fun `of tables tied for the shortest, the one pure where each other holds a function introduced theirs`() {
         // M is abstract: C and D fill its pure second slot, and override its first, but add no slot of their own.
         val slots = mapOf(
