@@ -72,9 +72,9 @@ fun HighFunction.constantStores(castless: Boolean = false): Map<HighVariable, Ma
     val stores = mutableMapOf<HighVariable, MutableMap<Long, Address>>()
     for (op in pcodeOps) {
         if (op.opcode != PcodeOp.STORE) continue
-        val stored = op.getInput(2).let { if (castless) it.castless() else it }
+        val stored = op[2]?.let { if (castless) it.castless() else it } ?: continue
         val value = stored.constant()?.let { function.program.addressIn(it) } ?: continue
-        val (root, offset) = op.getInput(1).pointerInto() ?: continue
+        val (root, offset) = op[1]?.pointerInto() ?: continue
         stores.getOrPut(root) { mutableMapOf() }[offset] = value
     }
     return stores
@@ -122,10 +122,10 @@ private tailrec fun Varnode.castless(): Varnode = if (def?.opcode == PcodeOp.CAS
 private fun Varnode.constant(): Long? = when {
     isConstant -> offset
 
-    def?.opcode == PcodeOp.PTRSUB && def.getInput(0).let { it.isConstant && it.offset == 0L } ->
-        def.getInput(1).takeIf { it.isConstant }?.offset
+    def?.opcode == PcodeOp.PTRSUB && def[0].let { it?.offset == 0L && it.isConstant } ->
+        def[1]?.takeIf { it.isConstant }?.offset
 
-    def?.opcode == PcodeOp.COPY -> def.getInput(0).takeIf { it.isConstant }?.offset
+    def?.opcode == PcodeOp.COPY -> def[0]?.takeIf { it.isConstant }?.offset
 
     else -> null
 }
@@ -147,17 +147,17 @@ data class PointerInto(val root: HighVariable, val offset: Long) {
 fun Varnode.pointerInto(offset: Long = 0, depth: Int = 0): PointerInto? = when (
     (def?.opcode)?.takeIf { depth < MAX_TRACE }
 ) {
-    PcodeOp.CAST -> def.getInput(0).pointerInto(offset, depth + 1)
+    PcodeOp.CAST -> def[0]?.pointerInto(offset, depth + 1)
 
-    PcodeOp.INT_ADD, PcodeOp.PTRSUB -> def.getInput(1).takeIf { it.isConstant }?.let { by ->
-        def.getInput(0).pointerInto(offset + by.offset, depth + 1)
+    PcodeOp.INT_ADD, PcodeOp.PTRSUB -> def[1]?.takeIf { it.isConstant }?.let { by ->
+        def[0]?.pointerInto(offset + by.offset, depth + 1)
     }
 
     PcodeOp.PTRADD -> {
-        val (index, size) = def.getInput(1) to def.getInput(2)
+        val (index, size) = def.inputs
         when {
             !index.isConstant || !size.isConstant -> null
-            else -> def.getInput(0).pointerInto(offset + index.offset * size.offset, depth + 1)
+            else -> def[0]?.pointerInto(offset + index.offset * size.offset, depth + 1)
         }
     }
 

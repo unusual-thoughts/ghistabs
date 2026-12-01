@@ -417,7 +417,7 @@ private class EspWalk(private val program: Program, private val f: Function) {
 
             PcodeOp.INT_ADD, PcodeOp.INT_SUB -> {
                 val x = value(op.getInput(0))
-                val k = op.getInput(1).takeIf { it.isConstant }?.offset?.toInt()?.toLong()
+                val k = op[1]?.takeIf { it.isConstant }?.offset?.toInt()?.toLong()
                 set(
                     when {
                         x == null || k == null -> null
@@ -438,7 +438,8 @@ private class EspWalk(private val program: Program, private val f: Function) {
      * returns, or if neither is known, which also sets [unmodelled].
      */
     private fun PcodeOp.calleePurge(): Int? {
-        val callee = getInput(0).takeIf { opcode == PcodeOp.CALL }
+        val callee = this[0]
+            ?.takeIf { opcode == PcodeOp.CALL }
             ?.let { program.functionManager.getFunctionAt(it.address) }
             ?.orThunked
         if (callee?.hasNoReturn() == true) return null

@@ -213,7 +213,7 @@ class ThisFunctionDissector(
         at: Map<Address, List<Pair<ClassDecl, Long>>>,
         objectCalls: List<ObjectCall>,
     ): List<InlinedConstruction> = high.pcodeOps.asSequence().filter { it.isOperatorNew() }.toList().mapNotNull { new ->
-        val size = new.getInput(1).takeIf { it.isConstant }?.offset?.takeIf { it > 0 } ?: return@mapNotNull null
+        val size = new[1]?.takeIf { it.isConstant }?.offset?.takeIf { it > 0 } ?: return@mapNotNull null
         val fresh = new.output?.high ?: return@mapNotNull null
         processStructure(fresh, high.function, true, false, null)
         val stores = storePcodeOps.toList()
@@ -316,8 +316,8 @@ class ThisFunctionDissector(
 
     /** The array the loop [store] stores in fills, where its pointer steps from `this` + k by what it stores. */
     private fun loopFill(store: PcodeOp, into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
-        val size = store.getInput(2).size
-        val phi = store.getInput(1).uncopied().def?.takeIf { it.opcode == PcodeOp.MULTIEQUAL } ?: return null
+        val size = store[2]?.size ?: return null
+        val phi = store[1]?.uncopied()?.def?.takeIf { it.opcode == PcodeOp.MULTIEQUAL } ?: return null
         val inputs = phi.inputs.map { it.uncopied() }
         val start = inputs.firstNotNullOfOrNull { it.offsetInto(into) } ?: return null
         if (inputs.none { it.steps(phi.output, size.toLong()) }) return null
@@ -331,8 +331,8 @@ class ThisFunctionDissector(
         if (call.numInputs < 4) return null
         val callee = program.functionManager.getFunctionAt(call.getInput(0).address) ?: return null
         if (callee.orThunked.name !in MEMSET_NAMES) return null
-        val at = call.getInput(1).uncopied().offsetInto(into) ?: return null
-        val n = call.getInput(3).uncopied().takeIf { it.isConstant }?.offset?.toInt()?.takeIf { it in 1..MAX_FILL }
+        val at = call[1]?.uncopied()?.offsetInto(into) ?: return null
+        val n = call[3]?.uncopied()?.takeIf { it.isConstant }?.offset?.toInt()?.takeIf { it in 1..MAX_FILL }
             ?: return null
         return at.toInt() to ArrayDataType(Undefined1DataType.dataType, n, 1, program.dataTypeManager)
     }
@@ -340,8 +340,8 @@ class ThisFunctionDissector(
     /** Whether [this] is [from] stepped by [by] bytes, `from + by` or `from[1]` of [by]-byte elements. */
     private fun Varnode.steps(from: Varnode, by: Long): Boolean {
         val op = def ?: return false
-        fun const(i: Int, value: Long) = op.getInput(i).let { it.isConstant && it.offset == value }
-        return op.getInput(0) == from && when (op.opcode) {
+        fun const(i: Int, value: Long) = op[i].let { it?.offset == value && it.isConstant }
+        return op[0] == from && when (op.opcode) {
             PcodeOp.PTRADD -> const(1, 1L) && const(2, by)
             PcodeOp.INT_ADD -> const(1, by)
             else -> false

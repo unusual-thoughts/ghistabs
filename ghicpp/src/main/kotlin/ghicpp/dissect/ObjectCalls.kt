@@ -73,7 +73,7 @@ internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> {
                     ids.size,
                     it.seqnum.target,
                     directCallee(it),
-                    it.takeIf { c -> c.numInputs > 1 }?.getInput(1)?.takeIf { v -> v.isConstant }?.offset,
+                    it[1]?.takeIf { v -> v.isConstant }?.offset,
                 )
             } ?: CalledObject.Local(ids.size)
         }
@@ -83,7 +83,7 @@ internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> {
         val returns = op.output?.let { out ->
             out.pointerInto()?.let { objectOf(out, it.root) as? CalledObject.Returned }
         }
-        val slot = op.getInput(1).takeIf { callee.returnsInSlot() }
+        val slot = op[1]?.takeIf { callee.returnsInSlot() }
         val after = (callee.thisIndex() + 2).takeIf { it < op.numInputs }?.let(op::getInput)
         val next = after?.constantAddress(function.program)
         listOfNotNull(op.thisArgument(callee)?.let { it to false }, slot?.let { it to true }).asSequence()
@@ -110,7 +110,7 @@ private fun Varnode.returnedBy(depth: Int = 0): PcodeOp? {
     return when {
         op.opcode == PcodeOp.CALL -> op
         depth >= MAX_TRACE_BACK -> null
-        op.opcode in TRACED -> op.getInput(0).returnedBy(depth + 1)
+        op.opcode in TRACED -> op[0]?.returnedBy(depth + 1)
         else -> null
     }
 }

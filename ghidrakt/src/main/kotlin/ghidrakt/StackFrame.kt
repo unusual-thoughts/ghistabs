@@ -10,6 +10,8 @@ import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
 import ghidra.util.task.TaskMonitor
 
+operator fun PcodeOp.get(i: Int): Varnode? = getInput(i)
+
 /**
  * Where the program's default calling convention starts its stack parameters — the bias between a
  * gcc frame offset and a Ghidra one.
@@ -69,7 +71,7 @@ private fun Function.setsFramePointer(fp: Register) = program.listing
     .takeWhile { it.flowType.isFallthrough }
     .firstOrNull { ins ->
         ins.pcode.any { op ->
-            op.opcode == PcodeOp.COPY && program.getRegister(op.getInput(0)) == program.stackPointer &&
+            op.opcode == PcodeOp.COPY && program.getRegister(op[0]) == program.stackPointer &&
                 program.getRegister(op.output) == fp
         }
     }
@@ -101,8 +103,8 @@ fun Function.staleFrameShift(offsets: Collection<Int>, span: AddressSetView): In
     if (saves == 0 || offsets.isEmpty()) return 0
     val used = program.listing.getInstructions(span, true).iterator().asSequence()
         .flatMap { it.pcode.asSequence() }
-        .filter { it.opcode == PcodeOp.INT_ADD && program.getRegister(it.getInput(0)) == fp }
-        .map { it.getInput(1) }
+        .filter { it.opcode == PcodeOp.INT_ADD && program.getRegister(it[0]) == fp }
+        .mapNotNull { it[1] }
         .filter { it.isConstant }
         .map { (it.offset shl (64 - 8 * it.size) shr (64 - 8 * it.size)).toInt() }
         // Above that, the saves themselves and the epilogue's `lea -saves(%ebp),%esp`.
