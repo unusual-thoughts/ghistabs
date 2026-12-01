@@ -11,7 +11,6 @@ import ghidra.program.model.data.Undefined1DataType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.pcode.*
-import ghidra.program.model.scalar.Scalar
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
@@ -213,7 +212,7 @@ class ThisFunctionDissector(
         at: Map<Address, List<Pair<ClassDecl, Long>>>,
         objectCalls: List<ObjectCall>,
     ): List<InlinedConstruction> = high.pcodeOps.asSequence().filter { it.isOperatorNew() }.toList().mapNotNull { new ->
-        val size = new.getInput(1).takeIf { it.isConstant }?.offset?.takeIf { it > 0 } ?: return@mapNotNull null
+        val size = new[1]?.asConstant()?.takeIf { it > 0 } ?: return@mapNotNull null
         val fresh = new.output?.high ?: return@mapNotNull null
         processStructure(fresh, high.function, true, false, null)
         val stores = storePcodeOps.toList()
@@ -251,8 +250,7 @@ class ThisFunctionDissector(
             .also { debug("structor-inlined", "${it.built.name} after operator new($size)", it.at) }
     }
 
-    private fun PcodeOp.isOperatorNew(): Boolean = !(opcode != PcodeOp.CALL || numInputs < 2) &&
-        program.functionManager.getFunctionAt(getInput(0).address)?.isOperatorNew() == true
+    private fun PcodeOp.isOperatorNew() = directCallee(program)?.isOperatorNew() == true
 
     private fun Function.isOperatorNew() = orThunked.name in operatorNewNames
 
@@ -316,8 +314,8 @@ class ThisFunctionDissector(
 
     /** The array the loop [store] stores in fills, where its pointer steps from `this` + k by what it stores. */
     private fun loopFill(store: PcodeOp, into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
-        val size = store.getInput(2).size
-        val phi = store.getInput(1).uncopied().def?.takeIf { it.opcode == PcodeOp.MULTIEQUAL } ?: return null
+        val size = store[2]?.size ?: return null
+        val phi = store[1]?.uncopied()?.def?.takeIf { it.opcode == PcodeOp.MULTIEQUAL } ?: return null
         val inputs = phi.inputs.map { it.uncopied() }
         val start = inputs.firstNotNullOfOrNull { it.offsetInto(into) } ?: return null
         if (inputs.none { it.steps(phi.output, size.toLong()) }) return null
@@ -328,11 +326,9 @@ class ThisFunctionDissector(
 
     /** `memset(this + k, c, n)`'s n bytes at k, where `memset` is named so and n is a constant. */
     private fun memsetFill(call: PcodeOp, into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
-        if (call.numInputs < 4) return null
-        val callee = program.functionManager.getFunctionAt(call.getInput(0).address) ?: return null
-        if (callee.orThunked.name !in MEMSET_NAMES) return null
-        val at = call.getInput(1).uncopied().offsetInto(into) ?: return null
-        val n = call.getInput(3).uncopied().takeIf { it.isConstant }?.offset?.toInt()?.takeIf { it in 1..MAX_FILL }
+        if (call.directCallee(program)?.name !in MEMSET_NAMES) return null
+        val at = call[1]?.uncopied()?.offsetInto(into) ?: return null
+        val n = call[3]?.uncopied()?.asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL }
             ?: return null
         return at.toInt() to ArrayDataType(Undefined1DataType.dataType, n, 1, program.dataTypeManager)
     }
@@ -340,8 +336,8 @@ class ThisFunctionDissector(
     /** Whether [this] is [from] stepped by [by] bytes, `from + by` or `from[1]` of [by]-byte elements. */
     private fun Varnode.steps(from: Varnode, by: Long): Boolean {
         val op = def ?: return false
-        fun const(i: Int, value: Long) = op.getInput(i).let { it.isConstant && it.offset == value }
-        return op.getInput(0) == from && when (op.opcode) {
+        fun const(i: Int, value: Long) = op[i]?.asConstant() == value
+        return op[0] == from && when (op.opcode) {
             PcodeOp.PTRADD -> const(1, 1L) && const(2, by)
             PcodeOp.INT_ADD -> const(1, by)
             else -> false
@@ -353,21 +349,17 @@ class ThisFunctionDissector(
         .filter { it.opcode == PcodeOp.MULTIEQUAL }
         .mapNotNull { phi ->
             val inputs = phi.inputs.map { it.uncopied() }
-            val decrements = inputs.any { v ->
-                val op = v.def
-                op != null && op.opcode == PcodeOp.INT_ADD && op.getInput(0) == phi.output &&
-                    op.getInput(1).let {
-                        it.isConstant && Scalar(it.size * Byte.SIZE_BITS, it.offset).signedValue == -1L
-                    }
+            val decrements = inputs.mapNotNull { it.def?.asAdd() }.any { (left, right) ->
+                left == phi.output && right.signedConstant == -1L
             }
-            inputs.singleOrNull { it.isConstant }?.offset?.toInt()?.takeIf { decrements && it in 1..MAX_FILL }
+            inputs.mapNotNull { it.asConstant()?.toInt() }.singleOrNull()?.takeIf { decrements && it in 1..MAX_FILL }
         }
         .singleOrNull()
 
     /** [this] through the copies the decompiler leaves where it merges a loop's variables. */
     private fun Varnode.uncopied(): Varnode {
         var v = this
-        repeat(MAX_COPIES) { v = v.def?.takeIf { it.opcode == PcodeOp.COPY }?.getInput(0) ?: return v }
+        repeat(MAX_COPIES) { v = v.def?.asCopy() ?: return v }
         return v
     }
 

@@ -7,11 +7,12 @@ import ghidra.program.model.pcode.HighFunction
 import ghidra.program.model.pcode.HighVariable
 import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
+import ghidrakt.*
 
 /** The address that [this] was loaded from, looking through casts. Null when [this] was not loaded. */
 private fun Varnode.loaded(): Varnode? = when (def?.opcode) {
-    PcodeOp.CAST -> def.getInput(0).loaded()
-    PcodeOp.LOAD -> def.getInput(1)
+    PcodeOp.CAST -> def[0]?.loaded()
+    PcodeOp.LOAD -> def[1]
     else -> null
 }
 
@@ -53,9 +54,7 @@ fun Program.findVbtables(uses: Dissections, vbptrs: Map<ClassDecl, Set<Long>>): 
 fun HighVariable.throughVbtable(program: Program, stores: Map<HighVariable, Map<Long, Address>>): PointerInto? {
     val (first, second) = instances.firstNotNullOfOrNull { v ->
         v.def?.takeIf { it.opcode == PcodeOp.INT_ADD || it.opcode == PcodeOp.PTRADD }
-    }?.takeUnless { sum ->
-        sum.opcode == PcodeOp.PTRADD && sum.getInput(2).let { !it.isConstant || it.offset != 1L }
-    }?.inputs ?: return null
+    }?.takeUnless { it.opcode == PcodeOp.PTRADD && it[2]?.asConstant() != 1L }?.inputs ?: return null
 
     fun resolve(ptr: Varnode, table: Varnode): PointerInto? {
         val vbptr = ptr.pointerInto() ?: return null
@@ -92,24 +91,23 @@ private class VbaseReader(
         val vbtable: Address? = null,
     )
 
-    fun read(v: Varnode, depth: Int = 0): Read? {
+    fun Varnode.read(depth: Int = 0): Read? {
         if (depth > MAX_DEPTH) return null
-        if (v.isConstant) return Read(null, v.offset)
-        if (v.high == self) return Read(self, 0)
-        val op = v.def ?: return null
+        if (isConstant) return Read(null, offset)
+        if (high == self) return Read(self, 0)
+        val op = def ?: return null
         return when (op.opcode) {
-            PcodeOp.CAST, PcodeOp.COPY -> read(op.getInput(0), depth + 1)
+            PcodeOp.CAST, PcodeOp.COPY -> op[0]?.read(depth + 1)
 
-            PcodeOp.INT_ADD, PcodeOp.PTRSUB -> sum(read(op.getInput(0), depth + 1), read(op.getInput(1), depth + 1))
+            PcodeOp.INT_ADD, PcodeOp.PTRSUB -> sum(op[0]?.read(depth + 1), op[1]?.read(depth + 1))
 
             PcodeOp.PTRADD -> {
-                val size = op.getInput(2).takeIf { it.isConstant }?.offset ?: return null
-                val index = read(op.getInput(1), depth + 1)?.takeIf { it.root == null && it.vbtable == null }
-                    ?: return null
-                sum(read(op.getInput(0), depth + 1), index.copy(offset = index.offset * size))
+                val size = op[2]?.asConstant() ?: return null
+                val index = op[1]?.read(depth + 1)?.takeIf { it.root == null && it.vbtable == null } ?: return null
+                sum(op[0]?.read(depth + 1), index.copy(offset = index.offset * size))
             }
 
-            PcodeOp.LOAD -> load(read(op.getInput(1), depth + 1) ?: return null)
+            PcodeOp.LOAD -> load(op[1]?.read(depth + 1) ?: return null)
 
             else -> null
         }
@@ -166,9 +164,9 @@ fun HighFunction.storesThroughVbtables(self: HighVariable): Map<Address, Long> {
     if (vbtables.isEmpty()) return emptyMap()
     return VbaseReader(program, self, vbtables).run {
         pcodeOps.asSequence()
-            .filter { it.opcode == PcodeOp.STORE && it.getInput(2).isConstantPointer() }
+            .filter { it.opcode == PcodeOp.STORE && it[2]?.isConstantPointer() == true }
             .mapNotNull { op ->
-                read(op.getInput(1))?.takeIf { it.root == self && it.throughVbtable }?.let {
+                op[1]?.read()?.takeIf { it.root == self && it.throughVbtable }?.let {
                     (op.seqnum.target to it.offset)
                 }
             }.toMap()
