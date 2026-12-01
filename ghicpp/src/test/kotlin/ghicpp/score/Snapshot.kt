@@ -15,7 +15,7 @@ data class Snapshot(
     /** Each class's struct's leaf fields, by class id: offset to size, base classes and nested structs flattened. */
     val fields: Map<Long, Map<Long, Int>> = emptyMap(),
     val vtables: List<VtableExtent> = emptyList(),
-    /** How many virtual functions no class has, trivial stubs left out ([ghicpp.hierarchy.unattachedVirtuals]). */
+    /** How many virtual functions no class has, folded stubs left out ([ghicpp.hierarchy.unattachedVirtuals]). */
     val unattachedVirtuals: Int = 0,
 )
 
