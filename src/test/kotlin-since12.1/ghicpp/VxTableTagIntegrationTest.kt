@@ -3,6 +3,7 @@ package ghicpp
 import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeEmpty
 import ghidrakt.test.mustNotBeEmpty
@@ -18,7 +19,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.io.File
-import ghidrakt.compat.*
 
 /**
  * Every `<Class>_vftable` the import fills carries the offset tag `ClassUtils.isVTable` (12.1+)

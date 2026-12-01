@@ -12,12 +12,12 @@ import ghidra.framework.options.OptionType
 import ghidra.framework.options.Options
 import ghidra.program.model.listing.Program
 import ghidrakt.*
+import ghidrakt.compat.*
 import java.awt.Component
 import java.beans.PropertyEditor
 import java.util.function.Supplier
 import kotlin.properties.PropertyDelegateProvider
 import kotlin.reflect.KProperty
-import ghidrakt.compat.*
 
 /**
  * One declaration — name, description, default, and how the value crosses each API boundary — for an

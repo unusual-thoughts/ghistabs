@@ -32,6 +32,7 @@ import ghidra.program.model.symbol.Symbol
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.CapturingSink
 import ghidrakt.test.*
 import ghistabs.audit.DemanglerWhitelist
@@ -62,7 +63,6 @@ import java.io.File
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
-import ghidrakt.compat.*
 
 /** Cap on the words scanned inside one `_ZTV` group, for the fixture whose next symbol is far off. */
 private const val MAX_GROUP_WORDS = 512

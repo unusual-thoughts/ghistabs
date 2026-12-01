@@ -3,9 +3,9 @@
 package ghidrakt
 import ghidra.docking.settings.FormatSettingsDefinition
 import ghidra.program.model.data.*
+import ghidrakt.compat.*
 import ghidra.program.model.data.Array as DataArray
 import ghidra.program.model.data.Enum as GhidraEnum
-import ghidrakt.compat.*
 
 /**
  * Thin layer over [dtm]: resolves types into it under one shared conflict handler, and records which

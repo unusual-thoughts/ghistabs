@@ -6,13 +6,13 @@ import ghicpp.isVptrFieldName
 import ghidra.program.model.data.*
 import ghidra.program.model.lang.CompilerSpec
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghistabs.harvest.Type
 import ghistabs.parse.CATEGORY
 import ghistabs.parse.GlobalTypeDecl
 import ghistabs.parse.GlobalTypeId
 import ghistabs.parse.TypeDecl
 import ghidra.program.model.data.Enum as GhidraEnum
-import ghidrakt.compat.*
 
 internal fun DataTypeRegistry.materializeBody(ast: Type, category: CategoryPath, placeholder: DataType): DataType =
     when (val body = ast.body) {

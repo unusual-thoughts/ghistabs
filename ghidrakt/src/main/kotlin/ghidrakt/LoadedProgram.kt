@@ -6,9 +6,9 @@ import ghidra.app.util.opinion.LoaderTier
 import ghidra.framework.store.db.PackedDatabase
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
+import ghidrakt.compat.*
 import java.io.File
 import java.nio.file.AccessMode
-import ghidrakt.compat.*
 
 class LoadedProgram internal constructor(val program: Program, private val consumer: Any) : AutoCloseable {
     override fun close() {

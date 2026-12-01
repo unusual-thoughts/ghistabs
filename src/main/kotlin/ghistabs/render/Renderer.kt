@@ -10,6 +10,7 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.sourcemap.SourceMapEntry
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghistabs.harvest.Func
 import ghistabs.harvest.GhidraSourceFile
@@ -29,7 +30,6 @@ import ghistabs.scan.Preprocessed
 import ghistabs.scan.SourceIndexes
 import java.io.Closeable
 import java.io.File
-import ghidrakt.compat.*
 
 /**
  * The decompilation and render state shared by every file of one render, and the owner of the

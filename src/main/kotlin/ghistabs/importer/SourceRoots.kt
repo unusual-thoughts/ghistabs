@@ -5,6 +5,7 @@ package ghistabs.importer
 import ghidra.program.database.sourcemap.UserDataPathTransformer
 import ghidra.program.model.listing.Program
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
 import ghistabs.harvest.GhidraSourceFile
@@ -15,7 +16,6 @@ import java.nio.file.Path
 import kotlin.io.path.isDirectory
 import kotlin.io.path.name
 import kotlin.streams.asSequence
-import ghidrakt.compat.*
 
 /** A recorded source directory and the local directory it was found in, both trailing-slashed. */
 data class DirectoryTransform(val recorded: String, val local: String)

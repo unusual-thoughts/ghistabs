@@ -20,6 +20,7 @@ import ghidra.program.model.symbol.SymbolType
 import ghidra.program.model.symbol.SymbolUtilities
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghistabs.importer.ImportOptions.Companion.stabsTypedefsShortened
 import ghistabs.materialize.DataTypeRegistry
@@ -27,7 +28,6 @@ import ghistabs.materialize.TemplateNameShortener
 import ghistabs.materialize.typedefAliases
 import ghistabs.parse.CATEGORY
 import java.util.*
-import ghidrakt.compat.*
 
 sealed class Skip(open val reason: String) {
     data class NoReplacement(val name: String) : Skip("no-replacement-for-$name")

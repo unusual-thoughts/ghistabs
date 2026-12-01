@@ -10,13 +10,13 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.CapturingSink
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
-import ghidrakt.compat.*
 
 /**
  * [placeMember], [ownData] and [sizeClassStruct] on hand-built class structs: `Owner`, 0x20 bytes, a `{vfptr}`

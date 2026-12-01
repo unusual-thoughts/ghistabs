@@ -5,10 +5,10 @@ package ghistabs.importer
 import ghicpp.abi.itanium.Itanium
 import ghidra.program.model.address.AddressOutOfBoundsException
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghistabs.harvest.LineEntry
 import ghistabs.index.SourceIndex
-import ghidrakt.compat.*
 
 /**
  * Publishes the harvested N_SLINEs as the program's own line map — `SourceFile`s and zero-length

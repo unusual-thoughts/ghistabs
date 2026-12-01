@@ -21,10 +21,10 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.listing.VariableUtilities
 import ghidra.program.model.symbol.*
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.serde.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import ghidrakt.compat.*
 
 /**
  * Every class the program knows, with its direct bases, as the Class Hierarchy window shows them.

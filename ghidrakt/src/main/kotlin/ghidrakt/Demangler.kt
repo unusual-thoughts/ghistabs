@@ -11,8 +11,8 @@ import ghidra.program.model.data.DataType
 import ghidra.program.model.data.DataTypeManager
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
-import java.util.concurrent.ConcurrentHashMap
 import ghidrakt.compat.*
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Ghidra's C++ demangler — the only module that touches [GnuDemangler] / [DemanglerCmd] /

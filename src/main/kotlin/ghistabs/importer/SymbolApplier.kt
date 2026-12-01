@@ -23,13 +23,13 @@ import ghidra.program.model.pcode.Varnode
 import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.SymbolTable
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.Level
 import ghistabs.harvest.*
 import ghistabs.materialize.*
 import ghistabs.parse.*
 import ghidra.program.model.data.Array as GhidraArray
-import ghidrakt.compat.*
 
 /**
  * The apply phase: writes harvested functions, params, locals, globals, statics, labels and scope
