@@ -471,7 +471,8 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         cls.headerVbaseOffsets = vbaseOffsets
         val throughVbtable = uses.vptrStores.values.filter { cls in it.classes }
             .flatMapTo(mutableSetOf()) { ss -> ss.filter { it.throughVbtable }.map { it.offset } }
-        // A class with no vfptr of its own keeps its primary table at a virtual base's offset.
+        // An MSVC class with no vfptr of its own keeps its only table at its virtual base's offset, so that offset
+        // is a virtual base subobject too.
         val primaryAtVbase = uses.vptrStores.values.flatMap { it.own }
             .filter { it.cls == cls && it.throughVbtable && it.home > 0 }.map { it.home }
         return (cls.vftables.drop(1).mapNotNull { it.vfptrOffset(program)?.takeIf { k -> k > 0 } } + primaryAtVbase)

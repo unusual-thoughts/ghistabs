@@ -66,10 +66,17 @@ private typealias AllDissections = Map<Function, DissectionCache.Dissection>
 private fun AllDissections.storesTable(f: Function, cls: ClassDecl) = this[f]?.vptrStores?.any { it.cls == cls } == true
 
 /**
- * These stores, each store of a primary table that a function makes through a vbtable, at `this` + k, where it
- * stores no table at `this` + 0, taken as one where the table belongs: MSVC gives a class whose virtuals all
- * override its virtual bases' no vfptr of its own, so its only table is the one for the virtual base at k. Not where
- * what the function calls on `this` + k stores the same table, as a virtual base's own structor does.
+ * Each function's vptr stores, with the home of some stores corrected so that the function is recognised as a
+ * structor of the class whose table it stores.
+ *
+ * In MSVC, a class that only overrides the virtual functions of its virtual base gets no vfptr of its own. Its only
+ * table is the one for that virtual base, so its structors store it through the vbtable, at the virtual base's
+ * offset. Without RTTI, that table is labelled as if it were the class's primary table, at offset 0. The stores
+ * would then never land where the table belongs, and the structors would not be counted as the class's.
+ *
+ * We move the home only when the function stores no table at offset 0, which confirms the class has no vfptr there.
+ * We also leave it alone when a function the structor calls at that offset stores the same table: that callee is
+ * the virtual base's own constructor, and the table is the virtual base's.
  */
 private fun AllDissections.vptrStores(): Map<Function, List<VptrStore>> = mapValuesNotNull { diss ->
     diss.vptrStores?.takeUnless { stored -> stored.any { it.storedAtZero } }?.map { s ->

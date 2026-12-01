@@ -62,8 +62,11 @@ fun Program.vptrWriters(
 
 /**
  * The addresses this function stores as constants into each object, by the variable the object is
- * ([PointerInto.root]) and the offset into it: the vptrs and vbtables a constructor stores, among others. With
- * [castless], also those cast to the type of the field they go in, as a vbtable stored where a vptr is laid.
+ * ([PointerInto.root]) and the offset into it: the vptrs and vbtables a constructor stores, among others.
+ *
+ * Set [castless] to also catch constants that the decompiler casts to the type of the field they are stored in. This
+ * matters for MSVC vbtables: once a class struct is laid out with a vptr at the vbptr's offset, the decompiler casts
+ * the stored vbtable address to the vftable pointer type, and a plain constant check misses it.
  */
 fun HighFunction.constantStores(castless: Boolean = false): Map<HighVariable, Map<Long, Address>> {
     val stores = mutableMapOf<HighVariable, MutableMap<Long, Address>>()

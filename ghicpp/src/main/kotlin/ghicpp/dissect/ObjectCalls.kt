@@ -36,8 +36,11 @@ sealed interface CalledObject {
  * [slot], the pointer is instead the hidden pointer to what the call returns ([returnsInSlot]), which it builds.
  * [returns] is the object its result points into, if any. [next] is the constant address it passes right after
  * `this`, if any, such as the VTT pointer an Itanium base-object structor takes. [args] is how many arguments
- * it passes after `this`, and [flag] the integer constant it passes right after `this`, if any, such as the flag an
- * MSVC constructor of a class with virtual bases takes, zero where it builds a base subobject.
+ * it passes after `this`.
+ *
+ * [flag] is the integer constant passed right after `this`, if there is one. We need it for MSVC: the constructor of
+ * a class with virtual bases takes a "most derived" flag there. A caller passes zero when it builds the object as a
+ * base subobject of its own class, which tells a base apart from a member.
  */
 data class ObjectCall(
     val at: Address,

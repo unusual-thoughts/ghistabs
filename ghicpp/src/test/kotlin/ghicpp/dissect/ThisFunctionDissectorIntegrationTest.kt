@@ -246,9 +246,9 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
     }
 
     /**
-     * The classes [Dissections] takes each function to store the vptr of where it belongs, off one function storing
-     * the primary table of [stored] through a vbtable at `this` + 12 and calling `vbaseCtor` there, which stores
-     * [vbase]'s table at its `this` + 0.
+     * Which classes [Dissections] credits each function with building, for this setup: `ctor` stores the primary
+     * table of [stored] through a vbtable at `this` + 12, and calls `vbaseCtor` at that offset. `vbaseCtor` stores
+     * the table of [vbase] at its own `this` + 0.
      */
     private fun storedThroughVbtable(stored: ClassDecl, vbase: ClassDecl): Map<String, Set<ClassDecl>> {
         val at = builder.program.addressFactory.defaultAddressSpace.getAddress(0x500000L)
