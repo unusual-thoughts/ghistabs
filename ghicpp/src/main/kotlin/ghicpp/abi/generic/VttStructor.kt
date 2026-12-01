@@ -36,9 +36,9 @@ internal fun Program.findVttStructors(
     val primaries = classes.associateWith { functionSlots(it.vftables.first().addressPoint) }
     val found = mutableListOf<VttStructor>()
     for ((f, calls) in uses.vttCalls) {
-        val built = uses.stores[f]?.classes?.let(::longestPrimary) ?: continue
+        val built = uses.vptrStores[f]?.classes?.let(::longestPrimary) ?: continue
         for (call in calls) {
-            if (uses.stores[call.callee]?.classes.orEmpty().isNotEmpty()) continue
+            if (uses.vptrStores[call.callee]?.classes.orEmpty().isNotEmpty()) continue
             val table = vtableAt(call.vtt)?.first?.takeIf(::isConstructionTable) ?: continue
             val base = byTable[table] ?: holding(functionSlots(table), primaries)
             if (base == null) unmatched?.add(table) else found += VttStructor(call.callee, base, built, call.offset)

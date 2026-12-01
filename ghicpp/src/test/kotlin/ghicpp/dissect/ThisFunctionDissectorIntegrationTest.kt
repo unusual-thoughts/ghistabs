@@ -260,7 +260,7 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
                 ),
                 fn("vbaseCtor") to builder.program.storer(setOf(vbase)),
             ),
-        ).stores.map { (f, ss) -> f.name to ss.classes }.toMap()
+        ).vptrStores.map { (f, ss) -> f.name to ss.classes }.toMap()
     }
 
     @Test

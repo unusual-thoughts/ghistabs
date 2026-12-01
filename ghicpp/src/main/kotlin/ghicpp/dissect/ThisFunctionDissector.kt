@@ -407,7 +407,7 @@ class DissectionCache(
 
     /** One function's share of [Dissections]. */
     internal class Dissection(
-        val stores: List<VptrStore>? = null,
+        val vptrStores: List<VptrStore>? = null,
         val subobjectCalls: Map<Long, Set<Function>> = emptyMap(),
         val thisStores: Stores = emptyMap(),
         val inlined: List<InlinedConstruction> = emptyList(),
