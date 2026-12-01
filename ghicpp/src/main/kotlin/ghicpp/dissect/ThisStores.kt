@@ -40,17 +40,17 @@ internal fun Stores.withFills(fills: Stores): Stores {
 data class VptrStore(
     /** Address of the store instruction */
     val at: Address,
-    /** Offset into this of the store *(this+offset) */
+    /** Offset into `this` of the store *(this+offset) */
     val offset: Long,
-    /** Class the stored vptr refers to*/
+    /** Class the stored vptr refers to */
     val cls: ClassDecl,
     /** Offset that [cls]'s vptr is intended to be stored at within `this` */
     val home: Long,
     /** Whether the [offset] was determined through a vbtable (MSVC), which implies it's a virtual base */
     val throughVbtable: Boolean = false,
 ) {
-    val isVbase get() = throughVbtable && home == 0L && offset > 0L
-    val isPrimaryBase get() = offset == 0L && !throughVbtable
+    val isPrimaryAtVbase get() = throughVbtable && home == 0L && offset > 0L
+    val storedAtZero get() = offset == 0L && !throughVbtable
 }
 
 /** The stores of a vptr where it belongs. */
@@ -62,8 +62,8 @@ val List<VptrStore>.classes: Set<ClassDecl> get() = own.mapTo(mutableSetOf()) { 
 /** The functions these calls call. */
 val List<ObjectCall>.callees: Set<Function> get() = mapTo(mutableSetOf()) { it.callee }
 
-private typealias DissectionsFrom = Map<Function, DissectionCache.Dissection>
-private fun DissectionsFrom.stores(f: Function, cls: ClassDecl) = this[f]?.vptrStores?.any { it.cls == cls } == true
+private typealias AllDissections = Map<Function, DissectionCache.Dissection>
+private fun AllDissections.storesTable(f: Function, cls: ClassDecl) = this[f]?.vptrStores?.any { it.cls == cls } == true
 
 /**
  * These stores, each store of a primary table that a function makes through a vbtable, at `this` + k, where it
@@ -71,11 +71,11 @@ private fun DissectionsFrom.stores(f: Function, cls: ClassDecl) = this[f]?.vptrS
  * override its virtual bases' no vfptr of its own, so its only table is the one for the virtual base at k. Not where
  * what the function calls on `this` + k stores the same table, as a virtual base's own structor does.
  */
-private fun DissectionsFrom.vptrStores(): Map<Function, List<VptrStore>> = mapValuesNotNull { diss ->
-    diss.vptrStores?.takeUnless { stored -> stored.any { it.isPrimaryBase } }?.map { s ->
+private fun AllDissections.vptrStores(): Map<Function, List<VptrStore>> = mapValuesNotNull { diss ->
+    diss.vptrStores?.takeUnless { stored -> stored.any { it.storedAtZero } }?.map { s ->
         when {
-            !s.isVbase -> s
-            diss.subobjectCalls[s.offset].orEmpty().any { callee -> stores(callee, s.cls) } -> s
+            !s.isPrimaryAtVbase -> s
+            diss.subobjectCalls[s.offset].orEmpty().any { callee -> storesTable(callee, s.cls) } -> s
             else -> s.copy(home = s.offset)
         }
     } ?: diss.vptrStores
@@ -113,7 +113,7 @@ class InlinedConstruction(val function: Function, val at: Address, val size: Lon
  * stores through `this`, by offset ([thisStores]), and the constructors inlined after an `operator new`
  * ([inlined]).
  */
-class Dissections internal constructor(from: DissectionsFrom = emptyMap()) {
+class Dissections internal constructor(from: AllDissections = emptyMap()) {
     val vptrStores = from.vptrStores()
     val subobjectCalls: Map<Function, Map<Long, Set<Function>>> = from.mapValues { (_, r) -> r.subobjectCalls }
     val thisStores: ThisStores = from.mapValues { (_, r) -> r.thisStores }
