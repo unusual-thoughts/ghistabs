@@ -5,6 +5,14 @@ import ghidra.framework.options.Options
 import ghidra.program.model.listing.Program
 import ghidrakt.*
 import ghidrakt.diagnose.Level
+import ghidrakt.serde.BoolOption
+import ghidrakt.serde.EnumOption
+import ghidrakt.serde.OptionContainer
+import ghidrakt.serde.SerializedOption
+import ghidrakt.serde.analyzerOptions
+import ghidrakt.serde.get
+import ghidrakt.serde.register
+import ghidrakt.serde.setAnalyzerEnabled
 
 class ImportOptions() : OptionContainer() {
     var applyPlateComments: Boolean by PLATE_COMMENTS

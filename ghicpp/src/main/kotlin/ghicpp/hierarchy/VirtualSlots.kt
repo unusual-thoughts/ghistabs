@@ -30,6 +30,7 @@ import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.SymbolType
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
+import ghidrakt.serde.AddressSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 

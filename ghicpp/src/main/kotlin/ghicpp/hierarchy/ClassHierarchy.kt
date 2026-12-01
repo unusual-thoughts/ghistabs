@@ -21,6 +21,7 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.listing.VariableUtilities
 import ghidra.program.model.symbol.*
 import ghidrakt.*
+import ghidrakt.serde.AddressSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 

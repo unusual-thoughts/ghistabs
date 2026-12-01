@@ -6,6 +6,7 @@ import ghidra.program.model.listing.CommentType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.compat.LOADS_AOUT
 import ghidrakt.diagnose.CapturingSink
 import ghidrakt.diagnose.Level
 import ghidrakt.test.must

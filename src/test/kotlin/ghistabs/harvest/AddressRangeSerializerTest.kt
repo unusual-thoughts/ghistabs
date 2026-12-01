@@ -1,7 +1,7 @@
 package ghistabs.harvest
 
 import ghidra.program.model.address.AddressRangeImpl
-import ghidrakt.DetachedAddresses
+import ghidrakt.serde.DetachedAddresses
 import ghidrakt.test.mustBe
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Test

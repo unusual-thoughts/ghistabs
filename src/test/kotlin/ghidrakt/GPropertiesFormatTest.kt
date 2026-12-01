@@ -1,6 +1,7 @@
 package ghidrakt
 import ghicpp.Access
 import ghidra.framework.options.GProperties
+import ghidrakt.serde.GPropertiesFormat
 import ghidrakt.test.mustBe
 import kotlinx.serialization.Serializable
 import org.junit.jupiter.api.Test

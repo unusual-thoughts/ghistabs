@@ -4,15 +4,15 @@ import ghicpp.abi.prevailingAbi
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
-import ghidrakt.BoolOption
 import ghidrakt.Demangler
 import ghidrakt.cStringAt
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.findPointers
-import ghidrakt.get
 import ghidrakt.isData
 import ghidrakt.pointerAt
-import ghidrakt.set
+import ghidrakt.serde.BoolOption
+import ghidrakt.serde.get
+import ghidrakt.serde.set
 import kotlin.ranges.rangeTo
 
 /**
