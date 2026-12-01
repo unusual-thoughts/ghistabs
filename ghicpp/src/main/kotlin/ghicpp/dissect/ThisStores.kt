@@ -38,32 +38,19 @@ internal fun Stores.withFills(fills: Stores): Stores {
  * [throughVbtable] says the function read [offset] from a vbtable, so that it is a virtual base's.
  */
 data class VptrStore(
+    /** Address of the store instruction */
     val at: Address,
+    /** Offset into this of the store *(this+offset) */
     val offset: Long,
+    /** Class the stored vptr refers to*/
     val cls: ClassDecl,
+    /** Offset that [cls]'s vptr is intended to be stored at within `this` */
     val home: Long,
+    /** Whether the [offset] was determined through a vbtable (MSVC), which implies it's a virtual base */
     val throughVbtable: Boolean = false,
-)
-
-/**
- * These stores, each store of a primary table that a function makes through a vbtable, at `this` + k, where it
- * stores no table at `this` + 0, taken as one where the table belongs: MSVC gives a class whose virtuals all
- * override its virtual bases' no vfptr of its own, so its only table is the one for the virtual base at k. Not where
- * what the function calls on `this` + k stores the same table, as a virtual base's own structor does.
- */
-private fun Map<Function, List<VptrStore>>.withVbaseHomes(
-    from: Map<Function, DissectionCache.Dissection>,
-): Map<Function, List<VptrStore>> = mapValues { (f, stored) ->
-    if (stored.any { it.offset == 0L && !it.throughVbtable }) return@mapValues stored
-    val calls = from[f]?.subobjectCalls.orEmpty()
-    stored.map { s ->
-        val vbase = s.throughVbtable && s.home == 0L && s.offset > 0L
-        if (vbase && calls[s.offset].orEmpty().none { g -> this[g].orEmpty().any { it.cls == s.cls } }) {
-            s.copy(home = s.offset)
-        } else {
-            s
-        }
-    }
+) {
+    val isVbase get() = throughVbtable && home == 0L && offset > 0L
+    val isPrimaryBase get() = offset == 0L && !throughVbtable
 }
 
 /** The stores of a vptr where it belongs. */
@@ -74,6 +61,25 @@ val List<VptrStore>.classes: Set<ClassDecl> get() = own.mapTo(mutableSetOf()) { 
 
 /** The functions these calls call. */
 val List<ObjectCall>.callees: Set<Function> get() = mapTo(mutableSetOf()) { it.callee }
+
+private typealias DissectionsFrom = Map<Function, DissectionCache.Dissection>
+private fun DissectionsFrom.stores(f: Function, cls: ClassDecl) = this[f]?.vptrStores?.any { it.cls == cls } == true
+
+/**
+ * These stores, each store of a primary table that a function makes through a vbtable, at `this` + k, where it
+ * stores no table at `this` + 0, taken as one where the table belongs: MSVC gives a class whose virtuals all
+ * override its virtual bases' no vfptr of its own, so its only table is the one for the virtual base at k. Not where
+ * what the function calls on `this` + k stores the same table, as a virtual base's own structor does.
+ */
+private fun DissectionsFrom.vptrStores(): Map<Function, List<VptrStore>> = mapValuesNotNull { diss ->
+    diss.vptrStores?.takeUnless { stored -> stored.any { it.isPrimaryBase } }?.map { s ->
+        when {
+            !s.isVbase -> s
+            diss.subobjectCalls[s.offset].orEmpty().any { callee -> stores(callee, s.cls) } -> s
+            else -> s.copy(home = s.offset)
+        }
+    } ?: diss.vptrStores
+}
 
 /**
  * A call of [callee] on `this` + [offset] that passes the address [vtt] after `this`. An Itanium structor calls
@@ -107,9 +113,8 @@ class InlinedConstruction(val function: Function, val at: Address, val size: Lon
  * stores through `this`, by offset ([thisStores]), and the constructors inlined after an `operator new`
  * ([inlined]).
  */
-class Dissections internal constructor(from: Map<Function, DissectionCache.Dissection> = emptyMap()) {
-    val vptrStores =
-        from.mapNotNull { (f, r) -> r.stores?.let { f to it } }.toMap().withVbaseHomes(from)
+class Dissections internal constructor(from: DissectionsFrom = emptyMap()) {
+    val vptrStores = from.vptrStores()
     val subobjectCalls: Map<Function, Map<Long, Set<Function>>> = from.mapValues { (_, r) -> r.subobjectCalls }
     val thisStores: ThisStores = from.mapValues { (_, r) -> r.thisStores }
     val inlined: List<InlinedConstruction> = from.flatMap { (_, r) -> r.inlined }
