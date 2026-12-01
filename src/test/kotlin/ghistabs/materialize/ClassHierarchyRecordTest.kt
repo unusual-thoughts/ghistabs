@@ -1,12 +1,8 @@
 package ghistabs.materialize
 
-import ghicpp.Access
-import ghicpp.ClassHierarchyRecords
+import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Base
 import ghicpp.ClassHierarchyRecords.Entry
-import ghicpp.MemberAttrs
-import ghicpp.StructorRole
-import ghicpp.VirtKind
 import ghidra.framework.options.GProperties
 import ghidra.program.model.symbol.SourceType
 import ghidra.util.Saveable

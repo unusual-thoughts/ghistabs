@@ -1,11 +1,7 @@
 package ghistabs.build
 
-import ghidrakt.test.ForkTempDir
+import ghidrakt.test.*
 import ghidrakt.test.ForkTempDir.Companion.GHIDRA_PROPERTY
-import ghidrakt.test.mustBe
-import ghidrakt.test.mustBeFalse
-import ghidrakt.test.mustBeNull
-import ghidrakt.test.mustBeTrue
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test

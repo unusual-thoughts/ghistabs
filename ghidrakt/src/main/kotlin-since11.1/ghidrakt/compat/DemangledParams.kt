@@ -1,4 +1,4 @@
-package ghidrakt
+package ghidrakt.compat
 import ghidra.app.util.demangler.DemangledDataType
 import ghidra.app.util.demangler.DemangledFunction
 

@@ -9,9 +9,9 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataType
 import ghidra.program.model.data.DataTypeManager
-import ghidra.program.model.data.TypeDef
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
+import ghidrakt.compat.*
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -168,10 +168,3 @@ val DemangledFunction.isVarArgs get() = paramTypes.lastOrNull()?.isVarArgs == tr
  */
 fun DemangledDataType.parameterType(dtm: DataTypeManager): DataType? =
     runCatching { getDataType(dtm) }.getOrNull()?.takeIf { it.isParameterSized }
-
-/** Whether [this] has a parameter's size: neither a stand-in nor a 1-byte `undefined` in disguise. */
-val DataType.isParameterSized get() =
-    !isNotYetDefined && !isZeroLength && withoutTypedefs() != DataType.DEFAULT
-
-/** [this] with the typedefs at its top peeled off. */
-fun DataType.withoutTypedefs(): DataType = generateSequence(this) { (it as? TypeDef)?.dataType }.last()

@@ -1,7 +1,8 @@
+@file:UsesShims
+
 package ghistabs.integration
 
 import ghicpp.*
-import ghicpp.CxxAbi
 import ghicpp.abi.gcc2.Gcc2
 import ghicpp.abi.gcc2.Gcc2Abi
 import ghicpp.abi.isPrimaryVftable
@@ -31,6 +32,7 @@ import ghidra.program.model.symbol.Symbol
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.CapturingSink
 import ghidrakt.test.*
 import ghistabs.audit.DemanglerWhitelist

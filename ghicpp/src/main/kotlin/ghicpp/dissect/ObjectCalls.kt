@@ -9,7 +9,7 @@ import ghidra.program.model.pcode.HighFunction
 import ghidra.program.model.pcode.HighVariable
 import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
-import ghidrakt.orThunked
+import ghidrakt.*
 
 /** The object a call is made on, as the calling function has it. */
 sealed interface CalledObject {

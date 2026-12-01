@@ -1,4 +1,4 @@
-package ghidrakt
+package ghidrakt.compat
 import ghidra.app.util.opinion.Loaded
 import ghidra.framework.model.DomainObject
 
