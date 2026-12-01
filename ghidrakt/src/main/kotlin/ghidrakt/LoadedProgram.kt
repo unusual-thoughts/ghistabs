@@ -2,8 +2,15 @@ package ghidrakt
 import ghidra.app.util.importer.MessageLog
 import ghidra.app.util.importer.ProgramLoader
 import ghidra.framework.store.db.PackedDatabase
+import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
 import java.io.File
+
+class LoadedProgram internal constructor(val program: Program, private val consumer: Any) : AutoCloseable {
+    override fun close() {
+        program.release(consumer)
+    }
+}
 
 /**
  * Imports [binary], hinting the [compiler] spec where the file's own loaders offer one (see
@@ -44,3 +51,12 @@ fun Any.loadPackedProgram(file: File, monitor: TaskMonitor = TaskMonitor.DUMMY):
 
 /** Whether [file] is a packed database rather than a binary to import. */
 fun isPackedProgram(file: File) = file.extension.equals("gzf", ignoreCase = true)
+
+/** [loadProgram] scoped to [func], released even when it throws. */
+fun <R> Any.withProgram(
+    binary: File,
+    compiler: String? = "gcc",
+    log: MessageLog? = null,
+    monitor: TaskMonitor? = null,
+    func: (Program) -> R,
+): R = loadProgram(binary, compiler, log, monitor).use { func(it.program) }

@@ -1,4 +1,4 @@
-package ghidrakt
+package ghidrakt.serde
 
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressSpace

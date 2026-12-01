@@ -1,4 +1,4 @@
-package ghidrakt
+package ghidrakt.serde
 import ghidra.framework.options.GProperties
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.SerialDescriptor

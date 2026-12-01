@@ -2,37 +2,26 @@
 
 package ghidrakt
 import ghidra.app.cmd.disassemble.DisassembleCommand
-import ghidra.app.cmd.function.CallDepthChangeInfo
 import ghidra.app.cmd.function.CreateFunctionCmd
 import ghidra.app.decompiler.DecompInterface
 import ghidra.app.util.NamespaceUtils
-import ghidra.app.util.PseudoData
 import ghidra.app.util.PseudoDisassembler
 import ghidra.app.util.SymbolPath
 import ghidra.app.util.bin.FileByteProvider
-import ghidra.app.util.bin.InputStreamByteProvider
-import ghidra.app.util.importer.MessageLog
 import ghidra.app.util.opinion.LoaderTier
 import ghidra.program.database.data.DataTypeUtilities
 import ghidra.program.model.address.*
 import ghidra.program.model.data.*
-import ghidra.program.model.lang.Register
 import ghidra.program.model.listing.*
 import ghidra.program.model.listing.Function
-import ghidra.program.model.mem.*
-import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.scalar.Scalar
 import ghidra.program.model.symbol.Namespace
-import ghidra.program.model.symbol.Reference
 import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.Symbol
 import ghidra.program.model.symbol.SymbolTable
-import ghidra.util.ascii.AsciiCharSetRecognizer
-import ghidra.util.ascii.CharSetRecognizer
 import ghidra.util.task.CancelOnlyWrappingTaskMonitor
 import ghidra.util.task.TaskMonitor
 import java.io.File
-import java.nio.charset.Charset
 import java.nio.file.AccessMode
 
 operator fun Address.plus(rhs: Long): Address = addNoWrap(rhs)
@@ -319,111 +308,6 @@ fun Program.forceCreateData(
     return DataUtilities.createData(this, addr, dt, length, DataUtilities.ClearDataMode.CLEAR_ALL_CONFLICT_DATA)
 }
 
-/** How many bytes [dt] spans where the buffer stands: a [Dynamic] type's own decoded length, or null if unreadable. */
-fun MemBuffer.lengthHere(dt: DataType): Int? =
-    runCatching { if (dt is Dynamic) dt.getLength(this, -1) else dt.length }.getOrNull()?.takeIf { it > 0 }
-
-/**
- * [dt] decoded where the buffer stands, as a [T]: a [Scalar] for an integer type, an [Address] for a pointer,
- * a [String] for a string type. A [Dynamic] type is read at the length it sizes itself to: a LEB128 would
- * otherwise be cut to a byte, and a string type decodes nothing at length -1.
- */
-inline fun <reified T> MemBuffer.valueHere(dt: DataType): T? =
-    runCatching { dt.getValue(this, dt.defaultSettings, lengthHere(dt) ?: -1) as? T }.getOrNull()
-
-/** [dt] over the bytes where the buffer stands, laid nowhere, or null unless every byte is initialized memory. */
-fun MemBuffer.dataHere(dt: DataType): Data? = runCatching { PseudoData(memory.program, address, dt, this) }.getOrNull()
-    // PseudoData zero-fills bytes it can't read, so check they are all there
-    ?.takeIf { memory.allInitializedAddressSet.contains(it.minAddress, it.maxAddress) }
-
-/** The bytes of the NUL-terminated string where the buffer stands, NUL left off, if [lengths] holds how many. */
-fun MemBuffer.cBytesHere(lengths: IntRange): ByteArray? = ByteArray(lengths.last + 1).run {
-    // getBytes stops short at unreadable memory, so a NUL past what it read is never found
-    asSequence().take(getBytes(this, 0)).indexOf(0).takeIf { it in lengths }?.let(::copyOf)
-}
-
-/**
- * [cBytesHere] decoded as [charset], if [charSet] has every character. A byte [charset] can't decode
- * becomes U+FFFD, which [charSet] can turn down.
- */
-fun MemBuffer.cStringHere(
-    lengths: IntRange,
-    charSet: CharSetRecognizer = AsciiCharSetRecognizer(),
-    charset: Charset = Charsets.US_ASCII,
-): String? = cBytesHere(lengths)?.toString(charset)?.takeIf { it.all { c -> charSet.contains(c.code) } }
-
-private val MemBuffer.pointerType get() = PointerDataType(memory.program.dataTypeManager)
-
-/** Moves the buffer to [addr], so the next `next…` call reads there. */
-fun MutableMemBuffer.seek(addr: Address) = apply { setPosition(addr) }
-
-/** Moves the buffer past [length] bytes; false, leaving it where it is, if that would leave the address space. */
-fun MutableMemBuffer.skip(length: Int) = runCatching { advance(length) }.isSuccess
-
-/** [valueHere], then past it; null if the buffer can't move past it, so a read loop always moves on or stops. */
-inline fun <reified T> MutableMemBuffer.nextValue(dt: DataType): T? =
-    valueHere<T>(dt)?.takeIf { lengthHere(dt)?.let(::skip) == true }
-
-/** [dataHere], then past it; null if the buffer can't move past it. */
-fun MutableMemBuffer.nextData(dt: DataType): Data? = dataHere(dt)?.takeIf { skip(it.length) }
-
-fun MutableMemBuffer.nextPointerData(): Data? = nextData(pointerType)
-
-fun MutableMemBuffer.nextPointer(): Address? = nextValue(pointerType)
-
-/** A buffer for reading forward from [start]: it caches a window of memory, so reads near the last are cheap. */
-fun Program.cursorAt(start: Address = memory.minAddress): MutableMemBuffer = MemoryBufferImpl(memory, start)
-
-/** Every aligned word in the initialized data blocks of the default space, with the address it holds. */
-fun Program.findPointers() = cursorAt().run {
-    sequence {
-        for (b in memory.blocks.filter {
-            it.isInitialized && !it.isExecute &&
-                it.start.addressSpace == addressFactory.defaultAddressSpace
-        }) {
-            seek(b.start.alignTo(defaultPointerSize.toLong()))
-            while (address in b) {
-                yield(address to (nextPointer() ?: break))
-            }
-        }
-    }
-}
-
-/** A buffer that reads straight from memory at [addr], for a one-off read where a cached window would be wasted. */
-fun Program.bytesAt(addr: Address): MemBuffer = DumbMemBufferImpl(memory, addr)
-
-/**
- * [dt] read over the bytes at [addr] without laying anything in the listing, or null if they are not
- * all readable. The data type does the decoding — width, endianness, sign, which address space a
- * pointer lands in — so a caller never reassembles bytes by hand.
- */
-fun Program.dataAt(addr: Address, dt: DataType): Data? = bytesAt(addr).dataHere(dt)
-
-/** [dt]'s value at [addr] ([valueHere]). */
-inline fun <reified T> Program.valueAt(addr: Address, dt: DataType): T? = bytesAt(addr).valueHere(dt)
-
-/** How many bytes [dt] spans at [addr] ([lengthHere]). */
-fun Program.lengthAt(addr: Address, dt: DataType): Int? = bytesAt(addr).lengthHere(dt)
-
-/**
- * The pointer stored at [addr], taken as it stands. The loader has already relocated what memory
- * holds, so this is the address it points at in the program as loaded.
- */
-fun Program.pointerAt(addr: Address): Address? = valueAt(addr, PointerDataType(dataTypeManager))
-
-/** Whether [addr] is in an executable block. */
-fun Program.isCode(addr: Address) = memory.getBlock(addr)?.isExecute == true
-
-/** The references to [addr] that take its address rather than call or jump there, from code or data. */
-fun Program.addressTakers(addr: Address): Sequence<Reference> = referenceManager.getReferencesTo(addr).iterator()
-    .asSequence().filterNot { it.referenceType.isCall || it.referenceType.isJump }
-
-/** Whether an instruction takes [addr]'s address, as a constructor takes its vtable's address point. */
-fun Program.isTakenByCode(addr: Address) = addressTakers(addr).any { listing.getInstructionAt(it.fromAddress) != null }
-
-/** Whether [addr] is in a block that holds bytes, which an EXTERNAL placeholder doesn't. */
-fun Program.isInitialized(addr: Address) = memory.getBlock(addr)?.isInitialized == true
-
 /**
  * The function at [addr], made there if code with none sits there: disassembled first, as nothing may have
  * reached code only a pointer leads to (a function called only through its vtable). Null outside initialized
@@ -437,132 +321,6 @@ fun Program.functionAtOrCreate(addr: Address): Function? {
     return functionManager.getFunctionAt(addr)
 }
 
-/** Whether [addr] is in an initialized block that isn't executable. */
-fun Program.isData(addr: Address) = memory.getBlock(addr)?.let { it.isInitialized && !it.isExecute } == true
-
-/** The bytes of the NUL-terminated string at [addr] ([cBytesHere]). */
-fun Program.cBytesAt(addr: Address, lengths: IntRange) = bytesAt(addr).cBytesHere(lengths)
-
-/** The NUL-terminated string at [addr] ([cStringHere]). */
-fun Program.cStringAt(
-    addr: Address,
-    lengths: IntRange,
-    charSet: CharSetRecognizer = AsciiCharSetRecognizer(),
-    charset: Charset = Charsets.US_ASCII,
-) = bytesAt(addr).cStringHere(lengths, charSet, charset)
-
-val MemoryBlock.byteProvider get() = InputStreamByteProvider(data, size)
-
-/**
- * Where the program's default calling convention starts its stack parameters — the bias between a
- * gcc frame offset and a Ghidra one.
- *
- * The *default* convention, not [ghidra.program.model.listing.VariableUtilities.getBaseStackParamOffset]'s
- * per-function answer: x86gcc gives `processEntry` `stackshift="0"` against `__cdecl`'s 4,
- * so asking whichever function a caller had first could shift every stack slot in the program by a pointer.
- * Fallback as Ghidra's, for a convention with no stack ParamEntry to derive an offset from.
- */
-val Program.baseStackParamOffset get() = compilerSpec.defaultCallingConvention.run {
-    stackParameterOffset?.toInt() ?: stackshift
-}
-
-/**
- * How many instructions from the entry a prologue may take to set up its frame pointer. The scan also
- * stops at the first instruction that does not simply fall through, so this only bounds a straight run.
- */
-private const val PROLOGUE_SCAN = 32
-
-private val Program.stackPointer get() = compilerSpec.stackPointer
-
-/**
- * This processor's frame pointer, in Ghidra's spelling: %ebp, %rbp, and SPARC's %i6, which Ghidra names
- * `fp`. Null on a processor not listed here.
- */
-private val Program.framePointer get() = when (language.processor.toString()) {
-    "x86" -> if (defaultPointerSize == 8) "RBP" else "EBP"
-    "Sparc" -> "fp"
-    else -> null
-}?.let(::getRegister)
-
-/**
- * How far below the entry SP this function's prologue set the frame pointer that gcc's stab offsets
- * count from. On x86 that is usually the one saved-FP push [Program.baseStackParamOffset] implies, but a
- * realigning `main` (gcc >= 4.1: `lea 4(%esp),%ecx; and $-16,%esp; push -4(%ecx); push %ebp`) sits a copied
- * return address deeper (Ghidra tracks the `and` at depth 0 as no change). On SPARC, `save`'s p-code copies
- * `fp = sp` before it moves `sp`, so the depth at the `save` is 0: the frame pointer is the entry SP itself,
- * nowhere near the convention's stack-parameter offset.
- *
- * Only a copy of SP into the architecture's frame register ([framePointer]) counts; a
- * processor without one keeps the convention-derived bias.
- */
-fun Function.frameBias(monitor: TaskMonitor = TaskMonitor.DUMMY): Int = program.framePointer?.let { fp ->
-    setsFramePointer(fp)?.let { setsFp ->
-        CallDepthChangeInfo(this, AddressSet(entryPoint..setsFp.address), null, monitor)
-            .getSPDepth(setsFp.address).takeIf {
-                it != Function.INVALID_STACK_DEPTH_CHANGE && it != Function.UNKNOWN_STACK_DEPTH_CHANGE
-            }?.let { -it }
-    }
-} ?: program.baseStackParamOffset
-
-/** The prologue instruction that copies SP into [fp], within its straight run from the entry. */
-private fun Function.setsFramePointer(fp: Register) = program.listing
-    .getInstructions(entryPoint, true).iterator().asSequence()
-    .take(PROLOGUE_SCAN)
-    .takeWhile { it.flowType.isFallthrough }
-    .firstOrNull { ins ->
-        ins.pcode.any { op ->
-            op.opcode == PcodeOp.COPY && program.getRegister(op.getInput(0)) == program.stackPointer &&
-                program.getRegister(op.output) == fp
-        }
-    }
-
-/** The stack alignments an x86 frame's local area can be laid to: STACK_BOUNDARY up to a 32-byte local. */
-private val FRAME_ALIGNMENTS = listOf(8, 16, 32)
-
-/**
- * How far above their slots gcc >= 4.8 wrote this function's stab frame [offsets], read off the code in [span].
- *
- * Under LRA, dbxout's `eliminate_regs` reads reload's elimination table, last filled by `ira_costs` before
- * any hard register was allocated. `ix86_compute_frame_layout` then saw no callee-saved register, so the
- * soft frame pointer locals count from sat at `align(hfp, A)` below the CFA rather than at
- * `align(hfp + saves, A)`, where `hfp` is the return address and saved frame pointer and `A` the frame's
- * `stack_alignment_needed`. The shift is the difference of the two. The registers pushed after the frame
- * pointer give `saves`, but `A` is in no stab, and a register already live before allocation (4.8/4.9's PIC
- * `%ebx`) was in the stale layout too; so of the shifts those allow, this takes the one that puts most of
- * [offsets] on a frame-pointer displacement the code uses. 0 on a tie, and when nothing is pushed after
- * the frame pointer: then both layouts agree, as they do for every gcc before 4.8.
- */
-fun Function.staleFrameShift(offsets: Collection<Int>, span: AddressSetView): Int {
-    val fp = program.framePointer ?: return 0
-    val setsFp = setsFramePointer(fp) ?: return 0
-    val word = program.defaultPointerSize
-    val saves = program.listing.getInstructions(setsFp.address, true).iterator().asSequence()
-        .drop(1)
-        .takeWhile { it.mnemonicString == "PUSH" }
-        .count() * word
-    if (saves == 0 || offsets.isEmpty()) return 0
-    val used = program.listing.getInstructions(span, true).iterator().asSequence()
-        .flatMap { it.pcode.asSequence() }
-        .filter { it.opcode == PcodeOp.INT_ADD && program.getRegister(it.getInput(0)) == fp }
-        .map { it.getInput(1) }
-        .filter { it.isConstant }
-        .map { (it.offset shl (64 - 8 * it.size) shr (64 - 8 * it.size)).toInt() }
-        // Above that, the saves themselves and the epilogue's `lea -saves(%ebp),%esp`.
-        .filterTo(mutableSetOf()) { it < -saves }
-    val hfp = 2 * word
-    fun align(n: Int, a: Int) = (n + a - 1) / a * a
-    val shifts = (listOf(word) + FRAME_ALIGNMENTS).flatMap { a ->
-        (0..saves step word).map { stale -> align(hfp + saves, a) - align(hfp + stale, a) }
-    }.toSortedSet()
-    return shifts.maxBy { shift -> offsets.count { it - shift in used } }
-}
-
-class LoadedProgram internal constructor(val program: Program, private val consumer: Any) : AutoCloseable {
-    override fun close() {
-        program.release(consumer)
-    }
-}
-
 /** Whether some loader that actually targets this file offers a spec carrying [compiler].  */
 internal fun File.offersCompilerSpec(compiler: String) = FileByteProvider(this, null, AccessMode.READ).use { provider ->
     provider.allSupportedLoadSpecs().any { (loader, specs) ->
@@ -570,15 +328,6 @@ internal fun File.offersCompilerSpec(compiler: String) = FileByteProvider(this, 
             specs.any { it.languageCompilerSpec?.compilerSpecID?.idAsString == compiler }
     }
 }
-
-/** [loadProgram] scoped to [func], released even when it throws. */
-fun <R> Any.withProgram(
-    binary: File,
-    compiler: String? = "gcc",
-    log: MessageLog? = null,
-    monitor: TaskMonitor? = null,
-    func: (Program) -> R,
-): R = loadProgram(binary, compiler, log, monitor).use { func(it.program) }
 
 /** [f] over this decompiler open on [program], null if it would not open; disposed of either way. */
 fun <T> DecompInterface.useWith(program: Program, f: (DecompInterface) -> T): T? = try {
