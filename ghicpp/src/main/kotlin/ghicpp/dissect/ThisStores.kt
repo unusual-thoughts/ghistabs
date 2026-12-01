@@ -81,13 +81,13 @@ class InlinedConstruction(val function: Function, val at: Address, val size: Lon
 }
 
 /**
- * What each decompiled function does with `this`: the vptrs it stores, in address order ([stores]), the
+ * What each decompiled function does with `this`: the vptrs it stores, in address order ([vptrStores]), the
  * functions it calls on `this` or a subobject of it, by offset into it ([subobjectCalls]), and the fields it
  * stores through `this`, by offset ([thisStores]), and the constructors inlined after an `operator new`
  * ([inlined]).
  */
 class Dissections internal constructor(from: Map<Function, DissectionCache.Dissection> = emptyMap()) {
-    val stores: Map<Function, List<VptrStore>> = from.mapNotNull { (f, r) -> r.stores?.let { f to it } }.toMap()
+    val vptrStores = from.mapNotNull { (f, r) -> r.vptrStores?.let { f to it } }.toMap()
     val subobjectCalls: Map<Function, Map<Long, Set<Function>>> = from.mapValues { (_, r) -> r.subobjectCalls }
     val thisStores: ThisStores = from.mapValues { (_, r) -> r.thisStores }
     val inlined: List<InlinedConstruction> = from.flatMap { (_, r) -> r.inlined }
@@ -110,12 +110,12 @@ class Dissections internal constructor(from: Map<Function, DissectionCache.Disse
     }.filterValues { it.isNotEmpty() }
 
     /** The calls [this] makes on `this` or a subobject of it before the first store of a vptr where it belongs. */
-    fun Function.pre(): List<ObjectCall> = stores[this]?.own?.firstOrNull()?.at?.let { first ->
+    fun Function.pre(): List<ObjectCall> = vptrStores[this]?.own?.firstOrNull()?.at?.let { first ->
         callsOnThis().filter { it.at < first }
     }.orEmpty()
 
     /** The calls [this] makes on `this` or a subobject of it after the last store of a vptr where it belongs. */
-    fun Function.post(): List<ObjectCall> = stores[this]?.own?.lastOrNull()?.at?.let { last ->
+    fun Function.post(): List<ObjectCall> = vptrStores[this]?.own?.lastOrNull()?.at?.let { last ->
         callsOnThis().filter { it.at > last }
     }.orEmpty()
 
@@ -137,7 +137,7 @@ class Dissections internal constructor(from: Map<Function, DissectionCache.Disse
         slots: Map<Function, Set<ClassDecl>>,
         convention: StructorConvention,
     ): Map<Function, Pair<ClassDecl, StructorRole>> = buildMap {
-        val owners = stores.mapNotNull { (f, s) -> storedClass(s.classes)?.let { f to it } }.toMap()
+        val owners = vptrStores.mapNotNull { (f, s) -> storedClass(s.classes)?.let { f to it } }.toMap()
 
         for ((slot, held) in slots) {
             val own = owners[slot]
