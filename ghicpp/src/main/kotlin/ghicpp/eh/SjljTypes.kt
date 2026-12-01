@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghicpp.eh
 
 import ghidra.program.model.data.*

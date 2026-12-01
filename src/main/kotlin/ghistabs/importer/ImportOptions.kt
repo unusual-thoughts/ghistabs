@@ -12,6 +12,7 @@ import ghidrakt.serde.SerializedOption
 import ghidrakt.serde.analyzerOptions
 import ghidrakt.serde.get
 import ghidrakt.serde.register
+import ghidrakt.serde.set
 import ghidrakt.serde.setAnalyzerEnabled
 
 class ImportOptions() : OptionContainer() {
