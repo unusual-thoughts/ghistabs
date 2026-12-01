@@ -6,7 +6,6 @@ import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.lang.Register
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
-import ghidra.program.model.pcode.PcodeOp
 import ghidra.util.task.TaskMonitor
 
 /**
@@ -62,16 +61,17 @@ private const val PROLOGUE_SCAN = 32
 private val Program.sp get() = compilerSpec.stackPointer
 
 /** The prologue instruction that copies SP into [fp], within its straight run from the entry. */
-private fun Function.setsFramePointer(fp: Register) = program.listing
-    .getInstructions(entryPoint, true).iterator().asSequence()
-    .take(PROLOGUE_SCAN)
-    .takeWhile { it.flowType.isFallthrough }
-    .firstOrNull { ins ->
-        ins.pcode.any { op ->
-            op.opcode == PcodeOp.COPY && program.getRegister(op.getInput(0)) == program.sp &&
-                program.getRegister(op.output) == fp
+private fun Function.setsFramePointer(fp: Register) = program.run {
+    listing
+        .getInstructions(entryPoint, true).iterator().asSequence()
+        .take(PROLOGUE_SCAN)
+        .takeWhile { it.flowType.isFallthrough }
+        .firstOrNull { ins ->
+            ins.pcode.any { op ->
+                op.asCopy()?.let { getRegister(it) } == sp && getRegister(op.output) == fp
+            }
         }
-    }
+}
 
 /** The stack alignments an x86 frame's local area can be laid to: STACK_BOUNDARY up to a 32-byte local. */
 private val FRAME_ALIGNMENTS = listOf(8, 16, 32)
@@ -100,10 +100,8 @@ fun Function.staleFrameShift(offsets: Collection<Int>, span: AddressSetView): In
     if (saves == 0 || offsets.isEmpty()) return 0
     val used = program.listing.getInstructions(span, true).iterator().asSequence()
         .flatMap { it.pcode.asSequence() }
-        .filter { it.opcode == PcodeOp.INT_ADD && program.getRegister(it.getInput(0)) == fp }
-        .map { it.getInput(1) }
-        .filter { it.isConstant }
-        .map { (it.offset shl (64 - 8 * it.size) shr (64 - 8 * it.size)).toInt() }
+        .mapNotNull { it.asAdd()?.takeIf { (first, _) -> program.getRegister(first) == fp }?.second }
+        .mapNotNull { it.signedConstant?.toInt() }
         // Above that, the saves themselves and the epilogue's `lea -saves(%ebp),%esp`.
         .filterTo(mutableSetOf()) { it < -saves }
     val hfp = 2 * word

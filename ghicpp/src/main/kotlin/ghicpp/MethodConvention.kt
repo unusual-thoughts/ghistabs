@@ -62,9 +62,7 @@ fun Function.thisAt(thisStorage: Address? = program.thisStorage()): Address? =
     if (returnsInSlot()) argumentAt(1) else thisStorage
 
 /** The argument a call passes [callee] as its `this`. */
-fun PcodeOp.thisArgument(callee: Function): Varnode? = callee.thisIndex().let { i ->
-    if (numInputs > i + 1) getInput(i + 1) else null
-}
+fun PcodeOp.thisArgument(callee: Function): Varnode? = this[callee.thisIndex() + 1]
 
 /**
  * Turns a method's x86 `__fastcall` with nothing in EDX into the `__thiscall` it really is, the ECX
