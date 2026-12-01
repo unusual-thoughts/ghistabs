@@ -164,6 +164,21 @@ class PlainBasesIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `a deleting destructor folded alike across classes deriving from the one it destroys says nothing more`() {
+        // A and T have empty destructors, so the linker folds their deleting destructors into one calling S's.
+        val slots = mapOf(
+            "S" to listOf("sDelete", "s2"),
+            "A" to listOf("folded", "s2", "a3"),
+            "T" to listOf("folded", "s2", "t3", "t4"),
+        )
+        bases(
+            mapOf("sDtor" to setOf("S")),
+            mapOf("sDelete" to mapOf(0L to setOf("sDtor")), "folded" to mapOf(0L to setOf("sDtor"))),
+            slots,
+        ) mustBe mapOf("A" to listOf("S" to 0L), "T" to listOf("S" to 0L))
+    }
+
+    @Test
     fun `a slot whose first argument is the object it returns makes no base`() {
         // gcc's i386 code passes a class returned by value in memory ahead of this, and pops it: `ret 4`.
         val slots = mapOf(

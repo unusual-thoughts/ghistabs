@@ -554,15 +554,3 @@ fun ClassHierarchy.unattachedVirtuals(program: Program): Set<Address> =
     classes.flatMap { it.inherited }.filter { it.ownerPath.isEmpty() }
         .map { it.address }
         .filterTo(sortedSetOf()) { at -> program.functionManager.getFunctionAt(at)?.isTrivialStub() != true }
-
-/**
- * Whether this function is a stub alike in many classes: at most [TRIVIAL_STUB_INSTRUCTIONS] instructions and no
- * call, as `ret`, `xor eax, eax; ret 4` or `mov eax, [ecx+0x10]; ret`.
- */
-fun Function.isTrivialStub(): Boolean {
-    val instructions = program.listing.getInstructions(body, true).iterator().asSequence()
-        .take(TRIVIAL_STUB_INSTRUCTIONS + 1).toList()
-    return instructions.size <= TRIVIAL_STUB_INSTRUCTIONS && instructions.none { it.flowType.isCall }
-}
-
-private const val TRIVIAL_STUB_INSTRUCTIONS = 2
