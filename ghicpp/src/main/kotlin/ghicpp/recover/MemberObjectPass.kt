@@ -245,6 +245,11 @@ class MemberObjectPass(
             drafts = merged + structorBases(merged)
         }
 
+        /**
+         * The constructors of this class, wherever it was found. A class the class pass found has the constructors
+         * the class pass identified. A class this pass drafted has the constructors gathered for it from its
+         * containers' calls, including those of any class merged into it.
+         */
         fun ContainingClass.ctors(): Set<Function> = when (this) {
             is ContainingClass.Existing -> found.constructors.filterValues { it == cls }.keys
             is NonPolymorphicClass -> merged.ctors
