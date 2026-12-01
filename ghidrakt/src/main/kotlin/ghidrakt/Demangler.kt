@@ -170,8 +170,7 @@ fun DemangledDataType.parameterType(dtm: DataTypeManager): DataType? =
     runCatching { getDataType(dtm) }.getOrNull()?.takeIf { it.isParameterSized }
 
 /** Whether [this] has a parameter's size: neither a stand-in nor a 1-byte `undefined` in disguise. */
-val DataType.isParameterSized get() =
-    !isNotYetDefined && !isZeroLength && withoutTypedefs() != DataType.DEFAULT
+val DataType.isParameterSized get() = !isNotYetDefined && !isZeroLength && withoutTypedefs() != DataType.DEFAULT
 
 /** [this] with the typedefs at its top peeled off. */
 fun DataType.withoutTypedefs(): DataType = generateSequence(this) { (it as? TypeDef)?.dataType }.last()
