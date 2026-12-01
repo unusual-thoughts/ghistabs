@@ -245,6 +245,11 @@ class MemberObjectPass(
             drafts = merged + structorBases(merged)
         }
 
+        fun ContainingClass.ctors(): Set<Function> = when (this) {
+            is ContainingClass.Existing -> found.constructors.filterValues { it == cls }.keys
+            is NonPolymorphicClass -> merged.ctors
+        }
+
         /**
          * The base this class's structors build at `this` + 0, or null: what its constructors call first there and
          * its destructors last, none of them a known structor, a function [taken] by another class, or one function
@@ -377,18 +382,14 @@ class MemberObjectPass(
             val candidates = subobjects.filter { (sub, what) ->
                 sub.offset > 0 && what.decl != null && sub.container.decl is PlainClass
             }
-            fun ctorsOf(c: ContainingClass): Set<Function> = when (c) {
-                is ContainingClass.Existing -> found.constructors.filterValues { it == c.cls }.keys
-                is NonPolymorphicClass -> c.merged.ctors
-            }
-            val callers = dissector.readCalls(candidates.flatMap { ctorsOf(it.first.container) }.distinct(), monitor)
+            val callers = dissector.readCalls(candidates.flatMap { it.first.container.ctors() }.distinct(), monitor)
             val flagged = callers.objectCalls.mapValues { (_, calls) ->
                 calls.filter { it.obj == CalledObject.This && it.offset > 0 && it.flag == 0L && !it.slot }
             }
             val callees = dissector.readCalls(flagged.values.flatten().map { it.callee }.distinct(), monitor)
             return candidates.mapNotNull { (sub, what) ->
-                val built = ctorsOf(what)
-                val isBase = ctorsOf(sub.container).any { f ->
+                val built = what.ctors()
+                val isBase = sub.container.ctors().any { f ->
                     val own = callers.vbtables[f].orEmpty()
                     flagged[f].orEmpty().any { call ->
                         call.offset == sub.offset && call.callee in built &&
