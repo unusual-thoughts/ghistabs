@@ -124,7 +124,8 @@ class AllocationSizeFinder(
         for (call in calls.objectCalls.values.flatten()) {
             val cls = ctors[call.callee]?.takeUnless { call.slot } ?: continue
             val obj = call.obj as? CalledObject.Returned ?: continue
-            if (call.offset != 0L || obj.madeBy?.name !in abi.operatorNewNames || obj.madeAt in inlinedAt) continue
+            val new = with(dissector) { obj.madeBy?.isOperatorNew(abi) == true }
+            if (call.offset != 0L || !new || obj.madeAt in inlinedAt) continue
             obj.arg?.let { sizes.getOrPut(cls) { mutableSetOf() } += it }
         }
         return sizes.mapValues { (cls, all) ->

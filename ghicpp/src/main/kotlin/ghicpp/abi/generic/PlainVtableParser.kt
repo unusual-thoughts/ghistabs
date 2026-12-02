@@ -1,12 +1,8 @@
 package ghicpp.abi.generic
 
 import ghicpp.*
-import ghicpp.abi.holdsPureVirtualStub
-import ghicpp.abi.isTrivialStub
+import ghicpp.abi.*
 import ghicpp.abi.msvc.Msvc
-import ghicpp.abi.ofVtableSymbol
-import ghicpp.abi.slotFunction
-import ghicpp.abi.slots
 import ghicpp.dissect.*
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Function

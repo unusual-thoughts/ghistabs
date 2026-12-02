@@ -47,6 +47,9 @@ class ClassPass(
     /** Whether a constructor inlined after `operator new` is read for its class's size, bases and fields. */
     var inlinedConstructors: Boolean by INLINED_CONSTRUCTORS
 
+    /** Whether an unnamed `operator new` and `operator delete` are found by how they are called, and named. */
+    var discoverOperators: Boolean by DISCOVER_OPERATORS
+
     /** Whether the member objects [run]'s constructors build get classes, laid in their holders ([layMembers]). */
     var memberObjects: Boolean by MEMBER_OBJECTS
 
@@ -75,7 +78,8 @@ class ClassPass(
 
     /** Runs the pass over the classes [parser] reads. */
     fun run(monitor: TaskMonitor = DUMMY): Result {
-        val cache = DissectionCache(fillArrays, abi.operatorNewNames.takeIf { inlinedConstructors }.orEmpty())
+        val news = abi.operatorNewNames.takeIf { inlinedConstructors }.orEmpty()
+        val cache = DissectionCache(fillArrays, news, discoverOperators)
         // The parser dissecting the storers as it parses reads them so, and this reads them off it.
         (parser as? DissectingParser)?.cache = cache
         val read = parser.parse(monitor)
@@ -104,6 +108,9 @@ class ClassPass(
             val cls = structor.first.ns?.toClass() ?: return@count false
             nameStructor(func, cls, structor.second)
         }
+        found.deleter?.let { label(it, OPERATOR_DELETE) }
+        // gcc's `__cxa_allocate_exception` passes for `operator new` too, so only a lone one is named.
+        found.news.singleOrNull()?.let { label(it, OPERATOR_NEW) }
         val ctors = found.constructors
         val stores = found.constructorStores
         val methodStores = if (methodSizes) methodsReach(read.classes, owners, structors, inspector, monitor) else null
@@ -269,6 +276,18 @@ class ClassPass(
         }.getOrDefault(false)
     }
 
+    /**
+     * Names [func], an `operator new` or `operator delete` found by how it is called, [name]. A name Ghidra gave by
+     * default is replaced. Any other name stays primary, with [name] added as a label.
+     */
+    private fun label(func: Function, name: String) = runCatching {
+        if (func.symbol.source == SourceType.DEFAULT) {
+            func.setName(name, SourceType.ANALYSIS)
+        } else {
+            program.symbolTable.createLabel(func.entryPoint, name, SourceType.ANALYSIS)
+        }
+    }.onFailure { warn("class-operator-unnamed", "${func.name} -> $name: $it", func.entryPoint) }
+
     /** Writes each class's record over an earlier run's, so a rerun finds `RecoverClassesFromRTTIScript`'s struct. */
     private fun writeRecords(classes: Collection<ClassDecl>) {
         val entries = classes.mapNotNull { cls ->
@@ -308,6 +327,13 @@ class ClassPass(
             "Class sizes from methods",
             "Make a class at least as large as the fields its own virtual functions and destructors load and " +
                 "store through this reach, as well as its constructors'",
+            true,
+        )
+        val DISCOVER_OPERATORS = BoolOption(
+            "Operators new and delete by use",
+            "Where no function is named operator new, take the one that constructors of several classes run on " +
+                "the result of, called with a constant size. Where none is named operator delete, take the one " +
+                "that deleting destructors of several classes call last. Name each one so",
             true,
         )
         val MEMBER_OBJECTS = BoolOption(

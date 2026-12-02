@@ -185,6 +185,9 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
     /** The functions each calls on `this` itself. */
     private val thisCalls = subobjectCalls.mapValues { (_, calls) -> calls[0L].orEmpty() }
 
+    /** The class whose vptr each function stores, where it stores one class's. */
+    private val owners by lazy { vptrStores.mapNotNull { (f, s) -> storedClass(s.classes)?.let { f to it } }.toMap() }
+
     /** The class a slot held by [held] deletes when it destroys a [cls]: [cls], or the one most derived. */
     private fun deleting(held: Set<ClassDecl>, cls: ClassDecl): ClassDecl? {
         val derived = held.filter { it == cls || it.derivesFrom(cls) }
@@ -194,14 +197,15 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
     /**
      * A constructor is never virtual, so a slot that stores vptrs, or calls a function that does,
      * destroys: a deleting destructor if it frees `this`, and the function it calls the destructor. The
-     * other storers go by their calls ([sortByCalls]), as `RecoverClassesFromRTTIScript` sorts them.
+     * other storers go by their calls ([sortByCalls]), as `RecoverClassesFromRTTIScript` sorts them. With
+     * [discover], an unnamed `operator delete` is found by how it is called ([deleters]).
      */
     fun roles(
         slots: Map<Function, Set<ClassDecl>>,
         convention: StructorConvention,
+        discover: Boolean = true,
     ): Map<Function, Pair<ClassDecl, StructorRole>> = buildMap {
-        val owners = vptrStores.mapNotNull { (f, s) -> storedClass(s.classes)?.let { f to it } }.toMap()
-        val deletes = deleters(slots, owners, convention)
+        val deletes = deleters(slots, convention, discover)
 
         for ((slot, held) in slots) {
             val own = owners[slot]
@@ -214,14 +218,14 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
                 else -> {
                     val (dtor, cls, holder) = thisCalls[slot].orEmpty().mapNotNull { f ->
                         owners[f]?.let { cls -> deleting(held, cls)?.let { Triple(f, cls, it) } }
-                    }.singleOrNull() ?: unstoredDestructor(slot, held, owners, deletes)
-                        ?: baseDestructor(slot, held, owners) ?: continue
+                    }.singleOrNull() ?: unstoredDestructor(slot, held, deletes)
+                        ?: baseDestructor(slot, held) ?: continue
                     this[slot] = holder to DELETING_DESTRUCTOR
                     putIfAbsent(dtor, destroyerOf(dtor, cls, holder, slots, deletes) to DESTRUCTOR)
                 }
             }
         }
-        sortByCalls(owners)
+        sortByCalls()
     }
 
     /**
@@ -251,9 +255,9 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
      * the reverse destroys. A storer none of that sorts destroys if it calls on its members from the last down
      * ([destroysDownwards]), and that may sort more. Every storer left builds.
      */
-    private fun MutableMap<Function, Pair<ClassDecl, StructorRole>>.sortByCalls(owners: Map<Function, ClassDecl>) {
+    private fun MutableMap<Function, Pair<ClassDecl, StructorRole>>.sortByCalls() {
         do {
-            sortByBaseCalls(owners)
+            sortByBaseCalls()
             val downwards = owners.filter { (f, _) -> f !in this && destroysDownwards(f) }
             for ((f, cls) in downwards) this[f] = cls to DESTRUCTOR
         } while (downwards.isNotEmpty())
@@ -272,7 +276,7 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
         return firsts.size >= 2 && firsts.zipWithNext().all { (a, b) -> a > b }
     }
 
-    private fun MutableMap<Function, Pair<ClassDecl, StructorRole>>.sortByBaseCalls(owners: Map<Function, ClassDecl>) {
+    private fun MutableMap<Function, Pair<ClassDecl, StructorRole>>.sortByBaseCalls() {
         fun basesOf(cls: ClassDecl, fs: Set<Function>, not: StructorRole) = fs.filter { g ->
             owners[g]?.let { it != cls && cls.derivesFrom(it) } == true && this[g]?.second != not
         }
@@ -317,7 +321,6 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
     private fun unstoredDestructor(
         slot: Function,
         held: Set<ClassDecl>,
-        owners: Map<Function, ClassDecl>,
         deletes: Set<Function>,
     ): Triple<Function, ClassDecl, ClassDecl>? = when (
         val dtor = thisCalls[slot].orEmpty().singleOrNull { it !in deletes }
@@ -330,26 +333,25 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
      * The destructor a deleting destructor [slot] of a single class calls where that stores only the vptr of a class
      * that holds no such slot: a base's, which the class's own destructor inlines.
      */
-    private fun baseDestructor(slot: Function, held: Set<ClassDecl>, owners: Map<Function, ClassDecl>) =
-        held.singleOrNull()?.let { holder ->
-            thisCalls[slot].orEmpty().mapNotNull { f -> owners[f]?.takeIf { it !in held }?.let { f to it } }
-                .singleOrNull()?.let { (f, cls) -> Triple(f, cls, holder) }
-        }
+    private fun baseDestructor(slot: Function, held: Set<ClassDecl>) = held.singleOrNull()?.let { holder ->
+        thisCalls[slot].orEmpty().mapNotNull { f -> owners[f]?.takeIf { it !in held }?.let { f to it } }
+            .singleOrNull()?.let { (f, cls) -> Triple(f, cls, holder) }
+    }
 
     private fun frees(f: Function, deletes: Set<Function>) = thisCalls[f].orEmpty().any { it in deletes }
 
     /**
-     * The functions that free `this`: those named `operator delete`, and where none is, the one that slots of more
-     * than one class call on `this` last, after destroying it, by storing its vptr or calling a function that does,
-     * and that neither stores one nor sits in a slot itself.
+     * The functions that free `this`: those named `operator delete`. Where none is and [discover] is set, it is the
+     * one that slots of more than one class call on `this` last, after destroying it, by storing its vptr or calling a
+     * function that does, and that neither stores one nor sits in a slot itself.
      */
     private fun deleters(
         slots: Map<Function, Set<ClassDecl>>,
-        owners: Map<Function, ClassDecl>,
         convention: StructorConvention,
+        discover: Boolean = true,
     ): Set<Function> {
         val named = thisCalls.values.flatten().filterTo(mutableSetOf()) { it.name in convention.operatorDeleteNames }
-        if (named.isNotEmpty()) return named
+        if (named.isNotEmpty() || !discover) return named
         return slots.keys.mapNotNull { slot ->
             val calls = thisCalls[slot].orEmpty()
             val last = calls.lastOrNull()?.takeIf { it !in owners && it !in slots } ?: return@mapNotNull null
@@ -357,6 +359,10 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
         }.groupBy({ it.first }, { it.second }).filterValues { it.toSet().size > 1 }.keys
             .singleOrNull().let(::setOfNotNull)
     }
+
+    /** The function that frees `this` where none is named `operator delete` ([deleters]). */
+    fun unnamedDeleter(slots: Map<Function, Set<ClassDecl>>, convention: StructorConvention): Function? =
+        deleters(slots, convention).singleOrNull()?.takeIf { it.name !in convention.operatorDeleteNames }
 }
 
 /**
@@ -373,6 +379,10 @@ class FoundStructors(
     val inlined: List<InlinedConstruction> = emptyList(),
     /** The functions each constructor calls on `this` + 0 to set up its fields, which are not structors. */
     private val helpers: Map<Function, List<Function>> = emptyMap(),
+    /** The function that frees `this` where none is named `operator delete`. */
+    val deleter: Function? = null,
+    /** The functions that allocate the objects constructors build, where none is named `operator new`. */
+    val news: Set<Function> = emptySet(),
 ) {
     /** The size each class is allocated with where a constructor is inlined after its `operator new`, the largest. */
     val inlinedSizes: Map<ClassDecl, Long> by lazy {
