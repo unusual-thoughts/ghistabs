@@ -1,85 +1,179 @@
 # ghidrakt
 
-The kernel library under both extensions. It holds the Kotlin vocabulary for Ghidra's API, the
-shims that let one source tree build against Ghidra 10.4 through 12.3, the diagnostics that
-analyzers report through, and the option plumbing. It is a library, not an extension: `ghicpp` and
-the root `ghistabs` project each ship it in their own `lib/`.
+Kotlin for Ghidra. ghidrakt turns Ghidra's Java API into idiomatic Kotlin, lets one source tree
+build against every Ghidra release from 10.4 to 12.3, and supplies the analyzer plumbing that every
+plugin otherwise writes for itself: diagnostics, typed options, and headless program loading. It
+depends on Ghidra and kotlinx.serialization only, and has no opinion about what you analyze.
 
-Nothing here knows about stabs or C++ class recovery. Code that needs either belongs in the project
-above.
+## What you get
 
-## Layout
+### Ghidra's API, as Kotlin
 
-Each file in `ghidrakt` is named for the Ghidra concept its extensions attach to.
+Addresses behave like numbers and ranges:
 
-| File                   | What it holds                                                                                         |
-|------------------------|-------------------------------------------------------------------------------------------------------|
-| `Addresses.kt`         | `Address` and `AddressSetView` operators (`a + 4`, `a..b`, `a..<b`, set `+`/`-`), alignment, gaps     |
-| `Memory.kt`            | Reading typed values, pointers and C strings from memory without laying data in the listing           |
-| `Listing.kt`           | `Data` field access by index or name, undefined ranges, clearing code before laying data              |
-| `DataTypes.kt`         | Conflict names, category paths, `Structure.lay`/`stretch` and component overlap                       |
-| `DtmRegistry.kt`       | `DtmRegistry`: resolves types into a DTM and records which ones this import registered                |
-| `Functions.kt`         | Function lookup and iteration, thunks, injected parameters, `functionAtOrCreate`                      |
-| `Symbols.kt`           | Qualified names, namespace paths, `buildClassNamespaces`                                              |
-| `Pcode.kt`             | `op[i]`, the `asAdd`/`asCopy`/`asCallAddr` accessors, `directCallee`, `asConstant`/`signedConstant`   |
-| `StackFrame.kt`        | The bias between gcc's frame offsets and Ghidra's (`frameBias`, `staleFrameShift`)                    |
-| `Demangler.kt`         | The memoized GNU demangler and helpers over its `Demangled*` results                                  |
-| `LoadedProgram.kt`     | Importing a binary or opening a packed database headless, released with `use { }` or `withProgram`    |
-| `GhidraExtensions.kt`  | Wrappers that open and close something: `runTransaction`, `DecompInterface.useWith`, `cancelOnly`     |
-| `KotlinExtensions.kt`  | Ghidra-free collection, string and range helpers                                                      |
+```kotlin
+val next = addr + 4
+val span = start..<end                 // an AddressRange; empty when end <= start, never swapped
+val rest = body - (entry..<entry + 16) // AddressSet arithmetic
+```
 
-The subpackages:
+Memory reads go through a data type, so width, endianness, sign and pointer space come from Ghidra.
+Nothing is laid in the listing, and an unreadable byte gives `null` rather than a zero:
 
-- **`ghidrakt.compat`** holds the version shims (see below), `UsesShims`, and the runtime probes in
-  `GhidraVersion.kt` (`ECHOES_DROPPED_LINES`, `LOADS_AOUT`). A probe answers a question about the
-  installed Ghidra that needs no compile-time variance.
-- **`ghidrakt.diagnose`** holds `DiagnosticSink` and its terminals: message log, bookmarks, writer,
-  tee. A call with `degrades` set records a degradation, meaning an artifact the event damaged.
-  `AnalysisProbe` lets a test read what analyzers reported on a program.
-- **`ghidrakt.options`** holds `OptionDescriptor` and its `Bool`/`Enum`/`Serialized`/`Directory`
-  kinds. One declaration registers, reads and writes an option through both of Ghidra's option APIs:
-  `Options` for analyzers and program info, and `Option` lists for importers and exporters.
-  `GPropertiesFormat` is the kotlinx.serialization format that `SerializedOption` stores through.
+```kotlin
+val target: Address? = program.pointerAt(slot)
+val count: Scalar? = program.valueAt(addr, DWordDataType.dataType)
+val name: String? = program.cStringAt(addr, lengths = 1..255)
+val vtables = program.findPointers().filter { (_, to) -> program.isCode(to) }
+```
 
-## Ghidra version shims
+Structured data reads by field name:
 
-`src/main/kotlin` builds against every supported release. Where an API differs between releases,
-the difference lives in a versioned source set that Gradle adds or leaves out according to the
-Ghidra install it builds against:
+```kotlin
+val flags = data["attributes"]?.value as? Scalar
+val isVirtual = data.flag("virtual")
+```
+
+P-code gets indexing and pattern accessors that return `null` instead of throwing:
+
+```kotlin
+val size = call[1]?.asConstant()                       // op[i] is null past the last input
+val callee = op.directCallee(program)                  // through thunks to the real target
+val (base, offset) = def.asAdd() ?: return null
+val delta = varnode.signedConstant                     // sign-extended from the varnode's size
+```
+
+Functions, symbols and data types:
+
+```kotlin
+program.functions.filter { it.isMethod }.map { it.orThunked }
+program.functionAtOrCreate(addr)                       // disassembles first if nothing reached it
+symbolTable.buildClassNamespaces(listOf("std", "vector"))
+structure.lay(at = 8, dt, name = "vfptr", comment = null) // clears whatever overlaps first
+```
+
+Resources are scoped, so cleanup can't be forgotten:
+
+```kotlin
+program.runTransaction("Apply types") { … }           // rolls back if the block throws
+DecompInterface().useWith(program) { it.decompileFunction(f, 30, monitor) }
+```
+
+### One source tree, every Ghidra release
+
+Ghidra's API shifts between releases: `DomainObject` gained the transaction API in 11.1, the
+`ProgramLoader` builder replaced `AutoImporter` in 12.0, and `Settings`, `SourceFileManager`,
+`MangledContext` and the importer options all changed in between. ghidrakt absorbs these
+differences in versioned source sets, so the calling code reads the same on every release:
 
 - `src/main/kotlin-since<v>` builds against Ghidra `<v>` and later.
 - `src/main/kotlin-pre<v>` builds against anything older than `<v>`.
 
-A versioned source set holds two kinds of file:
+The build picks the sets for the Ghidra install it builds against. A versioned set holds two kinds
+of file:
 
-- **Shims in `ghidrakt.compat`.** An extension that supplies a member an older Ghidra lacks
+- **Shims in `ghidrakt.compat`.** An extension supplies a member an older release lacks
   (`Settings.isImmutableSettings`, `Program.sourceFileManager`), or a function that both sides
-  define differently (`openProgramDb`). Callers reach them through `import ghidrakt.compat.*`.
-- **Backports in Ghidra's own packages** (`ghidra.app.util.importer.ProgramLoader`,
-  `ghidra.program.model.listing.CommentType`). These stand in for a class an older release does not
-  have, so the calling code is the same on every version.
+  define differently (`openProgramDb`). Callers write `import ghidrakt.compat.*`.
+- **Backports in Ghidra's own packages,** such as `ghidra.app.util.importer.ProgramLoader` and
+  `ghidra.program.model.listing.CommentType`. These stand in for a class an older release doesn't
+  have.
 
-A `kotlin-pre*` shim only resolves on old releases. On a current one, Ghidra's own member wins and
-`import ghidrakt.compat.*` looks unused, so an IDE that optimises imports deletes it and breaks the
-old builds. A file that calls such a shim carries `@file:UsesShims`, which keeps the import in use.
+On a current release, Ghidra's own member wins over a `kotlin-pre*` shim, so the
+`import ghidrakt.compat.*` looks unused there. An IDE that optimises imports deletes it, and the
+build breaks on the old releases. Mark a file that calls such a shim with `@file:UsesShims`. The
+annotation keeps the import in use.
 
-The commit CI builds against 12.3 only. Only the release workflow builds every supported version,
-so run it on a branch that touches a shim or one of its callers.
+Some differences need no compile-time variance. `ghidrakt.compat` also has runtime probes, such as
+`LOADS_AOUT`, which test for a class on the classpath. A probe must never name a class that a
+`kotlin-pre*` set backports, or it finds the backport and answers true on every release.
 
-A runtime probe in `GhidraVersion.kt` must never name a class that a `kotlin-pre*` set backports.
-The probe would find the backport and answer true on every release.
+### Diagnostics that reach the user
 
-## Test fixtures
+`DiagnosticSink` gives an analyzer one call for everything it wants to report. The terminals decide
+where each event goes:
 
-`src/testFixtures` is shared by every project's tests:
+```kotlin
+val sink = TeeSink(
+    MessageLogSink(log, minLevel = Level.WARN, originator = NAME), // the analysis log
+    BookmarkSink(program),                                        // a bookmark at each address
+)
+sink.warn("vtable-short", "slot 3 points outside code", address = slot)
+sink.degradation("struct-unsized", degrades = cls.name)            // an artifact this run damaged
+```
 
-- `ghidrakt.test`: the `must…` assertions (`x mustBe y`), `TestBinaries` (where the binary
-  fixtures are), and `ForkTempDir` (a Ghidra temp directory per test fork).
-- `ghidrakt.diagnose`: `CapturingSink` and `CountingSink`, for asserting on what code reported.
+A degradation is an event that names what it damaged, so a run can be measured by how many it
+produced. `WriterSink` writes to a file, and `DummySink` discards everything. In tests,
+`CapturingSink` and `CountingSink` record what code reported, and `AnalysisProbe` lets a test read
+what an analyzer reported on a program it never had a handle to.
 
-## Adding code
+### Options declared once
 
-Put an extension in the file named for its receiver's concept, and add a file when a new concept
-appears rather than growing `GhidraExtensions.kt`. Prefer expression bodies, pipelines over loops,
-and an extension getter for a derived value. Write a KDoc only where it states a fact about Ghidra
-or the input.
+Ghidra makes you spell an option three times: to register it, to read it, and to write it. Its
+analyzers use `Options`, while its importers and exporters use `List<Option>`, a different class.
+An `OptionDescriptor` is one declaration that serves both:
+
+```kotlin
+class MyOptions : OptionContainer() {
+    var fillArrays: Boolean by FILL_ARRAYS
+
+    companion object {
+        val FILL_ARRAYS = BoolOption("Fill arrays", "Type array members from loop stores.", true)
+    }
+}
+
+options.register(FILL_ARRAYS)                       // Analyzer.registerOptions
+val fill = program.analyzerOptions(NAME)[FILL_ARRAYS]
+program[DONE_FLAG] = true                           // program info, in its own transaction
+```
+
+`EnumOption`, `DirectoryOption` (with a folder picker) and `SerializedOption` (any value, through
+a string) cover the other kinds. `GPropertiesFormat` stores a `@Serializable` class in Ghidra's
+`GProperties`.
+
+### Headless loading
+
+```kotlin
+withProgram(binary, compiler = "gcc") { program -> … } // released even if the block throws
+loadPackedProgram(File("snapshot.gzf")).use { … }
+```
+
+The compiler spec is a hint, applied only when one of the file's own loaders offers it. The caller
+is the consumer, so the program is released with it.
+
+### Test fixtures
+
+The `testFixtures` source set has `must…` assertions that read as sentences (`result mustBe 3`,
+`list.mustBeEmpty()`), and `ForkTempDir`, which gives each Gradle test fork its own Ghidra temp
+directory so parallel forks don't collide.
+
+## Layout
+
+| File                  | Holds                                                                    |
+|-----------------------|--------------------------------------------------------------------------|
+| `Addresses.kt`        | `Address`/`AddressSetView` operators, alignment, gaps                    |
+| `Memory.kt`           | Typed reads, pointers and C strings from memory                          |
+| `Listing.kt`          | `Data` field access, undefined ranges, laying data over code             |
+| `DataTypes.kt`        | Conflict names, category paths, laying and stretching struct fields      |
+| `DtmRegistry.kt`      | Resolving types into a DTM, and which of them a run registered           |
+| `Functions.kt`        | Function iteration and lookup, thunks, injected parameters               |
+| `Symbols.kt`          | Qualified names, namespace paths, class namespaces                       |
+| `Pcode.kt`            | P-code indexing and pattern accessors                                    |
+| `StackFrame.kt`       | Frame-pointer bias between a compiler's frame offsets and Ghidra's       |
+| `Demangler.kt`        | A memoized GNU demangler and helpers over its results                    |
+| `LoadedProgram.kt`    | Headless import and packed-database loading                              |
+| `GhidraExtensions.kt` | Scoped resources: transactions, the decompiler, monitors                 |
+| `KotlinExtensions.kt` | Ghidra-free collection, string and range helpers                         |
+| `compat/`             | Version shims, `UsesShims`, runtime probes                               |
+| `diagnose/`           | `DiagnosticSink` and its terminals, `AnalysisProbe`                      |
+| `options/`            | `OptionDescriptor` and its kinds, `GPropertiesFormat`                    |
+
+## Using it
+
+ghidrakt is a Gradle project inside this repository and is not published. A Ghidra extension ships
+it in its own `lib/`, the way `ghicpp` and `ghistabs` do here. The build expects
+`GHIDRA_INSTALL_DIR` to point at the Ghidra install to build against, and it selects the versioned
+source sets from that install's version.
+
+Some defaults lean toward the project it came from. `loadProgram` hints the `gcc` compiler spec
+unless told otherwise, and the demangler is the GNU one.
