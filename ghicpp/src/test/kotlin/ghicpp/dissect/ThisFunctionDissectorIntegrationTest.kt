@@ -116,6 +116,55 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
     }
 
     @Test
+    fun `a derived class's destructor inlining a base's that its deleting destructor inlines too is the derived's`() {
+        // A's deleting destructor stores A's vptr itself; B's calls a destructor storing only A's, B's own
+        val storers = mapOf("aSlot" to stores(a), "dtor" to stores(a))
+        val calls = mapOf("aSlot" to setOf(FREE), "bSlot" to setOf("dtor", FREE))
+        structors(storers, mapOf("aSlot" to setOf(a), "bSlot" to setOf(x)), calls) mustBe mapOf(
+            "aSlot" to (a to DELETING_DESTRUCTOR),
+            "bSlot" to (x to DELETING_DESTRUCTOR),
+            "dtor" to (x to DESTRUCTOR),
+        )
+    }
+
+    @Test
+    fun `an operator delete without its name is what slots of several classes call last after destroying`() {
+        val storers = mapOf("aDtor" to stores(a), "xDtor" to stores(x))
+        val calls = mapOf("aSlot" to setOf("aDtor", "free"), "xSlot" to setOf("xDtor", "free"))
+        structors(storers, mapOf("aSlot" to setOf(a), "xSlot" to setOf(x)), calls) mustBe mapOf(
+            "aSlot" to (a to DELETING_DESTRUCTOR),
+            "xSlot" to (x to DELETING_DESTRUCTOR),
+            "aDtor" to (a to DESTRUCTOR),
+            "xDtor" to (x to DESTRUCTOR),
+        )
+    }
+
+    @Test
+    fun `a function one class's slot calls last after destroying is not taken for operator delete`() {
+        val storers = mapOf("aDtor" to stores(a), "ctor" to stores(a))
+        val calls = mapOf("aSlot" to setOf("aDtor", "free"))
+        structors(storers, mapOf("aSlot" to setOf(a)), calls)["aSlot"].mustBeNull()
+    }
+
+    @Test
+    fun `an inlined construction's member between two vptr stores is the class's whose destructor destroys it`() {
+        // A's vptr, a member at +4 and a field at +8, then B's vptr; only B's destructor destroys a member at +4
+        val built = InlinedConstruction(
+            fn("factory"),
+            fn("factory").entryPoint,
+            0x10,
+            listOf(
+                InlinedPart(a, mapOf(0L to setOf(fn("aCtor")), 4L to setOf(fn("mCtor"))), mapOf(8 to DataType.DEFAULT)),
+                InlinedPart(b, emptyMap(), emptyMap()),
+            ),
+        )
+        val owned = built.ownedBy { mapOf(b to setOf(4L)).getOrDefault(it, emptySet()) }
+        owned.parts.map { it.calls.keys } mustBe listOf(setOf(0L), setOf(4L))
+        owned.parts.first().fields.keys mustBe setOf(8)
+        built.ownedBy { emptySet() }.parts.map { it.calls.keys } mustBe listOf(setOf(0L, 4L), emptySet())
+    }
+
+    @Test
     fun `a deleting destructor's callee destroys though it stores no vptr, its base's destructor storing it`() {
         // B's destructor leaves the vptr to A's, which it calls; B's deleting destructor calls B's
         val storers = mapOf("baseDtor" to stores(a))

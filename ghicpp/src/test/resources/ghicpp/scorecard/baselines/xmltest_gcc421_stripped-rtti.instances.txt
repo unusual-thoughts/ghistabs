@@ -171,10 +171,8 @@ methods-fn `std::collate<wchar_t>::_M_transform` 422b90
 methods-fn `std::collate<wchar_t>::compare` 422f70
 methods-fn `std::collate<wchar_t>::hash` 422f60
 methods-fn `std::collate<wchar_t>::transform` 422fb0
-methods-fn `std::collate_byname<char>::~collate_byname` 46db60
 methods-fn `std::collate_byname<char>::~collate_byname` 46dc20
 methods-fn `std::collate_byname<char>::~collate_byname` 46dcd0
-methods-fn `std::collate_byname<wchar_t>::~collate_byname` 46e040
 methods-fn `std::collate_byname<wchar_t>::~collate_byname` 46e100
 methods-fn `std::collate_byname<wchar_t>::~collate_byname` 46e1b0
 methods-fn `std::ctype<char>::classic_table` 4771d0
@@ -313,42 +311,32 @@ methods-fn `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_tra
 methods-fn `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::get_time` 442290
 methods-fn `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::get_weekday` 43fd80
 methods-fn `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::get_year` 4422c0
-methods-fn `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~time_get_byname` 46fdd0
 methods-fn `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~time_get_byname` 46fe00
 methods-fn `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~time_get_byname` 46fe20
-methods-fn `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_get_byname` 46fe80
 methods-fn `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_get_byname` 46feb0
 methods-fn `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_get_byname` 46fed0
 methods-fn `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::put` 4422f0
 methods-fn `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::put` 4424b0
 methods-fn `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::put` 4426f0
 methods-fn `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::put` 442850
-methods-fn `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~time_put_byname` 46ff30
 methods-fn `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~time_put_byname` 46ff60
 methods-fn `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~time_put_byname` 46ff80
-methods-fn `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_put_byname` 46ffe0
 methods-fn `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_put_byname` 470010
 methods-fn `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_put_byname` 470030
 methods-fp 406eb8 of `TiXmlDocument`: is `TiXmlNode`'s
 methods-fp 41adf0 of `TiXmlText`: is `TiXmlNode`'s
 methods-fp 41db50 of `TiXmlElement`: is `TiXmlNode`'s
 methods-fp 450a10 of `std::messages<wchar_t>`: is `std::wstring`'s
-methods-fp 46db60 of `std::collate<char>`: is `std::collate_byname<char>`'s
 methods-fp 46dc20 of `std::collate<char>`: is `std::collate_byname<char>`'s
 methods-fp 46dcd0 of `std::collate<char>`: is `std::collate_byname<char>`'s
-methods-fp 46e040 of `std::collate<wchar_t>`: is `std::collate_byname<wchar_t>`'s
 methods-fp 46e100 of `std::collate<wchar_t>`: is `std::collate_byname<wchar_t>`'s
 methods-fp 46e1b0 of `std::collate<wchar_t>`: is `std::collate_byname<wchar_t>`'s
-methods-fp 46fdd0 of `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>`: is `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>`'s
 methods-fp 46fe00 of `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>`: is `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>`'s
 methods-fp 46fe20 of `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>`: is `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>`'s
-methods-fp 46fe80 of `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`: is `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`'s
 methods-fp 46feb0 of `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`: is `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`'s
 methods-fp 46fed0 of `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`: is `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`'s
-methods-fp 46ff30 of `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`: is `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`'s
 methods-fp 46ff60 of `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`: is `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`'s
 methods-fp 46ff80 of `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`: is `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`'s
-methods-fp 46ffe0 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`: is `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`'s
 methods-fp 470010 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`: is `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`'s
 methods-fp 470030 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`: is `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`'s
 sizes-fp `std::__codecvt_abstract_base<char,char,int>`: 4, is 8
@@ -362,51 +350,33 @@ sizes-fp `std::messages<wchar_t>`: 12, is 16
 sizes-fp `std::messages_byname<char>`: 12, is 16
 sizes-fp `std::messages_byname<wchar_t>`: 12, is 16
 sizes-fp `std::type_info`: 4, is 8
-structors-fn 46db60 of `std::collate_byname<char>`
 structors-fn 46dc20 of `std::collate_byname<char>`
 structors-fn 46dcd0 of `std::collate_byname<char>`
-structors-fn 46e040 of `std::collate_byname<wchar_t>`
 structors-fn 46e100 of `std::collate_byname<wchar_t>`
 structors-fn 46e1b0 of `std::collate_byname<wchar_t>`
-structors-fn 46fdd0 of `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>`
 structors-fn 46fe00 of `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>`
 structors-fn 46fe20 of `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>`
-structors-fn 46fe80 of `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fn 46feb0 of `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fn 46fed0 of `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
-structors-fn 46ff30 of `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`
 structors-fn 46ff60 of `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`
 structors-fn 46ff80 of `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`
-structors-fn 46ffe0 of `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fn 470010 of `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fn 470030 of `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
-structors-fp 46db60 of `std::collate<char>`
 structors-fp 46dc20 of `std::collate<char>`
 structors-fp 46dcd0 of `std::collate<char>`
-structors-fp 46e040 of `std::collate<wchar_t>`
 structors-fp 46e100 of `std::collate<wchar_t>`
 structors-fp 46e1b0 of `std::collate<wchar_t>`
-structors-fp 46fdd0 of `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>`
 structors-fp 46fe00 of `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>`
 structors-fp 46fe20 of `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>`
-structors-fp 46fe80 of `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fp 46feb0 of `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fp 46fed0 of `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
-structors-fp 46ff30 of `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`
 structors-fp 46ff60 of `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`
 structors-fp 46ff80 of `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`
-structors-fp 46ffe0 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fp 470010 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fp 470030 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
-virtual-methods-fn `std::collate_byname<char>::~collate_byname` 46db60
 virtual-methods-fn `std::collate_byname<char>::~collate_byname` 46dc20
-virtual-methods-fn `std::collate_byname<wchar_t>::~collate_byname` 46e040
 virtual-methods-fn `std::collate_byname<wchar_t>::~collate_byname` 46e100
-virtual-methods-fn `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~time_get_byname` 46fdd0
 virtual-methods-fn `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~time_get_byname` 46fe00
-virtual-methods-fn `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_get_byname` 46fe80
 virtual-methods-fn `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_get_byname` 46feb0
-virtual-methods-fn `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~time_put_byname` 46ff30
 virtual-methods-fn `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~time_put_byname` 46ff60
-virtual-methods-fn `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_put_byname` 46ffe0
 virtual-methods-fn `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_put_byname` 470010
