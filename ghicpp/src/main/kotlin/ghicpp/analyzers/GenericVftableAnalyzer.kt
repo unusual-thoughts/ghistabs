@@ -9,6 +9,7 @@ import ghicpp.recover.ClassPass
 import ghicpp.recover.ClassPass.Companion.FILL_ARRAYS
 import ghicpp.recover.ClassPass.Companion.INLINED_CONSTRUCTORS
 import ghicpp.recover.ClassPass.Companion.MEMBER_OBJECTS
+import ghicpp.recover.ClassPass.Companion.METHOD_SIZES
 import ghicpp.recover.GenericVftableFinder
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
@@ -54,7 +55,7 @@ class GenericVftableAnalyzer :
     }
 
     override fun registerOptions(options: Options, program: Program) =
-        options.register(VfptrModel.OPTION, FILL_ARRAYS, INLINED_CONSTRUCTORS, MEMBER_OBJECTS)
+        options.register(VfptrModel.OPTION, FILL_ARRAYS, INLINED_CONSTRUCTORS, MEMBER_OBJECTS, METHOD_SIZES)
 
     override fun canAnalyze(program: Program) = program.compilerSpec.callingConventions.any { it.hasThisPointer() }
 

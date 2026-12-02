@@ -50,6 +50,9 @@ class ClassPass(
     /** Whether the member objects [run]'s constructors build get classes, laid in their holders ([layMembers]). */
     var memberObjects: Boolean by MEMBER_OBJECTS
 
+    /** Whether a class is as large as its own virtual functions and destructors reach at least ([methodsReach]). */
+    var methodSizes: Boolean by METHOD_SIZES
+
     init {
         options?.let { import(it) }
     }
@@ -103,16 +106,15 @@ class ClassPass(
         }
         val ctors = found.constructors
         val stores = found.constructorStores
-        // A class with a vptr is aligned at least as a pointer, which a trailing `bool` leaves it short of.
-        val reached = stores.mapValues { (cls, at) ->
-            val end = at.maxOfOrNull { (offset, dt) -> offset + dt.length }?.toLong() ?: 0L
+        val methodStores = if (methodSizes) methodsReach(read.classes, owners, structors, inspector, monitor) else null
+        val reached = stores.collateWith(methodStores).mapValues { (cls, stores) ->
+            val end = stores.flatMap { it.entries }.maxOfOrNull { (offset, dt) -> offset + dt.length }?.toLong() ?: 0L
+            // A class with a vptr is aligned at least as a pointer, which a trailing `bool` leaves it short of.
             val align = if (cls.vftables.isEmpty()) 1L else program.defaultPointerSize.toLong()
             end.alignedTo(align)
         }
         val called = AllocationSizeFinder(program, abi, this, inspector).read(ctors, monitor, found.inlined)
-        val allocated = (called.keys + found.inlinedSizes.keys).associateWith { cls ->
-            maxOf(called[cls] ?: 0L, found.inlinedSizes[cls] ?: 0L)
-        }
+        val allocated = called.collateWith(found.inlinedSizes).mapValues { it.value.max() }
         val sizes = sizeClasses(read.classes, allocated, reached, found.memberObjects)
         monitor.message = "Filling class structs"
         val filled = ClassStructFiller(program, abi, this, vfptrModel).fillAll(read.recorded, stores)
@@ -231,6 +233,29 @@ class ClassPass(
         return sized
     }
 
+    /**
+     * What each class's own methods load and store through `this`: the virtual functions it introduces ([owners]) and
+     * its destructors. A virtual function in a table that is not at the start of its class takes `this` at that
+     * table's vptr, which its offsets go by, so only those of tables at the start count.
+     */
+    private fun methodsReach(
+        classes: Collection<ClassDecl>,
+        owners: Map<Function, ClassDecl?>,
+        structors: Map<Function, Pair<ClassDecl, StructorRole>>,
+        inspector: ThisFunctionDissector,
+        monitor: TaskMonitor,
+    ): Map<ClassDecl, Stores> {
+        val functions = program.functionManager
+        val adjusted = classes.flatMap { it.vftables }.filter { (it.vfptrOffset(program) ?: 0L) != 0L }
+            .flatMapTo(mutableSetOf()) { t -> t.slots(program).mapNotNull { functions.getFunctionAt(it)?.orThunked } }
+        val virtuals = owners.filterKeys { it !in adjusted && it !in structors }
+            .mapNotNull { (f, c) -> c?.let { f to it } }
+        val dtors = structors.filterValues { it.second == StructorRole.DESTRUCTOR }.map { (f, s) -> f to s.first }
+        val methods = (virtuals + dtors).toMap()
+        val fields = inspector.thisFields(methods.keys, monitor)
+        return methods.entries.groupBy({ it.value }, { fields[it.key].orEmpty() }).mapValues { it.value.mergedStores() }
+    }
+
     /** Names a structor the ABI's way, or `Foo` and `~Foo` where the ABI can't tell the variant. */
     private fun nameStructor(func: Function, cls: GhidraClass, role: StructorRole): Boolean {
         val name = abi.structorFor(role, func)?.displayName(cls.name)
@@ -277,6 +302,12 @@ class ClassPass(
             "Read the vtables, fields and member constructors that code stores into or calls on what " +
                 "operator new(size) returns as a constructor inlined there: the last vtable stored is the class " +
                 "built, of that size, each one before it a base of the next",
+            true,
+        )
+        val METHOD_SIZES = BoolOption(
+            "Class sizes from methods",
+            "Make a class at least as large as the fields its own virtual functions and destructors load and " +
+                "store through this reach, as well as its constructors'",
             true,
         )
         val MEMBER_OBJECTS = BoolOption(
