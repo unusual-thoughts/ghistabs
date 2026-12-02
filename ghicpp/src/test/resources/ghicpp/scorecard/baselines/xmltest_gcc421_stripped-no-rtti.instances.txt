@@ -534,13 +534,10 @@ structors-fn 46ff80 of `std::time_put_byname<char,std::ostreambuf_iterator<char,
 structors-fn 46ffe0 of `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fn 470010 of `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fn 470030 of `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
-structors-fn 477ac0 of `std::ctype<wchar_t>`
 structors-fn 477b80 of `std::ctype<wchar_t>`
 structors-fn 477c30 of `std::ctype<wchar_t>`
-structors-fn 47bf00 of `std::codecvt<char,char,int>`
 structors-fn 47bfc0 of `std::codecvt<char,char,int>`
 structors-fn 47c070 of `std::codecvt<char,char,int>`
-structors-fn 47c3e0 of `std::codecvt<wchar_t,char,int>`
 structors-fn 47c4a0 of `std::codecvt<wchar_t,char,int>`
 structors-fn 47c550 of `std::codecvt<wchar_t,char,int>`
 structors-fp 46db60 of `std::collate<char>`

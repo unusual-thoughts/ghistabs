@@ -87,7 +87,11 @@ class ThisFunctionDissector(
             thisStores +=
                 decompile(unread, emptyMap(), monitor, "Decompiling what constructors call on this").thisStores
         }
-        return FoundStructors(roles, folded, thisStores, subobjectCalls, uses.inlined, helpers)
+        val destroyed = roles.entries.filter { it.value.second == DESTRUCTOR || it.value.second == DELETING_DESTRUCTOR }
+            .groupBy({ it.value.first }, { subobjectCalls[it.key].orEmpty().keys - 0L })
+            .mapValues { (_, offsets) -> offsets.flatten().toSet() }
+        val inlined = uses.inlined.map { it.ownedBy { cls -> destroyed[cls].orEmpty() } }
+        return FoundStructors(roles, folded, thisStores, subobjectCalls, inlined, helpers)
     }
 
     /**
