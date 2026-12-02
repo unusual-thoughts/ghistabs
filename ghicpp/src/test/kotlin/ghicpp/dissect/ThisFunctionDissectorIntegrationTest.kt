@@ -1,6 +1,7 @@
 package ghicpp.dissect
 
 import ghicpp.ClassDecl
+import ghicpp.OPERATOR_DELETE
 import ghicpp.StructorConvention
 import ghicpp.StructorRole.*
 import ghicpp.TestClass
@@ -62,7 +63,10 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
         storers: Map<String, Storer>,
         holders: Map<String, Set<ClassDecl>>,
         calls: Map<String, Set<String>> = emptyMap(),
-    ) = Dissections(
+    ) = dissections(storers, calls).roles(holders.mapKeys { fn(it.key) }, object : StructorConvention {})
+        .mapKeys { it.key.name }
+
+    private fun dissections(storers: Map<String, Storer>, calls: Map<String, Set<String>>) = Dissections(
         (storers.keys + calls.keys).associate {
             val byOffset = calls[it]?.let { called -> mapOf(0L to called.mapTo(mutableSetOf(), ::fn)) }.orEmpty()
             fn(it) to (
@@ -76,7 +80,7 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
                 } ?: DissectionCache.Dissection(subobjectCalls = byOffset)
                 )
         },
-    ).roles(holders.mapKeys { fn(it.key) }, object : StructorConvention {}).mapKeys { it.key.name }
+    )
 
     @Test
     fun `a function storing a base's vptr and then its own builds the derived class`() {
@@ -137,6 +141,10 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
             "aDtor" to (a to DESTRUCTOR),
             "xDtor" to (x to DESTRUCTOR),
         )
+        val slots = mapOf(fn("aSlot") to setOf(a), fn("xSlot") to setOf(x))
+        dissections(storers, calls).unnamedDeleter(slots, object : StructorConvention {})?.name mustBe "free"
+        val named = calls.mapValues { (_, called) -> called - "free" + OPERATOR_DELETE }
+        dissections(storers, named).unnamedDeleter(slots, object : StructorConvention {}).mustBeNull()
     }
 
     @Test
@@ -325,6 +333,6 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
 
     private companion object {
         // As Ghidra's demangler names it
-        const val FREE = "operator_delete"
+        const val FREE = OPERATOR_DELETE
     }
 }

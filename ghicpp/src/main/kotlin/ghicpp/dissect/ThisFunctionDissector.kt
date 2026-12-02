@@ -31,6 +31,9 @@ class ThisFunctionDissector(
     private val fillArrays get() = cache.fillArrays
     private val operatorNewNames get() = cache.operatorNewNames
 
+    /** The functions [find] found to be `operator new` by how they are called, where none is named so. */
+    val news: Set<Function> get() = cache.news
+
     private val thisStorage = program.thisStorage()
 
     private val tables = classes.vptrTables(program)
@@ -47,7 +50,7 @@ class ThisFunctionDissector(
         vttStructors: Map<Function, ClassDecl> = emptyMap(),
     ): FoundStructors {
         val uses = readStorers(monitor, slots.keys)
-        val roles = uses.roles(slots, convention).toMutableMap()
+        val roles = uses.roles(slots, convention, cache.discoverOperators).toMutableMap()
         // A base-object structor called with a VTT pointer has its caller's role, constructor or destructor.
         val vtt = mutableSetOf<Function>()
         for ((f, role) in roles.toList()) {
@@ -87,11 +90,59 @@ class ThisFunctionDissector(
             thisStores +=
                 decompile(unread, emptyMap(), monitor, "Decompiling what constructors call on this").thisStores
         }
+        val news = unnamedNews(roles, monitor)
+        val inlined = if (news.isEmpty()) uses.inlined else inlinedAfter(news, uses.inlined, monitor)
         val destroyed = roles.entries.filter { it.value.second == DESTRUCTOR || it.value.second == DELETING_DESTRUCTOR }
             .groupBy({ it.value.first }, { subobjectCalls[it.key].orEmpty().keys - 0L })
             .mapValues { (_, offsets) -> offsets.flatten().toSet() }
-        val inlined = uses.inlined.map { it.ownedBy { cls -> destroyed[cls].orEmpty() } }
-        return FoundStructors(roles, folded, thisStores, subobjectCalls, inlined, helpers)
+        val owned = inlined.map { it.ownedBy { cls -> destroyed[cls].orEmpty() } }
+        val deleter = uses.unnamedDeleter(slots, convention).takeIf { cache.discoverOperators }
+        return FoundStructors(roles, folded, thisStores, subobjectCalls, owned, helpers, deleter, news)
+    }
+
+    /**
+     * The functions that allocate the objects the constructors in [roles] build, where no function is named
+     * `operator new`. Such a function is called with a constant size and nothing else, and the constructors of two
+     * or more classes run on what it returns. A factory that returns a built object fails that test, because nothing
+     * constructs what it returns. So does a placement `operator new`, which also takes the pointer it returns.
+     */
+    private fun unnamedNews(roles: Map<Function, Pair<ClassDecl, StructorRole>>, monitor: TaskMonitor): Set<Function> {
+        if (!cache.discoverOperators || operatorNewNames.isEmpty() ||
+            program.functionManager.getFunctions(true).any { it.isOperatorNew() }
+        ) {
+            return emptySet()
+        }
+        val ctors = roles.filterValues { it.second == CONSTRUCTOR }.mapValues { it.value.first }
+        val callers = ctors.keys.flatMapTo(mutableSetOf()) { it.getCallingFunctions(monitor) }
+        val calls = readCalls(callers, monitor, "Decompiling constructors' callers for operator new").objectCalls
+        val news = calls.values.flatten().mapNotNull { call ->
+            val obj = call.obj as? CalledObject.Returned ?: return@mapNotNull null
+            val new = obj.madeBy?.orThunked?.takeIf { it !in roles && (obj.arg ?: 0L) > 0L && obj.args == 1 }
+            val cls = ctors[call.callee]?.takeIf { call.offset == 0L && call.at > obj.madeAt && !call.slot }
+            cls?.let { new?.to(it) }
+        }.groupBy({ it.first }, { it.second }).filterValues { it.toSet().size > 1 }.keys
+        for (new in news) {
+            debug(
+                "structor-operator-new",
+                "${new.name} allocates what constructors build",
+                new.entryPoint,
+            )
+        }
+        cache.news += news
+        return news
+    }
+
+    /** [inlined], with the vptr storers that call [news] read again for the constructors they inline after it. */
+    private fun inlinedAfter(
+        news: Set<Function>,
+        inlined: List<InlinedConstruction>,
+        monitor: TaskMonitor,
+    ): List<InlinedConstruction> {
+        val writes = program.vptrWriters(tables)
+        val callers = writes.keys.filter { f -> f.getCalledFunctions(monitor).any { it.orThunked in news } }.toSet()
+        cache.reads.keys.removeAll { it.func in callers }
+        val again = decompile(callers, writes, monitor, "Decompiling constructors inlined after operator new")
+        return inlined.filter { it.function !in callers } + again.inlined
     }
 
     /**
@@ -269,7 +320,7 @@ class ThisFunctionDissector(
 
     private fun PcodeOp.isOperatorNew() = directCallee(program)?.isOperatorNew() == true
 
-    private fun Function.isOperatorNew() = orThunked.name in operatorNewNames
+    private fun Function.isOperatorNew() = orThunked.let { it.name in operatorNewNames || it in cache.news }
 
     /**
      * The objects the callers of `operator new` build: for each call of it with a constant size, the first function
@@ -427,6 +478,8 @@ class DissectionCache(
     val fillArrays: Boolean = true,
     /** None by default: only a dissector given vptrs to look for reads a constructor inlined after one. */
     val operatorNewNames: Set<String> = emptySet(),
+    /** Whether an unnamed `operator new` and `operator delete` are found by how they are called. */
+    val discoverOperators: Boolean = true,
 ) {
     /** A function, read for these vptrs, for what it stores only or loads too. */
     internal data class Key(
@@ -450,6 +503,9 @@ class DissectionCache(
     )
 
     internal val reads = mutableMapOf<Key, Dissection>()
+
+    /** The functions found to be `operator new` by how they are called, where none is named so. */
+    internal val news = mutableSetOf<Function>()
 }
 
 internal fun DissectionCache.Dissection?.orEmpty() = DissectionCache.Dissection()

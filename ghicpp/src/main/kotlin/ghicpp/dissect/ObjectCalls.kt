@@ -26,9 +26,15 @@ sealed interface CalledObject {
 
     /**
      * Another object, one a call at [madeAt] returned: [madeBy] that call's callee, with [arg] its first argument
-     * where a constant, as `operator new(size)` is.
+     * where a constant, as `operator new(size)` is, out of [args].
      */
-    data class Returned(override val id: Int, val madeAt: Address, val madeBy: Function?, val arg: Long?) : CalledObject
+    data class Returned(
+        override val id: Int,
+        val madeAt: Address,
+        val madeBy: Function?,
+        val arg: Long?,
+        val args: Int = 1,
+    ) : CalledObject
 
     /** Another object that the caller has, a local or an argument. */
     data class Local(override val id: Int) : CalledObject
@@ -53,6 +59,7 @@ private fun Program.objectOf(pointer: Varnode, root: HighVariable, thisAt: Addre
             call.def.seqnum.target,
             call.def.directCallee(this),
             call.def[1]?.asConstant(),
+            call.def.numInputs - 1,
         )
     }
 }
