@@ -211,10 +211,10 @@ class ThisFunctionDissector(
         high: HighFunction,
         at: Map<Address, List<Pair<ClassDecl, Long>>>,
         objectCalls: List<ObjectCall>,
-    ): List<InlinedConstruction> = high.pcodeOps.asSequence().filter { it.isOperatorNew() }.toList().mapNotNull { new ->
-        val size = new[1]?.asConstant()?.takeIf { it > 0 } ?: return@mapNotNull null
-        val fresh = new.output?.high ?: return@mapNotNull null
-        processStructure(fresh, high.function, true, false, null)
+    ): List<InlinedConstruction> = high.pcodeOps.asSequence().filter { it.isOperatorNew() }.mapNotNull { newCall ->
+        val size = newCall[1]?.asConstant()?.takeIf { it > 0 } ?: return@mapNotNull null
+        val allocated = newCall.output?.high ?: return@mapNotNull null
+        processStructure(allocated, high.function, true, false, null)
         val stores = storePcodeOps.toList()
         val firsts = linkedMapOf<ClassDecl, Address>()
         for (store in stores.sortedBy { it.pcodeOp.seqnum.target }) {
@@ -226,8 +226,8 @@ class ThisFunctionDissector(
         if (firsts.isEmpty()) return@mapNotNull null
         val starts = firsts.values.drop(1)
         fun part(where: Address) = starts.count { it <= where }
-        val into: (PointerInto) -> Boolean = { it.root == fresh }
-        val made = new.seqnum.target
+        val into: (PointerInto) -> Boolean = { it.root == allocated }
+        val made = newCall.seqnum.target
         val calls = objectCalls.filter {
             (it.obj as? CalledObject.Returned)?.madeAt == made && it.at > made && !it.slot
         }
@@ -246,9 +246,10 @@ class ThisFunctionDissector(
                 fields.own().toMap().withFills(fills.own().toMap()),
             )
         }
-        InlinedConstruction(high.function, new.seqnum.target, size, parts)
-            .also { debug("structor-inlined", "${it.built.name} after operator new($size)", it.at) }
-    }
+        InlinedConstruction(high.function, made, size, parts).also {
+            debug("structor-inlined", "${it.built.name} after operator new($size)", it.at)
+        }
+    }.toList()
 
     private fun PcodeOp.isOperatorNew() = directCallee(program)?.isOperatorNew() == true
 
