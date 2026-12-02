@@ -252,13 +252,13 @@ class ThisFunctionDissector(
     }.toList()
 
     /**
-     * The stores [processStructure] found through [allocated], which [newCall] returns. The decompiler may merge what two
-     * `operator new`s return into one variable, as a factory building one class or another does. Each allocation
+     * The stores [processStructure] found through [allocated], which [newCall] returns. The decompiler may merge what
+     * two `operator new`s return into one variable, as a factory building one class or another does. Each allocation
      * then keeps only the stores through the pointer it returned.
      */
     private fun FillOutStructureHelper.storesThrough(newCall: PcodeOp, allocated: HighVariable) =
         if (allocated.instances.mapNotNull { it.def }.any { it != newCall && it.isOperatorNew() }) {
-            storePcodeOps.filter { it.pcodeOp[1]?.returnedBy() == newCall }
+            storePcodeOps.filter { it.pcodeOp[1]?.returnedBy()?.def == newCall }
         } else {
             storePcodeOps
         }
