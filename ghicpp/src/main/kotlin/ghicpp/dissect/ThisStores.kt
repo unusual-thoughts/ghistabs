@@ -38,12 +38,20 @@ internal fun Stores.withFills(fills: Stores): Stores {
  * [throughVbtable] says the function read [offset] from a vbtable, so that it is a virtual base's.
  */
 data class VptrStore(
+    /** Address of the store instruction */
     val at: Address,
+    /** Offset into `this` of the store *(this+offset) */
     val offset: Long,
+    /** Class the stored vptr refers to */
     val cls: ClassDecl,
+    /** Offset that [cls]'s vptr is intended to be stored at within `this` */
     val home: Long,
+    /** Whether the [offset] was determined through a vbtable (MSVC), which implies it's a virtual base */
     val throughVbtable: Boolean = false,
-)
+) {
+    val isPrimaryAtVbase get() = throughVbtable && home == 0L && offset > 0L
+    val storedAtZero get() = offset == 0L && !throughVbtable
+}
 
 /** The stores of a vptr where it belongs. */
 val List<VptrStore>.own: List<VptrStore> get() = filter { it.offset == it.home }
@@ -53,6 +61,32 @@ val List<VptrStore>.classes: Set<ClassDecl> get() = own.mapTo(mutableSetOf()) { 
 
 /** The functions these calls call. */
 val List<ObjectCall>.callees: Set<Function> get() = mapTo(mutableSetOf()) { it.callee }
+
+private typealias AllDissections = Map<Function, DissectionCache.Dissection>
+private fun AllDissections.storesTable(f: Function, cls: ClassDecl) = this[f]?.vptrStores?.any { it.cls == cls } == true
+
+/**
+ * Each function's vptr stores, with the home of some stores corrected so that the function is recognised as a
+ * structor of the class whose table it stores.
+ *
+ * In MSVC, a class that only overrides the virtual functions of its virtual base gets no vfptr of its own. Its only
+ * table is the one for that virtual base, so its structors store it through the vbtable, at the virtual base's
+ * offset. Without RTTI, that table is labelled as if it were the class's primary table, at offset 0. The stores
+ * would then never land where the table belongs, and the structors would not be counted as the class's.
+ *
+ * We move the home only when the function stores no table at offset 0, which confirms the class has no vfptr there.
+ * We also leave it alone when a function the structor calls at that offset stores the same table: that callee is
+ * the virtual base's own constructor, and the table is the virtual base's.
+ */
+private fun AllDissections.vptrStores(): Map<Function, List<VptrStore>> = mapValuesNotNull { diss ->
+    diss.vptrStores?.takeUnless { stored -> stored.any { it.storedAtZero } }?.map { s ->
+        when {
+            !s.isPrimaryAtVbase -> s
+            diss.subobjectCalls[s.offset].orEmpty().any { callee -> storesTable(callee, s.cls) } -> s
+            else -> s.copy(home = s.offset)
+        }
+    } ?: diss.vptrStores
+}
 
 /**
  * A call of [callee] on `this` + [offset] that passes the address [vtt] after `this`. An Itanium structor calls
@@ -81,13 +115,13 @@ class InlinedConstruction(val function: Function, val at: Address, val size: Lon
 }
 
 /**
- * What each decompiled function does with `this`: the vptrs it stores, in address order ([stores]), the
+ * What each decompiled function does with `this`: the vptrs it stores, in address order ([vptrStores]), the
  * functions it calls on `this` or a subobject of it, by offset into it ([subobjectCalls]), and the fields it
  * stores through `this`, by offset ([thisStores]), and the constructors inlined after an `operator new`
  * ([inlined]).
  */
-class Dissections internal constructor(from: Map<Function, DissectionCache.Dissection> = emptyMap()) {
-    val stores: Map<Function, List<VptrStore>> = from.mapNotNull { (f, r) -> r.stores?.let { f to it } }.toMap()
+class Dissections internal constructor(from: AllDissections = emptyMap()) {
+    val vptrStores = from.vptrStores()
     val subobjectCalls: Map<Function, Map<Long, Set<Function>>> = from.mapValues { (_, r) -> r.subobjectCalls }
     val thisStores: ThisStores = from.mapValues { (_, r) -> r.thisStores }
     val inlined: List<InlinedConstruction> = from.flatMap { (_, r) -> r.inlined }
@@ -96,6 +130,10 @@ class Dissections internal constructor(from: Map<Function, DissectionCache.Disse
     val objectCalls: Map<Function, List<ObjectCall>> = from.mapValues { (_, r) -> r.objectCalls }
 
     private fun Function.callsOnThis() = objectCalls[this]?.filter { it.obj == CalledObject.This && !it.slot }.orEmpty()
+
+    /** The constants each function stores into `this` that may be vbtables, by offset. */
+    val vbtables: Map<Function, Map<Long, Address>> =
+        from.mapValues { (_, r) -> r.vbtables }.filterValues { it.isNotEmpty() }
 
     /**
      * The objects each vptr storer builds ([objectsBuilt]). For each object, maps its class to the constant
@@ -110,12 +148,12 @@ class Dissections internal constructor(from: Map<Function, DissectionCache.Disse
     }.filterValues { it.isNotEmpty() }
 
     /** The calls [this] makes on `this` or a subobject of it before the first store of a vptr where it belongs. */
-    fun Function.pre(): List<ObjectCall> = stores[this]?.own?.firstOrNull()?.at?.let { first ->
+    fun Function.pre(): List<ObjectCall> = vptrStores[this]?.own?.firstOrNull()?.at?.let { first ->
         callsOnThis().filter { it.at < first }
     }.orEmpty()
 
     /** The calls [this] makes on `this` or a subobject of it after the last store of a vptr where it belongs. */
-    fun Function.post(): List<ObjectCall> = stores[this]?.own?.lastOrNull()?.at?.let { last ->
+    fun Function.post(): List<ObjectCall> = vptrStores[this]?.own?.lastOrNull()?.at?.let { last ->
         callsOnThis().filter { it.at > last }
     }.orEmpty()
 
@@ -137,7 +175,7 @@ class Dissections internal constructor(from: Map<Function, DissectionCache.Disse
         slots: Map<Function, Set<ClassDecl>>,
         convention: StructorConvention,
     ): Map<Function, Pair<ClassDecl, StructorRole>> = buildMap {
-        val owners = stores.mapNotNull { (f, s) -> storedClass(s.classes)?.let { f to it } }.toMap()
+        val owners = vptrStores.mapNotNull { (f, s) -> storedClass(s.classes)?.let { f to it } }.toMap()
 
         for ((slot, held) in slots) {
             val own = owners[slot]

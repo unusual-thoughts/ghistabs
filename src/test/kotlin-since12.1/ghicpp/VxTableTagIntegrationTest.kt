@@ -107,9 +107,9 @@ class VxTableTagIntegrationTest : FeatureFixtureTest() {
         .filter { "ClassDataTypes" in it.categoryPath.path && "_vftable" in it.name && it.numComponents > 0 }
         .toList()
 
-    private fun body(name: String) = artifacts.harvest.types.values
-        .mapNotNull { (it.body as? TypeDecl.Aggregate)?.takeIf { _ -> it.name == name } }
-        .first()
+    private fun body(name: String) = artifacts.harvest.types.values.firstNotNullOf {
+        (it.body as? TypeDecl.Aggregate)?.takeIf { _ -> it.name == name }
+    }
 
     companion object {
         @JvmStatic

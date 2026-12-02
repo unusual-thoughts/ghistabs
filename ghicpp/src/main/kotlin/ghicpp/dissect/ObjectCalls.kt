@@ -9,7 +9,7 @@ import ghidra.program.model.pcode.HighFunction
 import ghidra.program.model.pcode.HighVariable
 import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
-import ghidrakt.orThunked
+import ghidrakt.*
 
 /** The object a call is made on, as the calling function has it. */
 sealed interface CalledObject {
@@ -37,6 +37,10 @@ sealed interface CalledObject {
  * [returns] is the object its result points into, if any. [next] is the constant address it passes right after
  * `this`, if any, such as the VTT pointer an Itanium base-object structor takes. [args] is how many arguments
  * it passes after `this`.
+ *
+ * [flag] is the integer constant passed right after `this`, if there is one. We need it for MSVC: the constructor of
+ * a class with virtual bases takes a "most derived" flag there. A caller passes zero when it builds the object as a
+ * base subobject of its own class, which tells a base apart from a member.
  */
 data class ObjectCall(
     val at: Address,
@@ -47,6 +51,7 @@ data class ObjectCall(
     val slot: Boolean = false,
     val next: Address? = null,
     val args: Int = 0,
+    val flag: Long? = null,
 )
 
 /**
@@ -67,20 +72,20 @@ internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> {
                 CalledObject.Returned(
                     ids.size,
                     it.seqnum.target,
-                    directCallee(it),
-                    it.takeIf { c -> c.numInputs > 1 }?.getInput(1)?.takeIf { v -> v.isConstant }?.offset,
+                    it.directCallee(function.program),
+                    it[1]?.asConstant(),
                 )
             } ?: CalledObject.Local(ids.size)
         }
     }
     return pcodeOps.asSequence().flatMap { op ->
-        val callee = directCallee(op) ?: return@flatMap emptySequence()
+        val callee = op.directCallee(function.program) ?: return@flatMap emptySequence()
         val returns = op.output?.let { out ->
             out.pointerInto()?.let { objectOf(out, it.root) as? CalledObject.Returned }
         }
-        val slot = op.getInput(1).takeIf { callee.returnsInSlot() }
-        val next = (callee.thisIndex() + 2).takeIf { it < op.numInputs }
-            ?.let { op.getInput(it).constantAddress(function.program) }
+        val slot = op[1]?.takeIf { callee.returnsInSlot() }
+        val after = op[callee.thisIndex() + 2]
+        val next = after?.constantAddress(function.program)
         listOfNotNull(op.thisArgument(callee)?.let { it to false }, slot?.let { it to true }).asSequence()
             .mapNotNull { (arg, inSlot) ->
                 val obj = arg.pointerInto() ?: return@mapNotNull null
@@ -93,6 +98,7 @@ internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> {
                     inSlot,
                     next = next.takeUnless { inSlot },
                     args = if (inSlot) 0 else (op.numInputs - callee.thisIndex() - 2).coerceAtLeast(0),
+                    flag = after?.takeUnless { inSlot }?.asConstant(),
                 )
             }
     }.toList()
@@ -104,7 +110,7 @@ private fun Varnode.returnedBy(depth: Int = 0): PcodeOp? {
     return when {
         op.opcode == PcodeOp.CALL -> op
         depth >= MAX_TRACE_BACK -> null
-        op.opcode in TRACED -> op.getInput(0).returnedBy(depth + 1)
+        op.opcode in TRACED -> op[0]?.returnedBy(depth + 1)
         else -> null
     }
 }
@@ -112,9 +118,3 @@ private fun Varnode.returnedBy(depth: Int = 0): PcodeOp? {
 private val TRACED = setOf(PcodeOp.CAST, PcodeOp.COPY, PcodeOp.INT_ADD, PcodeOp.PTRSUB, PcodeOp.PTRADD)
 
 private const val MAX_TRACE_BACK = 16
-
-/** The function [op] calls directly, through a thunk to what it thunks, or null for no direct call. */
-internal fun HighFunction.directCallee(op: PcodeOp): Function? {
-    if (op.opcode != PcodeOp.CALL || op.numInputs < 2) return null
-    return function.program.functionManager.getFunctionAt(op.getInput(0).address)?.orThunked
-}

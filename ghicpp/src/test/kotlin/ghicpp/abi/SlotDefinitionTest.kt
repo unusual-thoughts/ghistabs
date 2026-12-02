@@ -7,6 +7,7 @@ import ghidra.program.model.data.FunctionDefinitionDataType
 import ghidra.program.model.data.IntegerDataType
 import ghidra.program.model.data.ParameterDefinitionImpl
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Test
 

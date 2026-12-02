@@ -1,6 +1,6 @@
 package ghistabs.scan
 
-import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.CapturingSink
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Assumptions.assumeTrue

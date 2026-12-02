@@ -36,6 +36,9 @@ import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
 import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
+import ghidrakt.asCallAddr
+import ghidrakt.asConstant
+import ghidrakt.get
 import ghidrakt.orThunked
 import ghidrakt.pointerAt
 import ghidrakt.rolledBack
@@ -221,7 +224,7 @@ class OoFactExporter(private val program: Program, private val monitor: TaskMoni
                     PcodeOp.CALL -> call(op)
                     PcodeOp.CALLIND -> virtualCall(op)
                     PcodeOp.STORE -> vftableWrite(op)
-                    PcodeOp.RETURN -> if (op.numInputs > 1) returns += op.getInput(1).isThis()
+                    PcodeOp.RETURN -> op[1]?.let { returns += it.isThis() }
                 }
             }
             returnsValue = returns.isNotEmpty()
@@ -267,7 +270,7 @@ class OoFactExporter(private val program: Program, private val monitor: TaskMoni
             val fill = FillOutStructureHelper(program, monitor)
             fill.processStructure(thisVar, f, true, false, null)
             val loads = fill.loadPcodeOps.map { it to it.pcodeOp.output?.size }
-            val stores = fill.storePcodeOps.map { it to it.pcodeOp.getInput(2).size }
+            val stores = fill.storePcodeOps.map { it to it.pcodeOp[2]?.size }
             for ((access, size) in (loads + stores).sortedBy { it.first.pcodeOp.seqnum }) {
                 if (access.offset < 0 || size == null) continue
                 add("methodMemberAccess", access.pcodeOp.seqnum.target, f.entryPoint, access.offset, size)
@@ -276,10 +279,10 @@ class OoFactExporter(private val program: Program, private val monitor: TaskMoni
 
         private fun call(op: PcodeOp) {
             val at = op.seqnum.target
-            val target = op.getInput(0).address
+            val target = op.asCallAddr() ?: return
             add("callTarget", at, f.entryPoint, target)
             val callee = program.functionManager.getFunctionAt(target) ?: return
-            val args = (1 until op.numInputs).map { op.getInput(it) }
+            val args = op.inputs.drop(1)
             args.forEachIndexed { i, arg ->
                 val pos = argPosition(callee, i) ?: return@forEachIndexed
                 val p = arg.pointerInto() ?: return@forEachIndexed
@@ -289,7 +292,7 @@ class OoFactExporter(private val program: Program, private val monitor: TaskMoni
                 in OPERATOR_NEW -> {
                     val out = op.output?.high?.let { sv(it) }
                     add("insnCallsNew", at, f.entryPoint, Term(out ?: "invalid"))
-                    val size = args.firstOrNull()?.takeIf { it.isConstant }?.offset
+                    val size = args.firstOrNull()?.asConstant()
                     if (out != null && size != null) {
                         add("thisPtrAllocation", at, f.entryPoint, Term(out), Term("type_Heap"), size)
                     }
@@ -315,19 +318,19 @@ class OoFactExporter(private val program: Program, private val monitor: TaskMoni
 
         /** A call through a vtable slot: the slot read from a pointer read from an object, both at constant offsets. */
         private fun virtualCall(op: PcodeOp) {
-            val (slot, _) = op.getInput(0).offsetFrom()
+            val (slot, _) = op[0]?.offsetFrom() ?: return
             val slotLoad = slot.def?.takeIf { it.opcode == PcodeOp.LOAD } ?: return
-            val (vptr, slotOffset) = slotLoad.getInput(1).offsetFrom()
+            val (vptr, slotOffset) = slotLoad[1]?.offsetFrom() ?: return
             val vptrLoad = vptr.def?.takeIf { it.opcode == PcodeOp.LOAD } ?: return
-            val obj = vptrLoad.getInput(1).pointerInto() ?: return
+            val obj = vptrLoad[1]?.pointerInto() ?: return
             if (slotOffset < 0 || obj.offset < 0) return
             add("possibleVirtualFunctionCall", op.seqnum.target, f.entryPoint, Term(sv(obj)), obj.offset, slotOffset)
         }
 
         /** `possibleVFTableWrite/6`: a store of one of the vftables our analyzers found into an object. */
         private fun vftableWrite(op: PcodeOp) {
-            val table = op.getInput(2).constantAddress(program)?.takeIf { it in vftables } ?: return
-            val p = op.getInput(1).pointerInto()?.takeIf { it.offset >= 0 } ?: return
+            val table = op[2]?.constantAddress(program)?.takeIf { it in vftables } ?: return
+            val p = op[1]?.pointerInto()?.takeIf { it.offset >= 0 } ?: return
             add("possibleVFTableWrite", op.seqnum.target, f.entryPoint, Term(sv(p.root)), p.offset, Term(sv(p)), table)
         }
     }
@@ -355,8 +358,9 @@ class OoFactExporter(private val program: Program, private val monitor: TaskMoni
                 ?: return@rolledBack
             val thisVar = high.thisVariable(thisAt(thisStorage)) ?: return@rolledBack
             val returned = high.pcodeOps.asSequence()
-                .filter { it.opcode == PcodeOp.RETURN && it.numInputs > 1 }
-                .map { it.getInput(1).pointerInto() }
+                .filter { it.opcode == PcodeOp.RETURN }
+                .mapNotNull { it[1] }
+                .map { it.pointerInto() }
                 .toList()
             if (returned.isNotEmpty() && returned.all { it == PointerInto(thisVar, 0L) }) add("returnsSelf", entryPoint)
         }

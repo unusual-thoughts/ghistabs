@@ -10,6 +10,10 @@ fun String.removePrefixOrNull(prefix: String): String? = when {
 fun <T> List<T>.startsWith(head: List<T>) = size >= head.size && subList(0, head.size) == head
 fun <T> List<T>.endsWith(tail: List<T>) = size >= tail.size && subList(size - tail.size, size) == tail
 
+inline fun <K, V, T> Map<K, V>.mapValuesNotNull(f: (V) -> T?): Map<K, T> = mapNotNull { (k, v) ->
+    f(v)?.let { k to it }
+}.toMap()
+
 inline fun <T> Iterable<T>.chunkNotNull(f: (List<T>?, T) -> Boolean?) =
     fold(mutableListOf<MutableList<T>>()) { acc, item ->
         acc.apply {
