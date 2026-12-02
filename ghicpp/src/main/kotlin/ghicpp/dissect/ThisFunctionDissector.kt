@@ -215,7 +215,7 @@ class ThisFunctionDissector(
         val size = newCall[1]?.asConstant()?.takeIf { it > 0 } ?: return@mapNotNull null
         val allocated = newCall.output?.high ?: return@mapNotNull null
         processStructure(allocated, high.function, true, false, null)
-        val stores = storePcodeOps.toList()
+        val stores = storesThrough(newCall, allocated)
         val firsts = linkedMapOf<ClassDecl, Address>()
         for (store in stores.sortedBy { it.pcodeOp.seqnum.target }) {
             val where = store.pcodeOp.seqnum.target
@@ -250,6 +250,18 @@ class ThisFunctionDissector(
             debug("structor-inlined", "${it.built.name} after operator new($size)", it.at)
         }
     }.toList()
+
+    /**
+     * The stores [processStructure] found through [allocated], which [newCall] returns. The decompiler may merge what two
+     * `operator new`s return into one variable, as a factory building one class or another does. Each allocation
+     * then keeps only the stores through the pointer it returned.
+     */
+    private fun FillOutStructureHelper.storesThrough(newCall: PcodeOp, allocated: HighVariable) =
+        if (allocated.instances.mapNotNull { it.def }.any { it != newCall && it.isOperatorNew() }) {
+            storePcodeOps.filter { it.pcodeOp[1]?.returnedBy() == newCall }
+        } else {
+            storePcodeOps
+        }
 
     private fun PcodeOp.isOperatorNew() = directCallee(program)?.isOperatorNew() == true
 
