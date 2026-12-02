@@ -16,8 +16,8 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Ghidra's C++ demangler — the only module that touches [GnuDemangler] / [DemanglerCmd] /
- * `DemanglerOptions`. Pure name-string parsing (namespace/template splitting, mangled-name
- * classification) lives Ghidra-free in [ghistabs.parse] (Names.kt).
+ * `DemanglerOptions`. Splitting a demangled name into its namespaces and template arguments needs no
+ * Ghidra, and lives in ghicpp's QualifiedNames.kt.
  *
  * Memoized: the passes walk overlapping name sets — `SymbolApplier`, `DataTypeRegistry.byDemangledClass`,
  * `DemanglerReplacer.dropDisplacedMangledLabels` and its instantiation census each meet names the others
