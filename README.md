@@ -106,7 +106,7 @@ Three Gradle projects, each depending on the one below it:
 - `ghistabs` (the root): the stabs import, render, exporters and CLI, an extension;
 - `ghicpp/`: the C++ class recovery, the gcc/MinGW fix-ups and the Class Hierarchy window, an
   extension the ghistabs zip bundles;
-- `ghidrakt/`: the Ghidra and Kotlin extensions and the diagnostics both build on, a library.
+- [`ghidrakt/`](ghidrakt/README.md): the Ghidra and Kotlin extensions and the diagnostics both build on, a library.
 
 ```bash
 export GHIDRA_INSTALL_DIR=/opt/ghidra   # or pass -PGHIDRA_INSTALL_DIR=...
