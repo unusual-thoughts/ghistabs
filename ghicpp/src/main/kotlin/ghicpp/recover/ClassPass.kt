@@ -136,12 +136,13 @@ class ClassPass(
     private fun attach(func: Function, cls: ClassDecl, name: String?): Boolean {
         val entry = func.entryPoint
         val ns = cls.ns?.toClass() ?: return false
-        val moved = runCatching { claim(func, ns, name).first }
-            .onFailure { warn("class-vfunction-unmoved", "${func.name} -> ${ns.qualifiedName}: $it", entry) }
-            .getOrDefault(false)
+        val moved = runCatching { claim(func, ns, name).first }.onFailure {
+            warn("class-vfunction-unmoved", "${func.name} -> ${ns.qualifiedName}: $it", entry)
+        }.getOrDefault(false)
         if (func.parentNamespace.id == ns.id) {
-            runCatching { func.fixMethodConvention(takesThis = true) }
-                .onFailure { warn("class-vfunction-convention", "${func.name} -> ${ns.qualifiedName}: $it", entry) }
+            runCatching { func.fixMethodConvention(takesThis = true) }.onFailure {
+                warn("class-vfunction-convention", "${func.name} -> ${ns.qualifiedName}: $it", entry)
+            }
         }
         return moved
     }
@@ -198,8 +199,9 @@ class ClassPass(
     /** An empty struct for each class with none, before any function moves in ([stubClassStruct]). */
     private fun stubStructs(classes: Collection<ClassDecl>) {
         for (ns in classes.mapNotNull { it.ns?.toClass() }) {
-            runCatching { program.stubClassStruct(ns) }
-                .onFailure { warn("class-struct-unstubbed", "${ns.qualifiedName}: $it") }
+            runCatching { program.stubClassStruct(ns) }.onFailure {
+                warn("class-struct-unstubbed", "${ns.qualifiedName}: $it")
+            }
         }
     }
 
@@ -222,9 +224,9 @@ class ClassPass(
         for ((cls, size) in sized) {
             val ns = cls.ns?.toClass() ?: continue
             val length = size.first.toInt()
-            runCatching {
-                program.sizeClassStruct(ns, length)
-            }.onFailure { warn("class-struct-unsized", "${ns.qualifiedName} -> $length: $it") }
+            runCatching { program.sizeClassStruct(ns, length) }.onFailure {
+                warn("class-struct-unsized", "${ns.qualifiedName} -> $length: $it")
+            }
         }
         return sized
     }
@@ -302,9 +304,12 @@ fun Program.typeAllocations(found: FoundStructors, sink: DiagnosticSink, monitor
             if (symbol.isTypeLocked) continue
             val type = PointerDataType(struct, dataTypeManager)
             if (symbol.dataType.isEquivalent(type)) continue
-            runCatching { HighFunctionDBUtil.updateDBVariable(symbol, null, type, SourceType.ANALYSIS) }
-                .onSuccess { typed++ }
-                .onFailure { sink.warn("allocation-untyped", "${func.name} -> ${struct.name} *: $it", construction.at) }
+            runCatching {
+                HighFunctionDBUtil.updateDBVariable(symbol, null, type, SourceType.ANALYSIS)
+                typed++
+            }.onFailure {
+                sink.warn("allocation-untyped", "${func.name} -> ${struct.name} *: $it", construction.at)
+            }
         }
     }
     return typed
