@@ -104,13 +104,25 @@ internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> {
     }.toList()
 }
 
-/** The call [this] pointer is the result of, through copies, casts and constant offsets; null for none. */
-private fun Varnode.returnedBy(depth: Int = 0): PcodeOp? {
+/**
+ * The call [this] pointer is the result of, through copies, casts and constant offsets; null for none. A phi
+ * counts when every input that isn't a constant comes from that one call. The check after `operator new` merges
+ * its result with a null that way.
+ */
+internal fun Varnode.returnedBy(depth: Int = 0): PcodeOp? {
     val op = def ?: return null
     return when {
         op.opcode == PcodeOp.CALL -> op
+
         depth >= MAX_TRACE_BACK -> null
+
         op.opcode in TRACED -> op[0]?.returnedBy(depth + 1)
+
+        op.opcode == PcodeOp.MULTIEQUAL -> op.inputs.filter {
+            // keep the phi inputs that are neither a constant nor a copy of one
+            it.asConstant() == null && it.def?.asCopy()?.asConstant() == null
+        }.map { it.returnedBy(depth + 1) }.distinct().singleOrNull()
+
         else -> null
     }
 }
