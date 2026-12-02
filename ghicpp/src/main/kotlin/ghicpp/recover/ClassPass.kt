@@ -79,16 +79,8 @@ class ClassPass(
 
     /** Runs the pass over the classes [parser] reads. */
     fun run(monitor: TaskMonitor = DUMMY): Result {
-        val news = abi.operatorNewNames.takeIf { inlinedConstructors }.orEmpty()
-        val cache = DissectionCache(fillArrays, news, discoverOperators)
-        // The parser dissecting the storers as it parses reads them so, and this reads them off it.
-        (parser as? DissectingParser)?.cache = cache
-        val read = parser.parse(monitor)
+        val (read, inspector, found) = dissect(monitor)
         val owners = read.holders.mapValues { (_, hs) -> introducingClass(hs) }
-        val inspector = ThisFunctionDissector(program, read.classes, this, cache)
-        // Find the structors before stubbing the structs. Stubbing changes the program, and the parser's reads of
-        // the storers, which this reuses, would then be out of date.
-        val found = inspector.find(read.holders, abi, monitor, read.vttStructors)
         stubStructs(read.classes)
         val structors = found.roles
         var moved = 0
@@ -135,6 +127,36 @@ class ClassPass(
         program.typePureSlots(this)
         return Result(read.recorded.size, owners.size - shared, moved, shared, named, sizes.size, filled)
             .also { it.found = found }
+    }
+
+    /**
+     * Parses the classes and finds their structors. A parser that takes bases off the constructors
+     * ([DissectingParser.infersBases]) did so before the `operator new` they are inlined after was found, so it
+     * parses again knowing it.
+     */
+    private fun dissect(monitor: TaskMonitor): Triple<ClassPassInput, ThisFunctionDissector, FoundStructors> {
+        val first = dissect(emptySet(), monitor)
+        val news = first.third.news
+        val reparse = news.isNotEmpty() && (parser as? DissectingParser)?.infersBases == true
+        return if (reparse) dissect(news, monitor) else first
+    }
+
+    /**
+     * Parses the classes and finds their structors, with [news] taken for `operator new` as well as the ones named
+     * so. The structors are found before [run] stubs the structs: stubbing changes the program, and the parser's
+     * reads of the storers, which finding them reuses, would then be out of date.
+     */
+    private fun dissect(
+        news: Set<Function>,
+        monitor: TaskMonitor,
+    ): Triple<ClassPassInput, ThisFunctionDissector, FoundStructors> {
+        val names = abi.operatorNewNames.takeIf { inlinedConstructors }.orEmpty()
+        val cache = DissectionCache(fillArrays, names, discoverOperators).also { it.foundNews += news }
+        // The parser dissecting the storers as it parses reads them so, and this reads them off it.
+        (parser as? DissectingParser)?.cache = cache
+        val read = parser.parse(monitor)
+        val inspector = ThisFunctionDissector(program, read.classes, this, cache)
+        return Triple(read, inspector, inspector.find(read.holders, abi, monitor, read.vttStructors))
     }
 
     /**
