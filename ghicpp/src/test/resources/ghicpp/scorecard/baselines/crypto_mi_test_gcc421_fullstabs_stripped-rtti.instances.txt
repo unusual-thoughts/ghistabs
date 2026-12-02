@@ -4994,7 +4994,6 @@ sizes-fp `CryptoPP::AbstractRing<CryptoPP::PolynomialMod2>::MultiplicativeGroupT
 sizes-fp `CryptoPP::AlgorithmImpl<CryptoPP::CBC_Encryption,CryptoPP::CipherModeFinalTemplate_CipherHolder<CryptoPP::BlockCipherFinal<(CryptoPP::CipherDir)0,CryptoPP::DES::Base>,CryptoPP::CBC_Encryption>>`: 24, is 36
 sizes-fp `CryptoPP::AlgorithmImpl<CryptoPP::CBC_Encryption,CryptoPP::CipherModeFinalTemplate_CipherHolder<CryptoPP::BlockCipherFinal<(CryptoPP::CipherDir)0,CryptoPP::Rijndael::Enc>,CryptoPP::CBC_Encryption>>`: 24, is 36
 sizes-fp `CryptoPP::AlgorithmImpl<CryptoPP::ECB_OneWay,CryptoPP::CipherModeFinalTemplate_CipherHolder<CryptoPP::BlockCipherFinal<(CryptoPP::CipherDir)0,CryptoPP::DES::Base>,CryptoPP::ECB_OneWay>>`: 24, is 36
-sizes-fp `CryptoPP::BlockCipherFinal<(CryptoPP::CipherDir)0,CryptoPP::DES::Base>`: 16, is 160
 sizes-fp `CryptoPP::ByteQueue::Walker`: 44, is 48
 sizes-fp `CryptoPP::CBC_CTS_Decryption`: 24, is 48
 sizes-fp `CryptoPP::CBC_Encryption`: 24, is 36
@@ -5031,13 +5030,8 @@ sizes-fp `CryptoPP::FilterWithBufferedInput`: 52, is 68
 sizes-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>`: 32, is 24
 sizes-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>`: 48, is 40
 sizes-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,32u,CryptoPP::NullAllocator<unsigned_int>,false>`: 144, is 136
-sizes-fp `CryptoPP::HexDecoder`: 48, is 60
-sizes-fp `CryptoPP::HexEncoder`: 52, is 72
 sizes-fp `CryptoPP::MaurerRandomnessTest`: 28, is 1056
-sizes-fp `CryptoPP::MessageQueue`: 124, is 136
 sizes-fp `CryptoPP::MeterFilter`: 60, is 112
-sizes-fp `CryptoPP::PK_MessageAccumulatorImpl<CryptoPP::SHA1>`: 96, is 272
-sizes-fp `CryptoPP::PK_MessageAccumulatorImpl<CryptoPP::SHA256>`: 96, is 272
 sizes-fp `CryptoPP::Rijndael::Dec`: 272, is 2592
 sizes-fp `CryptoPP::Rijndael::Enc`: 272, is 2592
 sizes-fp `CryptoPP::Rijndael_Info`: 8, is 1
