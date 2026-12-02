@@ -7,6 +7,7 @@ import ghicpp.recover.ClassPass
 import ghicpp.recover.ClassPass.Companion.FILL_ARRAYS
 import ghicpp.recover.ClassPass.Companion.INLINED_CONSTRUCTORS
 import ghicpp.recover.ClassPass.Companion.MEMBER_OBJECTS
+import ghicpp.recover.ClassPass.Companion.METHOD_SIZES
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
 import ghidra.app.services.AnalyzerType
@@ -46,7 +47,7 @@ class ItaniumClassAnalyzer :
         GnuDemangler().canDemangle(program) && !ClassRecordSource.describedElsewhere(program)
 
     override fun registerOptions(options: Options, program: Program) =
-        options.register(VfptrModel.OPTION, FILL_ARRAYS, INLINED_CONSTRUCTORS, MEMBER_OBJECTS)
+        options.register(VfptrModel.OPTION, FILL_ARRAYS, INLINED_CONSTRUCTORS, MEMBER_OBJECTS, METHOD_SIZES)
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
         // Nothing to read without RTTI, and the pass would otherwise go over the classes another analyzer made.
