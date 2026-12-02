@@ -1,14 +1,17 @@
 package ghicpp.dissect
 
+import ghicpp.dissect.CalledObject.*
 import ghicpp.returnsInSlot
 import ghicpp.thisArgument
 import ghicpp.thisIndex
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Function
+import ghidra.program.model.listing.Program
 import ghidra.program.model.pcode.HighFunction
 import ghidra.program.model.pcode.HighVariable
 import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
+import ghidra.program.model.pcode.VarnodeAST
 import ghidrakt.*
 
 /** The object a call is made on, as the calling function has it. */
@@ -31,6 +34,29 @@ sealed interface CalledObject {
     data class Local(override val id: Int) : CalledObject
 }
 
+/** Every varnode of a decompiled function is a [VarnodeAST]. */
+private val Varnode.uniqueId get() = (this as VarnodeAST).uniqueId
+
+/**
+ * The object that [pointer] points into, [root] being the variable that holds it. The decompiler may merge what two
+ * calls return into one variable, for example the results of two `operator new` calls in EAX. The call that [pointer]
+ * comes from tells those objects apart. The variable names the object only when no call is found.
+ */
+private fun Program.objectOf(pointer: Varnode, root: HighVariable, thisAt: Address?): CalledObject = when {
+    PointerInto(root, 0).isThis(thisAt) -> This
+
+    else -> when (val call = pointer.returnedBy() ?: root.instances.firstOrNull { it.def?.opcode == PcodeOp.CALL }) {
+        null -> Local(root.representative.uniqueId)
+
+        else -> Returned(
+            call.uniqueId,
+            call.def.seqnum.target,
+            call.def.directCallee(this),
+            call.def[1]?.asConstant(),
+        )
+    }
+}
+
 /**
  * A call at [at] of [callee], given as its `this` ([thisArgument]) a pointer [offset] bytes into [obj]. With
  * [slot], the pointer is instead the hidden pointer to what the call returns ([returnsInSlot]), which it builds.
@@ -47,7 +73,7 @@ data class ObjectCall(
     val callee: Function,
     val obj: CalledObject,
     val offset: Long,
-    val returns: CalledObject.Returned? = null,
+    val returns: Returned? = null,
     val slot: Boolean = false,
     val next: Address? = null,
     val args: Int = 0,
@@ -58,61 +84,40 @@ data class ObjectCall(
  * The calls [this] makes on an object, `this` being what comes in at [thisAt]: each direct call whose
  * callee's `this` argument points into a variable, and each one's result where it points into one.
  */
-internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> {
-    val ids = mutableMapOf<Any, CalledObject>()
-
-    // The decompiler may merge what two calls return into one variable, as two `operator new`s into EAX:
-    // the call [pointer] comes off tells their objects apart, and only where none does, the variable.
-    fun objectOf(pointer: Varnode, root: HighVariable): CalledObject {
-        if (PointerInto(root, 0).isThis(thisAt)) return CalledObject.This
-        val call = pointer.returnedBy()
-            ?: root.instances.firstNotNullOfOrNull { it.def?.takeIf { op -> op.opcode == PcodeOp.CALL } }
-        return ids.getOrPut(call ?: root) {
-            call?.let {
-                CalledObject.Returned(
-                    ids.size,
-                    it.seqnum.target,
-                    it.directCallee(function.program),
-                    it[1]?.asConstant(),
-                )
-            } ?: CalledObject.Local(ids.size)
-        }
+internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> = pcodeOps.asSequence().flatMap { op ->
+    val callee = op.directCallee(function.program) ?: return@flatMap emptySequence()
+    val returns = op.output?.let { out ->
+        out.pointerInto()?.let { function.program.objectOf(out, it.root, thisAt) as? Returned }
     }
-    return pcodeOps.asSequence().flatMap { op ->
-        val callee = op.directCallee(function.program) ?: return@flatMap emptySequence()
-        val returns = op.output?.let { out ->
-            out.pointerInto()?.let { objectOf(out, it.root) as? CalledObject.Returned }
+    val slot = op[1]?.takeIf { callee.returnsInSlot() }
+    val after = op[callee.thisIndex() + 2]
+    val next = after?.constantAddress(function.program)
+    listOfNotNull(op.thisArgument(callee)?.let { it to false }, slot?.let { it to true }).asSequence()
+        .mapNotNull { (arg, inSlot) ->
+            val obj = arg.pointerInto() ?: return@mapNotNull null
+            ObjectCall(
+                op.seqnum.target,
+                callee,
+                function.program.objectOf(arg, obj.root, thisAt),
+                obj.offset,
+                returns,
+                inSlot,
+                next = next.takeUnless { inSlot },
+                args = if (inSlot) 0 else (op.numInputs - callee.thisIndex() - 2).coerceAtLeast(0),
+                flag = after?.takeUnless { inSlot }?.asConstant(),
+            )
         }
-        val slot = op[1]?.takeIf { callee.returnsInSlot() }
-        val after = op[callee.thisIndex() + 2]
-        val next = after?.constantAddress(function.program)
-        listOfNotNull(op.thisArgument(callee)?.let { it to false }, slot?.let { it to true }).asSequence()
-            .mapNotNull { (arg, inSlot) ->
-                val obj = arg.pointerInto() ?: return@mapNotNull null
-                ObjectCall(
-                    op.seqnum.target,
-                    callee,
-                    objectOf(arg, obj.root),
-                    obj.offset,
-                    returns,
-                    inSlot,
-                    next = next.takeUnless { inSlot },
-                    args = if (inSlot) 0 else (op.numInputs - callee.thisIndex() - 2).coerceAtLeast(0),
-                    flag = after?.takeUnless { inSlot }?.asConstant(),
-                )
-            }
-    }.toList()
-}
+}.toList()
 
 /**
  * The call [this] pointer is the result of, through copies, casts and constant offsets; null for none. A phi
  * counts when every input that isn't a constant comes from that one call. The check after `operator new` merges
  * its result with a null that way.
  */
-internal fun Varnode.returnedBy(depth: Int = 0): PcodeOp? {
+internal fun Varnode.returnedBy(depth: Int = 0): Varnode? {
     val op = def ?: return null
     return when {
-        op.opcode == PcodeOp.CALL -> op
+        op.opcode == PcodeOp.CALL -> this
 
         depth >= MAX_TRACE_BACK -> null
 
