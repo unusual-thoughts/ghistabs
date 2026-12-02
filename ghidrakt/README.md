@@ -17,16 +17,6 @@ val span = start..<end                 // an AddressRange; empty when end <= sta
 val rest = body - (entry..<entry + 16) // AddressSet arithmetic
 ```
 
-Memory reads go through a data type, so width, endianness, sign and pointer space come from Ghidra.
-Nothing is laid in the listing, and an unreadable byte gives `null` rather than a zero:
-
-```kotlin
-val target: Address? = program.pointerAt(slot)
-val count: Scalar? = program.valueAt(addr, DWordDataType.dataType)
-val name: String? = program.cStringAt(addr, lengths = 1..255)
-val vtables = program.findPointers().filter { (_, to) -> program.isCode(to) }
-```
-
 Structured data reads by field name:
 
 ```kotlin
@@ -58,6 +48,77 @@ Resources are scoped, so cleanup can't be forgotten:
 program.runTransaction("Apply types") { … }           // rolls back if the block throws
 DecompInterface().useWith(program) { it.decompileFunction(f, 30, monitor) }
 ```
+
+### Reading memory without touching the listing
+
+`Memory.kt` reads values out of a program the way the listing would show them, without laying
+anything down. The data type does the decoding, so width, endianness, sign, and which address space
+a pointer lands in all come from Ghidra. Every read returns `null` when a byte is not initialized
+memory. Ghidra's own `PseudoData` would quietly read such a byte as zero.
+
+```kotlin
+val target: Address? = program.pointerAt(slot)
+val count: Scalar? = program.valueAt(addr, DWordDataType.dataType)
+val name: String? = program.cStringAt(addr, lengths = 1..255)
+val header: Data? = program.dataAt(addr, headerStruct)   // field access as on listed data
+val uleb: Scalar? = program.valueAt(addr, UnsignedLeb128DataType.dataType)
+```
+
+A `Dynamic` type such as a LEB128 or a string is read at the length it sizes itself to. Ghidra's
+`getValue` would otherwise cut a LEB128 to one byte and decode no string at all.
+
+For a table, a cursor reads forward through a cached window and stops cleanly at the end of memory:
+
+```kotlin
+val slots = program.cursorAt(vtable).run {
+    generateSequence { nextPointer()?.takeIf { program.isCode(it) } }.toList()
+}
+val candidates = program.findPointers().filter { (_, to) -> program.isCode(to) }
+```
+
+`findPointers` walks every aligned word of the initialized data blocks and pairs it with the
+address it holds. `addressTakers` and `isTakenByCode` find where an address is taken as a value
+rather than called or jumped to, such as a constructor storing its vtable.
+
+### Types that survive a re-import
+
+Running an analysis twice over the same program normally forks every type it builds. Ghidra's
+conflict handler finds the first run's `Foo` and files the new one as `Foo.conflict`, and every
+later use points at the copy. `DtmRegistry` resolves types under one handler that prevents this. A
+struct, union or enum from an earlier run is reset in place to what this run builds, and
+`getOrRegister` adopts a type already at its path instead of building it again:
+
+```kotlin
+val registry = DtmRegistry(program.dataTypeManager)
+val vtable = registry.getOrRegister<Structure>(category.at("Foo_vftable")) {
+    StructureDataType(category, "Foo_vftable", 0, registry.dtm)
+}
+registry.registeredTypes   // what this run added or adopted, for cleanup or reporting
+```
+
+Ghidra's data type manager cannot tell which types a plugin made. Analysis, the loader's archives
+and the demangler file types into the same categories. `registeredTypes` keeps that provenance, and
+lookups still always go to the manager itself. `resolveLayout` resolves a struct while keeping the
+layouts it points at as the manager has them, and copies field display formats onto the result.
+
+### Stack frames as the compiler laid them
+
+Debug formats and hand-written analyses usually give a local's place as an offset from the frame
+pointer. Ghidra counts stack offsets from the stack pointer at function entry. `frameBias` is the
+distance between the two for one function, read off its prologue:
+
+```kotlin
+val ghidraOffset = fpOffset - function.frameBias()   // 8(%ebp) in a cdecl function is Stack[0x4]
+```
+
+It finds the instruction that copies the stack pointer into the frame pointer and asks Ghidra's
+stack-depth tracking where that happens. So it handles a `main` that realigns its stack before
+pushing `%ebp`, and SPARC's `save`, whose frame pointer is the entry stack pointer itself. A function
+without a frame pointer falls back to the calling convention's `baseStackParamOffset`.
+
+`staleFrameShift` corrects the frame offsets that gcc 4.8 and later write when LRA is on. Those
+offsets come from a frame layout computed before register allocation. The function finds the shift
+that puts most of the given offsets on a frame-pointer displacement the code actually uses.
 
 ### One source tree, every Ghidra release
 
@@ -128,8 +189,25 @@ program[DONE_FLAG] = true                           // program info, in its own 
 ```
 
 `EnumOption`, `DirectoryOption` (with a folder picker) and `SerializedOption` (any value, through
-a string) cover the other kinds. `GPropertiesFormat` stores a `@Serializable` class in Ghidra's
-`GProperties`.
+a string) cover the other kinds.
+
+An option whose value is a structure needs a `CustomOption`, and Ghidra makes you write its
+`readState` and `writeState` by hand. `GPropertiesFormat` is a kotlinx.serialization format for
+`GProperties`, the store those methods receive, so a `@Serializable` class does the work:
+
+```kotlin
+@Serializable
+data class Roots(val dirs: List<String> = emptyList(), val recursive: Boolean = true)
+
+class RootsOption(var roots: Roots = Roots()) : CustomOption {
+    override fun readState(state: GProperties) { roots = GPropertiesFormat.decode(state) }
+    override fun writeState(state: GProperties) = GPropertiesFormat.encode(roots, state)
+}
+```
+
+Primitives map to GProperties' own types, nested classes to nested GProperties, and lists and maps
+to nested GProperties keyed by index or by key. A null is an absent key, and keys the class doesn't
+name are ignored, so the class name Ghidra stores beside a custom option's state is skipped.
 
 ### Headless loading
 
