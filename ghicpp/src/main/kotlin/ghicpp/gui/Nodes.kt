@@ -278,7 +278,7 @@ class MemberNode(val member: Member) : GTreeNode() {
 /**
  * A slot of the class above it that a base's function fills, [InheritedSlot.label] spelling which:
  * muted, the class's own members standing out among them. A folded stub ([InheritedSlot.folded]) no class has
- * shows as the class's own virtual function.
+ * shows as the class's own virtual function, badged "f".
  */
 class InheritedSlotNode(val inherited: InheritedSlot) : GTreeNode() {
     override fun getName() = inherited.label
@@ -522,8 +522,10 @@ internal val INHERITED_ICON: Icon by lazy {
     }
 }
 
-/** A virtual function's icon, as a folded stub's in each class holding it ([InheritedSlot.folded]). */
-private val FOLDED_ICON: Icon by lazy { memberIcon(MemberKind.FUNCTION, MemberAttrs(virt = VirtKind.VIRTUAL), false) }
+/** A virtual function's icon badged "f", as a folded stub's in each class holding it ([InheritedSlot.folded]). */
+private val FOLDED_ICON: Icon by lazy {
+    memberIcon(MemberKind.FUNCTION, MemberAttrs(virt = VirtKind.VIRTUAL), false).badged("f")
+}
 
 /** [this] colour moved [amount] of the way to [other]. */
 private fun Color.mix(other: Color, amount: Double): Color {
