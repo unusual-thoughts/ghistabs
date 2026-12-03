@@ -142,9 +142,10 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
             "xDtor" to (x to DESTRUCTOR),
         )
         val slots = mapOf(fn("aSlot") to setOf(a), fn("xSlot") to setOf(x))
-        dissections(storers, calls).unnamedDeleter(slots, object : StructorConvention {})?.name mustBe "free"
+        dissections(storers, calls).unnamedDeleters(slots, object : StructorConvention {}).map { it.name } mustBe
+            listOf("free")
         val named = calls.mapValues { (_, called) -> called - "free" + OPERATOR_DELETE }
-        dissections(storers, named).unnamedDeleter(slots, object : StructorConvention {}).mustBeNull()
+        dissections(storers, named).unnamedDeleters(slots, object : StructorConvention {}) mustBe emptySet()
     }
 
     @Test
@@ -166,10 +167,10 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
                 InlinedPart(b, emptyMap(), emptyMap()),
             ),
         )
-        val owned = built.ownedBy { mapOf(b to setOf(4L)).getOrDefault(it, emptySet()) }
+        val owned = built.ownedBy(mapOf(b to setOf(4L)))
         owned.parts.map { it.calls.keys } mustBe listOf(setOf(0L), setOf(4L))
         owned.parts.first().fields.keys mustBe setOf(8)
-        built.ownedBy { emptySet() }.parts.map { it.calls.keys } mustBe listOf(setOf(0L, 4L), emptySet())
+        built.ownedBy(emptyMap()).parts.map { it.calls.keys } mustBe listOf(setOf(0L, 4L), emptySet())
     }
 
     @Test

@@ -5003,7 +5003,7 @@ sizes-fp `CryptoPP::DL_GroupParameters_DSA`: 88, is 100
 sizes-fp `CryptoPP::DL_GroupParameters_GFP_DefaultSafePrime`: 88, is 100
 sizes-fp `CryptoPP::DL_GroupParameters_GFP`: 88, is 100
 sizes-fp `CryptoPP::DL_GroupParameters_IntegerBasedImpl<CryptoPP::ModExpPrecomputation,CryptoPP::DL_FixedBasePrecomputationImpl<CryptoPP::Integer>>`: 88, is 100
-sizes-fp `CryptoPP::DL_KeyImpl<CryptoPP::PKCS8PrivateKey,CryptoPP::DL_GroupParameters_DSA,CryptoPP::OID>`: 136, is 148
+sizes-fp `CryptoPP::DL_KeyImpl<CryptoPP::PKCS8PrivateKey,CryptoPP::DL_GroupParameters_DSA,CryptoPP::OID>`: 48, is 148
 sizes-fp `CryptoPP::DL_KeyImpl<CryptoPP::PKCS8PrivateKey,CryptoPP::DL_GroupParameters_GFP,CryptoPP::OID>`: 136, is 148
 sizes-fp `CryptoPP::DL_KeyImpl<CryptoPP::PKCS8PrivateKey,CryptoPP::DL_GroupParameters_GFP_DefaultSafePrime,CryptoPP::OID>`: 136, is 148
 sizes-fp `CryptoPP::DL_KeyImpl<CryptoPP::X509PublicKey,CryptoPP::DL_GroupParameters_DSA,CryptoPP::OID>`: 96, is 108
@@ -5105,7 +5105,6 @@ structors-fn 57bf40 of `std::time_put_byname<char,std::ostreambuf_iterator<char,
 structors-fn 57bfa0 of `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fn 57bfd0 of `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fn 57bff0 of `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
-structors-fn 583f10 of `std::ctype<wchar_t>`
 structors-fn 583fd0 of `std::ctype<wchar_t>`
 structors-fn 584080 of `std::ctype<wchar_t>`
 structors-fn 59100c of `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>`
@@ -5115,10 +5114,8 @@ structors-fn 5940a8 of `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP:
 structors-fn 5941e4 of `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>`
 structors-fn 59643c of `std::vector<unsigned_int,std::allocator<unsigned_int>>`
 structors-fn 5964d0 of `std::vector<unsigned_int,std::allocator<unsigned_int>>`
-structors-fn 596f50 of `std::codecvt<char,char,int>`
 structors-fn 597010 of `std::codecvt<char,char,int>`
 structors-fn 5970c0 of `std::codecvt<char,char,int>`
-structors-fn 597430 of `std::codecvt<wchar_t,char,int>`
 structors-fn 5974f0 of `std::codecvt<wchar_t,char,int>`
 structors-fn 5975a0 of `std::codecvt<wchar_t,char,int>`
 structors-fp 4ee38c of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>`

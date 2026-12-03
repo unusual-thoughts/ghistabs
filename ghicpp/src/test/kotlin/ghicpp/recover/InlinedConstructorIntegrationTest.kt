@@ -181,6 +181,46 @@ class InlinedConstructorIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
     }
 
     @Test
+    fun `two functions that pass for operator new are bookmarked, and neither is named`() {
+        unnamedNew()
+        builder.setBytes(NEW2, "33 c0 c3")
+        builder.setBytes(
+            CALLER2,
+            // push 0x10; call NEW2; ...; call BASE_CTOR, then push 0x20; call NEW2; ...; call DERIVED_CTOR; ret
+            "6a 10 e8 39 00 00 00 83 c4 04 8b c8 e8 bf ff ff ff 6a 20 e8 28 00 00 00 83 c4 04 8b c8 e8 be ff ff ff c3",
+        )
+        builder.disassemble(NEW2, 0x03)
+        builder.disassemble(CALLER2, 0x23)
+        builder.withTransaction {
+            val functions = program.functionManager
+            val new = functions.getFunctionAt(addr(NEW))
+            for ((at, length) in listOf(NEW2 to 0x03, CALLER2 to 0x23)) {
+                val body = AddressSet(addr(at), addr(at).add(length - 1L))
+                functions.getFunctionAt(addr(at)) ?: functions.createFunction(null, addr(at), body, SourceType.DEFAULT)
+            }
+            functions.getFunctionAt(addr(CALLER2)).setCallingConvention("__cdecl")
+            functions.getFunctionAt(addr(NEW2)).updateFunction(
+                "__cdecl",
+                ReturnParameterImpl(new.returnType, program),
+                new.parameters.map { ParameterImpl(it.name, it.dataType, program) },
+                Function.FunctionUpdateType.DYNAMIC_STORAGE_ALL_PARAMS,
+                true,
+                SourceType.IMPORTED,
+            )
+        }
+        program.runTransaction("recover") {
+            GenericVftableFinder(program).seed() mustBe 2
+            val found = ClassPass(program, PlainVtableParser(program), DummySink).run(TaskMonitor.DUMMY).found!!
+            found.news.map { it.entryPoint }.toSet() mustBe setOf(addr(NEW), addr(NEW2))
+        }
+        for (at in listOf(NEW, NEW2)) {
+            program.functionManager.getFunctionAt(addr(at)).symbol.source mustBe SourceType.DEFAULT
+            program.bookmarkManager.getBookmark(addr(at), BookmarkType.ANALYSIS, ClassPass.OPERATOR_BOOKMARK)
+                .comment mustBe "one of 2 functions used as $OPERATOR_NEW"
+        }
+    }
+
+    @Test
     fun `an unnamed function taking more than the size, as placement new does, is not taken for operator new`() {
         unnamedNew()
         builder.withTransaction {
@@ -236,6 +276,8 @@ class InlinedConstructorIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
         const val BASE_CTOR = "0x4010a0"
         const val DERIVED_CTOR = "0x4010b0"
         const val NEW = "0x401100"
+        const val CALLER2 = "0x4010d0"
+        const val NEW2 = "0x401110"
         const val BASE_VF = "0x401180"
         const val DERIVED_VF1 = "0x401190"
         const val DERIVED_VF2 = "0x4011a0"
