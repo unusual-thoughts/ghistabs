@@ -9,6 +9,7 @@ import ghicpp.dissect.*
 import ghicpp.hierarchy.typePureSlots
 import ghidra.framework.options.Options
 import ghidra.program.model.data.PointerDataType
+import ghidra.program.model.listing.BookmarkType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
@@ -47,8 +48,14 @@ class ClassPass(
     /** Whether a constructor inlined after `operator new` is read for its class's size, bases and fields. */
     var inlinedConstructors: Boolean by INLINED_CONSTRUCTORS
 
+    /** Whether an unnamed `operator new` and `operator delete` are found by how they are called, and named. */
+    var discoverOperators: Boolean by DISCOVER_OPERATORS
+
     /** Whether the member objects [run]'s constructors build get classes, laid in their holders ([layMembers]). */
     var memberObjects: Boolean by MEMBER_OBJECTS
+
+    /** Whether a class is as large as its own virtual functions and destructors reach at least ([methodsReach]). */
+    var methodSizes: Boolean by METHOD_SIZES
 
     init {
         options?.let { import(it) }
@@ -72,7 +79,8 @@ class ClassPass(
 
     /** Runs the pass over the classes [parser] reads. */
     fun run(monitor: TaskMonitor = DUMMY): Result {
-        val cache = DissectionCache(fillArrays, abi.operatorNewNames.takeIf { inlinedConstructors }.orEmpty())
+        val news = abi.operatorNewNames.takeIf { inlinedConstructors }.orEmpty()
+        val cache = DissectionCache(fillArrays, news, discoverOperators)
         // The parser dissecting the storers as it parses reads them so, and this reads them off it.
         (parser as? DissectingParser)?.cache = cache
         val read = parser.parse(monitor)
@@ -101,18 +109,19 @@ class ClassPass(
             val cls = structor.first.ns?.toClass() ?: return@count false
             nameStructor(func, cls, structor.second)
         }
+        nameOperator(found.deleters, OPERATOR_DELETE)
+        nameOperator(found.news, OPERATOR_NEW)
         val ctors = found.constructors
         val stores = found.constructorStores
-        // A class with a vptr is aligned at least as a pointer, which a trailing `bool` leaves it short of.
-        val reached = stores.mapValues { (cls, at) ->
-            val end = at.maxOfOrNull { (offset, dt) -> offset + dt.length }?.toLong() ?: 0L
+        val methodStores = if (methodSizes) methodsReach(read.classes, owners, structors, inspector, monitor) else null
+        val reached = stores.collateWith(methodStores).mapValues { (cls, stores) ->
+            val end = stores.flatMap { it.entries }.maxOfOrNull { (offset, dt) -> offset + dt.length }?.toLong() ?: 0L
+            // A class with a vptr is aligned at least as a pointer, which a trailing `bool` leaves it short of.
             val align = if (cls.vftables.isEmpty()) 1L else program.defaultPointerSize.toLong()
             end.alignedTo(align)
         }
         val called = AllocationSizeFinder(program, abi, this, inspector).read(ctors, monitor, found.inlined)
-        val allocated = (called.keys + found.inlinedSizes.keys).associateWith { cls ->
-            maxOf(called[cls] ?: 0L, found.inlinedSizes[cls] ?: 0L)
-        }
+        val allocated = called.collateWith(found.inlinedSizes).mapValues { it.value.max() }
         val sizes = sizeClasses(read.classes, allocated, reached, found.memberObjects)
         monitor.message = "Filling class structs"
         val filled = ClassStructFiller(program, abi, this, vfptrModel).fillAll(read.recorded, stores)
@@ -136,12 +145,13 @@ class ClassPass(
     private fun attach(func: Function, cls: ClassDecl, name: String?): Boolean {
         val entry = func.entryPoint
         val ns = cls.ns?.toClass() ?: return false
-        val moved = runCatching { claim(func, ns, name).first }
-            .onFailure { warn("class-vfunction-unmoved", "${func.name} -> ${ns.qualifiedName}: $it", entry) }
-            .getOrDefault(false)
+        val moved = runCatching { claim(func, ns, name).first }.onFailure {
+            warn("class-vfunction-unmoved", "${func.name} -> ${ns.qualifiedName}: $it", entry)
+        }.getOrDefault(false)
         if (func.parentNamespace.id == ns.id) {
-            runCatching { func.fixMethodConvention(takesThis = true) }
-                .onFailure { warn("class-vfunction-convention", "${func.name} -> ${ns.qualifiedName}: $it", entry) }
+            runCatching { func.fixMethodConvention(takesThis = true) }.onFailure {
+                warn("class-vfunction-convention", "${func.name} -> ${ns.qualifiedName}: $it", entry)
+            }
         }
         return moved
     }
@@ -198,8 +208,9 @@ class ClassPass(
     /** An empty struct for each class with none, before any function moves in ([stubClassStruct]). */
     private fun stubStructs(classes: Collection<ClassDecl>) {
         for (ns in classes.mapNotNull { it.ns?.toClass() }) {
-            runCatching { program.stubClassStruct(ns) }
-                .onFailure { warn("class-struct-unstubbed", "${ns.qualifiedName}: $it") }
+            runCatching { program.stubClassStruct(ns) }.onFailure {
+                warn("class-struct-unstubbed", "${ns.qualifiedName}: $it")
+            }
         }
     }
 
@@ -222,11 +233,34 @@ class ClassPass(
         for ((cls, size) in sized) {
             val ns = cls.ns?.toClass() ?: continue
             val length = size.first.toInt()
-            runCatching {
-                program.sizeClassStruct(ns, length)
-            }.onFailure { warn("class-struct-unsized", "${ns.qualifiedName} -> $length: $it") }
+            runCatching { program.sizeClassStruct(ns, length) }.onFailure {
+                warn("class-struct-unsized", "${ns.qualifiedName} -> $length: $it")
+            }
         }
         return sized
+    }
+
+    /**
+     * What each class's own methods load and store through `this`: the virtual functions it introduces ([owners]) and
+     * its destructors. A virtual function in a table that is not at the start of its class takes `this` at that
+     * table's vptr, which its offsets go by, so only those of tables at the start count.
+     */
+    private fun methodsReach(
+        classes: Collection<ClassDecl>,
+        owners: Map<Function, ClassDecl?>,
+        structors: Map<Function, Pair<ClassDecl, StructorRole>>,
+        inspector: ThisFunctionDissector,
+        monitor: TaskMonitor,
+    ): Map<ClassDecl, Stores> {
+        val functions = program.functionManager
+        val adjusted = classes.flatMap { it.vftables }.filter { (it.vfptrOffset(program) ?: 0L) != 0L }
+            .flatMapTo(mutableSetOf()) { t -> t.slots(program).mapNotNull { functions.getFunctionAt(it)?.orThunked } }
+        val virtuals = owners.filterKeys { it !in adjusted && it !in structors }
+            .mapNotNull { (f, c) -> c?.let { f to it } }
+        val dtors = structors.filterValues { it.second == StructorRole.DESTRUCTOR }.map { (f, s) -> f to s.first }
+        val methods = (virtuals + dtors).toMap()
+        val fields = inspector.thisFields(methods.keys, monitor)
+        return methods.entries.groupBy({ it.value }, { fields[it.key].orEmpty() }).mapValues { it.value.mergedStores() }
     }
 
     /** Names a structor the ABI's way, or `Foo` and `~Foo` where the ABI can't tell the variant. */
@@ -241,6 +275,33 @@ class ClassPass(
             warn("class-structor-unnamed", "${func.name} -> ${cls.qualifiedName}::$name: $it", func.entryPoint)
         }.getOrDefault(false)
     }
+
+    /**
+     * Labels a lone function of [funcs] [name]. Several are bookmarked instead, as at most one of them is it: gcc's
+     * `__cxa_allocate_exception` passes for `operator new` too.
+     */
+    private fun nameOperator(funcs: Set<Function>, name: String) {
+        if (funcs.size == 1) {
+            label(funcs.single(), name)
+            return
+        }
+        for (func in funcs) {
+            val why = "one of ${funcs.size} functions used as $name"
+            program.bookmarkManager.setBookmark(func.entryPoint, BookmarkType.ANALYSIS, OPERATOR_BOOKMARK, why)
+        }
+    }
+
+    /**
+     * Names [func], an `operator new` or `operator delete` found by how it is called, [name]. A name Ghidra gave by
+     * default is replaced. Any other name stays primary, with [name] added as a label.
+     */
+    private fun label(func: Function, name: String) = runCatching {
+        if (func.symbol.source == SourceType.DEFAULT) {
+            func.setName(name, SourceType.ANALYSIS)
+        } else {
+            program.symbolTable.createLabel(func.entryPoint, name, SourceType.ANALYSIS)
+        }
+    }.onFailure { warn("class-operator-unnamed", "${func.name} -> $name: $it", func.entryPoint) }
 
     /** Writes each class's record over an earlier run's, so a rerun finds `RecoverClassesFromRTTIScript`'s struct. */
     private fun writeRecords(classes: Collection<ClassDecl>) {
@@ -264,6 +325,9 @@ class ClassPass(
 
     companion object {
         private const val VFUNCTION = "vfunction"
+
+        /** The bookmark category of the functions found to be `operator new` or `delete`, several of a kind. */
+        const val OPERATOR_BOOKMARK = "Operator by use"
         val FILL_ARRAYS = BoolOption(
             "Arrays from fill loops",
             "Type a field a constructor fills in a loop counted down from a constant, as x86's rep stos does, " +
@@ -275,6 +339,19 @@ class ClassPass(
             "Read the vtables, fields and member constructors that code stores into or calls on what " +
                 "operator new(size) returns as a constructor inlined there: the last vtable stored is the class " +
                 "built, of that size, each one before it a base of the next",
+            true,
+        )
+        val METHOD_SIZES = BoolOption(
+            "Class sizes from methods",
+            "Make a class at least as large as the fields its own virtual functions and destructors load and " +
+                "store through this reach, as well as its constructors'",
+            true,
+        )
+        val DISCOVER_OPERATORS = BoolOption(
+            "Operators new and delete by use",
+            "Where no function is named operator new, take the one that constructors of several classes run on " +
+                "the result of, called with a constant size. Where none is named operator delete, take the one " +
+                "that deleting destructors of several classes call last. Name each one so",
             true,
         )
         val MEMBER_OBJECTS = BoolOption(
@@ -302,9 +379,12 @@ fun Program.typeAllocations(found: FoundStructors, sink: DiagnosticSink, monitor
             if (symbol.isTypeLocked) continue
             val type = PointerDataType(struct, dataTypeManager)
             if (symbol.dataType.isEquivalent(type)) continue
-            runCatching { HighFunctionDBUtil.updateDBVariable(symbol, null, type, SourceType.ANALYSIS) }
-                .onSuccess { typed++ }
-                .onFailure { sink.warn("allocation-untyped", "${func.name} -> ${struct.name} *: $it", construction.at) }
+            runCatching {
+                HighFunctionDBUtil.updateDBVariable(symbol, null, type, SourceType.ANALYSIS)
+                typed++
+            }.onFailure {
+                sink.warn("allocation-untyped", "${func.name} -> ${struct.name} *: $it", construction.at)
+            }
         }
     }
     return typed

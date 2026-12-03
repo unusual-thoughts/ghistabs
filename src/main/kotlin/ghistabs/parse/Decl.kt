@@ -8,6 +8,12 @@ import kotlinx.serialization.*
 import kotlinx.serialization.json.JsonClassDiscriminator
 import java.math.BigInteger
 
+/**
+ * gcc's vtable-pointer member: `_vptr$<Class>` through 4.x, `_vptr.<Class>` from 12, `_vptr` between.
+ * Its type, `__vtbl_ptr_type *`, is shared by every class, so only the name tells.
+ */
+fun isVptrFieldName(name: String) = name.startsWith("_vptr$") || name.startsWith("_vptr.") || name == "_vptr"
+
 /** What a [SymbolDecl.NamedType] binds: `:T` a tag (struct/union/class/enum), `:t` a typedef alias. */
 enum class TypeNameKind { TAG, TYPEDEF }
 

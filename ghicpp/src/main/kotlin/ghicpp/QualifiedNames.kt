@@ -1,15 +1,8 @@
 package ghicpp
 
-// Pure C++ name-string operations for stabs (gcc writes names demangled) — no Ghidra dependency.
-// Source-form namespace/template splitting, template-whitespace canonicalisation, and Itanium
-// mangled-name classification. Ghidra's demangler proper lives in `ghidrakt.Demangler`; prefer it
-// when a mangled token is available, these are the string-only fallbacks and predicates.
-
-/**
- * gcc's vtable-pointer member: `_vptr$<Class>` through 4.x, `_vptr.<Class>` from 12, `_vptr` between.
- * Its type, `__vtbl_ptr_type *`, is shared by every class, so only the name tells.
- */
-fun isVptrFieldName(name: String) = name.startsWith("_vptr$") || name.startsWith("_vptr.") || name == "_vptr"
+// C++ qualified names as plain strings, as gcc writes them demangled in stabs. These split a name into its
+// namespace and class segments, take a template's name and arguments apart, and give template arguments one
+// spelling. None of it needs Ghidra.
 
 /**
  * A source-form qualified name split on `::`, except inside `<>` or `()`:

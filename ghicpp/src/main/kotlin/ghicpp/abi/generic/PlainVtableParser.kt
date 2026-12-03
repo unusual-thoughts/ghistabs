@@ -1,11 +1,8 @@
 package ghicpp.abi.generic
 
 import ghicpp.*
-import ghicpp.abi.holdsPureVirtualStub
+import ghicpp.abi.*
 import ghicpp.abi.msvc.Msvc
-import ghicpp.abi.ofVtableSymbol
-import ghicpp.abi.slotFunction
-import ghicpp.abi.slots
 import ghicpp.dissect.*
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Function
@@ -132,13 +129,23 @@ internal class BaseCandidates(
      */
     fun addDeletingSlots(uses: Dissections) {
         for ((cls, fs) in slots) {
-            for (f in fs.filterNotNull().distinct().filterNot { it in uses.vptrStores || it.returnsInSlot() }) {
-                val callees = uses.subobjectCalls[f].orEmpty()[0L].orEmpty().filter { uses.destroys(it) }
-                val destroyed = callees.flatMapTo(mutableSetOf()) { uses.vptrStores[it]?.classes.orEmpty() }
-                destroyed.singleOrNull()?.let { add(cls, it, "its table's ${f.name} destroys one") }
+            for (f in fs.filterNotNull().distinct()) {
+                uses.destroyedBy(f).singleOrNull()?.let { add(cls, it, "its table's ${f.name} destroys one") }
             }
         }
     }
+
+    /**
+     * The classes whose vptrs the functions [f] calls on `this` store, where [f] stores none itself, as a deleting
+     * destructor does: only those of callees seen destroying ([destroys]) unless [anyCallee].
+     */
+    private fun Dissections.destroyedBy(f: Function, anyCallee: Boolean = false): Set<ClassDecl> =
+        if (f in vptrStores || f.returnsInSlot()) {
+            emptySet()
+        } else {
+            subobjectCalls[f].orEmpty()[0L].orEmpty().filter { anyCallee || destroys(it) }
+                .flatMapTo(mutableSetOf()) { vptrStores[it]?.classes.orEmpty() }
+        }
 
     /**
      * Whether [f] is seen destroying an object. It stores a vptr, then calls on `this` itself, not on a member, a
@@ -152,10 +159,21 @@ internal class BaseCandidates(
         return f.post().onThis().any(::storesOther) && f.pre().onThis().none(::storesOther)
     }
 
-    /** Off the functions several tables hold in one slot, each introduced by the shortest. */
-    fun addSharedSlots() {
-        val held = slots.flatMap { (c, fs) -> fs.mapIndexedNotNull { i, f -> f?.let { Triple(it, i, c) } } }
-        val holders = held.groupBy({ it.first to it.second }, { it.third })
+    /**
+     * Off the functions several tables hold in one slot, each introduced by the shortest. The linker folds
+     * functions alike across classes, so two cases are no evidence. One is a trivial stub ([isTrivialStub]). The
+     * other is a deleting destructor that calls the destructor of a class other than the ones holding it
+     * ([destroyedBy]). Each of those classes has an empty destructor of its own, and derives from that class. The
+     * base's destructor need not be seen destroying: a root class's destructor calls no other. Such a destructor
+     * says nothing either about a slot a class inherits past a base ([inheritsPast]).
+     */
+    fun addSharedSlots(uses: Dissections) {
+        val all = slots.flatMap { (c, fs) -> fs.mapIndexedNotNull { i, f -> f?.let { Triple(it, i, c) } } }
+        val folded = folded(all.groupBy({ it.first }, { it.third }), uses)
+        val held = all.filterNot { it.first in folded }
+        // A trivial stub a class holds where its base overrides still says it inherits that slot from further up.
+        val holders = all.filterNot { it.first in folded && !it.first.isTrivialStub() }
+            .groupBy({ it.first to it.second }, { it.third })
         val ties = mutableMapOf<List<ClassDecl>, MutableList<String>>()
         val past = mutableMapOf<Pair<ClassDecl, ClassDecl>, MutableList<String>>()
         for ((func, at) in held.groupBy { it.first }) {
@@ -207,6 +225,16 @@ internal class BaseCandidates(
         }
     }
 
+    /** Of the functions [held] by tables, those folded alike across them ([isFolded]). */
+    private fun folded(held: Map<Function, List<ClassDecl>>, uses: Dissections) = held
+        .mapValues { (_, cs) -> cs.distinct() }
+        .filter { (f, cs) -> cs.size > 1 && f.isFolded(cs, uses) }
+        .onEach { (f, cs) -> debug("base-slot-folded", "${f.name} is folded alike across ${cs.names}", f.entryPoint) }
+        .keys
+
+    private fun Function.isFolded(holders: List<ClassDecl>, uses: Dissections) = isTrivialStub() ||
+        uses.destroyedBy(this, anyCallee = true).let { it.isNotEmpty() && it.none { c -> c in holders } }
+
     /**
      * Whether this class's table is [pure] where [other]'s holds a function, and [other]'s nowhere this one's isn't:
      * pure where [other] overrides, as a base can be and a class deriving from one that isn't can't.
@@ -250,7 +278,7 @@ internal class BaseCandidates(
     ) {
         addStructors(uses)
         addDeletingSlots(uses)
-        addSharedSlots()
+        addSharedSlots(uses)
         val direct = byClass.mapValues { (_, cs) -> cs.mostDerived(byClass) }
         for (cls in classes) {
             val candidates = byClass[cls].orEmpty()

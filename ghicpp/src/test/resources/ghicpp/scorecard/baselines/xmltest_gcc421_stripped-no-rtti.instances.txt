@@ -125,6 +125,8 @@ methods-fn `TiXmlAttribute::QueryDoubleValue` 40631c
 methods-fn `TiXmlAttribute::QueryIntValue` 4064a2
 methods-fn `TiXmlAttribute::SetDoubleValue` 405b64
 methods-fn `TiXmlAttribute::SetIntValue` 405c4a
+methods-fn `TiXmlAttribute::SetName` 41a094
+methods-fn `TiXmlAttribute::SetName` 41a0b4
 methods-fn `TiXmlAttribute::SetValue` 41a0d4
 methods-fn `TiXmlAttribute::SetValue` 41a0f4
 methods-fn `TiXmlAttribute::ValueStr` 41da8c
@@ -211,6 +213,7 @@ methods-fn `TiXmlNode::SetValue` 41adf0
 methods-fn `TiXmlNode::Type` 41db44
 methods-fn `TiXmlNode::ValueTStr` 41dba8
 methods-fn `TiXmlNode::Value` 41db50
+methods-fn `TiXmlText::Blank` 4081ba
 methods-fn `TiXmlText::CDATA` 41dbb4
 methods-fn `std::__timepunct<char>::_M_am_pm_format` 420460
 methods-fn `std::__timepunct<char>::_M_am_pm` 420640
@@ -531,13 +534,10 @@ structors-fn 46ff80 of `std::time_put_byname<char,std::ostreambuf_iterator<char,
 structors-fn 46ffe0 of `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fn 470010 of `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fn 470030 of `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
-structors-fn 477ac0 of `std::ctype<wchar_t>`
 structors-fn 477b80 of `std::ctype<wchar_t>`
 structors-fn 477c30 of `std::ctype<wchar_t>`
-structors-fn 47bf00 of `std::codecvt<char,char,int>`
 structors-fn 47bfc0 of `std::codecvt<char,char,int>`
 structors-fn 47c070 of `std::codecvt<char,char,int>`
-structors-fn 47c3e0 of `std::codecvt<wchar_t,char,int>`
 structors-fn 47c4a0 of `std::codecvt<wchar_t,char,int>`
 structors-fn 47c550 of `std::codecvt<wchar_t,char,int>`
 structors-fp 46db60 of `std::collate<char>`
