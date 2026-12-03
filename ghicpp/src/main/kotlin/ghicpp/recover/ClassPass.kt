@@ -9,6 +9,7 @@ import ghicpp.dissect.*
 import ghicpp.hierarchy.typePureSlots
 import ghidra.framework.options.Options
 import ghidra.program.model.data.PointerDataType
+import ghidra.program.model.listing.BookmarkType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
@@ -108,9 +109,8 @@ class ClassPass(
             val cls = structor.first.ns?.toClass() ?: return@count false
             nameStructor(func, cls, structor.second)
         }
-        found.deleter?.let { label(it, OPERATOR_DELETE) }
-        // gcc's `__cxa_allocate_exception` passes for `operator new` too, so only a lone one is named.
-        found.news.singleOrNull()?.let { label(it, OPERATOR_NEW) }
+        nameOperator(found.deleters, OPERATOR_DELETE)
+        nameOperator(found.news, OPERATOR_NEW)
         val ctors = found.constructors
         val stores = found.constructorStores
         val methodStores = if (methodSizes) methodsReach(read.classes, owners, structors, inspector, monitor) else null
@@ -277,6 +277,21 @@ class ClassPass(
     }
 
     /**
+     * Labels a lone function of [funcs] [name]. Several are bookmarked instead, as at most one of them is it: gcc's
+     * `__cxa_allocate_exception` passes for `operator new` too.
+     */
+    private fun nameOperator(funcs: Set<Function>, name: String) {
+        if (funcs.size == 1) {
+            label(funcs.single(), name)
+            return
+        }
+        for (func in funcs) {
+            val why = "one of ${funcs.size} functions used as $name"
+            program.bookmarkManager.setBookmark(func.entryPoint, BookmarkType.ANALYSIS, OPERATOR_BOOKMARK, why)
+        }
+    }
+
+    /**
      * Names [func], an `operator new` or `operator delete` found by how it is called, [name]. A name Ghidra gave by
      * default is replaced. Any other name stays primary, with [name] added as a label.
      */
@@ -310,6 +325,9 @@ class ClassPass(
 
     companion object {
         private const val VFUNCTION = "vfunction"
+
+        /** The bookmark category of the functions found to be `operator new` or `delete`, several of a kind. */
+        const val OPERATOR_BOOKMARK = "Operator by use"
         val FILL_ARRAYS = BoolOption(
             "Arrays from fill loops",
             "Type a field a constructor fills in a loop counted down from a constant, as x86's rep stos does, " +
