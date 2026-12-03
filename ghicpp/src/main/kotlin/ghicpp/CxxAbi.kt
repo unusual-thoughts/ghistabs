@@ -12,6 +12,12 @@ import ghidra.program.model.symbol.Symbol
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 
+/** `operator new` as Ghidra's demanglers name the function: a symbol name has no space. */
+const val OPERATOR_NEW = "operator_new"
+
+/** `operator delete` as Ghidra's demanglers name the function. */
+const val OPERATOR_DELETE = "operator_delete"
+
 /** How a C++ ABI spells a member's symbol, which is asked before any vtable has said which ABI it is. */
 interface CxxMemberNaming {
     /** Whether this ABI mangled [name], as opposed to a C symbol or a compiler label. */
@@ -103,8 +109,8 @@ interface StructorConvention {
 
     private companion object {
         // Ghidra names an ELF's imported `operator delete` (`_ZdlPvj@CXXABI_1.3.9`) `operator.delete`.
-        val DEMANGLED_OPERATOR_NEW = setOf("operator_new", "operator new", "operator.new")
-        val DEMANGLED_OPERATOR_DELETE = setOf("operator_delete", "operator delete", "operator.delete")
+        val DEMANGLED_OPERATOR_NEW = setOf(OPERATOR_NEW, "operator new", "operator.new")
+        val DEMANGLED_OPERATOR_DELETE = setOf(OPERATOR_DELETE, "operator delete", "operator.delete")
     }
 }
 

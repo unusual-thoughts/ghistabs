@@ -6,9 +6,11 @@ import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.unattachedVirtuals
 import ghicpp.recover.ClassPass
+import ghicpp.recover.ClassPass.Companion.DISCOVER_OPERATORS
 import ghicpp.recover.ClassPass.Companion.FILL_ARRAYS
 import ghicpp.recover.ClassPass.Companion.INLINED_CONSTRUCTORS
 import ghicpp.recover.ClassPass.Companion.MEMBER_OBJECTS
+import ghicpp.recover.ClassPass.Companion.METHOD_SIZES
 import ghicpp.recover.GenericVftableFinder
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
@@ -53,8 +55,14 @@ class GenericVftableAnalyzer :
         setSupportsOneTimeAnalysis()
     }
 
-    override fun registerOptions(options: Options, program: Program) =
-        options.register(VfptrModel.OPTION, FILL_ARRAYS, INLINED_CONSTRUCTORS, MEMBER_OBJECTS)
+    override fun registerOptions(options: Options, program: Program) = options.register(
+        VfptrModel.OPTION,
+        FILL_ARRAYS,
+        INLINED_CONSTRUCTORS,
+        DISCOVER_OPERATORS,
+        MEMBER_OBJECTS,
+        METHOD_SIZES,
+    )
 
     override fun canAnalyze(program: Program) = program.compilerSpec.callingConventions.any { it.hasThisPointer() }
 

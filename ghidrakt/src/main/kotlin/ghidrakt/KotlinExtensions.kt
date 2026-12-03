@@ -14,6 +14,12 @@ inline fun <K, V, T> Map<K, V>.mapValuesNotNull(f: (V) -> T?): Map<K, T> = mapNo
     f(v)?.let { k to it }
 }.toMap()
 
+/** Each key of these maps, with its values in map order. */
+fun <K, V> Iterable<Map<K, V>>.collate(): Map<K, List<V>> = flatMap { it.entries }.groupBy({ it.key }, { it.value })
+
+/** Each key of this map and [other], with its values in map order. */
+fun <K, V> Map<K, V>.collateWith(vararg other: Map<K, V>?): Map<K, List<V>> = listOfNotNull(this, *other).collate()
+
 inline fun <T> Iterable<T>.chunkNotNull(f: (List<T>?, T) -> Boolean?) =
     fold(mutableListOf<MutableList<T>>()) { acc, item ->
         acc.apply {
@@ -38,6 +44,17 @@ inline fun <T, K> Iterable<T>.chunkedBy(key: (T) -> K) = chunkWith { a, b -> key
 class Once<T, R>(private val f: (T) -> R) : (T) -> R {
     private var value: R? = null
     override fun invoke(arg: T): R = value ?: f(arg).also { value = it }
+}
+
+class Memo<T, R>(private val f: (T) -> R) : (T) -> R {
+    private val cache = mutableMapOf<T, R>()
+    override fun invoke(arg: T): R = cache.getOrPut(arg) { f(arg) }
+}
+
+/** A [Memo] that also keeps a null result, which `getOrPut` would compute again on every call. */
+class MemoNull<T, R>(private val f: (T) -> R?) : (T) -> R? {
+    private val cache = mutableMapOf<T, R?>()
+    override fun invoke(arg: T): R? = if (arg in cache) cache[arg] else f(arg).also { cache[arg] = it }
 }
 
 fun Int.withLength(len: Int) = this..<this + len

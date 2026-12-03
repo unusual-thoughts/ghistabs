@@ -922,8 +922,7 @@ methods-fp 47f880 of unmatched `NPKlass_0047f880`
 methods-fp 47f960 of unmatched `NPKlass_0047f960`
 sizes-fn `std::money_base`: none, is 1
 sizes-fp `__cxxabiv1::__class_type_info`: 4, is 8
-sizes-fp `__cxxabiv1::__si_class_type_info`: 4, is 12
-sizes-fp `__cxxabiv1::__vmi_class_type_info`: 4, is 24
+sizes-fp `__cxxabiv1::__vmi_class_type_info`: 16, is 24
 sizes-fp `std::__basic_file<char>`: 5, is 8
 sizes-fp `std::ctype<wchar_t>`: 16, is 720
 sizes-fp `std::ctype_byname<wchar_t>`: 16, is 720

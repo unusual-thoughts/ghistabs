@@ -3,9 +3,11 @@ package ghicpp.analyzers
 import ghicpp.VfptrModel
 import ghicpp.abi.msvc.MsvcRttiParser
 import ghicpp.recover.ClassPass
+import ghicpp.recover.ClassPass.Companion.DISCOVER_OPERATORS
 import ghicpp.recover.ClassPass.Companion.FILL_ARRAYS
 import ghicpp.recover.ClassPass.Companion.INLINED_CONSTRUCTORS
 import ghicpp.recover.ClassPass.Companion.MEMBER_OBJECTS
+import ghicpp.recover.ClassPass.Companion.METHOD_SIZES
 import ghidra.app.plugin.prototype.MicrosoftCodeAnalyzerPlugin.PEUtil
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
@@ -44,8 +46,14 @@ class MsvcClassAnalyzer :
 
     override fun canAnalyze(program: Program) = PEUtil.isVisualStudioOrClangPe(program)
 
-    override fun registerOptions(options: Options, program: Program) =
-        options.register(VfptrModel.OPTION, FILL_ARRAYS, INLINED_CONSTRUCTORS, MEMBER_OBJECTS)
+    override fun registerOptions(options: Options, program: Program) = options.register(
+        VfptrModel.OPTION,
+        FILL_ARRAYS,
+        INLINED_CONSTRUCTORS,
+        DISCOVER_OPERATORS,
+        MEMBER_OBJECTS,
+        METHOD_SIZES,
+    )
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
         // Nothing to read without RTTI, and the pass would otherwise go over the classes another analyzer made.
