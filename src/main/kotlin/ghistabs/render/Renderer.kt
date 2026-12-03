@@ -229,20 +229,20 @@ class Renderer(
     /** The local files a declaration can be re-attributed to, with the source each one stands for. */
     private val mapped by lazy { sources.mapNotNull { s -> localSources[s]?.let { s to it } } }
 
-    private val declarers = mutableMapOf<Type.Decl, GhidraSourceFile?>()
-
     /**
      * The one file whose real text declares [name] at [line], or null where none does or several do.
      *
      * Unique answers only: the root is here to add facts, and "one of these files declares it" is
      * not one. Where it cannot tell, the existing hints keep the declaration they had.
      */
-    private fun declarerOf(decl: Type.Decl) = declarers.getOrPut(decl) {
+    private val declarers = MemoNull { decl: Type.Decl ->
         val window = decl.line - DECL_SLACK..decl.line + DECL_SLACK
         mapped.singleOrNull { (_, file) ->
             sourceIndexes[file].declarations[decl.name].orEmpty().any { it in window }
         }?.first
     }
+
+    private fun declarerOf(decl: Type.Decl) = declarers(decl)
 
     // A function is decompiled once for the whole run, not once per file that renders part of it: with
     // inlined code now placed in the header it came from, one std::string method is wanted by every
@@ -277,13 +277,16 @@ class Renderer(
             // Same address→line lookup [Region] membership uses, narrowed to the function's own
             // source: two branches are only in source order against one file's line numbering.
             val slines = func.lineEntries.filter { it.source == own }.sortedBy { it.addr }
-            results?.compressedDecompLines(own, func, ::spell, mode == Mode.ELIDE_SJLJ)
+            results?.compressedDecompLines(own, func, spell, mode == Mode.ELIDE_SJLJ)
                 // Before the render splits it into regions: swapping branches moves their anchors,
                 // and the anchors are what every later pass places by.
                 ?.uninvertConditions { line -> line.address?.let { a -> slines.lastOrNull { it.addr <= a }?.line } }
         }
         Decompiled(lines.orEmpty(), results?.varFlow() ?: VarFlow(emptyMap(), emptyMap()))
     }
+
+    // Each row asks for its tokens' spellings several times over (once to size the row, once per
+    // offset, once for the text) and the substitution is a regex sweep.
 
     /**
      * How a decompiler token is spelled in the render: its type name shortened to whatever typedef
@@ -296,13 +299,9 @@ class Renderer(
      * start of its own token and a bitwise not is an operator token, so neither can be caught by a
      * rule about what precedes the `~` in the row.
      */
-    fun spell(token: ClangToken): String = spelled.getOrPut(token) {
+    val spell = Memo { token: ClangToken ->
         shortener.substitute(token.text).let { if ('~' in it) it.respellTilde() else it }
     }
-
-    // Each row asks for its tokens' spellings several times over (once to size the row, once per
-    // offset, once for the text) and the substitution is a regex sweep.
-    private val spelled = mutableMapOf<ClangToken, String>()
 
     fun renderSkeleton(source: GhidraSourceFile) = FileRenderer(this, source).render()
 

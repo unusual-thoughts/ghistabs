@@ -72,7 +72,7 @@ class TypeGraph(private val harvest: Harvest, sink: DiagnosticSink = DummySink) 
     }
 
     /** [byXRef]'s answers, misses included: it reports as it resolves, so each xref must resolve once. */
-    private val xrefs = HashMap<TypeDecl.XRef<GlobalTypeId>, Type?>()
+    private val xrefs = MemoNull(::lookupXRef)
 
     private val virtualBaseAnswers = mutableMapOf<GlobalTypeDecl, Boolean>()
 
@@ -116,8 +116,7 @@ class TypeGraph(private val harvest: Harvest, sink: DiagnosticSink = DummySink) 
      * `xref-undefined` / `xref-kind-mismatch` / `xref-ambiguous` — once per distinct xref, so the
      * counts describe the program rather than how often anything asked.
      */
-    override fun byXRef(xref: TypeDecl.XRef<GlobalTypeId>): Type? =
-        if (xref in xrefs) xrefs[xref] else lookupXRef(xref).also { xrefs[xref] = it }
+    override fun byXRef(xref: TypeDecl.XRef<GlobalTypeId>): Type? = xrefs(xref)
 
     private fun lookupXRef(xref: TypeDecl.XRef<GlobalTypeId>): Type? {
         definitionsByTag[xref.tagName]

@@ -5,6 +5,7 @@ import ghicpp.abi.*
 import ghicpp.abi.msvc.Msvc
 import ghicpp.dissect.*
 import ghidra.program.model.address.Address
+import ghidra.program.model.listing.BookmarkType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
@@ -55,6 +56,9 @@ internal class BaseCandidates(
     sink: DiagnosticSink = DummySink,
 ) : DiagnosticSink by sink {
     val byClass = mutableMapOf<ClassDecl, MutableSet<ClassDecl>>()
+
+    /** The classes tied for the shortest table holding slots they share, each with why, for a bookmark ([ties]). */
+    val tied = mutableMapOf<ClassDecl, String>()
 
     /** What each candidate base was taken off, by derived class and base. */
     private val evidence = mutableMapOf<Pair<ClassDecl, ClassDecl>, MutableSet<String>>()
@@ -202,15 +206,24 @@ internal class BaseCandidates(
                 }
             }
         }
-        for ((tied, shared) in ties) {
+        for ((classes, shared) in ties) {
+            val hint = if (classes.map { slots[it] }.distinct().size == 1) {
+                "their tables are identical, so nothing in them says which derives from which; they stay on what " +
+                    "they all derive from. Drag one onto another in the class tree to set it"
+            } else {
+                "none pure where the others aren't: no introducer"
+            }
             log(
                 "base-tie-slots",
-                "tie for the shortest table holding ${shared.joinToString()}, none pure where the others " +
-                    "aren't: no introducer",
+                "tie for the shortest table holding ${shared.joinToString()}: $hint",
                 Level.INFO,
-                tied.first().at,
-                degrades = tied.names,
+                classes.first().at,
+                degrades = classes.names,
             )
+            for (cls in classes) {
+                val others = (classes - cls).joinToString { it.name }
+                tied[cls] = "tied with $others for ${shared.size} shared slot(s): $hint"
+            }
         }
         for ((pair, shared) in past) {
             val (cls, introducer) = pair
@@ -438,11 +451,9 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         val holders = holders(classes)
         uses = ThisFunctionDissector(program, classes, sink, cache).readStorers(monitor, held)
         monitor.message = "Inferring bases from constructors"
-        BaseCandidates(
-            slots,
-            pureSlots(targets, own),
-            sink,
-        ).inferBases(classes, uses, classes.associateWith { subobjects(it, uses) }, sharingBase(classes))
+        val candidates = BaseCandidates(slots, pureSlots(targets, own), sink)
+        candidates.inferBases(classes, uses, classes.associateWith { subobjects(it, uses) }, sharingBase(classes))
+        program.bookmarkTies(candidates.tied)
         for (v in vtt) {
             if (v.built == v.base || v.built.bases.any { it.cls == v.base } || v.base.derivesFrom(v.built)) continue
             val isVirtual = v.offset in v.built.headerVbaseOffsets
@@ -678,4 +689,16 @@ internal fun Program.msvcSecondaries(
         val ns = owner.ns as? GhidraClass ?: return@mapNotNull null
         cls.vftables.single().addressPoint to (ns to offset)
     }.toMap()
+}
+
+/** The bookmark category of the classes [BaseCandidates] found tied ([BaseCandidates.tied]). */
+const val BASE_TIE = "Base tie"
+
+/** Bookmarks each class in [tied] at its first table, saying why, in place of the last run's. */
+internal fun Program.bookmarkTies(tied: Map<ClassDecl, String>) {
+    bookmarkManager.removeBookmarks(BookmarkType.ANALYSIS, BASE_TIE, TaskMonitor.DUMMY)
+    for ((cls, why) in tied) {
+        val at = cls.vftables.firstOrNull()?.addressPoint ?: continue
+        bookmarkManager.setBookmark(at, BookmarkType.ANALYSIS, BASE_TIE, "${cls.name} $why")
+    }
 }
