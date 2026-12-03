@@ -206,42 +206,39 @@ internal class BaseCandidates(
                 }
             }
         }
-        reportTies(ties)
-        for ((pair, shared) in past) {
-            val (cls, introducer) = pair
-            log(
-                "base-slot-dropped",
-                "shares ${shared.joinToString()} with ${introducer.name}, but inherits a slot " +
-                    "${introducer.name} overrides from further up: not taken as a direct base",
-                Level.INFO,
-                cls.at,
-                degrades = cls.name,
-            )
+
+        ties.forEach { (classes, shared) -> classes.logTie(shared) }
+        past.forEach { (cls, introducer), shared -> cls.logSlotDropped(introducer, shared) }
+    }
+
+    private fun Collection<ClassDecl>.logTie(shared: List<String>) {
+        val hint = if (map { slots[it] }.distinct().size == 1) {
+            "their tables are identical, so nothing in them says which derives from which; they stay on what " +
+                "they all derive from. Drag one onto another in the class tree to set it"
+        } else {
+            "none pure where the others aren't: no introducer"
+        }
+        log(
+            "base-tie-slots",
+            "tie for the shortest table holding ${shared.joinToString()}: $hint",
+            Level.INFO,
+            first().at,
+            degrades = names,
+        )
+        for (cls in this) {
+            val others = (this - cls).joinToString { it.name }
+            tied[cls] = "tied with $others for ${shared.size} shared slot(s): $hint"
         }
     }
 
-    /** Logs each tie for the shortest table holding [ties]'s slots, and marks its classes [tied]. */
-    private fun reportTies(ties: Map<List<ClassDecl>, List<String>>) {
-        for ((classes, shared) in ties) {
-            val hint = if (classes.map { slots[it] }.distinct().size == 1) {
-                "their tables are identical, so nothing in them says which derives from which; they stay on what " +
-                    "they all derive from. Drag one onto another in the class tree to set it"
-            } else {
-                "none pure where the others aren't: no introducer"
-            }
-            log(
-                "base-tie-slots",
-                "tie for the shortest table holding ${shared.joinToString()}: $hint",
-                Level.INFO,
-                classes.first().at,
-                degrades = classes.names,
-            )
-            for (cls in classes) {
-                val others = (classes - cls).joinToString { it.name }
-                tied[cls] = "tied with $others for ${shared.size} shared slot(s): $hint"
-            }
-        }
-    }
+    private fun ClassDecl.logSlotDropped(introducer: ClassDecl, shared: List<String>) = log(
+        "base-slot-dropped",
+        "shares ${shared.joinToString()} with ${introducer.name}, but inherits a slot " +
+            "${introducer.name} overrides from further up: not taken as a direct base",
+        Level.INFO,
+        at,
+        degrades = name,
+    )
 
     /** Of the functions [held] by tables, those folded alike across them ([isFolded]). */
     private fun folded(held: Map<Function, List<ClassDecl>>, uses: Dissections) = held
