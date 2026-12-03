@@ -206,6 +206,12 @@ internal class BaseCandidates(
                 }
             }
         }
+        logTies(ties)
+        logPast(past)
+    }
+
+    /** Logs each tie for the shortest table holding a slot, and marks the classes [tied]. */
+    private fun logTies(ties: Map<List<ClassDecl>, List<String>>) {
         for ((classes, shared) in ties) {
             val hint = if (classes.map { slots[it] }.distinct().size == 1) {
                 "their tables are identical, so nothing in them says which derives from which; they stay on what " +
@@ -225,6 +231,10 @@ internal class BaseCandidates(
                 tied[cls] = "tied with $others for ${shared.size} shared slot(s): $hint"
             }
         }
+    }
+
+    /** Logs each class sharing slots with an introducer it inherits a slot past ([inheritsPast]). */
+    private fun logPast(past: Map<Pair<ClassDecl, ClassDecl>, List<String>>) {
         for ((pair, shared) in past) {
             val (cls, introducer) = pair
             log(
