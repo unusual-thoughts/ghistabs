@@ -11,6 +11,7 @@ import ghidrakt.diagnose.DiagnosticSink
 import ghistabs.index.vptrOffsetBytesOf
 import ghistabs.parse.GlobalTypeId
 import ghistabs.parse.TypeDecl
+import ghistabs.parse.isVptrFieldName
 
 /**
  * Where a polymorphic class's `{vfptr}` goes, and what happens to the base subobject that would

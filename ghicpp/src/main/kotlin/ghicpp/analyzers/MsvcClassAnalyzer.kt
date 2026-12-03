@@ -3,8 +3,11 @@ package ghicpp.analyzers
 import ghicpp.VfptrModel
 import ghicpp.abi.msvc.MsvcRttiParser
 import ghicpp.recover.ClassPass
+import ghicpp.recover.ClassPass.Companion.DISCOVER_OPERATORS
 import ghicpp.recover.ClassPass.Companion.FILL_ARRAYS
 import ghicpp.recover.ClassPass.Companion.INLINED_CONSTRUCTORS
+import ghicpp.recover.ClassPass.Companion.MEMBER_OBJECTS
+import ghicpp.recover.ClassPass.Companion.METHOD_SIZES
 import ghidra.app.plugin.prototype.MicrosoftCodeAnalyzerPlugin.PEUtil
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
@@ -14,10 +17,11 @@ import ghidra.framework.options.Options
 import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
-import ghidrakt.*
 import ghidrakt.diagnose.AnalysisProbe
 import ghidrakt.diagnose.MessageLogSink
 import ghidrakt.diagnose.report
+import ghidrakt.options.analyzerOptions
+import ghidrakt.options.register
 
 /**
  * Class records and virtual members off the MSVC RTTI ([MsvcRttiParser]), for the Class Hierarchy window
@@ -42,18 +46,28 @@ class MsvcClassAnalyzer :
 
     override fun canAnalyze(program: Program) = PEUtil.isVisualStudioOrClangPe(program)
 
-    override fun registerOptions(options: Options, program: Program) =
-        options.register(VfptrModel.OPTION, FILL_ARRAYS, INLINED_CONSTRUCTORS)
+    override fun registerOptions(options: Options, program: Program) = options.register(
+        VfptrModel.OPTION,
+        FILL_ARRAYS,
+        INLINED_CONSTRUCTORS,
+        DISCOVER_OPERATORS,
+        MEMBER_OBJECTS,
+        METHOD_SIZES,
+    )
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
+        // Nothing to read without RTTI, and the pass would otherwise go over the classes another analyzer made.
+        if (!MsvcRttiParser.hasRtti(program)) return false
         val sink = AnalysisProbe.sinkFor(program, MessageLogSink(log, originator = NAME))
         val pass = ClassPass(program, MsvcRttiParser(program, sink), sink, program.analyzerOptions(NAME))
         val result = pass.run(monitor)
+        val members = pass.layMembers(result, monitor)
         if (result.classes > 0) {
             report(
                 "${result.classes} class(es), ${result.owned} virtual function(s) owned, ${result.moved} moved, " +
                     "${result.shared} shared, ${result.structors} constructor(s) and destructor(s) named, " +
-                    "${result.sized} class size(s) recorded, ${result.filled} struct(s) filled",
+                    "${result.sized} class size(s) recorded, ${result.filled} struct(s) filled, " +
+                    "$members member object class(es)",
             )
         }
         return true

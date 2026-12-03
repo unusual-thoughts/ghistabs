@@ -4,6 +4,7 @@ import ghidra.program.model.data.*
 import ghidra.program.model.gclass.ClassUtils
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
+import ghidrakt.options.EnumOption
 
 /**
  * Splits a polymorphic base subobject around the vptr a deriving class takes over, whatever laid the
@@ -53,9 +54,13 @@ class BaseSplitter(private val registry: DtmRegistry, sink: DiagnosticSink) : Di
                 layouts.forEach { embed(it, own, run, name) }
             }
 
+        // A base sized past its vptr, whose fields its member objects only lay later, is as bare as one that is
+        // nothing but it: a copy of its undefined bytes would never see them.
+        val emptyTail = split.tail?.let { t -> baseDt.definedComponents.none { it.length > 0 && t.overlaps(it) } }
+        val bareOnly = split.head == null && emptyTail != false
         val head = split.head?.baseFieldsRun(baseDt)
-        val tail = split.tail?.baseFieldsRun(baseDt)
-        val bare = if (split.head == null && split.tail == null) baseDt.bareTail(tailFrom, layouts) else null
+        val tail = split.tail?.takeUnless { bareOnly }?.baseFieldsRun(baseDt)
+        val bare = if (bareOnly) baseDt.bareTail(tailFrom, layouts) else null
         // Read before the replacements: the component is live, and the vfptr's once replaced.
         val (baseName, baseComment) = baseComp.fieldName to baseComp.comment
         return (head != null || tail != null || bare != null) && runCatching {
@@ -139,6 +144,9 @@ class BaseSplitter(private val registry: DtmRegistry, sink: DiagnosticSink) : Di
         val own = there.firstOrNull { isOwnFields(it) }?.dataType as? Structure
             ?: emptyRun(if (inherited.isEmpty()) tailName else "$name${ClassNaming.FIELDS}_own_${from}_$from")
         layouts.forEach { it.embedBare(from, own) }
+        generateSequence(runSource()?.let { (src, at) -> src to at + from }) { (run, at) ->
+            run.runSource()?.let { (src, shift) -> src to at + shift }
+        }.take(MAX_RUN_DEPTH).forEach { (src, at) -> src.embedBare(at, own) }
         if (inherited.isEmpty() || own.name == tailName) return own
         return registry.getOrRegister<Structure>(categoryPath.at(tailName)) {
             emptyStruct(categoryPath, tailName, "$name as a base subobject: its bases' and its own fields").apply {
@@ -146,6 +154,16 @@ class BaseSplitter(private val registry: DtmRegistry, sink: DiagnosticSink) : Di
                 add(own, ClassNaming.FIELDS, "own fields, shared with deriving classes")
             }
         }
+    }
+
+    /**
+     * The base this struct is a run of ([baseFieldsRun]), with where the run starts in it: a base split again, as
+     * around a second vptr a deriving class takes over, is that run. Null for a struct that is none.
+     */
+    private fun Structure.runSource(): Pair<Structure, Int>? {
+        val (base, from) = RUN_NAME.matchEntire(name)?.destructured ?: return null
+        val src = dtm.getDataType(categoryPath, base) as? Structure ?: return null
+        return src to from.toInt()
     }
 
     /** An empty run of this base's own fields, named [name]. */
@@ -197,6 +215,12 @@ class BaseSplitter(private val registry: DtmRegistry, sink: DiagnosticSink) : Di
         }
     }
 }
+
+/** How many runs of runs [BaseSplitter] follows back to the base they are cut from. */
+private const val MAX_RUN_DEPTH = 4
+
+/** A run's name, `<Base>_fields_<from>_<to>` ([BaseSplitter]): the base, and where in it the run starts. */
+private val RUN_NAME = Regex("(.+)${ClassNaming.FIELDS}_(\\d+)_\\d+")
 
 /**
  * `<Class>_vftable` under `/ClassDataTypes/<ns>/<Class>/`, the function-pointer array `{vfptr}` points

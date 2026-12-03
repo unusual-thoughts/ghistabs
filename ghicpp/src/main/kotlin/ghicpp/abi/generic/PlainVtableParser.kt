@@ -1,12 +1,8 @@
 package ghicpp.abi.generic
 
 import ghicpp.*
-import ghicpp.abi.functionSlots
-import ghicpp.abi.holdsPureVirtualStub
+import ghicpp.abi.*
 import ghicpp.abi.msvc.Msvc
-import ghicpp.abi.ofVtableSymbol
-import ghicpp.abi.slotFunction
-import ghicpp.abi.slots
 import ghicpp.dissect.*
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Function
@@ -41,6 +37,11 @@ class PlainClass(override val ns: Namespace, override val vftables: List<VtableR
     var headerVbaseOffsets: Set<Long> = emptySet()
 
     override val vbaseOffsets get() = super.vbaseOffsets + headerVbaseOffsets
+
+    /** The [vbaseOffsets] of virtual bases inside its non-virtual part ([nestVirtualBases]), which it ends past. */
+    var nestedVbaseOffsets: Set<Long> = emptySet()
+
+    override val nonVirtualSize get() = (vbaseOffsets - nestedVbaseOffsets).minOrNull()
 }
 
 /**
@@ -78,11 +79,11 @@ internal class BaseCandidates(
 
     /** Off the calls of each structor on `this`, and the vptrs it stores together. */
     fun addStructors(uses: Dissections) {
-        for ((f, stores) in uses.stores) {
+        for ((f, stores) in uses.vptrStores) {
             val own = stores.classes
             val callees = uses.subobjectCalls[f].orEmpty()[0L].orEmpty()
             for (callee in callees) {
-                for (base in uses.stores[callee]?.classes.orEmpty().filterNot { it in own }) {
+                for (base in uses.vptrStores[callee]?.classes.orEmpty().filterNot { it in own }) {
                     own.forEach { add(it, base, "${f.name} calls ${callee.name} on this") }
                 }
             }
@@ -106,7 +107,7 @@ internal class BaseCandidates(
             built.order.zipWithNext { base, derived -> add(derived, base, "${built.function.name} builds both") }
             for (part in built.parts) {
                 for (callee in part.calls[0L].orEmpty()) {
-                    for (base in uses.stores[callee]?.classes.orEmpty().filterNot { it in built.order }) {
+                    for (base in uses.vptrStores[callee]?.classes.orEmpty().filterNot { it in built.order }) {
                         add(part.cls, base, "${built.function.name} calls ${callee.name} on what it builds")
                     }
                 }
@@ -128,13 +129,23 @@ internal class BaseCandidates(
      */
     fun addDeletingSlots(uses: Dissections) {
         for ((cls, fs) in slots) {
-            for (f in fs.filterNotNull().distinct().filterNot { it in uses.stores || it.returnsInSlot() }) {
-                val callees = uses.subobjectCalls[f].orEmpty()[0L].orEmpty().filter { uses.destroys(it) }
-                val destroyed = callees.flatMapTo(mutableSetOf()) { uses.stores[it]?.classes.orEmpty() }
-                destroyed.singleOrNull()?.let { add(cls, it, "its table's ${f.name} destroys one") }
+            for (f in fs.filterNotNull().distinct()) {
+                uses.destroyedBy(f).singleOrNull()?.let { add(cls, it, "its table's ${f.name} destroys one") }
             }
         }
     }
+
+    /**
+     * The classes whose vptrs the functions [f] calls on `this` store, where [f] stores none itself, as a deleting
+     * destructor does: only those of callees seen destroying ([destroys]) unless [anyCallee].
+     */
+    private fun Dissections.destroyedBy(f: Function, anyCallee: Boolean = false): Set<ClassDecl> =
+        if (f in vptrStores || f.returnsInSlot()) {
+            emptySet()
+        } else {
+            subobjectCalls[f].orEmpty()[0L].orEmpty().filter { anyCallee || destroys(it) }
+                .flatMapTo(mutableSetOf()) { vptrStores[it]?.classes.orEmpty() }
+        }
 
     /**
      * Whether [f] is seen destroying an object. It stores a vptr, then calls on `this` itself, not on a member, a
@@ -142,16 +153,27 @@ internal class BaseCandidates(
      * function, as a constructor building its bases would.
      */
     private fun Dissections.destroys(f: Function): Boolean {
-        val own = stores[f]?.classes ?: return false
-        fun storesOther(g: Function) = g != f && stores[g]?.classes.orEmpty().any { it !in own }
+        val own = vptrStores[f]?.classes ?: return false
+        fun storesOther(g: Function) = g != f && vptrStores[g]?.classes.orEmpty().any { it !in own }
         fun List<ObjectCall>.onThis() = filter { it.offset == 0L }.callees
         return f.post().onThis().any(::storesOther) && f.pre().onThis().none(::storesOther)
     }
 
-    /** Off the functions several tables hold in one slot, each introduced by the shortest. */
-    fun addSharedSlots() {
-        val held = slots.flatMap { (c, fs) -> fs.mapIndexedNotNull { i, f -> f?.let { Triple(it, i, c) } } }
-        val holders = held.groupBy({ it.first to it.second }, { it.third })
+    /**
+     * Off the functions several tables hold in one slot, each introduced by the shortest. The linker folds
+     * functions alike across classes, so two cases are no evidence. One is a trivial stub ([isTrivialStub]). The
+     * other is a deleting destructor that calls the destructor of a class other than the ones holding it
+     * ([destroyedBy]). Each of those classes has an empty destructor of its own, and derives from that class. The
+     * base's destructor need not be seen destroying: a root class's destructor calls no other. Such a destructor
+     * says nothing either about a slot a class inherits past a base ([inheritsPast]).
+     */
+    fun addSharedSlots(uses: Dissections) {
+        val all = slots.flatMap { (c, fs) -> fs.mapIndexedNotNull { i, f -> f?.let { Triple(it, i, c) } } }
+        val folded = folded(all.groupBy({ it.first }, { it.third }), uses)
+        val held = all.filterNot { it.first in folded }
+        // A trivial stub a class holds where its base overrides still says it inherits that slot from further up.
+        val holders = all.filterNot { it.first in folded && !it.first.isTrivialStub() }
+            .groupBy({ it.first to it.second }, { it.third })
         val ties = mutableMapOf<List<ClassDecl>, MutableList<String>>()
         val past = mutableMapOf<Pair<ClassDecl, ClassDecl>, MutableList<String>>()
         for ((func, at) in held.groupBy { it.first }) {
@@ -203,6 +225,16 @@ internal class BaseCandidates(
         }
     }
 
+    /** Of the functions [held] by tables, those folded alike across them ([isFolded]). */
+    private fun folded(held: Map<Function, List<ClassDecl>>, uses: Dissections) = held
+        .mapValues { (_, cs) -> cs.distinct() }
+        .filter { (f, cs) -> cs.size > 1 && f.isFolded(cs, uses) }
+        .onEach { (f, cs) -> debug("base-slot-folded", "${f.name} is folded alike across ${cs.names}", f.entryPoint) }
+        .keys
+
+    private fun Function.isFolded(holders: List<ClassDecl>, uses: Dissections) = isTrivialStub() ||
+        uses.destroyedBy(this, anyCallee = true).let { it.isNotEmpty() && it.none { c -> c in holders } }
+
     /**
      * Whether this class's table is [pure] where [other]'s holds a function, and [other]'s nowhere this one's isn't:
      * pure where [other] overrides, as a base can be and a class deriving from one that isn't can't.
@@ -247,7 +279,7 @@ internal class BaseCandidates(
     ) {
         addStructors(uses)
         addDeletingSlots(uses)
-        addSharedSlots()
+        addSharedSlots(uses)
         val direct = byClass.mapValues { (_, cs) -> cs.mostDerived(byClass) }
         for (cls in classes) {
             val candidates = byClass[cls].orEmpty()
@@ -325,9 +357,9 @@ internal class BaseCandidates(
      * sit there, such a call builds a base, not a member, which would have no table of [cls]'s in it.
      */
     private fun subobjectBase(cls: ClassDecl, offset: Long, uses: Dissections): ClassDecl? =
-        uses.stores.filterValues { cls in it.classes }.keys
+        uses.vptrStores.filterValues { cls in it.classes }.keys
             .flatMap { f -> uses.subobjectCalls[f].orEmpty()[offset].orEmpty() }
-            .flatMap { uses.stores[it]?.classes.orEmpty() }
+            .flatMap { uses.vptrStores[it]?.classes.orEmpty() }
             .filter { it != cls && !it.derivesFrom(cls) }
             .toSet()
             .let { bases -> bases.singleOrNull { b -> bases.all { it == b || b.derivesFrom(it) } } }
@@ -415,6 +447,20 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
             if (v.built == v.base || v.built.bases.any { it.cls == v.base } || v.base.derivesFrom(v.built)) continue
             val isVirtual = v.offset in v.built.headerVbaseOffsets
             v.built.bases += ClassBase(v.base, isVirtual, access = null, v.offset)
+        }
+        program.nestVirtualBases(vtt)
+        // A class built only inside others has no table of its own that code stores: its virtual bases are known
+        // off the sub-VTTs it is built with alone.
+        for (v in vtt) {
+            for (vb in v.virtualBases) {
+                if (v.base.bases.any { it.cls == vb } || vb.derivesFrom(v.base) || v.base.derivesFrom(vb)) continue
+                v.base.bases += ClassBase(vb, isVirtual = true, access = null, offset = null, SourceType.DEFAULT)
+                sink.debug(
+                    "base-inferred-vtt",
+                    "${v.base.name} : virtual ${vb.name}, off a sub-VTT",
+                    v.base.vftables.firstOrNull()?.addressPoint,
+                )
+            }
         }
         return ClassPassInput(classes, classes, holders, vtt.associate { it.structor to it.base })
     }
@@ -504,16 +550,18 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         // A construction vtable's vbase offsets place the virtual bases in the class it is built inside, not in
         // this one. Only a VTT points at a construction vtable: no code takes its address.
         val vbaseOffsets = if (primary.signedWordBefore(program, 2) == 0L && program.isTakenByCode(primary)) {
-            (3..2 + MAX_VBASE_WORDS).asSequence().map { primary.signedWordBefore(program, it) }
-                .takeWhile { it != null && it in ptr until PlainVtables.MAX_SUBOBJECT_OFFSET }
-                .filterNotNull().toSet()
+            program.headerVbaseOffsets(primary)
         } else {
             emptySet()
         }
         cls.headerVbaseOffsets = vbaseOffsets
-        val throughVbtable = uses.stores.values.filter { cls in it.classes }
+        val throughVbtable = uses.vptrStores.values.filter { cls in it.classes }
             .flatMapTo(mutableSetOf()) { ss -> ss.filter { it.throughVbtable }.map { it.offset } }
-        return cls.vftables.drop(1).mapNotNull { it.vfptrOffset(program)?.takeIf { k -> k > 0 } }
+        // An MSVC class with no vfptr of its own keeps its only table at its virtual base's offset, so that offset
+        // is a virtual base subobject too.
+        val primaryAtVbase = uses.vptrStores.values.flatMap { it.own }
+            .filter { it.cls == cls && it.throughVbtable && it.home > 0 }.map { it.home }
+        return (cls.vftables.drop(1).mapNotNull { it.vfptrOffset(program)?.takeIf { k -> k > 0 } } + primaryAtVbase)
             .associateWith { it in vbaseOffsets || it in throughVbtable }
     }
 
@@ -570,7 +618,7 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         return laid.components.mapNotNull { it.value as? Address }.filter { keepNulls || it.offset != 0L }
     }
 
-    private companion object {
+    internal companion object {
         /** How many vbase offsets to read in front of a primary table. */
         const val MAX_VBASE_WORDS = 8
 
@@ -609,10 +657,10 @@ internal fun Program.msvcSecondaries(
     classes: List<PlainClass>,
     uses: Dissections,
 ): Map<Address, Pair<GhidraClass, Long>> {
-    val ownStored = uses.stores.values.flatMapTo(mutableSetOf()) { it.classes }
+    val ownStored = uses.vptrStores.values.flatMapTo(mutableSetOf()) { it.classes }
     val placements = mutableMapOf<PlainClass, MutableSet<Pair<PlainClass, Long>>>()
     val notLast = mutableSetOf<ClassDecl>()
-    for (stores in uses.stores.values) {
+    for (stores in uses.vptrStores.values) {
         // A primary table stored past `this` + 0, where no primary belongs, by the offset it is stored at.
         val elsewhere = stores.filter { it.home == 0L && it.offset > 0 }.groupBy({ it.offset }, { it.cls })
         for ((offset, stored) in elsewhere) {

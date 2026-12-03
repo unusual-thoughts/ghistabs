@@ -6,6 +6,7 @@ import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
 
 /**
@@ -224,14 +225,17 @@ private fun DataTypeComponent.endsAtEndOf(struct: Structure) =
     offset + length == if (struct.isZeroLength) 0 else struct.length
 
 /**
- * Where [length] bytes at [at] in this class struct go first, and at what offset into it: past its end, into the run
- * of its own fields it ends in ([isOwnFields]), stretched to hold them, which each class deriving from it holds too;
- * else into this.
+ * Where [length] bytes at [at] in this class struct go first, and at what offset into it: past the run of its own
+ * fields ([isOwnFields]) with nothing laid after it, into that run, stretched to hold them, which each class
+ * deriving from it holds too; else into this. Short of the end too, as a struct sized ahead of its fields holds
+ * undefined bytes past that run, which they go over.
  */
 private fun Structure.landing(at: Int, length: Int): Pair<Structure, Int> {
     settle()
-    val tail = definedComponents.lastOrNull()?.takeIf { isOwnFields(it) && it.endsAtEndOf(this) }
-    if (tail == null || at < tail.offset || at + length <= this.length) return this to at
+    val tail = definedComponents.lastOrNull { isOwnFields(it) }?.takeIf { run ->
+        definedComponents.none { it.ordinal > run.ordinal && it.length > 0 && it.offset < at + length }
+    }
+    if (tail == null || at < tail.offset + tail.length) return this to at
     return stretch(tail, at.withLength(length)) to at - tail.offset
 }
 

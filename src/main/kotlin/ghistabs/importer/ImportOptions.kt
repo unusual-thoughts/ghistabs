@@ -5,6 +5,7 @@ import ghidra.framework.options.Options
 import ghidra.program.model.listing.Program
 import ghidrakt.*
 import ghidrakt.diagnose.Level
+import ghidrakt.options.*
 
 class ImportOptions() : OptionContainer() {
     var applyPlateComments: Boolean by PLATE_COMMENTS

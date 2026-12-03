@@ -10,14 +10,10 @@ import ghidra.framework.options.Options
 import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
-import ghidrakt.BoolOption
-import ghidrakt.analyzerOptions
 import ghidrakt.diagnose.AnalysisProbe
 import ghidrakt.diagnose.MessageLogSink
 import ghidrakt.diagnose.report
-import ghidrakt.get
-import ghidrakt.isAnalyzerEnabled
-import ghidrakt.register
+import ghidrakt.options.*
 
 /**
  * Guess the class of each unnamed function that takes a `this`, off the objects its callers pass it

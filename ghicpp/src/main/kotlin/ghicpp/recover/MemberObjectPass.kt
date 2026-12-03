@@ -149,6 +149,7 @@ class MemberObjectPass(
             m.dtors.forEach { it.name(ns, DESTRUCTOR) }
             m.namedAfter?.let { (f, role) -> describe(ns, f, role) }
         }
+        nameBaseStructors(objects.baseStructors)
         val plainClasses = classes.mapNotNull { it.cls }
         monitor.message = "Filling member object class structs"
         ClassStructFiller(program, PlainVtables, this).fillAll(
@@ -161,11 +162,17 @@ class MemberObjectPass(
         for ((sub, what) in laid) {
             monitor.increment()
             val member = what.decl?.let(::structOf)?.takeUnless { it.isZeroLength } ?: continue
-            sub.container.decl?.let(::structOf)?.let { placeMember(it, sub.offset.toInt(), member) }
+            val holder = sub.container.decl?.let(::structOf) ?: continue
+            val at = sub.offset.toInt()
+            // A base subobject the class pass laid there, a virtual one too, which the constructors build alike.
+            if (holder.definedComponents.none { it.offset == at && it.dataType == member }) {
+                placeMember(holder, at, member)
+            }
         }
+        val built = addFlaggedBases(objects.flaggedBases())
         // The members grew the classes they went past the end of, and with them those deriving from them.
         dtm.growToHoldBases(classStructs())
-        writeRecords(plainClasses + derived)
+        writeRecords((plainClasses + derived + built).distinct())
         return classes.size
     }
 
@@ -185,6 +192,9 @@ class MemberObjectPass(
 
         /** The class drafted for each structor read, as first drafted: [NonPolymorphicClass.merged] since, maybe. */
         private val drafted = mutableMapOf<Function, NonPolymorphicClass>()
+
+        /** The base subobjects' structors no class names, each base's ([baseStructor]). */
+        val baseStructors = mutableMapOf<Function, Pair<ClassDecl, StructorRole>>()
 
         /** What is at each subobject, a level each: the first in [found]'s classes and the allocated objects. */
         private val levels = mutableListOf<MutableMap<Subobject, ContainingClass>>()
@@ -233,6 +243,16 @@ class MemberObjectPass(
                 m.dtors -= both
             }
             drafts = merged + structorBases(merged)
+        }
+
+        /**
+         * The constructors of this class, wherever it was found. A class the class pass found has the constructors
+         * the class pass identified. A class this pass drafted has the constructors gathered for it from its
+         * containers' calls, including those of any class merged into it.
+         */
+        fun ContainingClass.ctors(): Set<Function> = when (this) {
+            is ContainingClass.Existing -> found.constructors.filterValues { it == cls }.keys
+            is NonPolymorphicClass -> merged.ctors
         }
 
         /**
@@ -350,6 +370,41 @@ class MemberObjectPass(
             }.mapValues { (_, bases) -> bases.flatten().distinct() }.filterValues { it.isNotEmpty() }
         }
 
+        /**
+         * Finds the subobjects past offset 0 that are really bases rather than members, with their classes.
+         *
+         * A call at `this` + k normally looks like the construction of a member. For MSVC classes with virtual bases
+         * we can tell the two apart. Only the constructor of the complete object builds the virtual bases and stores
+         * the vbtables, so every such constructor takes a "most derived" flag. When a class builds one of its bases,
+         * it passes the flag as zero and stores the base subobject's vbtables itself. When it builds a member, it
+         * passes the flag as one and the member's constructor stores its own vbtables.
+         *
+         * So we take the subobject at k as a base when the container's constructor calls the subobject's constructor
+         * with a zero flag, and both store a vbtable at the same place: the callee at its `this` + j, and the caller
+         * at its `this` + k + j.
+         */
+        fun flaggedBases(): List<Pair<Subobject, ClassDecl>> {
+            val candidates = subobjects.filter { (sub, what) ->
+                sub.offset > 0 && what.decl != null && sub.container.decl is PlainClass
+            }
+            val callers = dissector.readCalls(candidates.flatMap { it.first.container.ctors() }.distinct(), monitor)
+            val flagged = callers.objectCalls.mapValues { (_, calls) ->
+                calls.filter { it.obj == CalledObject.This && it.offset > 0 && it.flag == 0L && !it.slot }
+            }
+            val callees = dissector.readCalls(flagged.values.flatten().map { it.callee }.distinct(), monitor)
+            return candidates.mapNotNull { (sub, what) ->
+                val built = what.ctors()
+                val isBase = sub.container.ctors().any { f ->
+                    val own = callers.vbtables[f].orEmpty()
+                    flagged[f].orEmpty().any { call ->
+                        call.offset == sub.offset && call.callee in built &&
+                            callees.vbtables[call.callee].orEmpty().keys.any { j -> sub.offset + j in own }
+                    }
+                }
+                what.decl?.takeIf { isBase }?.let { sub to it }
+            }
+        }
+
         /** [structors] with what each calls on `this` + k, decompiled. */
         private fun withCalls(structors: List<Structor>, monitor: TaskMonitor): List<Structor> {
             val uses = dissector.readCalls(structors.mapNotNull { it.function }, monitor)
@@ -361,6 +416,7 @@ class MemberObjectPass(
          * the first to call: to read next.
          */
         private fun members(s: Structor): List<Structor> = s.calls.orEmpty().mapNotNull { (offset, called) ->
+            baseAt(s.container, offset)?.let { return@mapNotNull baseStructor(s, it, called) }
             val sub = Subobject(s.container, offset)
             val structor = memberStructor(s.function, sub, s.role, called) ?: return@mapNotNull null
             val there = levels.firstNotNullOfOrNull { it[sub] }
@@ -373,6 +429,33 @@ class MemberObjectPass(
             drafted.putIfAbsent(structor, into)
             val role = if (s.role == CONSTRUCTOR) into.ctors else into.dtors
             Structor(structor, into, s.role).takeIf { role.add(structor) }
+        }
+
+        /**
+         * The class of [container]'s polymorphic base subobject at [offset], a nonzero one, or null. Only a
+         * polymorphic base holds its vptr at its own +0, so only there is what is built at the base's offset the base
+         * itself: a plain base whose constructor was inlined starts with its first member, which is built there.
+         */
+        private fun baseAt(container: ContainingClass, offset: Long): ClassDecl? =
+            (container as? ContainingClass.Existing)?.cls?.bases?.firstOrNull {
+                offset > 0L && it.offset == offset && it.cls.vftables.isNotEmpty()
+            }?.cls
+
+        /**
+         * The structor of [s]'s container's [base] subobject that [s] [called] there, where no class names it: a
+         * base-object constructor or destructor of a class with virtual bases, which stores the vtables the VTT it
+         * takes holds, not one of its own. It is the base's ([baseStructors]), read next for the base's members, not
+         * a member's. Null where what is called is known, or read already.
+         */
+        private fun baseStructor(s: Structor, base: ClassDecl, called: Set<Function>): Structor? {
+            val structor = when (s.role) {
+                CONSTRUCTOR -> called.first()
+                DESTRUCTOR -> called.last()
+                else -> return null
+            }
+            if (structor == s.function || structor in found.roles || !structor.takesThis()) return null
+            if (baseStructors.putIfAbsent(structor, base to s.role) != null) return null
+            return Structor(structor, ContainingClass.Existing(base), s.role)
         }
 
         /**
@@ -466,6 +549,16 @@ class MemberObjectPass(
         }
     }
 
+    /** Records each subobject [MemberObjects.flaggedBases] found as a base, and returns the classes that changed. */
+    private fun addFlaggedBases(flagged: List<Pair<Subobject, ClassDecl>>): List<ClassDecl> = flagged.mapNotNull {
+        val (sub, base) = it
+        val cls = sub.container.decl as? PlainClass ?: return@mapNotNull null
+        if (base == cls || base.derivesFrom(cls) || cls.bases.any { b -> b.cls == base }) return@mapNotNull null
+        cls.bases += ClassBase(base, isVirtual = false, access = null, sub.offset)
+        debug("base-inferred-flag", "${cls.name} : ${base.name} at +${sub.offset}, built with no virtual bases")
+        cls
+    }.distinct()
+
     /** Adds each of [empty]'s classes as a base at offset 0 of its class, and returns the classes given one. */
     private fun addEmptyBases(empty: Map<ClassDecl, List<NonPolymorphicClass>>): List<ClassDecl> =
         empty.mapNotNull { (cls, bases) ->
@@ -496,6 +589,11 @@ class MemberObjectPass(
             GenericVftableFinder.SEEDED,
         )
         cls = PlainClass(ns, emptyList())
+    }
+
+    /** Names each of [structors] its base's constructor or destructor ([MemberObjects.baseStructor]). */
+    private fun nameBaseStructors(structors: Map<Function, Pair<ClassDecl, StructorRole>>) {
+        for ((f, by) in structors) by.first.ns?.toClass()?.let { f.name(it, by.second) }
     }
 
     /**

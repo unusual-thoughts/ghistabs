@@ -1,6 +1,7 @@
 package ghicpp.abi
 
-import ghicpp.*
+import ghicpp.CxxAbi
+import ghicpp.Structor
 import ghicpp.abi.gcc2.Gcc2
 import ghicpp.abi.gcc2.Gcc2Plain
 import ghicpp.abi.gcc2.Gcc2Thunks

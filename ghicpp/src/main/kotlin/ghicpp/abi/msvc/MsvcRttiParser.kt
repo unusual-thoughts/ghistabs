@@ -1,8 +1,6 @@
 package ghicpp.abi.msvc
 
 import ghicpp.*
-import ghicpp.RttiParser
-import ghicpp.VtableRecord
 import ghicpp.abi.slotFunction
 import ghicpp.abi.slots
 import ghicpp.dissect.DissectingParser
@@ -217,6 +215,12 @@ class MsvcRttiParser(private val program: Program, sink: DiagnosticSink) :
     private fun typeDescriptorClass(at: Address) = symbols.getSymbols(at)
         .firstOrNull { it.name == Msvc.TYPE_DESCRIPTOR && !it.parentNamespace.isGlobal }
         ?.parentNamespace?.toClass()
+
+    companion object {
+        /** Whether Ghidra's RTTI analyzer laid any of the records [parse] reads: a hierarchy or a vftable's locator. */
+        fun hasRtti(program: Program) = listOf(Msvc.CLASS_HIERARCHY_DESCRIPTOR, Msvc.VFTABLE_META_PTR)
+            .any { program.symbolTable.getSymbols(it).hasNext() }
+    }
 }
 
 /**

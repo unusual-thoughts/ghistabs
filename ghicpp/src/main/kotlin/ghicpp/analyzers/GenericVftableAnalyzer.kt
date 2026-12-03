@@ -6,10 +6,12 @@ import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.unattachedVirtuals
 import ghicpp.recover.ClassPass
+import ghicpp.recover.ClassPass.Companion.DISCOVER_OPERATORS
 import ghicpp.recover.ClassPass.Companion.FILL_ARRAYS
 import ghicpp.recover.ClassPass.Companion.INLINED_CONSTRUCTORS
+import ghicpp.recover.ClassPass.Companion.MEMBER_OBJECTS
+import ghicpp.recover.ClassPass.Companion.METHOD_SIZES
 import ghicpp.recover.GenericVftableFinder
-import ghicpp.recover.MemberObjectPass
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
 import ghidra.app.services.AnalyzerType
@@ -18,10 +20,11 @@ import ghidra.framework.options.Options
 import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
-import ghidrakt.*
 import ghidrakt.diagnose.AnalysisProbe
 import ghidrakt.diagnose.MessageLogSink
 import ghidrakt.diagnose.report
+import ghidrakt.options.analyzerOptions
+import ghidrakt.options.register
 
 /**
  * Seed vftables where no RTTI says where they are, absent or in a format no analyzer reads, off the tables of
@@ -52,8 +55,14 @@ class GenericVftableAnalyzer :
         setSupportsOneTimeAnalysis()
     }
 
-    override fun registerOptions(options: Options, program: Program) =
-        options.register(VfptrModel.OPTION, FILL_ARRAYS, INLINED_CONSTRUCTORS, MEMBER_OBJECTS)
+    override fun registerOptions(options: Options, program: Program) = options.register(
+        VfptrModel.OPTION,
+        FILL_ARRAYS,
+        INLINED_CONSTRUCTORS,
+        DISCOVER_OPERATORS,
+        MEMBER_OBJECTS,
+        METHOD_SIZES,
+    )
 
     override fun canAnalyze(program: Program) = program.compilerSpec.callingConventions.any { it.hasThisPointer() }
 
@@ -65,8 +74,7 @@ class GenericVftableAnalyzer :
         val options = program.analyzerOptions(NAME)
         val pass = ClassPass(program, parser, sink, options)
         val result = pass.run(monitor)
-        val members = result.found?.takeIf { options[MEMBER_OBJECTS] }
-            ?.let { MemberObjectPass(program, sink, pass.fillArrays).run(it, monitor) } ?: 0
+        val members = pass.layMembers(result, monitor)
         val unattached = ClassHierarchy.of(program, ClassRecordSource.describedElsewhere(program))
             .unattachedVirtuals(program)
         for (at in unattached) sink.debug(UNATTACHED, "held in a vftable slot, in no class", at)
@@ -84,12 +92,5 @@ class GenericVftableAnalyzer :
 
         /** A virtual function no class has ([unattachedVirtuals]): its introducing class's bases went unrecovered. */
         const val UNATTACHED = "vfunction-unattached"
-
-        val MEMBER_OBJECTS = BoolOption(
-            "Classes of member objects",
-            "Give a class to each member a constructor builds at an offset into this with a function that " +
-                "stores no vtable, and lay it in the class holding it",
-            true,
-        )
     }
 }

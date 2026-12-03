@@ -11,6 +11,8 @@ import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DummySink
+import ghidrakt.options.analyzerOptions
+import ghidrakt.options.setAnalyzerEnabled
 import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeTrue
@@ -117,7 +119,7 @@ class GenericVftableOneTimeIntegrationTest : AbstractGhidraHeadlessIntegrationTe
         methodClasses.isUpToDate(program).mustBeTrue()
         program.runTransaction("option") {
             val options = program.analyzerOptions(GenericVftableAnalyzer.NAME)
-            val member = GenericVftableAnalyzer.MEMBER_OBJECTS
+            val member = ClassPass.MEMBER_OBJECTS
             options.setBoolean(member.name, !options.getBoolean(member.name, member.default))
         }
         methodClasses.isUpToDate(program).mustBe(false)

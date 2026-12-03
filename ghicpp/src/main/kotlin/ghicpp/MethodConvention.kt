@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghicpp
 
 import ghidra.program.model.address.Address
@@ -10,6 +12,7 @@ import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
 import ghidra.program.model.symbol.SourceType
 import ghidrakt.*
+import ghidrakt.compat.*
 
 /** Where `this` comes in: ECX under x86 `__thiscall`, the first argument register elsewhere. */
 fun Program.thisStorage(): Address? {
@@ -59,9 +62,7 @@ fun Function.thisAt(thisStorage: Address? = program.thisStorage()): Address? =
     if (returnsInSlot()) argumentAt(1) else thisStorage
 
 /** The argument a call passes [callee] as its `this`. */
-fun PcodeOp.thisArgument(callee: Function): Varnode? = callee.thisIndex().let { i ->
-    if (numInputs > i + 1) getInput(i + 1) else null
-}
+fun PcodeOp.thisArgument(callee: Function): Varnode? = this[callee.thisIndex() + 1]
 
 /**
  * Turns a method's x86 `__fastcall` with nothing in EDX into the `__thiscall` it really is, the ECX
