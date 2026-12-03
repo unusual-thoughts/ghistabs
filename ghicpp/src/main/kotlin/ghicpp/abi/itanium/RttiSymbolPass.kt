@@ -5,6 +5,7 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
 import ghidrakt.Demangler
+import ghidrakt.MemoNull
 import ghidrakt.cStringAt
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.findPointers
@@ -60,9 +61,9 @@ class RttiSymbolPass(
 
     /** Labels every class typeinfo, its name, and its vtable that lack one; returns how many vtables. */
     fun run(): Int {
-        val names = HashMap<Address, String?>()
+        val names = MemoNull(::className)
         val typeinfos = sitesByTarget.flatMap { (target, sites) ->
-            val name = names.getOrPut(target) { className(target) } ?: return@flatMap emptyList()
+            val name = names(target) ?: return@flatMap emptyList()
             sites.mapNotNull { site -> site.plusWords(-1)?.takeIf { it.pointsToDataOrImport() } }
                 .map { typeinfo -> TypeInfoRecord(typeinfo, target, name) }
         }.filter { Demangler.of(Itanium.TYPEINFO_PREFIX + it.name) != null }
