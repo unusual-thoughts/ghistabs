@@ -116,8 +116,7 @@ class TypeGraph(private val harvest: Harvest, sink: DiagnosticSink = DummySink) 
      * `xref-undefined` / `xref-kind-mismatch` / `xref-ambiguous` — once per distinct xref, so the
      * counts describe the program rather than how often anything asked.
      */
-    override fun byXRef(xref: TypeDecl.XRef<GlobalTypeId>): Type? =
-        xrefs(xref)
+    override fun byXRef(xref: TypeDecl.XRef<GlobalTypeId>): Type? = xrefs(xref)
 
     private fun lookupXRef(xref: TypeDecl.XRef<GlobalTypeId>): Type? {
         definitionsByTag[xref.tagName]
