@@ -236,8 +236,7 @@ fun FileRenderer.dropInlined(regions: List<Region>, func: Func): List<Region> = 
     // this file inlined — so there it stays a note.
     val calls = with(renderer.effectiveSource) { func.source() } == source
     val slines = func.lineEntries.sortedBy { it.addr }
-    val owner = mutableMapOf<Address, Address?>()
-    fun entryAddrOf(a: Address) = owner.getOrPut(a) { slines.lastOrNull { it.addr <= a }?.addr }
+    val entryAddrOf = MemoNull { a: Address -> slines.lastOrNull { it.addr <= a }?.addr }
 
     /**
      * Fold what an inlined stretch left behind onto the last row of the statement it *followed* —
@@ -293,7 +292,7 @@ fun FileRenderer.dropInlined(regions: List<Region>, func: Func): List<Region> = 
             if (calls) {
                 depth += r.lines.sumOf { l -> l.braces.sumOf { if (it.char == '{') 1 else -1 } }
             }
-            val call = if (calls) r.pseudoCall(func, renderer.decompile(func).flow, ::entryAddrOf) else null
+            val call = if (calls) r.pseudoCall(func, renderer.decompile(func).flow, entryAddrOf) else null
             (call ?: r.labelOrNull()?.let { "/* ⇐ inlines $it */" })?.let { marks += " $it" }
             continue
         }
