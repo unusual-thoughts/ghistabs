@@ -53,8 +53,7 @@ class SjljRegistrationFinder(private val program: Program) {
      * ten of them parse.
      */
     fun lsdas(set: AddressSetView, monitor: TaskMonitor): Map<Address, StoredLsda> {
-        val parsed = mutableMapOf<Address, SjljLsda?>()
-        fun lsdaAt(at: Address) = parsed.getOrPut(at) { SjljLsda.parse(program, at) }
+        val lsdaAt = MemoNull { at: Address -> SjljLsda.parse(program, at) }
 
         return find(set, monitor).groupBy { it.personality }.filter { (personality, regs) ->
             isPersonality(personality) || regs.map { it.lsda }.distinct().let { all ->
