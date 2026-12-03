@@ -206,6 +206,22 @@ internal class BaseCandidates(
                 }
             }
         }
+        reportTies(ties)
+        for ((pair, shared) in past) {
+            val (cls, introducer) = pair
+            log(
+                "base-slot-dropped",
+                "shares ${shared.joinToString()} with ${introducer.name}, but inherits a slot " +
+                    "${introducer.name} overrides from further up: not taken as a direct base",
+                Level.INFO,
+                cls.at,
+                degrades = cls.name,
+            )
+        }
+    }
+
+    /** Logs each tie for the shortest table holding [ties]'s slots, and marks its classes [tied]. */
+    private fun reportTies(ties: Map<List<ClassDecl>, List<String>>) {
         for ((classes, shared) in ties) {
             val hint = if (classes.map { slots[it] }.distinct().size == 1) {
                 "their tables are identical, so nothing in them says which derives from which; they stay on what " +
@@ -224,17 +240,6 @@ internal class BaseCandidates(
                 val others = (classes - cls).joinToString { it.name }
                 tied[cls] = "tied with $others for ${shared.size} shared slot(s): $hint"
             }
-        }
-        for ((pair, shared) in past) {
-            val (cls, introducer) = pair
-            log(
-                "base-slot-dropped",
-                "shares ${shared.joinToString()} with ${introducer.name}, but inherits a slot " +
-                    "${introducer.name} overrides from further up: not taken as a direct base",
-                Level.INFO,
-                cls.at,
-                degrades = cls.name,
-            )
         }
     }
 
