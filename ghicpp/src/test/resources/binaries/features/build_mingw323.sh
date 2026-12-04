@@ -37,7 +37,8 @@
 set -ex
 T=mingw32
 P=/mingw
-DBG="-gstabs+"
+# The target libraries' debug flags: DBG=-g0 builds them as the bundle shipped them, without stabs.
+DBG="${DBG--gstabs+}"
 export PATH=$P/bin:$PATH
 cd /build
 S=/build/src2

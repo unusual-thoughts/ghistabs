@@ -1,19 +1,33 @@
 #!/bin/sh
 # Builds one feature fixture source with one toolchain, the way README.md says the hello fixtures were built.
 #   build_fixture.sh <toolchain> <source.cc>
-# Runs as root inside the toolchain's image, or for sarge's toolchains inside a debootstrapped sarge i386
-# chroot (fixtures-cc.yml sets either up), with the source in the current directory. The fixtures, named
-# after the source (hello.cc gives hello_elf_gcc12, hello_gcc421.exe, ...), land in /out, which is the
-# directory their stabs record. Toolchains that come as loose .debs (gcc272, gcc32) find them in /debs.
-# Kept to plain sh: potato's and slink's shells run it too.
+# Options, from the environment (fixtures-cc.yml passes its inputs):
+#   RTTI=0       -fno-rtti; the fixtures get a _nortti suffix
+#   STABS=0      no -gstabs+
+#   FULLSTABS=1  mingw323 only: its runtime, libgcc and libstdc++ rebuilt with stabs; suffix _fullstabs
+# Every ELF build also gets a stripped twin, <fixture>_stripped (fixtures-cc.yml strips the PE builds).
+#
+# Runs as root inside the toolchain's image, with the source in the current directory. The fixtures,
+# named after the source (hello.cc gives hello_elf_gcc12, hello_gcc421.exe, ...), land in /out, which is
+# the directory their stabs record. Toolchains that come as loose .debs (gcc272, gcc32) find them in
+# /debs; mingw323 finds its sources in /build/src2.
+# Kept to plain sh: slink's, potato's and woody's shells run it too.
 set -e
 tc=$1
 source=$2
 s=${source%.*}
 src=$(pwd)
+RTTI=${RTTI:-1}
+STABS=${STABS:-1}
+FULLSTABS=${FULLSTABS:-0}
 mkdir -p /out
 cp "$source" /out/
 cd /out
+
+flags="-O0"
+[ "$STABS" = 1 ] && flags="-gstabs+ $flags"
+suffix=
+if [ "$RTTI" = 0 ]; then flags="$flags -fno-rtti"; suffix=_nortti; fi
 
 # The apt of every Debian image here, archived or not. Old releases' Release files have expired,
 # and their keys with them.
@@ -22,57 +36,72 @@ apt_install() {
   DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Check-Valid-Until=false install -y --force-yes "$@"
 }
 
-stabs() { $1 -gstabs+ -O0 "$source" -o "$2"; }
-strip_all() { $1 --strip-all -R .stab -R .stabstr -R .comment -o "$3" "$2"; }
+# debian/eol:sarge has no i386 image, woody has: upgrade it to sarge, the way woody was upgraded.
+woody_to_sarge() {
+  echo "deb http://archive.debian.org/debian sarge main" > /etc/apt/sources.list
+  apt-get update
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --force-yes apt
+  apt-get update
+  DEBIAN_FRONTEND=noninteractive apt-get -o Dpkg::Options::=--force-confnew dist-upgrade -y --force-yes
+  echo "Debian $(cat /etc/debian_version)"
+}
+
+# cc <compiler> <fixture> [extra flags]: the fixture, then for ELF its stripped twin
+cc() {
+  c=$1; out=$2; shift 2
+  $c $flags "$@" "$source" -o "$out"
+  case $out in
+    *.exe) ;;
+    *) strip --strip-all -R .stab -R .stabstr -R .comment -o "${out}_stripped" "$out" ;;
+  esac
+}
 
 case $tc in
   gcc272)
     # slink's dpkg fails in a container: unpack gcc 2.7.2.3, its cpp and g++272, libg++272-dev (static:
     # no runtime needed), libc6-dev and binutils
     for d in /debs/*.deb; do dpkg-deb -x "$d" /; done
-    g++272 -gstabs+ -O0 -static -fhandle-exceptions "$source" -o ${s}_elf_gcc272
+    cc g++272 ${s}_elf_gcc272$suffix -static -fhandle-exceptions
     ;;
   gcc32)
     # sarge dropped gcc 3.2: its 3.2.3-9 debs come from snapshot.debian.org
+    woody_to_sarge
     apt_install libc6-dev binutils libstdc++5
     dpkg -i --force-depends /debs/*.deb
-    stabs g++-3.2 ${s}_elf_gcc32
+    cc g++-3.2 ${s}_elf_gcc32$suffix
     ;;
-  gcc33)   apt_install g++;      stabs g++ ${s}_elf_gcc33 ;;
-  gcc34)   apt_install g++-3.4;  stabs g++-3.4 ${s}_elf_gcc34 ;;
-  gcc295)  apt_install g++;      stabs g++ ${s}_elf_gcc295 ;;
-  gcc41)   apt_install g++;      stabs g++ ${s}_elf_gcc41 ;;
-  gcc43)   apt_install g++;      stabs g++ ${s}_elf_gcc43 ;;
-  gcc44)   apt_install g++;      stabs g++ ${s}_elf_gcc44 ;;
-  gcc47)   apt_install g++;      stabs g++ ${s}_elf_gcc47 ;;
-  gcc49)   apt_install g++;      stabs g++ ${s}_elf_gcc49 ;;
-  gcc6)    apt_install g++;      stabs g++ ${s}_elf_gcc6 ;;
-  gcc8)    apt_install g++;      stabs g++ ${s}_elf_gcc8 ;;
-  gcc10)   apt_install g++;      stabs g++ ${s}_elf_gcc10 ;;
-  gcc12)
-    apt_install g++ binutils
-    stabs g++ ${s}_elf_gcc12
-    strip_all strip ${s}_elf_gcc12 ${s}_elf_gcc12_stripped
-    ;;
-  gcc13-nortti)
-    apt_install g++ binutils
-    g++ -O0 -fno-rtti "$source" -o ${s}_elf64_gcc13_nortti
-    strip --strip-all -R .comment -o ${s}_elf64_gcc13_nortti_stripped ${s}_elf64_gcc13_nortti
-    ;;
+  gcc33)   woody_to_sarge; apt_install g++;      cc g++ ${s}_elf_gcc33$suffix ;;
+  gcc34)   woody_to_sarge; apt_install g++-3.4;  cc g++-3.4 ${s}_elf_gcc34$suffix ;;
+  gcc295)  apt_install g++;  cc g++ ${s}_elf_gcc295$suffix ;;
+  gcc41)   apt_install g++;  cc g++ ${s}_elf_gcc41$suffix ;;
+  gcc43)   apt_install g++;  cc g++ ${s}_elf_gcc43$suffix ;;
+  gcc44)   apt_install g++;  cc g++ ${s}_elf_gcc44$suffix ;;
+  gcc47)   apt_install g++;  cc g++ ${s}_elf_gcc47$suffix ;;
+  gcc49)   apt_install g++;  cc g++ ${s}_elf_gcc49$suffix ;;
+  gcc6)    apt_install g++;  cc g++ ${s}_elf_gcc6$suffix ;;
+  gcc8)    apt_install g++;  cc g++ ${s}_elf_gcc8$suffix ;;
+  gcc10)   apt_install g++;  cc g++ ${s}_elf_gcc10$suffix ;;
+  gcc12)   apt_install g++;  cc g++ ${s}_elf_gcc12$suffix ;;
+  gcc13)   apt_install g++;  cc g++ ${s}_elf64_gcc13$suffix ;;
   mingw345)
     apt_install mingw32
-    i586-mingw32msvc-g++ -gstabs+ -O0 -static "$source" -o ${s}_gcc345.exe
+    cc i586-mingw32msvc-g++ ${s}_gcc345$suffix.exe -static
     ;;
   mingw421)
     apt_install mingw32
-    i586-mingw32msvc-g++ -gstabs+ -O0 -static "$source" -o ${s}_gcc421.exe
-    # then fixtures-cc.yml drops its DWARF and strips it with the runner's binutils
+    # then fixtures-cc.yml drops its DWARF (libgcc's) with the runner's binutils
+    cc i586-mingw32msvc-g++ ${s}_gcc421$suffix.exe -static
     ;;
   mingw323)
-    # rebuilds the MinGW-3.1.0-1 toolchain in /build from its sources in /build/src2
-    sh "$src/build_mingw323.sh"
+    woody_to_sarge
+    apt_install build-essential flex-old bison make patch bzip2
+    # rebuilds the MinGW-3.1.0-1 toolchain in /build from its sources in /build/src2, its target libraries
+    # with stabs or, without FULLSTABS, without debug info, as the bundle shipped them
+    [ "$FULLSTABS" = 1 ] && fs=_fullstabs || fs=
+    [ "$FULLSTABS" = 1 ] && DBG=-gstabs+ || DBG=-g0
+    DBG=$DBG sh "$src/build_mingw323.sh"
     cd /out
-    /mingw/bin/mingw32-g++ -gstabs+ -O0 -static "$source" -o ${s}_gcc323_fullstabs.exe
+    cc /mingw/bin/mingw32-g++ ${s}_gcc323$fs$suffix.exe -static
     ;;
   *) echo "unknown toolchain: $tc" >&2; exit 2 ;;
 esac
