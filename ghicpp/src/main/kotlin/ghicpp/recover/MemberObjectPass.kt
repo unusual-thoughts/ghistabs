@@ -544,18 +544,9 @@ class MemberObjectPass(
             }
             if (candidates.isEmpty()) return emptyList()
             // One that takes a table's address is a polymorphic class's, storing its vptr, though no vtable may be
-            // known yet. So is one that destroys a polymorphic base last, whose vptr it left unstored.
-            val bases = dissector.readCalls(candidates, monitor).subobjectCalls
-            val unwound = candidates.filterNot { f ->
-                if (f.takesTableAddress()) {
-                    debug("member-on-stack-polymorphic", "${f.name} takes a table's address")
-                    return@filterNot true
-                }
-                val (base, role) = bases[f].orEmpty()[0L]?.lastOrNull()?.let(found.roles::get) ?: return@filterNot false
-                (role == DESTRUCTOR && base.vftables.isNotEmpty()).also {
-                    if (it) debug("member-on-stack-polymorphic", "${f.name} destroys ${base.name} last")
-                }
-            }.toSet()
+            // known yet. So is one whose last call on `this` itself is one, as a destructor with an empty body
+            // stores no vptr and destroys its base last, or a polymorphic class's destructor already found.
+            val unwound = candidates.filterNot { f -> f.isPolymorphicDestructor(POLYMORPHIC_DEPTH) }.toSet()
             if (unwound.isEmpty()) return emptyList()
             // Through the thunks to each too, as calls go to what a thunk ends at ([CalledObject]).
             val functions = program.functionManager
@@ -563,14 +554,21 @@ class MemberObjectPass(
                 listOf(f) + f.getFunctionThunkAddresses(true).orEmpty().mapNotNull(functions::getFunctionAt)
             }.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.getCallingFunctions(monitor) }
             val calls = dissector.readCalls(callers, monitor, "Decompiling what builds objects on the stack")
-            val built = calls.objectCalls.values.flatMap { inCaller ->
+            // Each destructor, with the first function called on each local it destroys.
+            val firsts = calls.objectCalls.values.flatMap { inCaller ->
                 inCaller.filter { it.obj is CalledObject.Local }.groupBy { it.obj to it.offset }.values.mapNotNull {
                     val dtor = it.lastOrNull { call -> call.callee in unwound }?.callee ?: return@mapNotNull null
-                    it.minBy { call -> call.at }.callee.takeIf { f -> f != dtor && f.couldBeStructor() }
-                        ?.let { ctor -> dtor to ctor }
+                    dtor to it.minBy { call -> call.at }.callee
                 }
             }.groupBy({ it.first }, { it.second })
-            return unwound.map { dtor ->
+            // A local built by a polymorphic class's constructor is that class's, though its destructor shows no
+            // vptr, as clang leaves none stored in a destructor with an empty body.
+            val polymorphic = firsts.filterValues { built -> built.any { it.isPolymorphicConstructor() } }.keys
+            polymorphic.forEach { debug("member-on-stack-polymorphic", "${it.name} destroys what a vptr is stored in") }
+            val built = firsts.mapValues { (dtor, ctors) -> ctors.filter { it != dtor && it.couldBeStructor() } }
+            // One no function is seen calling on a local is left out: what it destroys, and so its class, is
+            // unknown, as where the frame holds the object at an offset from another register than its base.
+            return (unwound - polymorphic).filter { it in firsts }.map { dtor ->
                 NonPolymorphicClass().apply {
                     dtors += dtor
                     ctors += built[dtor].orEmpty()
@@ -578,6 +576,29 @@ class MemberObjectPass(
                 }
             }
         }
+
+        /**
+         * Whether [this] destroys a polymorphic object: it takes a table's address ([takesTableAddress]), or is a
+         * found destructor of a class with vftables, or, [depth] calls down at most, its last call on `this` itself
+         * is such a one.
+         */
+        private fun Function.isPolymorphicDestructor(depth: Int): Boolean {
+            if (takesTableAddress()) {
+                debug("member-on-stack-polymorphic", "$name takes a table's address")
+                return true
+            }
+            found.roles[this]?.let { (cls, role) -> return role == DESTRUCTOR && cls.vftables.isNotEmpty() }
+            if (depth == 0) return false
+            val last = dissector.readCalls(listOf(this), monitor).subobjectCalls[this].orEmpty()[0L]?.lastOrNull()
+            return last != null && last != this && last.isPolymorphicDestructor(depth - 1).also {
+                if (it) debug("member-on-stack-polymorphic", "$name destroys ${last.name} last")
+            }
+        }
+
+        /** Whether [this] builds a polymorphic object: found building a class with vftables, or taking a table's address. */
+        private fun Function.isPolymorphicConstructor() =
+            found.roles[this]?.let { (cls, role) -> role == CONSTRUCTOR && cls.vftables.isNotEmpty() }
+                ?: takesTableAddress()
 
         /**
          * Whether [this] takes the address of what looks like a vtable: a word, outside code, that points into code.
@@ -717,6 +738,9 @@ class MemberObjectPass(
     companion object {
         /** How deep members of members go. */
         private const val MAX_DEPTH = 4
+
+        /** How many calls down a stack local's destructor is followed to one that shows its class polymorphic. */
+        private const val POLYMORPHIC_DEPTH = 3
 
         /** The prefix of a non-polymorphic class this pass names after its first constructor's address. */
         const val NON_POLYMORPHIC_PREFIX = "NPKlass_"
