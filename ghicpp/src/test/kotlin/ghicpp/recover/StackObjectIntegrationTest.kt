@@ -36,7 +36,7 @@ class StackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
      * and the funclet reach the destructor through a thunk to it, as MSVC's identical code folding leaves one.
      */
     private fun build(magic: Int = EHFunctionInfoModel.EH_MAGIC_NUMBER_V1, thunk: Boolean = false) {
-        builder = ProgramBuilder("stack-objects", ProgramBuilder._X86)
+        builder = ProgramBuilder("stack-objects", ProgramBuilder._X86, "windows", this)
         builder.setExecute(builder.createMemory(".text", "0x401000", 0x200), true)
         builder.createMemory(".rdata", "0x402000", 0x100)
         builder.setBytes(
@@ -61,8 +61,9 @@ class StackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val bodies = listOf(MAIN to 0x1a, CTOR to 0x10, DTOR to 0x07)
         for ((at, length) in bodies + listOf(FUNCLET to 0x08, THUNK to 0x05)) builder.disassemble(at, length)
         builder.withTransaction {
-            // Ghidra reads a `FuncInfo` in a PE only.
+            // Ghidra reads a `FuncInfo` only in a PE that Visual Studio built.
             program.executableFormat = PeLoader.PE_NAME
+            program.compiler = PeLoader.CompilerOpinion.CompilerEnum.VisualStudio.toString()
             val functions = program.functionManager
             for ((at, length) in bodies) {
                 val body = AddressSet(addr(at), addr(at).add(length - 1L))
