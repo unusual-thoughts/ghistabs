@@ -95,6 +95,9 @@ interface StructorConvention {
     /** The variant [func] is, given its [role]; null where that doesn't say. */
     fun structorFor(role: StructorRole, func: Function): Structor? = null
 
+    /** Whether a structor of [role] in [program] returns its `this`, as MSVC's constructors do. */
+    fun returnsThis(role: StructorRole, program: Program) = false
+
     /** The names of a scalar `operator new(size)`, mangled and demangled. Not `new[]`'s, which adds a cookie. */
     val operatorNewNames: Set<String> get() = mangledOperatorNew + DEMANGLED_OPERATOR_NEW
 

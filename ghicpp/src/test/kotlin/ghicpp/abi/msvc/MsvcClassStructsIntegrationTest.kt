@@ -226,6 +226,12 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String, private val rect
         MsvcStructor.ofMangled("??_ECircle@@UAEPAXI@Z") mustBe MsvcStructor.VECTOR_DELETING_DESTRUCTOR
     }
 
+    @Test
+    fun `a constructor returns its this, typed as its class`() {
+        val ctors = program.functionManager.getFunctions(true).filter { it.getName(true) == "Circle::Circle" }
+        ctors.map { it.returnType.displayName } mustBe listOf("Circle *", "Circle *")
+    }
+
     /** `Shape::area` is pure: its slot holds `_purecall`, and is typed off `Circle`'s override instead. */
     @Test
     fun `a pure virtual slot is typed off an override, this its own class`() {

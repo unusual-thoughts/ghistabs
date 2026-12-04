@@ -261,6 +261,18 @@ fun Function.makeMethod(): Boolean {
 }
 
 /**
+ * Types the return of [this], a structor whose ABI returns `this` ([StructorConvention.returnsThis]), as its
+ * `this`: a pointer to its class. Not where a user or the debug info gave the signature. Whether it changed it.
+ */
+fun Function.returnThis(): Boolean {
+    if (signatureSource.isHigherPriorityThan(SourceType.ANALYSIS)) return false
+    val self = parameters.firstOrNull { it.name == Function.THIS_PARAM_NAME }?.dataType ?: return false
+    if (returnType.isEquivalent(self)) return false
+    setReturnType(self, SourceType.ANALYSIS)
+    return true
+}
+
+/**
  * Gives [this], a function with no parameter, a `this`: as a method's where its convention can be made one
  * ([fixMethodConvention]), else as a first pointer parameter, where a `__cdecl` method such as gcc's takes it.
  */
