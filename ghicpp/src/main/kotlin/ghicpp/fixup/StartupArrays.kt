@@ -142,7 +142,7 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
     private fun inittermCalls() = program.functionManager.run { sequenceOf(getFunctions(true), externalFunctions) }
         .flatMap { it.iterator().asSequence() }
         .filter { it.name.trimStart('_') in INITTERM }
-        .flatMap { f -> sequenceOf(f.entryPoint) + f.functionThunkAddresses.orEmpty() }
+        .flatMap { f -> sequenceOf(f.entryPoint) + f.getFunctionThunkAddresses(true).orEmpty() }
         .flatMap(::referrers)
         .flatMap { from -> if (listing.getDataAt(from)?.isPointer == true) referrers(from) else sequenceOf(from) }
         .mapNotNull { listing.getInstructionAt(it)?.takeIf { insn -> insn.flowType.isCall } }
