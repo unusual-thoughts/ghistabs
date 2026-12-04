@@ -34,7 +34,7 @@ import ghidrakt.diagnose.DiagnosticSink
  * So does an object `operator new` allocates whose constructor stores no vptr: the first function called on what
  * it returns, where that's no structor the class pass found, builds a class at least as large as allocated.
  * And so does an object built on the stack that exception handling destroys, MSVC's unwind funclets or gcc's
- * SJLJ cleanup pads ([localDestructors]): the destructor it calls there is its class's, and the first function
+ * cleanup pads ([localDestructors]): the destructor it calls there is its class's, and the first function
  * called on the same local its constructor.
  *
  * A call at `this` + 0 builds a base, which the class pass reads. So does one a constructor of a class with no

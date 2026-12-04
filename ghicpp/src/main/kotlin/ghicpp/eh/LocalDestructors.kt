@@ -6,7 +6,7 @@ import ghidra.util.task.TaskMonitor
 
 /**
  * The destructors the exception handling of [this] calls on the objects its functions build on their stacks:
- * MSVC's unwind funclets' ([msvcLocalDestructors]) and gcc's SJLJ cleanup pads' ([sjljLocalDestructors]).
+ * MSVC's unwind funclets' ([msvcLocalDestructors]) and gcc's cleanup pads' ([cleanupLocalDestructors]).
  */
 fun Program.localDestructors(monitor: TaskMonitor = TaskMonitor.DUMMY): Set<Function> =
-    msvcLocalDestructors(monitor) + sjljLocalDestructors(monitor)
+    msvcLocalDestructors(monitor) + cleanupLocalDestructors(monitor)
