@@ -407,7 +407,9 @@
     <B>Apply Slot Names to Vftables</B> and <B>Apply Signature to Vftables</B> do for that function: on a
     virtual function's name, each slot holding it is named after it, or typed with its signature as edited; on a
     vftable's field, each table laid with that struct has its slot there named after, or typed as, the
-    function it holds. <B>Move Function into Class...</B>, beside <B>Rename Function</B>, on a
+    function it holds. <B>Follow Slot</B>, on a vftable's field, or a double-click on it, goes to the function
+    the slot holds in each table laid with that struct; where those hold none, the slot being pure virtual,
+    to the overrides the tables deriving from them hold; asking which where there are several. <B>Move Function into Class...</B>, beside <B>Rename Function</B>, on a
     function's name, moves it into a class picked from the program's, or typed as
     <CODE>ns::Class</CODE>, made where there is none, a namespace so named made a class. The function
     becomes a method of it: <CODE>__thiscall</CODE> where the program has one, with
