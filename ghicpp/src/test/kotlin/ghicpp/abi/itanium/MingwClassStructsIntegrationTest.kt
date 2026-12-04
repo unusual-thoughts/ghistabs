@@ -32,7 +32,7 @@ class MingwClassStructsIntegrationTest : ClassStructsFixtureTest("hello_gcc421_s
         }.map { "${it.getName(true)}: ${it.callingConventionName} ${it.getPrototypeString(false, false)}" }
             .mustBe(emptyList())
         longDouble.map { it.getName(true) }.sorted() mustBe
-            listOf("Circle::vfunction3", "Label::vfunction3_for_Rect", "Rect::vfunction3")
+            listOf("Circle::vfun2_00409404", "Label::vfun2_0040935c_for_Rect", "Rect::vfun2_00409304")
     }
 
     private fun Function.takesTypedThis() = callingConventionName == CompilerSpec.CALLING_CONVENTION_thiscall &&
