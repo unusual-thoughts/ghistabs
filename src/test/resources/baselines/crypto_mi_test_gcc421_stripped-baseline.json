@@ -765,6 +765,10 @@
             "min": 39107,
             "max": 39107
         },
+        "startup-array": {
+            "min": 0,
+            "max": 4
+        },
         "static-local-plate": {
             "min": 38,
             "max": 38
