@@ -26,7 +26,7 @@ private val MAGICS = listOf(
  * object's address in the frame and jumps to its destructor, `lea ecx, [ebp + d]; jmp ~T`. Nothing else is called
  * that way on an object in the frame, so each target is a destructor. Empty but for 32-bit x86.
  */
-fun Program.localDestructors(monitor: TaskMonitor = TaskMonitor.DUMMY): Set<Function> {
+fun Program.msvcLocalDestructors(monitor: TaskMonitor = TaskMonitor.DUMMY): Set<Function> {
     if (language.processor.toString() != "x86" || defaultPointerSize != 4) return emptySet()
     val disassembler = PseudoDisassembler(this)
     return funcInfos(monitor).flatMap(::unwindActions).distinct()
