@@ -1,18 +1,16 @@
 name: Hello fixtures
 
-# Rebuilds the hello fixtures of ghicpp/src/test/resources/binaries/features from hello.cc, one job per
-# toolchain, each in the image README.md names, and uploads them. Nothing is committed from here: the
-# summary job says which builds match the committed fixtures byte for byte.
-# Sarge has no i386 image, so gcc 3.2.3, 3.3, 3.4 and the rebuilt MinGW 3.2.3 build in a debootstrapped
-# sarge i386 chroot instead.
+# Rebuilds the hello fixtures from hello.cc with every toolchain: see fixtures-cc.yml.
 on:
   workflow_dispatch:
   pull_request:
     branches: [ "main" ]
     paths:
       - ".github/workflows/fixtures-hello.yml"
+      - ".github/workflows/fixtures-cc.yml"
+      - ".github/scripts/pe_cmp.py"
       - "ghicpp/src/test/resources/binaries/features/hello.cc"
-      - "ghicpp/src/test/resources/binaries/features/build_hello.sh"
+      - "ghicpp/src/test/resources/binaries/features/build_fixture.sh"
       - "ghicpp/src/test/resources/binaries/features/build_mingw323.sh"
 
 permissions:
@@ -22,201 +20,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-env:
-  FEATURES: ghicpp/src/test/resources/binaries/features
-
 jobs:
-  gcc:
-    name: ${{ matrix.toolchain }}
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { toolchain: gcc272,       image: "debian/eol:slink",   platform: linux/386 }
-          - { toolchain: gcc295,       image: "debian/eol:potato",  platform: linux/386 }
-          - { toolchain: gcc41,        image: "debian/eol:etch",    platform: linux/386 }
-          - { toolchain: gcc43,        image: "debian/eol:lenny",   platform: linux/386 }
-          - { toolchain: gcc44,        image: "debian/eol:squeeze", platform: linux/386 }
-          - { toolchain: gcc47,        image: "debian/eol:wheezy",  platform: linux/386 }
-          - { toolchain: gcc49,        image: "debian/eol:jessie",  platform: linux/386 }
-          - { toolchain: gcc6,         image: "debian/eol:stretch", platform: linux/386 }
-          - { toolchain: gcc8,         image: "debian/eol:buster",  platform: linux/386 }
-          - { toolchain: gcc10,        image: "debian/eol:bullseye", platform: linux/386 }
-          - { toolchain: gcc12,        image: "debian:bookworm",    platform: linux/386 }
-          - { toolchain: gcc13-nortti, image: "ubuntu:24.04",       platform: linux/amd64 }
-          - { toolchain: mingw345,     image: "debian/eol:etch",    platform: linux/386 }
-          - { toolchain: mingw421,     image: "debian/eol:lenny",   platform: linux/386 }
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: ${{ env.FEATURES }}
-      # gcc 2.7.2.3 and its g++272 as slink shipped them, unpacked rather than installed
-      - name: Fetch slink's gcc 2.7.2.3 debs
-        if: matrix.toolchain == 'gcc272'
-        run: |
-          mkdir debs && cd debs
-          b=http://archive.debian.org/debian/dists/slink/main/binary-i386
-          for d in interpreters/cpp_2.7.2.3-7.deb devel/gcc_2.7.2.3-7.deb devel/g++272_2.7.2.3-7.deb devel/binutils_2.9.1.0.19a-2.deb \
-                   devel/libc6-dev_2.0.7.19981211-6.deb devel/libg++272-dev_2.7.2.8-0.1.deb; do
-            curl -fsSLO --retry 3 "$b/$d"
-          done
-      - name: Build
-        run: |
-          mkdir -p out debs
-          docker run --rm --platform ${{ matrix.platform }} \
-            -v "$PWD/$FEATURES:/src:ro" -v "$PWD/out:/out" -v "$PWD/debs:/debs:ro" -w /src \
-            ${{ matrix.image }} sh build_hello.sh ${{ matrix.toolchain }}
-      # The committed 4.2.1 fixtures went through a current objcopy and strip, not lenny's: lenny's takes no
-      # wildcard and keeps section alignment flags in the image.
-      - name: Drop 4.2.1's DWARF and strip it
-        if: matrix.toolchain == 'mingw421'
-        working-directory: out
-        run: |
-          sudo chown "$USER" . hello_gcc421.exe
-          objcopy --remove-section='.debug_*' hello_gcc421.exe
-          strip --strip-all -R .stab -R .stabstr -R .comment -o hello_gcc421_stripped.exe hello_gcc421.exe
-      - uses: actions/upload-artifact@v7
-        with:
-          name: hello-${{ matrix.toolchain }}
-          path: out/
-
-  # Sarge's toolchains, in a sarge i386 chroot: debian/eol:sarge has no i386 image.
-  sarge:
-    name: ${{ matrix.toolchain }}
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        toolchain: [ gcc32, gcc33, gcc34, mingw323 ]
-    env:
-      ROOT: /srv/sarge
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: ${{ env.FEATURES }}
-      - name: Debootstrap sarge i386
-        run: |
-          sudo apt-get update -q && sudo apt-get install -y -q debootstrap
-          # MinGW 3.2.3 is rebuilt from source: the buildd set and the tools build_mingw323.sh names
-          extra=
-          if [ ${{ matrix.toolchain }} = mingw323 ]; then
-            extra="--variant=buildd --include=flex-old,bison,make,patch,bzip2"
-          fi
-          sudo debootstrap --arch=i386 --no-check-gpg $extra sarge "$ROOT" http://archive.debian.org/debian
-          sudo mount --bind /proc "$ROOT/proc"
-          sudo mount --bind /dev "$ROOT/dev"
-          sudo mkdir -p "$ROOT/src" "$ROOT/debs" "$ROOT/build/src2"
-          sudo cp "$FEATURES"/hello.cc "$FEATURES"/build_hello.sh "$FEATURES"/build_mingw323.sh "$ROOT/src/"
-      # gcc 3.2.3-9 as Debian last shipped it (sarge dropped 3.2), by snapshot.debian.org's file hashes
-      - name: Fetch gcc 3.2.3 debs
-        if: matrix.toolchain == 'gcc32'
-        working-directory: ${{ env.ROOT }}/debs
-        run: |
-          for f in cpp-3.2:b9fca060da623052bd2b0e7f56e0407d1f257029 g++-3.2:7864fac4dece9ead23d3ecc83a346c02a9fc1875 \
-                   gcc-3.2:849ab36170a9d15219a6590db86b985ab6e25edb gcc-3.2-base:ca3f600c0fa61012b633ae8c289a22e789c1d192 \
-                   libstdc++5-dev:f2acd345575d72cc5834224e1300c4cfa9e9c01f; do
-            sudo curl -fsSL --http1.1 --retry 5 --retry-all-errors -o "${f%%:*}_3.2.3-9_i386.deb" "https://snapshot.debian.org/file/${f#*:}"
-          done
-      # The MinGW-3.1.0-1 bundle's sources, and its binary release for c++config.h
-      - name: Fetch the MinGW 3.2.3 sources
-        if: matrix.toolchain == 'mingw323'
-        working-directory: ${{ env.ROOT }}/build/src2
-        run: |
-          b=https://downloads.sourceforge.net/project/mingw/OldFiles
-          for f in gcc-3.2.3-20030504-1-src.tar.gz mingw-runtime-3.1-src.tar.gz w32api-2.4-src.tar.gz \
-                   gcc-3.2.3-20030504-1.tar.gz "Previous%20Release_%20binutils-2.13.90/binutils-2.13.90-20030111-1-src.tar.gz"; do
-            sudo curl -fsSL --retry 3 -o "${f##*/}" "$b/$f"
-          done
-          ls -l
-      - name: Build
-        run: |
-          sudo chroot "$ROOT" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LANG=C \
-            /bin/sh -c 'cd /src && sh build_hello.sh ${{ matrix.toolchain }}'
-          mkdir out && sudo cp "$ROOT"/out/hello_* "$ROOT"/out/compiler.txt out/
-      - uses: actions/upload-artifact@v7
-        with:
-          name: hello-${{ matrix.toolchain }}
-          path: out/
-
-  msvc:
-    name: ${{ matrix.toolchain }}
-    runs-on: windows-2022
-    strategy:
-      fail-fast: false
-      matrix:
-        toolchain: [ cl, clang-cl ]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: ${{ env.FEATURES }}
-      - name: Build
-        shell: cmd
-        env:
-          TOOLCHAIN: ${{ matrix.toolchain }}
-        run: |
-          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
-          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x86 || exit /b 1
-          mkdir out
-          copy %FEATURES:/=\%\hello.cc out\ || exit /b 1
-          cd out
-          if "%TOOLCHAIN%"=="cl" (
-            cl /Bv 2>&1 | findstr /b "Microsoft" > compiler.txt
-            cl /c /Od /MD /EHsc /GR /Brepro hello.cc || exit /b 1
-            link /subsystem:console /Brepro hello.obj /out:hello_msvc.exe || exit /b 1
-            set EXE=hello_msvc.exe
-          ) else (
-            "%ProgramFiles%\LLVM\bin\clang-cl" --version | findstr /b "clang" > compiler.txt
-            "%ProgramFiles%\LLVM\bin\clang-cl" --target=i686-pc-windows-msvc /c /Od /MD /EHsc /GR -Wno-c++11-narrowing -Wno-deprecated-register hello.cc || exit /b 1
-            "%ProgramFiles%\LLVM\bin\lld-link" /subsystem:console /brepro hello.obj /out:hello_msvc_clang.exe || exit /b 1
-            set EXE=hello_msvc_clang.exe
-          )
-          del hello.cc hello.obj
-          type compiler.txt
-          rem Every build prints one line and exits 9.
-          %EXE%
-          if not errorlevel 9 exit /b 1
-          if errorlevel 10 exit /b 1
-          exit /b 0
-      - uses: actions/upload-artifact@v7
-        with:
-          name: hello-${{ matrix.toolchain }}
-          path: out/
-
-  # One table: every rebuilt fixture against the committed one.
-  summary:
-    needs: [ gcc, sarge, msvc ]
-    if: always()
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            ${{ env.FEATURES }}
-            .github/scripts
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: hello-*
-          path: built
-      - name: Compare with the committed fixtures
-        run: |
-          {
-            echo "| Toolchain | Compiler | Fixture | Size | Committed |"
-            echo "|---|---|---|---|---|"
-            for d in built/hello-*; do
-              tc=${d#built/hello-}
-              compiler=$(tr -d '\r' < "$d/compiler.txt" 2>/dev/null | head -1)
-              for f in "$d"/*; do
-                name=$(basename "$f")
-                [ "$name" = compiler.txt ] && continue
-                ref="$FEATURES/$name"
-                if [ ! -f "$ref" ]; then verdict="not committed"
-                elif cmp -s "$f" "$ref"; then verdict="identical"
-                elif pe=$(python3 -I .github/scripts/pe_cmp.py "$f" "$ref"); then verdict=$pe
-                else verdict="differs ($(stat -c %s "$ref") bytes committed)"
-                fi
-                echo "| $tc | $compiler | \`$name\` | $(stat -c %s "$f") | $verdict |"
-              done
-            done
-          } >> "$GITHUB_STEP_SUMMARY"
-          cat "$GITHUB_STEP_SUMMARY"
+  hello:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: hello.cc
+      # Every hello build prints one line and exits 9.
+      exit-code: '9'
