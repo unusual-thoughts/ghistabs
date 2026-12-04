@@ -46,7 +46,7 @@ jobs:
           - { toolchain: mingw345,     image: "debian/eol:etch",    platform: linux/386 }
           - { toolchain: mingw421,     image: "debian/eol:lenny",   platform: linux/386 }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: ${{ env.FEATURES }}
       - name: Build
@@ -55,7 +55,7 @@ jobs:
           docker run --rm --platform ${{ matrix.platform }} \
             -v "$PWD/$FEATURES:/src:ro" -v "$PWD/out:/out" -w /src \
             ${{ matrix.image }} sh build_hello.sh ${{ matrix.toolchain }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: hello-${{ matrix.toolchain }}
           path: out/
@@ -68,7 +68,7 @@ jobs:
       matrix:
         toolchain: [ cl, clang-cl ]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: ${{ env.FEATURES }}
       - name: Build
@@ -96,7 +96,7 @@ jobs:
           type compiler.txt
           %EXE%
           echo exit %ERRORLEVEL%
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: hello-${{ matrix.toolchain }}
           path: out/
@@ -107,10 +107,10 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: ${{ env.FEATURES }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: hello-*
           path: built
