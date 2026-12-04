@@ -74,8 +74,9 @@ private fun Program.padDestroying(resume: Address, receivers: Set<Address>): Lis
     }
 }
 
-/** The register operand [i] is, alone. */
-private fun Instruction.register(i: Int) = getOpObjects(i).singleOrNull() as? Register
+/** The register operand [i] is, not one it addresses memory through. */
+private fun Instruction.register(i: Int) =
+    getOpObjects(i).singleOrNull()?.takeIf { OperandType.isRegister(getOperandType(i)) } as? Register
 
 /** The displacement from `%ebp` operand [i] addresses, `d(%ebp)` alone. */
 private fun Instruction.ebpDisplacement(i: Int): Long? {
