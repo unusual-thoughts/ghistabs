@@ -105,8 +105,8 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
      * MinGW's `__CTOR_LIST__` and the `__DTOR_LIST__` right after it, when no symbol names them. Code reads the
      * first word of `__CTOR_LIST__` to count its entries.
      */
-    private fun ofCtorLists(): List<StartupArray> = program.referenceManager.getReferenceDestinationIterator(program.memory, true)
-        .iterator().asSequence()
+    private fun ofCtorLists(): List<StartupArray> = program.referenceManager
+        .getReferenceDestinationIterator(program.memory, true).iterator().asSequence()
         .filter { it.offset % ptr == 0L && program.isInitialized(it) }
         .mapNotNull { at -> listAt(at, StartupKind.INIT) }
         .mapNotNull { ctors ->
