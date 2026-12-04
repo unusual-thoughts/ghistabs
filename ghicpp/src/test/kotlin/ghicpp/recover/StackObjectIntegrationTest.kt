@@ -71,9 +71,9 @@ class StackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             for (at in listOf(CTOR, DTOR)) functions.getFunctionAt(addr(at)).setCallingConvention("__thiscall")
             if (thunk) {
                 val body = AddressSet(addr(THUNK), addr(THUNK).add(4))
-                val thunk = functions.getFunctionAt(addr(THUNK))
+                val jump = functions.getFunctionAt(addr(THUNK))
                     ?: functions.createFunction(null, addr(THUNK), body, SourceType.DEFAULT)
-                thunk.setThunkedFunction(functions.getFunctionAt(addr(DTOR)))
+                jump.setThunkedFunction(functions.getFunctionAt(addr(DTOR)))
             }
         }
     }
