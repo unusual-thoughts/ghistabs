@@ -29,10 +29,12 @@ The C++ tests run on these; the stabs tests in the root project read them here t
 | `locals_elf_arm_gcc13_stripped` | gcc 13.3.0, 32-bit ARM (Thumb-2, EHABI) PIE, no symbols | Ubuntu 24.04 `arm-linux-gnueabihf-g++ -O0 locals.cc`, then `arm-linux-gnueabihf-strip --strip-all -R .comment` | `LocalsArmIntegrationTest` |
 
 `build_fixture.sh` holds the gcc and MinGW recipes for any source here, and the Feature fixtures workflow
-(`.github/workflows/fixtures-cc.yml`) runs it, one job per toolchain, sarge's in a debootstrapped i386 chroot
-(`debian/eol:sarge` has no i386 image), with cl and clang-cl on a Windows runner; its summary says which builds match
-the committed fixtures. Run it by hand with a source and a list of toolchains, or call it from another workflow, as
-`fixtures-hello.yml` does for `hello.cc`.
+(`.github/workflows/fixtures-cc.yml`) runs it, one job per toolchain, with cl and clang-cl on a Windows runner. Its
+inputs are the source, the toolchains, and `rtti`, `stabs` and `fullstabs` (MinGW 3.2.3's libraries rebuilt with
+stabs); every gcc and MinGW build comes with a stripped twin, `<fixture>_stripped`. `debian/eol:sarge` has no i386
+image, so sarge's toolchains start from `debian/eol:woody` and dist-upgrade it to sarge. The summary says which builds
+match the committed fixtures. Run it by hand, or call it from another workflow, as `fixtures-hello.yml` does for
+`hello.cc`.
 
 The `hello_*` set is one source, `hello.cc`, built with `g++ -gstabs+ -O0 hello.cc -o <fixture>` across every
 gcc generation that still emits stabs, all i386 so only the compiler varies. It packs most stab forms into one
