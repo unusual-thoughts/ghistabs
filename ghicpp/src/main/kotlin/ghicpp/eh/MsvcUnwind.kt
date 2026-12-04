@@ -1,12 +1,10 @@
 package ghicpp.eh
 
 import ghidra.app.cmd.data.exceptionhandling.EHFunctionInfoModel
-import ghidra.app.util.PseudoDisassembler
 import ghidra.app.util.datatype.microsoft.DataValidationOptions
 import ghidra.program.model.address.Address
-import ghidra.program.model.lang.Register
+import ghidra.program.model.address.AddressSet
 import ghidra.program.model.listing.Function
-import ghidra.program.model.listing.Instruction
 import ghidra.program.model.listing.Program
 import ghidra.program.model.mem.MemoryBlock
 import ghidra.util.task.TaskMonitor
@@ -28,13 +26,12 @@ private val MAGICS = listOf(
  */
 fun Program.msvcLocalDestructors(monitor: TaskMonitor = TaskMonitor.DUMMY): Set<Function> {
     if (language.processor.toString() != "x86" || defaultPointerSize != 4) return emptySet()
-    val disassembler = PseudoDisassembler(this)
     return funcInfos(monitor).flatMap(::unwindActions).distinct()
-        .mapNotNullTo(linkedSetOf()) { destructorAt(disassembler, it) }
+        .mapNotNullTo(linkedSetOf()) { destructorAt(it, monitor) }
 }
 
-/** The most instructions [destructorAt] reads into a funclet, up to its jump or call. */
-private const val FUNCLET_PROLOGUE = 6
+/** How many bytes of a funclet no function holds [destructorAt] reads, up to its jump or call. */
+private const val FUNCLET_SPAN = 0x20L
 
 /** Where initialized data holds a `FuncInfo` magic number, at a 4-byte boundary. */
 private fun Program.funcInfos(monitor: TaskMonitor): List<Address> = memory.blocks
@@ -57,21 +54,12 @@ private fun Program.unwindActions(at: Address): List<Address> = runCatching {
 }.getOrNull().orEmpty()
 
 /**
- * The function the funclet at [at] destroys a local with: the first jump or call in it, right after
- * `lea ecx, [ebp + d]`. MSVC's funclet starts with that `lea`; clang-cl's first sets `ebp` to the parent's frame.
+ * The function the funclet at [at] destroys a local with: the first call or jump out of it, passed an address in
+ * the frame `ebp` points into, read through p-code ([frameCalls]). MSVC's funclet is `lea ecx, [ebp + d]` then
+ * a jump; clang-cl's first moves `ebp`, then calls.
  */
-private fun Program.destructorAt(disassembler: PseudoDisassembler, at: Address): Function? {
-    fun read(from: Address) = runCatching { disassembler.disassemble(from) }.getOrNull()
-    val insns = generateSequence(read(at)) { if (it.flowType.isFallthrough) read(it.address + it.length) else null }
-        .take(FUNCLET_PROLOGUE)
-        .toList()
-    val transfer = insns.indexOfFirst { it.mnemonicString == "JMP" || it.mnemonicString == "CALL" }
-    if (transfer < 1 || !insns[transfer - 1].loadsFrameAddress()) return null
-    return insns[transfer].flows.singleOrNull()?.let(functionManager::getFunctionAt)?.orThunked
-}
-
-/** Whether this is `lea ecx, [ebp + d]`. */
-private fun Instruction.loadsFrameAddress(): Boolean {
-    if (mnemonicString != "LEA" || (getOpObjects(0).singleOrNull() as? Register)?.name != "ECX") return false
-    return getOpObjects(1).filterIsInstance<Register>().map { it.name } == listOf("EBP")
+private fun Program.destructorAt(at: Address, monitor: TaskMonitor): Function? {
+    val body = functionManager.getFunctionAt(at)?.body ?: AddressSet(at, at + FUNCLET_SPAN)
+    val first = frameCalls(at, body, setOf(getRegister("EBP")), monitor = monitor).firstOrNull() ?: return null
+    return first.takeIf { it.local }?.insn?.flows?.singleOrNull()?.let(functionManager::getFunctionAt)?.orThunked
 }
