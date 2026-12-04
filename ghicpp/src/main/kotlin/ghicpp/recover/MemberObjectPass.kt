@@ -169,9 +169,10 @@ class MemberObjectPass(
                 placeMember(holder, at, member)
             }
         }
+        val built = addFlaggedBases(objects.flaggedBases())
         // The members grew the classes they went past the end of, and with them those deriving from them.
         dtm.growToHoldBases(classStructs())
-        writeRecords(plainClasses + derived)
+        writeRecords((plainClasses + derived + built).distinct())
         return classes.size
     }
 
@@ -242,6 +243,16 @@ class MemberObjectPass(
                 m.dtors -= both
             }
             drafts = merged + structorBases(merged)
+        }
+
+        /**
+         * The constructors of this class, wherever it was found. A class the class pass found has the constructors
+         * the class pass identified. A class this pass drafted has the constructors gathered for it from its
+         * containers' calls, including those of any class merged into it.
+         */
+        fun ContainingClass.ctors(): Set<Function> = when (this) {
+            is ContainingClass.Existing -> found.constructors.filterValues { it == cls }.keys
+            is NonPolymorphicClass -> merged.ctors
         }
 
         /**
@@ -357,6 +368,41 @@ class MemberObjectPass(
             return callers.groupBy({ found.roles.getValue(it).first }) { f ->
                 uses.subobjectCalls[f].orEmpty()[0L].orEmpty().mapNotNull(byFunction::get)
             }.mapValues { (_, bases) -> bases.flatten().distinct() }.filterValues { it.isNotEmpty() }
+        }
+
+        /**
+         * Finds the subobjects past offset 0 that are really bases rather than members, with their classes.
+         *
+         * A call at `this` + k normally looks like the construction of a member. For MSVC classes with virtual bases
+         * we can tell the two apart. Only the constructor of the complete object builds the virtual bases and stores
+         * the vbtables, so every such constructor takes a "most derived" flag. When a class builds one of its bases,
+         * it passes the flag as zero and stores the base subobject's vbtables itself. When it builds a member, it
+         * passes the flag as one and the member's constructor stores its own vbtables.
+         *
+         * So we take the subobject at k as a base when the container's constructor calls the subobject's constructor
+         * with a zero flag, and both store a vbtable at the same place: the callee at its `this` + j, and the caller
+         * at its `this` + k + j.
+         */
+        fun flaggedBases(): List<Pair<Subobject, ClassDecl>> {
+            val candidates = subobjects.filter { (sub, what) ->
+                sub.offset > 0 && what.decl != null && sub.container.decl is PlainClass
+            }
+            val callers = dissector.readCalls(candidates.flatMap { it.first.container.ctors() }.distinct(), monitor)
+            val flagged = callers.objectCalls.mapValues { (_, calls) ->
+                calls.filter { it.obj == CalledObject.This && it.offset > 0 && it.flag == 0L && !it.slot }
+            }
+            val callees = dissector.readCalls(flagged.values.flatten().map { it.callee }.distinct(), monitor)
+            return candidates.mapNotNull { (sub, what) ->
+                val built = what.ctors()
+                val isBase = sub.container.ctors().any { f ->
+                    val own = callers.vbtables[f].orEmpty()
+                    flagged[f].orEmpty().any { call ->
+                        call.offset == sub.offset && call.callee in built &&
+                            callees.vbtables[call.callee].orEmpty().keys.any { j -> sub.offset + j in own }
+                    }
+                }
+                what.decl?.takeIf { isBase }?.let { sub to it }
+            }
         }
 
         /** [structors] with what each calls on `this` + k, decompiled. */
@@ -502,6 +548,16 @@ class MemberObjectPass(
             put(m, base)
         }
     }
+
+    /** Records each subobject [MemberObjects.flaggedBases] found as a base, and returns the classes that changed. */
+    private fun addFlaggedBases(flagged: List<Pair<Subobject, ClassDecl>>): List<ClassDecl> = flagged.mapNotNull {
+        val (sub, base) = it
+        val cls = sub.container.decl as? PlainClass ?: return@mapNotNull null
+        if (base == cls || base.derivesFrom(cls) || cls.bases.any { b -> b.cls == base }) return@mapNotNull null
+        cls.bases += ClassBase(base, isVirtual = false, access = null, sub.offset)
+        debug("base-inferred-flag", "${cls.name} : ${base.name} at +${sub.offset}, built with no virtual bases")
+        cls
+    }.distinct()
 
     /** Adds each of [empty]'s classes as a base at offset 0 of its class, and returns the classes given one. */
     private fun addEmptyBases(empty: Map<ClassDecl, List<NonPolymorphicClass>>): List<ClassDecl> =

@@ -98,7 +98,7 @@ one to install. The ghicpp zip (`ghicpp/dist/`) is those alone, for binaries wit
 Requires a Ghidra install and a JDK toolchain >=21 from Ghidra 11, or >=17 for 10.x. The
 API differences between releases are absorbed by ghidrakt's `src/main/kotlin-pre*` /
 `kotlin-since*` compat source sets, selected by the version of the install you build against: the
-other projects reach its shims through `import ghidrakt.*`;
+other projects reach its shims through `import ghidrakt.compat.*`;
 releases are cut for Ghidra 10.4, 11.4.3, 12.0.4 and 12.1.3.
 
 Three Gradle projects, each depending on the one below it:
@@ -106,7 +106,7 @@ Three Gradle projects, each depending on the one below it:
 - `ghistabs` (the root): the stabs import, render, exporters and CLI, an extension;
 - `ghicpp/`: the C++ class recovery, the gcc/MinGW fix-ups and the Class Hierarchy window, an
   extension the ghistabs zip bundles;
-- `ghidrakt/`: the Ghidra and Kotlin extensions and the diagnostics both build on, a library.
+- [`ghidrakt/`](ghidrakt/README.md): the Ghidra and Kotlin extensions and the diagnostics both build on, a library.
 
 ```bash
 export GHIDRA_INSTALL_DIR=/opt/ghidra   # or pass -PGHIDRA_INSTALL_DIR=...

@@ -2,12 +2,12 @@ package ghistabs.index
 
 import ghicpp.VfptrModel
 import ghicpp.VirtKind
-import ghicpp.isVptrFieldName
 import ghistabs.parse.GlobalTypeDecl
 import ghistabs.parse.GlobalTypeId
 import ghistabs.parse.TypeDecl
 import ghistabs.parse.TypeDecl.Aggregate.Base
 import ghistabs.parse.TypeDecl.Aggregate.Method
+import ghistabs.parse.isVptrFieldName
 
 /**
  * Byte offset of the vptr [typeDecl] declares, or null if it declares none. The single answer to

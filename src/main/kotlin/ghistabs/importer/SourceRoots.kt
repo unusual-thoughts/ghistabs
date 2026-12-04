@@ -4,7 +4,8 @@ package ghistabs.importer
 
 import ghidra.program.database.sourcemap.UserDataPathTransformer
 import ghidra.program.model.listing.Program
-import ghidrakt.*
+import ghidrakt.MemoNull
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
 import ghistabs.harvest.GhidraSourceFile
@@ -139,13 +140,13 @@ class LocalSources(
 ) : DiagnosticSink by sink {
 
     private val transformer = UserDataPathTransformer.getPathTransformer(program)
-    private val resolved = mutableMapOf<GhidraSourceFile, File?>()
-
-    operator fun get(source: GhidraSourceFile): File? = resolved.getOrPut(source) {
+    private val resolved = MemoNull { source: GhidraSourceFile ->
         transformer.getTransformedPath(source, false)
             ?.let(::File)?.takeIf { it.isFile && it.canRead() }
             ?.takeIf { agrees(source, it) }
     }
+
+    operator fun get(source: GhidraSourceFile): File? = resolved(source)
 
     /**
      * Whether the local file is the file the binary was built from.

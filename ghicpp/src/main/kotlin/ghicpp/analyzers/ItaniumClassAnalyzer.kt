@@ -4,9 +4,11 @@ import ghicpp.ClassRecordSource
 import ghicpp.VfptrModel
 import ghicpp.abi.itanium.ItaniumRttiParser
 import ghicpp.recover.ClassPass
+import ghicpp.recover.ClassPass.Companion.DISCOVER_OPERATORS
 import ghicpp.recover.ClassPass.Companion.FILL_ARRAYS
 import ghicpp.recover.ClassPass.Companion.INLINED_CONSTRUCTORS
 import ghicpp.recover.ClassPass.Companion.MEMBER_OBJECTS
+import ghicpp.recover.ClassPass.Companion.METHOD_SIZES
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
 import ghidra.app.services.AnalyzerType
@@ -16,10 +18,11 @@ import ghidra.framework.options.Options
 import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
-import ghidrakt.*
 import ghidrakt.diagnose.AnalysisProbe
 import ghidrakt.diagnose.MessageLogSink
 import ghidrakt.diagnose.report
+import ghidrakt.options.analyzerOptions
+import ghidrakt.options.register
 
 /**
  * Class records and virtual members off the Itanium RTTI ([ItaniumRttiParser]), what [MsvcClassAnalyzer] does
@@ -44,10 +47,18 @@ class ItaniumClassAnalyzer :
     override fun canAnalyze(program: Program) =
         GnuDemangler().canDemangle(program) && !ClassRecordSource.describedElsewhere(program)
 
-    override fun registerOptions(options: Options, program: Program) =
-        options.register(VfptrModel.OPTION, FILL_ARRAYS, INLINED_CONSTRUCTORS, MEMBER_OBJECTS)
+    override fun registerOptions(options: Options, program: Program) = options.register(
+        VfptrModel.OPTION,
+        FILL_ARRAYS,
+        INLINED_CONSTRUCTORS,
+        DISCOVER_OPERATORS,
+        MEMBER_OBJECTS,
+        METHOD_SIZES,
+    )
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
+        // Nothing to read without RTTI, and the pass would otherwise go over the classes another analyzer made.
+        if (!ItaniumRttiParser.hasRtti(program)) return false
         val sink = AnalysisProbe.sinkFor(program, MessageLogSink(log, originator = NAME))
         val pass = ClassPass(program, ItaniumRttiParser(program, sink), sink, program.analyzerOptions(NAME))
         val result = pass.run(monitor)

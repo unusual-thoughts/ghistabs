@@ -1,5 +1,6 @@
 package ghicpp.recover
 
+import ghicpp.OPERATOR_NEW
 import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.classStruct
 import ghicpp.isOwnFields
@@ -136,6 +137,125 @@ class InlinedConstructorIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
         }
     }
 
+    /** Two constructors and a caller building their classes with [NEW], which is left unnamed. */
+    private fun unnamedNew() {
+        builder.setBytes(BASE_CTOR, "8b c1 c7 00 10 20 40 00 c3") // mov eax, ecx; mov [eax], BASE_TABLE; ret
+        builder.setBytes(
+            DERIVED_CTOR,
+            "56 8b f1 e8 e8 ff ff ff" + // push esi; mov esi, ecx; call BASE_CTOR
+                " c7 06 20 20 40 00 8b c6 5e c3", // mov [esi], DERIVED_TABLE; mov eax, esi; pop esi; ret
+        )
+        builder.setBytes(
+            CALLER,
+            "6a 10 e8 b9 00 00 00 83 c4 04 8b c8 e8 4f 00 00 00" + // push 0x10; call NEW; ...; call BASE_CTOR
+                " 6a 20 e8 a8 00 00 00 83 c4 04 8b c8 e8 4e 00 00 00 c3", // push 0x20; call NEW; ...; call DERIVED_CTOR
+        )
+        val bodies = listOf(BASE_CTOR to 0x09, DERIVED_CTOR to 0x12, CALLER to 0x23)
+        for ((at, length) in bodies) builder.disassemble(at, length)
+        builder.createMemoryReference("0x4010a2", BASE_TABLE, RefType.DATA, SourceType.ANALYSIS, 0)
+        builder.createMemoryReference("0x4010b8", DERIVED_TABLE, RefType.DATA, SourceType.ANALYSIS, 0)
+        builder.withTransaction {
+            val functions = program.functionManager
+            for ((at, length) in bodies) {
+                val body = AddressSet(addr(at), addr(at).add(length - 1L))
+                functions.getFunctionAt(addr(at)) ?: functions.createFunction(null, addr(at), body, SourceType.DEFAULT)
+            }
+            functions.getFunctionAt(addr(BASE_CTOR)).setCallingConvention("__thiscall")
+            functions.getFunctionAt(addr(DERIVED_CTOR)).setCallingConvention("__thiscall")
+            functions.getFunctionAt(addr(CALLER)).setCallingConvention("__cdecl")
+            functions.getFunctionAt(addr(NEW)).setName(null, SourceType.DEFAULT)
+        }
+    }
+
+    @Test
+    fun `an unnamed operator new is what two classes are built in, and constructors inlined after it are found`() {
+        unnamedNew()
+        program.runTransaction("recover") {
+            GenericVftableFinder(program).seed() mustBe 2
+            val found = ClassPass(program, PlainVtableParser(program), DummySink).run(TaskMonitor.DUMMY).found!!
+            found.news.map { it.entryPoint } mustBe listOf(addr(NEW))
+            found.inlined.single().order.map { it.name } mustBe listOf(BASE, DERIVED)
+        }
+        program.functionManager.getFunctionAt(addr(NEW)).name mustBe OPERATOR_NEW
+        structOf(DERIVED).length mustBe 0x20
+    }
+
+    @Test
+    fun `two functions that pass for operator new are bookmarked, and neither is named`() {
+        unnamedNew()
+        builder.setBytes(NEW2, "33 c0 c3")
+        builder.setBytes(
+            CALLER2,
+            // push 0x10; call NEW2; ...; call BASE_CTOR, then push 0x20; call NEW2; ...; call DERIVED_CTOR; ret
+            "6a 10 e8 39 00 00 00 83 c4 04 8b c8 e8 bf ff ff ff 6a 20 e8 28 00 00 00 83 c4 04 8b c8 e8 be ff ff ff c3",
+        )
+        builder.disassemble(NEW2, 0x03)
+        builder.disassemble(CALLER2, 0x23)
+        builder.withTransaction {
+            val functions = program.functionManager
+            val new = functions.getFunctionAt(addr(NEW))
+            for ((at, length) in listOf(NEW2 to 0x03, CALLER2 to 0x23)) {
+                val body = AddressSet(addr(at), addr(at).add(length - 1L))
+                functions.getFunctionAt(addr(at)) ?: functions.createFunction(null, addr(at), body, SourceType.DEFAULT)
+            }
+            functions.getFunctionAt(addr(CALLER2)).setCallingConvention("__cdecl")
+            functions.getFunctionAt(addr(NEW2)).updateFunction(
+                "__cdecl",
+                ReturnParameterImpl(new.returnType, program),
+                new.parameters.map { ParameterImpl(it.name, it.dataType, program) },
+                Function.FunctionUpdateType.DYNAMIC_STORAGE_ALL_PARAMS,
+                true,
+                SourceType.IMPORTED,
+            )
+        }
+        program.runTransaction("recover") {
+            GenericVftableFinder(program).seed() mustBe 2
+            val found = ClassPass(program, PlainVtableParser(program), DummySink).run(TaskMonitor.DUMMY).found!!
+            found.news.map { it.entryPoint }.toSet() mustBe setOf(addr(NEW), addr(NEW2))
+        }
+        for (at in listOf(NEW, NEW2)) {
+            program.functionManager.getFunctionAt(addr(at)).symbol.source mustBe SourceType.DEFAULT
+            program.bookmarkManager.getBookmark(addr(at), BookmarkType.ANALYSIS, ClassPass.OPERATOR_BOOKMARK)
+                .comment mustBe "one of 2 functions used as $OPERATOR_NEW"
+        }
+    }
+
+    @Test
+    fun `an unnamed function taking more than the size, as placement new does, is not taken for operator new`() {
+        unnamedNew()
+        builder.withTransaction {
+            val dtm = program.dataTypeManager
+            program.functionManager.getFunctionAt(addr(NEW)).updateFunction(
+                "__cdecl",
+                ReturnParameterImpl(PointerDataType(dtm), program),
+                listOf(
+                    ParameterImpl("size", UnsignedIntegerDataType.dataType, program),
+                    ParameterImpl("place", PointerDataType(dtm), program),
+                ),
+                Function.FunctionUpdateType.DYNAMIC_STORAGE_ALL_PARAMS,
+                true,
+                SourceType.IMPORTED,
+            )
+        }
+        program.runTransaction("recover") {
+            GenericVftableFinder(program).seed() mustBe 2
+            ClassPass(program, PlainVtableParser(program), DummySink).run(TaskMonitor.DUMMY).found!!.news mustBe
+                emptySet()
+        }
+    }
+
+    @Test
+    fun `with discovery off, an unnamed operator new stays unnamed`() {
+        unnamedNew()
+        program.runTransaction("recover") {
+            GenericVftableFinder(program).seed() mustBe 2
+            val pass = ClassPass(program, PlainVtableParser(program), DummySink)
+            pass.discoverOperators = false
+            pass.run(TaskMonitor.DUMMY).found!!.news mustBe emptySet()
+        }
+        program.functionManager.getFunctionAt(addr(NEW)).symbol.source mustBe SourceType.DEFAULT
+    }
+
     @Test
     fun `with the option off, a constructor inlined after operator new is left alone`() {
         program.runTransaction("recover") {
@@ -151,8 +271,13 @@ class InlinedConstructorIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
         const val FACTORY = "0x401000"
         const val BASE_STORE = "0x401011"
         const val DERIVED_STORE = "0x401026"
+        const val CALLER = "0x401040"
         const val MEMBER_CTOR = "0x401080"
+        const val BASE_CTOR = "0x4010a0"
+        const val DERIVED_CTOR = "0x4010b0"
         const val NEW = "0x401100"
+        const val CALLER2 = "0x4010d0"
+        const val NEW2 = "0x401110"
         const val BASE_VF = "0x401180"
         const val DERIVED_VF1 = "0x401190"
         const val DERIVED_VF2 = "0x4011a0"
