@@ -23,6 +23,7 @@ The C++ tests run on these; the stabs tests in the root project read them here t
 | `locals_elf_gcc12_stripped` | gcc 12.2.0, i386 PIE, no symbols | `docker run --platform linux/386 debian:bookworm`, `g++ -O0 locals.cc`, then `strip --strip-all -R .comment` | `LocalsGcc12IntegrationTest` |
 | `locals_elf64_gcc13_stripped` | gcc 13.3.0, x86-64 PIE, no symbols | Ubuntu 24.04 `g++ -O0 locals.cc`, then `strip --strip-all -R .comment` | `LocalsGcc13IntegrationTest` |
 | `locals_gcc421_stripped.exe` | MinGW gcc 4.2.1, PE32, SJLJ, no symbols | `debian/eol:lenny`, package `mingw32`, `i586-mingw32msvc-g++ -O0 -static locals.cc`, then `strip --strip-all -R .comment` | `LocalsMingwIntegrationTest` |
+| `locals_msvc.exe` | MSVC 19.44 (Visual Studio 2022 17.14), x86, `/Od`, `/MD`, stripped | the `MSVC fixtures` workflow on a `windows-2022` runner: `cl /c /Od /MD /EHsc /GR /Brepro`, then `link /subsystem:console /Brepro` | `LocalsMsvcIntegrationTest` |
 | `locals_msvc_clang.exe` | clang 18, i686-pc-windows-msvc, `-O0`, `/MD`, stripped | as `hello_msvc_clang.exe`, with the CRT and SDK `xwin --sdk-version 10.0.22621 splat --arch x86` fetched (the 10.0.26100 SDK has no x86 libraries) | `LocalsMsvcClangIntegrationTest` |
 
 The `hello_*` set is one source, `hello.cc`, built with `g++ -gstabs+ -O0 hello.cc -o <fixture>` across every

@@ -15,7 +15,8 @@ abstract class LocalsFixtureIntegrationTest(
     private val buffer: Pair<Long, Long>,
     private val guard: Pair<Long, Long>,
     compiler: String = "gcc",
-) : ClassStructsFixtureTest(fixture, compiler) {
+    disabled: List<String> = emptyList(),
+) : ClassStructsFixtureTest(fixture, compiler, disabled = disabled) {
     private fun nameAt(offset: Long) =
         program.functionManager.getFunctionAt(program.imageBase.add(offset))?.getName(true)
 
@@ -60,4 +61,33 @@ class LocalsMsvcClangIntegrationTest :
         buffer = 0x1000L to 0x1040L,
         guard = 0x10b0L to 0x10e0L,
         compiler = "windows",
+    )
+
+/** gcc 13, AArch64 PIE: its pad passes the local in x0 and resumes through `_Unwind_Resume`. */
+class LocalsAarch64IntegrationTest :
+    LocalsFixtureIntegrationTest(
+        "locals_elf_aarch64_gcc13_stripped",
+        buffer = 0xc18L to 0xc54L,
+        guard = 0xcccL to 0xd04L,
+    )
+
+/** gcc 13, 32-bit ARM, Thumb-2 PIE: ARM EHABI, whose pad passes the local in r0 and ends in `__cxa_end_cleanup`. */
+class LocalsArmIntegrationTest :
+    LocalsFixtureIntegrationTest(
+        "locals_elf_arm_gcc13_stripped",
+        buffer = 0x848L to 0x872L,
+        guard = 0x8beL to 0x8e6L,
+    )
+
+/**
+ * MSVC 19.44, x86: its unwind funclets load the local's address in ECX and jump to its destructor. Function ID is
+ * off: it takes these few-instruction structors for the CRT's `Concurrency::details::_StackGuard`'s.
+ */
+class LocalsMsvcIntegrationTest :
+    LocalsFixtureIntegrationTest(
+        "locals_msvc.exe",
+        buffer = 0x1000L to 0x1040L,
+        guard = 0x10a0L to 0x10d0L,
+        compiler = "windows",
+        disabled = listOf("Function ID"),
     )
