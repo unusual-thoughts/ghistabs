@@ -21,10 +21,12 @@ The C++ tests run on these; the stabs tests in the root project read them here t
 | `hello_msvc_clang.exe` | clang 18, i686-pc-windows-msvc, `-O0`, `/MD`, stripped | `clang-cl --target=i686-pc-windows-msvc /c /Od /MD /EHsc /GR -Wno-c++11-narrowing -Wno-deprecated-register` with `-imsvc` the CRT and SDK headers `xwin splat --arch x86` fetched, then `lld-link /subsystem:console /brepro` against its libraries | `MsvcClassStructsIntegrationTest` |
 
 `build_fixture.sh` holds the gcc and MinGW recipes for any source here, and the Feature fixtures workflow
-(`.github/workflows/fixtures-cc.yml`) runs it, one job per toolchain, sarge's in a debootstrapped i386 chroot
-(`debian/eol:sarge` has no i386 image), with cl and clang-cl on a Windows runner; its summary says which builds match
-the committed fixtures. Run it by hand with a source and a list of toolchains, or call it from another workflow, as
-`fixtures-hello.yml` does for `hello.cc`.
+(`.github/workflows/fixtures-cc.yml`) runs it, one job per toolchain, with cl and clang-cl on a Windows runner. Its
+inputs are the source, the toolchains, and `rtti`, `stabs` and `fullstabs` (MinGW 3.2.3's libraries rebuilt with
+stabs); every gcc and MinGW build comes with a stripped twin, `<fixture>_stripped`. `debian/eol:sarge` has no i386
+image, so sarge's toolchains start from `debian/eol:woody` and dist-upgrade it to sarge. The summary says which builds
+match the committed fixtures. Run it by hand, or call it from another workflow, as `fixtures-hello.yml` does for
+`hello.cc`.
 
 The `hello_*` set is one source, `hello.cc`, built with `g++ -gstabs+ -O0 hello.cc -o <fixture>` across every
 gcc generation that still emits stabs, all i386 so only the compiler varies. It packs most stab forms into one

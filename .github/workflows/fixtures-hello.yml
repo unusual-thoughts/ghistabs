@@ -21,9 +21,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Every hello build prints one line and exits 9.
   hello:
     uses: ./.github/workflows/fixtures-cc.yml
     with:
       source: hello.cc
-      # Every hello build prints one line and exits 9.
+      toolchains: gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 mingw345 mingw421 cl clang-cl
       exit-code: '9'
+
+  hello-fullstabs:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: hello.cc
+      toolchains: mingw323
+      fullstabs: true
+
+  hello-nortti:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: hello.cc
+      toolchains: gcc13
+      rtti: false
+      stabs: false
