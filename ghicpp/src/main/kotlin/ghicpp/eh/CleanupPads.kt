@@ -1,5 +1,6 @@
 package ghicpp.eh
 
+import ghidra.app.util.opinion.PeLoader
 import ghidra.program.model.address.Address
 import ghidra.program.model.lang.OperandType
 import ghidra.program.model.lang.Register
@@ -21,8 +22,8 @@ private val RESUMES = setOf("Unwind_SjLj_Resume", "Unwind_Resume")
  * table-driven unwinding alike. A pad destroys what was live at the call that threw, then calls
  * `_Unwind_SjLj_Resume` or `_Unwind_Resume` to go on unwinding, so each function a pad passes the address of a
  * local, `lea r, d(%ebp)` with d negative, as its first argument is a destructor: read in the straight-line code
- * ending in that call. The first argument is the stack's top on 32-bit x86 and RDI on x86-64. Empty where no
- * function is named so, and on other processors.
+ * ending in that call. The first argument is the stack's top on 32-bit x86, RDI on x86-64 and RCX on 64-bit
+ * Windows, where gcc unwinds through SEH. Empty where no function is named so, and on other processors.
  */
 fun Program.cleanupLocalDestructors(monitor: TaskMonitor = TaskMonitor.DUMMY): Set<Function> {
     if (language.processor.toString() != "x86") return emptySet()
@@ -33,7 +34,11 @@ fun Program.cleanupLocalDestructors(monitor: TaskMonitor = TaskMonitor.DUMMY): S
     } else {
         emptySet()
     }
-    val abi = if (defaultPointerSize == 8) Frame.X64 else Frame.X86
+    val abi = when {
+        defaultPointerSize != 8 -> Frame.X86
+        executableFormat == PeLoader.PE_NAME -> Frame.WIN64
+        else -> Frame.X64
+    }
     return resumes.flatMap { f -> referenceManager.getReferencesTo(f.entryPoint).filter { it.referenceType.isCall } }
         .takeWhile { !monitor.isCancelled }
         .flatMap { padDestroying(it.fromAddress, receivers, abi) }
@@ -47,6 +52,7 @@ fun Program.cleanupLocalDestructors(monitor: TaskMonitor = TaskMonitor.DUMMY): S
 private enum class Frame(val base: String, val argument: String?, val clobbered: Set<String>) {
     X86("EBP", null, setOf("EAX", "ECX", "EDX")),
     X64("RBP", "RDI", setOf("RAX", "RCX", "RDX", "RSI", "RDI", "R8", "R9", "R10", "R11")),
+    WIN64("RBP", "RCX", setOf("RAX", "RCX", "RDX", "R8", "R9", "R10", "R11")),
 }
 
 /**
