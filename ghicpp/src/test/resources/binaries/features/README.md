@@ -28,8 +28,9 @@ The C++ tests run on these; the stabs tests in the root project read them here t
 | `locals_elf_aarch64_gcc13_stripped` | gcc 13.3.0, AArch64 PIE, no symbols | Ubuntu 24.04 `aarch64-linux-gnu-g++ -O0 locals.cc`, then `aarch64-linux-gnu-strip --strip-all -R .comment` | `LocalsAarch64IntegrationTest` |
 | `locals_elf_arm_gcc13_stripped` | gcc 13.3.0, 32-bit ARM (Thumb-2, EHABI) PIE, no symbols | Ubuntu 24.04 `arm-linux-gnueabihf-g++ -O0 locals.cc`, then `arm-linux-gnueabihf-strip --strip-all -R .comment` | `LocalsArmIntegrationTest` |
 
-`build_hello.sh` holds the recipes of the builds that come from a ready-made image, and the Hello fixtures workflow
-(`.github/workflows/fixtures-hello.yml`) runs it, one job per toolchain, with cl and clang-cl on a Windows runner;
+`build_hello.sh` holds the gcc and MinGW recipes, and the Hello fixtures workflow (`.github/workflows/fixtures-hello.yml`)
+runs it, one job per toolchain, sarge's in a debootstrapped i386 chroot (`debian/eol:sarge` has no i386 image), with cl
+and clang-cl on a Windows runner;
 its summary says which rebuilt fixtures match the committed ones.
 
 The `hello_*` set is one source, `hello.cc`, built with `g++ -gstabs+ -O0 hello.cc -o <fixture>` across every
