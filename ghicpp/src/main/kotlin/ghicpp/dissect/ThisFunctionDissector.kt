@@ -92,10 +92,10 @@ class ThisFunctionDissector(
         val destroyed = roles.entries.filter { it.value.second == DESTRUCTOR || it.value.second == DELETING_DESTRUCTOR }
             .groupBy({ it.value.first }, { subobjectCalls[it.key].orEmpty().keys - 0L })
             .mapValues { (_, offsets) -> offsets.flatten().toSet() }
-        val owned = inlined.map { it.ownedBy { cls -> destroyed[cls].orEmpty() } }
+        val owned = inlined.map { it.ownedBy(destroyed) }
 
-        val deleter = uses.unnamedDeleter(slots, convention).takeIf { cache.discoverOperators }
-        return FoundStructors(roles, folded, thisStores, subobjectCalls, owned, helpers, deleter, foundNews.toSet())
+        val deleters = uses.unnamedDeleters(slots, convention, cache.discoverOperators)
+        return FoundStructors(roles, folded, thisStores, subobjectCalls, owned, helpers, deleters, foundNews.toSet())
     }
 
     /**
@@ -505,7 +505,7 @@ class DissectionCache(
     internal val foundNews = mutableSetOf<Function>()
 }
 
-internal fun DissectionCache.Dissection?.orEmpty() = DissectionCache.Dissection()
+internal fun DissectionCache.Dissection?.orEmpty() = this ?: DissectionCache.Dissection()
 
 /**
  * A parser that dissects the vptr storers as it parses: in the [cache] the class pass gives it before it
