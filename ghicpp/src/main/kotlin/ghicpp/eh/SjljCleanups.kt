@@ -26,24 +26,29 @@ private val CALLER_SAVED = setOf("EAX", "ECX", "EDX")
 fun Program.sjljLocalDestructors(monitor: TaskMonitor = TaskMonitor.DUMMY): Set<Function> {
     if (language.processor.toString() != "x86" || defaultPointerSize != 4) return emptySet()
     val resumes = functionManager.getFunctions(true).filter { it.orThunked.name.trimStart('_') == RESUME }
+    if (resumes.isEmpty()) return emptySet()
+    val receivers = SjljRegistrationFinder(this).find(memory.executeSet, monitor).mapNotNullTo(mutableSetOf()) {
+        it.resume
+    }
     return resumes.flatMap { f -> referenceManager.getReferencesTo(f.entryPoint).filter { it.referenceType.isCall } }
         .takeWhile { !monitor.isCancelled }
-        .flatMap { padDestroying(it.fromAddress) }
+        .flatMap { padDestroying(it.fromAddress, receivers) }
         .mapNotNullTo(linkedSetOf()) { functionManager.getFunctionAt(it)?.orThunked }
 }
 
 /**
  * The functions the straight-line code before the call at [resume] calls with a local's address first: the
- * instructions back to the last jump or return, or to the first something jumps to, read forward, following which
- * register holds which `%ebp` displacement and what goes on the stack's top.
+ * instructions back to the last jump or return, or to the first something jumps to or one of [receivers], where
+ * a registration resumes after a throw, read forward, following which register holds which `%ebp` displacement
+ * and what goes on the stack's top.
  */
-private fun Program.padDestroying(resume: Address): List<Address> {
+private fun Program.padDestroying(resume: Address, receivers: Set<Address>): List<Address> {
     val back = generateSequence(listing.getInstructionBefore(resume)) { listing.getInstructionBefore(it.address) }
         .take(MAX_PAD)
         .takeWhile { !it.flowType.isJump && !it.flowType.isTerminal }
         .toList()
-    // The pad starts where the dispatch jumps in, if not after a jump or return.
-    val start = back.indexOfFirst { referenceManager.hasReferencesTo(it.address) }
+    // The pad starts where the dispatch jumps in, or where the registration resumes, if not after a jump or return.
+    val start = back.indexOfFirst { it.address in receivers || referenceManager.hasReferencesTo(it.address) }
     val pad = (if (start < 0) back else back.take(start + 1)).asReversed()
     val frame = mutableMapOf<String, Long>()
     var top: Long? = null
