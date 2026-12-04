@@ -33,6 +33,9 @@ fun Program.msvcLocalDestructors(monitor: TaskMonitor = TaskMonitor.DUMMY): Set<
         .mapNotNullTo(linkedSetOf()) { destructorAt(disassembler, it) }
 }
 
+/** The most instructions [destructorAt] reads into a funclet, up to its jump or call. */
+private const val FUNCLET_PROLOGUE = 6
+
 /** Where initialized data holds a `FuncInfo` magic number, at a 4-byte boundary. */
 private fun Program.funcInfos(monitor: TaskMonitor): List<Address> = memory.blocks
     .filter { it.isInitialized && !it.isExecute }
@@ -53,12 +56,18 @@ private fun Program.unwindActions(at: Address): List<Address> = runCatching {
     info.unwindModel?.let { map -> (0 until info.unwindCount).mapNotNull { map.getActionAddress(it) } }
 }.getOrNull().orEmpty()
 
-/** The function the funclet at [at] destroys a local with, `lea ecx, [ebp + d]` then a jump or call to it. */
+/**
+ * The function the funclet at [at] destroys a local with: the first jump or call in it, right after
+ * `lea ecx, [ebp + d]`. MSVC's funclet starts with that `lea`; clang-cl's first sets `ebp` to the parent's frame.
+ */
 private fun Program.destructorAt(disassembler: PseudoDisassembler, at: Address): Function? {
-    val lea = runCatching { disassembler.disassemble(at) }.getOrNull()?.takeIf { it.loadsFrameAddress() } ?: return null
-    val next = runCatching { disassembler.disassemble(at + lea.length) }.getOrNull() ?: return null
-    if (next.mnemonicString != "JMP" && next.mnemonicString != "CALL") return null
-    return next.flows.singleOrNull()?.let(functionManager::getFunctionAt)?.orThunked
+    val insns = generateSequence(runCatching { disassembler.disassemble(at) }.getOrNull()) { insn ->
+        insn.takeIf { it.flowType.isFallthrough }?.let { runCatching { disassembler.disassemble(it.address + it.length) } }
+            ?.getOrNull()
+    }.take(FUNCLET_PROLOGUE).toList()
+    val transfer = insns.indexOfFirst { it.mnemonicString == "JMP" || it.mnemonicString == "CALL" }
+    if (transfer < 1 || !insns[transfer - 1].loadsFrameAddress()) return null
+    return insns[transfer].flows.singleOrNull()?.let(functionManager::getFunctionAt)?.orThunked
 }
 
 /** Whether this is `lea ecx, [ebp + d]`. */
