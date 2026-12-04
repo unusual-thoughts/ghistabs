@@ -531,10 +531,20 @@ class MemberObjectPass(
          * The classes of the objects built on the stack whose destructors MSVC's unwinding calls
          * ([localDestructors]): one for each such destructor [found] doesn't know, its constructors the first
          * function each caller of it, or of a thunk to it, calls on the same local, where that is no known structor
-         * either.
+         * either. Not for one that destroys a polymorphic base last: MSVC leaves a polymorphic class's destructor
+         * storing no vptr where its own body is empty.
          */
         private val onStack: List<NonPolymorphicClass> get() {
-            val unwound = program.localDestructors(monitor).filter { it.couldBeStructor() }.toSet()
+            val candidates = program.localDestructors(monitor).filter { it.couldBeStructor() }
+            if (candidates.isEmpty()) return emptyList()
+            // One that destroys a polymorphic base last is a polymorphic class's, whose vptr it left unstored.
+            val bases = dissector.readCalls(candidates, monitor).subobjectCalls
+            val unwound = candidates.filterNot { f ->
+                val (base, role) = bases[f].orEmpty()[0L]?.lastOrNull()?.let(found.roles::get) ?: return@filterNot false
+                (role == DESTRUCTOR && base.vftables.isNotEmpty()).also {
+                    if (it) debug("member-on-stack-polymorphic", "${f.name} destroys ${base.name} last")
+                }
+            }.toSet()
             if (unwound.isEmpty()) return emptyList()
             // Through the thunks to each too, as calls go to what a thunk ends at ([CalledObject]).
             val functions = program.functionManager
