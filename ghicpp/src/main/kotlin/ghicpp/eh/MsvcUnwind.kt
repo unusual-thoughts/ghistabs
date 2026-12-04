@@ -61,10 +61,10 @@ private fun Program.unwindActions(at: Address): List<Address> = runCatching {
  * `lea ecx, [ebp + d]`. MSVC's funclet starts with that `lea`; clang-cl's first sets `ebp` to the parent's frame.
  */
 private fun Program.destructorAt(disassembler: PseudoDisassembler, at: Address): Function? {
-    val insns = generateSequence(runCatching { disassembler.disassemble(at) }.getOrNull()) { insn ->
-        insn.takeIf { it.flowType.isFallthrough }?.let { runCatching { disassembler.disassemble(it.address + it.length) } }
-            ?.getOrNull()
-    }.take(FUNCLET_PROLOGUE).toList()
+    fun read(from: Address) = runCatching { disassembler.disassemble(from) }.getOrNull()
+    val insns = generateSequence(read(at)) { if (it.flowType.isFallthrough) read(it.address + it.length) else null }
+        .take(FUNCLET_PROLOGUE)
+        .toList()
     val transfer = insns.indexOfFirst { it.mnemonicString == "JMP" || it.mnemonicString == "CALL" }
     if (transfer < 1 || !insns[transfer - 1].loadsFrameAddress()) return null
     return insns[transfer].flows.singleOrNull()?.let(functionManager::getFunctionAt)?.orThunked
