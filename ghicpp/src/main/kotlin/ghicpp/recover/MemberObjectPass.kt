@@ -11,6 +11,7 @@ import ghicpp.abi.generic.PlainVtables
 import ghicpp.dissect.*
 import ghicpp.eh.localDestructors
 import ghicpp.recover.MemberObjectPass.Companion.MAX_DEPTH
+import ghidra.program.model.address.Address
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
@@ -542,9 +543,14 @@ class MemberObjectPass(
                 it.couldBeStructor() && it.parentNamespace.id !in recorded
             }
             if (candidates.isEmpty()) return emptyList()
-            // One that destroys a polymorphic base last is a polymorphic class's, whose vptr it left unstored.
+            // One that takes a table's address is a polymorphic class's, storing its vptr, though no vtable may be
+            // known yet. So is one that destroys a polymorphic base last, whose vptr it left unstored.
             val bases = dissector.readCalls(candidates, monitor).subobjectCalls
             val unwound = candidates.filterNot { f ->
+                if (f.takesTableAddress()) {
+                    debug("member-on-stack-polymorphic", "${f.name} takes a table's address")
+                    return@filterNot true
+                }
                 val (base, role) = bases[f].orEmpty()[0L]?.lastOrNull()?.let(found.roles::get) ?: return@filterNot false
                 (role == DESTRUCTOR && base.vftables.isNotEmpty()).also {
                     if (it) debug("member-on-stack-polymorphic", "${f.name} destroys ${base.name} last")
@@ -571,6 +577,14 @@ class MemberObjectPass(
                     debug("member-on-stack", "${dtor.name} unwinds what ${ctors.map { it.name }} build on the stack")
                 }
             }
+        }
+
+        /**
+         * Whether [this] takes the address of what looks like a vtable: a word, outside code, that points into code.
+         * A polymorphic class's structors take their tables' to store them.
+         */
+        private fun Function.takesTableAddress() = program.listing.getInstructions(body, true).any { insn ->
+            insn.referencesFrom.any { it.referenceType.isData && program.pointsIntoCode(it.toAddress) }
         }
 
         /** Whether [this] may be a structor of a class no structor of which is known: no library function. */
@@ -707,4 +721,13 @@ class MemberObjectPass(
         /** The prefix of a non-polymorphic class this pass names after its first constructor's address. */
         const val NON_POLYMORPHIC_PREFIX = "NPKlass_"
     }
+}
+
+/** Whether the pointer at [at], in memory that is not code, points into code. */
+private fun Program.pointsIntoCode(at: Address): Boolean {
+    if (!at.isMemoryAddress || memory.getBlock(at)?.isExecute != false) return false
+    val offset = runCatching {
+        if (defaultPointerSize == 8) memory.getLong(at) else memory.getInt(at).toLong() and 0xffffffffL
+    }.getOrNull() ?: return false
+    return runCatching { at.addressSpace.getAddress(offset) }.getOrNull()?.let(memory.executeSet::contains) == true
 }
