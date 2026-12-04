@@ -555,3 +555,14 @@ private fun List<Symbol>.withoutRepeats(isMember: (Symbol) -> Boolean): Pair<Lis
  */
 fun ClassHierarchy.unattachedVirtuals(): Set<Address> =
     classes.flatMap { it.inherited }.filter { it.ownerPath.isEmpty() && !it.folded }.mapTo(sortedSetOf()) { it.address }
+
+/**
+ * Names each folded stub ([ClassHierarchy.InheritedSlot.folded]) that Ghidra named by default
+ * `STUB_<address>`, so it reads as one in every class holding it. Returns how many it named.
+ */
+fun ClassHierarchy.nameFoldedStubs(program: Program): Int =
+    classes.flatMap { it.inherited }.filter { it.folded }.mapTo(sortedSetOf()) { it.address }.count { at ->
+        val func = program.functionManager.getFunctionAt(at)
+        func?.symbol?.source == SourceType.DEFAULT &&
+            runCatching { func.setName("${ClassNaming.STUB_PREFIX}$at", SourceType.ANALYSIS) }.isSuccess
+    }

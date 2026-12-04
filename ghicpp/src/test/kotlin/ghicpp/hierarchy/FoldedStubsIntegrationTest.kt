@@ -74,6 +74,20 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         hierarchy.unattachedVirtuals() mustBe setOf(builder.addr(SHARED))
     }
 
+    @Test
+    fun `a folded stub named by default is named STUB_ and its address, and a name of the reverser's stays`() {
+        val stub = program.functionManager.getFunctionAt(builder.addr(STUB))
+        fun named() = program.runTransaction("name") {
+            ClassHierarchy.of(program, hasStabs = false).nameFoldedStubs(program)
+        }
+        named() mustBe 1
+        stub.name mustBe "STUB_00401140"
+        stub.symbol.source mustBe SourceType.ANALYSIS
+        program.runTransaction("rename") { stub.setName("noop", SourceType.USER_DEFINED) }
+        named() mustBe 0
+        stub.name mustBe "noop"
+    }
+
     private companion object {
         const val CTOR_A = "0x401000"
         const val CTOR_B = "0x401020"
