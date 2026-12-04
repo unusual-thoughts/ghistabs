@@ -28,8 +28,11 @@ class StackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private lateinit var builder: ProgramBuilder
     private val program: Program get() = builder.program
 
-    /** [magic]: what `FuncInfo` starts with, which is no `FuncInfo` but for one of its magic numbers. */
-    private fun build(magic: Int = EHFunctionInfoModel.EH_MAGIC_NUMBER_V1) {
+    /**
+     * [magic]: what `FuncInfo` starts with, which is no `FuncInfo` but for one of its magic numbers. [thunk]: `main`
+     * and the funclet reach the destructor through a thunk to it, as MSVC's identical code folding leaves one.
+     */
+    private fun build(magic: Int = EHFunctionInfoModel.EH_MAGIC_NUMBER_V1, thunk: Boolean = false) {
         builder = ProgramBuilder("stack-objects", ProgramBuilder._X86)
         builder.setExecute(builder.createMemory(".text", "0x401000", 0x200), true)
         builder.createMemory(".rdata", "0x402000", 0x100)
@@ -37,21 +40,23 @@ class StackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             MAIN,
             "55 8b ec 83 ec 08" + // push ebp; mov ebp, esp; sub esp, 8
                 " 8d 4d f8 e8 72 00 00 00" + // lea ecx, [ebp-8]; call CTOR
-                " 8d 4d f8 e8 8a 00 00 00" + // lea ecx, [ebp-8]; call DTOR
+                " 8d 4d f8 e8 ${if (thunk) "ca" else "8a"} 00 00 00" + // lea ecx, [ebp-8]; call DTOR or THUNK
                 " 8b e5 5d c3", // mov esp, ebp; pop ebp; ret
         )
         // mov eax, ecx; mov dword ptr [eax], 0; mov dword ptr [eax+4], 0; ret
         builder.setBytes(CTOR, "8b c1 c7 00 00 00 00 00 c7 40 04 00 00 00 00 c3")
         // mov dword ptr [ecx], 0; ret
         builder.setBytes(DTOR, "c7 01 00 00 00 00 c3")
-        // lea ecx, [ebp-8]; jmp DTOR
-        builder.setBytes(FUNCLET, "8d 4d f8 e9 d8 ff ff ff")
+        // lea ecx, [ebp-8]; jmp DTOR or THUNK
+        builder.setBytes(FUNCLET, "8d 4d f8 e9 ${if (thunk) "18 00 00 00" else "d8 ff ff ff"}")
+        // jmp DTOR
+        builder.setBytes(THUNK, "e9 bb ff ff ff")
         // magic, maxState 1, the unwind map, no try blocks, no IP-to-state map
         builder.setBytes(FUNC_INFO, "${le(magic)} 01 00 00 00 ${le(0x402020)}" + " 00 00 00 00".repeat(4))
         // toState -1, action FUNCLET
         builder.setBytes(UNWIND_MAP, "ff ff ff ff ${le(0x4010c0)}")
         val bodies = listOf(MAIN to 0x1a, CTOR to 0x10, DTOR to 0x07)
-        for ((at, length) in bodies + (FUNCLET to 0x08)) builder.disassemble(at, length)
+        for ((at, length) in bodies + listOf(FUNCLET to 0x08, THUNK to 0x05)) builder.disassemble(at, length)
         builder.withTransaction {
             val functions = program.functionManager
             for ((at, length) in bodies) {
@@ -59,6 +64,11 @@ class StackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
                 functions.getFunctionAt(addr(at)) ?: functions.createFunction(null, addr(at), body, SourceType.DEFAULT)
             }
             for (at in listOf(CTOR, DTOR)) functions.getFunctionAt(addr(at)).setCallingConvention("__thiscall")
+            if (thunk) {
+                val body = AddressSet(addr(THUNK), addr(THUNK).add(4))
+                functions.createFunction(null, addr(THUNK), body, SourceType.DEFAULT)
+                    .setThunkedFunction(functions.getFunctionAt(addr(DTOR)))
+            }
         }
     }
 
@@ -95,6 +105,15 @@ class StackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `a destructor reached through a thunk finds the constructor called before the thunk`() {
+        build(thunk = true)
+        recover() mustBe 1
+        val cls = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
+        program.functionManager.getFunctionAt(addr(CTOR)).getName(true) mustBe "$cls::$cls"
+        program.functionManager.getFunctionAt(addr(DTOR)).getName(true) mustBe "$cls::~$cls"
+    }
+
+    @Test
     fun `an object on the stack no unwinding destroys gets no class`() {
         build(magic = 0x12345678)
         recover() mustBe 0
@@ -106,6 +125,7 @@ class StackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         const val CTOR = "0x401080"
         const val DTOR = "0x4010a0"
         const val FUNCLET = "0x4010c0"
+        const val THUNK = "0x4010e0"
         const val FUNC_INFO = "0x402000"
         const val UNWIND_MAP = "0x402020"
     }
