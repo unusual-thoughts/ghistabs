@@ -528,14 +528,17 @@ class MemberObjectPass(
         /**
          * The classes of the objects built on the stack whose destructors MSVC's unwinding calls
          * ([localDestructors]): one for each such destructor [found] doesn't know, its constructors the first
-         * function each caller of it calls on the same local, where that is no known structor either.
+         * function each caller of it, or of a thunk to it, calls on the same local, where that is no known structor
+         * either.
          */
         private val onStack: List<NonPolymorphicClass> get() {
             val unwound = program.localDestructors(monitor).filter { it.couldBeStructor() }.toSet()
             if (unwound.isEmpty()) return emptyList()
-            val callers = unwound.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) {
-                it.getCallingFunctions(monitor)
-            }
+            // Through the thunks to each too, as calls go to what a thunk ends at ([CalledObject]).
+            val functions = program.functionManager
+            val callers = unwound.flatMap { f ->
+                listOf(f) + f.getFunctionThunkAddresses(true).orEmpty().mapNotNull(functions::getFunctionAt)
+            }.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.getCallingFunctions(monitor) }
             val calls = dissector.readCalls(callers, monitor, "Decompiling what builds objects on the stack")
             val built = calls.objectCalls.values.flatMap { inCaller ->
                 inCaller.filter { it.obj is CalledObject.Local }.groupBy { it.obj to it.offset }.values.mapNotNull {
