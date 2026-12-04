@@ -103,12 +103,13 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
 
     /**
      * MinGW's `__CTOR_LIST__` and the `__DTOR_LIST__` right after it, when no symbol names them. Code reads the
-     * first word of `__CTOR_LIST__` to count its entries.
+     * first word of `__CTOR_LIST__` to count its entries. The constructor list must hold a function, since an MSVC
+     * unwind map also has `-1, 0, -1, 0` runs that code refers to.
      */
     private fun ofCtorLists(): List<StartupArray> = program.referenceManager
         .getReferenceDestinationIterator(program.memory, true).iterator().asSequence()
         .filter { it.offset % ptr == 0L && program.isInitialized(it) }
-        .mapNotNull { at -> listAt(at, StartupKind.INIT) }
+        .mapNotNull { at -> listAt(at, StartupKind.INIT)?.takeIf { it.count > 2 } }
         .mapNotNull { ctors ->
             listAt(ctors.start + ctors.count * ptr, StartupKind.TERM)?.let { dtors -> listOf(ctors, dtors) }
         }
