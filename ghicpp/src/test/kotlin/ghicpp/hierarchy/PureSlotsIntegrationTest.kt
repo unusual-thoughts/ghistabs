@@ -128,6 +128,13 @@ class PureSlotsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `following a slot goes to the function its table holds, or past a pure one to the overrides`() {
+        val slots = VirtualSlots(program, hierarchy)
+        slots.targetsAt(struct("D", "D_vftable_for_A"), 0).map { it.entryPoint } mustBe listOf(builder.addr(D_F))
+        slots.targetsAt(struct("A", "A_vftable"), 0).map { it.entryPoint } mustBe listOf(builder.addr(D_F))
+    }
+
+    @Test
     fun `a struct no table is laid with has no slot to rename`() {
         val loose = program.runTransaction {
             program.dataTypeManager.addDataType(
