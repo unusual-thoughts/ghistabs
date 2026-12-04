@@ -139,11 +139,9 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
      * The calls to each function named `_initterm` or `_initterm_e`: to the function itself, to a thunk of it, or
      * through a pointer to either, as an import table's.
      */
-    private fun inittermCalls() = INITTERM.asSequence()
-        .flatMap { name -> program.symbolTable.run { sequenceOf(getSymbols(name), getExternalSymbols(name)) } }
+    private fun inittermCalls() = program.functionManager.run { sequenceOf(getFunctions(true), externalFunctions) }
         .flatMap { it.iterator().asSequence() }
-        .mapNotNull { it.`object` as? Function }
-        .distinct()
+        .filter { it.name.trimStart('_') in INITTERM }
         .flatMap { f -> sequenceOf(f.entryPoint) + f.functionThunkAddresses.orEmpty() }
         .flatMap(::referrers)
         .flatMap { from -> if (listing.getDataAt(from)?.isPointer == true) referrers(from) else sequenceOf(from) }
@@ -199,8 +197,8 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
 
         private val GCC_LISTS = mapOf("__CTOR_LIST__" to StartupKind.INIT, "__DTOR_LIST__" to StartupKind.TERM)
 
-        /** `_initterm` and `_initterm_e`, also as x86 decorates a C name, with one more leading underscore. */
-        private val INITTERM = listOf("_initterm", "_initterm_e", "__initterm", "__initterm_e")
+        /** `_initterm` and `_initterm_e` without their leading underscores, which Ghidra drops from a PE import. */
+        private val INITTERM = setOf("initterm", "initterm_e")
 
         /** How many instructions before a call may set up its arguments. */
         private const val ARGUMENT_INSTRUCTIONS = 4
