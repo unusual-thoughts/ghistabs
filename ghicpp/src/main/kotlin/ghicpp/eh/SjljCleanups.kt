@@ -34,14 +34,17 @@ fun Program.sjljLocalDestructors(monitor: TaskMonitor = TaskMonitor.DUMMY): Set<
 
 /**
  * The functions the straight-line code before the call at [resume] calls with a local's address first: the
- * instructions back to the last jump or return, read forward, following which register holds which
- * `%ebp` displacement and what goes on the stack's top.
+ * instructions back to the last jump or return, or to the first something jumps to, read forward, following which
+ * register holds which `%ebp` displacement and what goes on the stack's top.
  */
 private fun Program.padDestroying(resume: Address): List<Address> {
-    val pad = generateSequence(listing.getInstructionBefore(resume)) { listing.getInstructionBefore(it.address) }
+    val back = generateSequence(listing.getInstructionBefore(resume)) { listing.getInstructionBefore(it.address) }
         .take(MAX_PAD)
         .takeWhile { !it.flowType.isJump && !it.flowType.isTerminal }
-        .toList().asReversed()
+        .toList()
+    // The pad starts where the dispatch jumps in, if not after a jump or return.
+    val start = back.indexOfFirst { referenceManager.hasReferencesTo(it.address) }
+    val pad = (if (start < 0) back else back.take(start + 1)).asReversed()
     val frame = mutableMapOf<String, Long>()
     var top: Long? = null
     return pad.mapNotNull { insn ->

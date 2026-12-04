@@ -532,11 +532,15 @@ class MemberObjectPass(
          * The classes of the objects built on the stack whose destructors exception handling calls
          * ([localDestructors]): one for each such destructor [found] doesn't know, its constructors the first
          * function each caller of it, or of a thunk to it, calls on the same local, where that is no known structor
-         * either. Not for one that destroys a polymorphic base last: MSVC leaves a polymorphic class's destructor
-         * storing no vptr where its own body is empty.
+         * either. Not for one in a class the class pass found, nor one that destroys a polymorphic base last: MSVC
+         * leaves a polymorphic class's destructor storing no vptr where its own body is empty.
          */
         private val onStack: List<NonPolymorphicClass> get() {
-            val candidates = program.localDestructors(monitor).filter { it.couldBeStructor() }
+            // A function of a class the class pass found is a polymorphic class's, whose records it wrote.
+            val polymorphic = found.roles.values.mapNotNullTo(mutableSetOf()) { it.first.ns?.id }
+            val candidates = program.localDestructors(monitor).filter {
+                it.couldBeStructor() && it.parentNamespace.id !in polymorphic
+            }
             if (candidates.isEmpty()) return emptyList()
             // One that destroys a polymorphic base last is a polymorphic class's, whose vptr it left unstored.
             val bases = dissector.readCalls(candidates, monitor).subobjectCalls
