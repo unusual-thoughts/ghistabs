@@ -58,7 +58,7 @@ jobs:
           mkdir debs && cd debs
           b=http://archive.debian.org/debian/dists/slink/main/binary-i386
           for d in devel/gcc_2.7.2.3-7.deb devel/g++272_2.7.2.3-7.deb devel/binutils_2.9.1.0.19a-2.deb \
-                   devel/libc6-dev_2.0.7.19981211-6.deb libs/libg++272_2.7.2.8-0.1.deb libs/libg++272-dev_2.7.2.8-0.1.deb; do
+                   devel/libc6-dev_2.0.7.19981211-6.deb devel/libg++272-dev_2.7.2.8-0.1.deb; do
             curl -fsSLO --retry 3 "$b/$d"
           done
       - name: Build
