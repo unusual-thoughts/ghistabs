@@ -3,6 +3,7 @@ package ghicpp.recover
 import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.classStruct
 import ghidra.app.cmd.data.exceptionhandling.EHFunctionInfoModel
+import ghidra.app.util.opinion.PeLoader
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressSet
@@ -58,6 +59,8 @@ class StackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val bodies = listOf(MAIN to 0x1a, CTOR to 0x10, DTOR to 0x07)
         for ((at, length) in bodies + listOf(FUNCLET to 0x08, THUNK to 0x05)) builder.disassemble(at, length)
         builder.withTransaction {
+            // Ghidra reads a `FuncInfo` in a PE only.
+            program.executableFormat = PeLoader.PE_NAME
             val functions = program.functionManager
             for ((at, length) in bodies) {
                 val body = AddressSet(addr(at), addr(at).add(length - 1L))
