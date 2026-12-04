@@ -33,8 +33,9 @@ import ghidrakt.diagnose.DiagnosticSink
  *
  * So does an object `operator new` allocates whose constructor stores no vptr: the first function called on what
  * it returns, where that's no structor the class pass found, builds a class at least as large as allocated.
- * And so does an object built on the stack that MSVC's unwinding destroys ([localDestructors]): the destructor it
- * calls there is its class's, and the first function called on the same local its constructor.
+ * And so does an object built on the stack that exception handling destroys, MSVC's unwind funclets or gcc's
+ * SJLJ cleanup pads ([localDestructors]): the destructor it calls there is its class's, and the first function
+ * called on the same local its constructor.
  *
  * A call at `this` + 0 builds a base, which the class pass reads. So does one a constructor of a class with no
  * vtable makes to another's constructor, or a destructor's last to another's destructor: that class is its base
@@ -50,7 +51,7 @@ class MemberObjectPass(
     private val fillArrays: Boolean = true,
     /** Whether the objects `operator new` allocates get classes too, where their constructors store no vptr. */
     private val allocations: Boolean = true,
-    /** Whether the objects built on the stack get classes too, where MSVC's unwinding destroys them. */
+    /** Whether the objects built on the stack get classes too, where exception handling destroys them. */
     private val locals: Boolean = true,
     /** Whose structors these are, which says whether a constructor returns `this`. */
     private val abi: StructorConvention = PlainVtables,
@@ -529,13 +530,23 @@ class MemberObjectPass(
             }
 
         /**
-         * The classes of the objects built on the stack whose destructors MSVC's unwinding calls
+         * The classes of the objects built on the stack whose destructors exception handling calls
          * ([localDestructors]): one for each such destructor [found] doesn't know, its constructors the first
          * function each caller of it, or of a thunk to it, calls on the same local, where that is no known structor
-         * either.
+         * either. Not for one that destroys a polymorphic base last: MSVC leaves a polymorphic class's destructor
+         * storing no vptr where its own body is empty.
          */
         private val onStack: List<NonPolymorphicClass> get() {
-            val unwound = program.localDestructors(monitor).filter { it.couldBeStructor() }.toSet()
+            val candidates = program.localDestructors(monitor).filter { it.couldBeStructor() }
+            if (candidates.isEmpty()) return emptyList()
+            // One that destroys a polymorphic base last is a polymorphic class's, whose vptr it left unstored.
+            val bases = dissector.readCalls(candidates, monitor).subobjectCalls
+            val unwound = candidates.filterNot { f ->
+                val (base, role) = bases[f].orEmpty()[0L]?.lastOrNull()?.let(found.roles::get) ?: return@filterNot false
+                (role == DESTRUCTOR && base.vftables.isNotEmpty()).also {
+                    if (it) debug("member-on-stack-polymorphic", "${f.name} destroys ${base.name} last")
+                }
+            }.toSet()
             if (unwound.isEmpty()) return emptyList()
             // Through the thunks to each too, as calls go to what a thunk ends at ([CalledObject]).
             val functions = program.functionManager
