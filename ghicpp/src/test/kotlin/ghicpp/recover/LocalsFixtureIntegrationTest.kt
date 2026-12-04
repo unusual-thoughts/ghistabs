@@ -14,7 +14,8 @@ abstract class LocalsFixtureIntegrationTest(
     fixture: String,
     private val buffer: Pair<Long, Long>,
     private val guard: Pair<Long, Long>,
-) : ClassStructsFixtureTest(fixture, compiler = "gcc") {
+    compiler: String = "gcc",
+) : ClassStructsFixtureTest(fixture, compiler) {
     private fun nameAt(offset: Long) =
         program.functionManager.getFunctionAt(program.imageBase.add(offset))?.getName(true)
 
@@ -50,4 +51,13 @@ class LocalsMingwIntegrationTest :
         "locals_gcc421_stripped.exe",
         buffer = 0x149cL to 0x1458L,
         guard = 0x13b8L to 0x13e0L,
+    )
+
+/** clang-cl, MSVC ABI, x86: its unwind funclets set `ebp` to the parent's frame before destroying the local. */
+class LocalsMsvcClangIntegrationTest :
+    LocalsFixtureIntegrationTest(
+        "locals_msvc_clang.exe",
+        buffer = 0x1000L to 0x1040L,
+        guard = 0x10b0L to 0x10e0L,
+        compiler = "windows",
     )
