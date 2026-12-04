@@ -116,7 +116,7 @@ jobs:
           for f in cpp-3.2:b9fca060da623052bd2b0e7f56e0407d1f257029 g++-3.2:7864fac4dece9ead23d3ecc83a346c02a9fc1875 \
                    gcc-3.2:849ab36170a9d15219a6590db86b985ab6e25edb gcc-3.2-base:ca3f600c0fa61012b633ae8c289a22e789c1d192 \
                    libstdc++5-dev:f2acd345575d72cc5834224e1300c4cfa9e9c01f; do
-            sudo curl -fsSL --retry 3 -o "${f%%:*}_3.2.3-9_i386.deb" "https://snapshot.debian.org/file/${f#*:}"
+            sudo curl -fsSL --http1.1 --retry 5 --retry-all-errors -o "${f%%:*}_3.2.3-9_i386.deb" "https://snapshot.debian.org/file/${f#*:}"
           done
       # The MinGW-3.1.0-1 bundle's sources, and its binary release for c++config.h
       - name: Fetch the MinGW 3.2.3 sources
