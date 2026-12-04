@@ -2,7 +2,7 @@ package ghicpp.recover
 
 import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.classStruct
-import ghicpp.eh.sjljLocalDestructors
+import ghicpp.eh.cleanupLocalDestructors
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressSet
@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test
  * cleanup pad after `main` calls too, before `_Unwind_SjLj_Resume`.
  */
 @Tag("integration")
-class SjljStackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class CleanupPadStackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private lateinit var builder: ProgramBuilder
     private val program: Program get() = builder.program
 
@@ -99,7 +99,7 @@ class SjljStackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     @Test
     fun `what a cleanup pad calls on a local before resuming is a destructor`() {
         build()
-        program.sjljLocalDestructors().map { it.entryPoint } mustBe listOf(addr(DTOR))
+        program.cleanupLocalDestructors().map { it.entryPoint } mustBe listOf(addr(DTOR))
     }
 
     @Test
@@ -113,9 +113,15 @@ class SjljStackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `a pad resuming table-driven unwinding destroys too`() {
+        build(resume = "_Unwind_Resume")
+        program.cleanupLocalDestructors().map { it.entryPoint } mustBe listOf(addr(DTOR))
+    }
+
+    @Test
     fun `a pad that resumes no unwinding destroys nothing`() {
         build(resume = "finish")
-        program.sjljLocalDestructors() mustBe emptySet()
+        program.cleanupLocalDestructors() mustBe emptySet()
         recover() mustBe 0
     }
 
