@@ -405,7 +405,11 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
                 program.listing.getDataAt(addressPoint)?.dataType?.name?.contains("_vftable") == true
             }
             .map { (n, a, _) -> "$n @ $a is ${program.listing.getDataAt(a)?.dataType?.name}" }
-        val wrong = applied.filter { (_, arr, elements) -> arr.numElements.toLong() != elements }
+        // MinGW's gbl-ctors.h declares `func_ptr __DTOR_LIST__[2]` for a list the linker fills in. The
+        // longer pointer array the init and term array analyzer laid over that list keeps its length.
+        val wrong = applied
+            .filterNot { (_, arr, elements) -> arr.numElements > elements && arr.dataType.withoutTypedefs() is Pointer }
+            .filter { (_, arr, elements) -> arr.numElements.toLong() != elements }
             .map { (name, arr, elements) -> "$name: ${arr.numElements} elements, stab says $elements" }
         // The count is only half of it: the old Array case also bailed when the element Ref failed to
         // resolve, and `Undefined1` elements are the fallback that silently hides that. An element the
