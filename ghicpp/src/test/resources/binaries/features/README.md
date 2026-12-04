@@ -1,6 +1,7 @@
 # Hello fixtures
 
-`hello.cc` built by every compiler that still emits stabs, plus stripped, no-RTTI and MSVC-ABI builds of it.
+`hello.cc` built by every compiler that still emits stabs, plus stripped, no-RTTI and MSVC-ABI builds of it;
+`locals.cc` built with gcc's two kinds of exception handling.
 The C++ tests run on these; the stabs tests in the root project read them here too (`TestBinaries.HELLOS`).
 
 | Fixture | Compiler | Built in | Test |
@@ -19,6 +20,9 @@ The C++ tests run on these; the stabs tests in the root project read them here t
 | `hello_gcc323_fullstabs.exe` | MinGW gcc 3.2.3, PE32, SJLJ | the MinGW-3.1.0-1 bundle rebuilt from its own sources in a sarge i386 chroot, every target library with stabs: `build_mingw323.sh`, then `mingw32-g++ -gstabs+ -O0 -static` | — |
 | `hello_msvc.exe` | MSVC 19.44 (Visual Studio 2022 17.14), x86, `/Od`, `/MD`, stripped | `cl /c /Od /MD /EHsc /GR /Brepro`, then `link /subsystem:console /Brepro`, both run under Wine; the toolchain is the one [msvc-wine](https://github.com/mstorsjo/msvc-wine)'s `vsdownload.py --major 17` fetches, its CRT, SDK and libraries those `xwin splat --arch x86` fetched | `MsvcClassStructsIntegrationTest` |
 | `hello_msvc_clang.exe` | clang 18, i686-pc-windows-msvc, `-O0`, `/MD`, stripped | `clang-cl --target=i686-pc-windows-msvc /c /Od /MD /EHsc /GR -Wno-c++11-narrowing -Wno-deprecated-register` with `-imsvc` the CRT and SDK headers `xwin splat --arch x86` fetched, then `lld-link /subsystem:console /brepro` against its libraries | `MsvcClassStructsIntegrationTest` |
+| `locals_elf_gcc12_stripped` | gcc 12.2.0, i386 PIE, no symbols | `docker run --platform linux/386 debian:bookworm`, `g++ -O0 locals.cc`, then `strip --strip-all -R .comment` | `LocalsGcc12IntegrationTest` |
+| `locals_elf64_gcc13_stripped` | gcc 13.3.0, x86-64 PIE, no symbols | Ubuntu 24.04 `g++ -O0 locals.cc`, then `strip --strip-all -R .comment` | `LocalsGcc13IntegrationTest` |
+| `locals_gcc421_stripped.exe` | MinGW gcc 4.2.1, PE32, SJLJ, no symbols | `debian/eol:lenny`, package `mingw32`, `i586-mingw32msvc-g++ -O0 -static locals.cc`, then `strip --strip-all -R .comment` | `LocalsMingwIntegrationTest` |
 
 The `hello_*` set is one source, `hello.cc`, built with `g++ -gstabs+ -O0 hello.cc -o <fixture>` across every
 gcc generation that still emits stabs, all i386 so only the compiler varies. It packs most stab forms into one
