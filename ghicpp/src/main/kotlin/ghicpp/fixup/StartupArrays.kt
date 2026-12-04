@@ -2,7 +2,6 @@ package ghicpp.fixup
 
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressRange
-import ghidra.program.model.address.AddressRangeImpl
 import ghidra.program.model.data.ArrayDataType
 import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.listing.Function
@@ -34,7 +33,8 @@ data class StartupArray(val start: Address, val count: Int, val kind: StartupKin
  * - MSVC's CRT brackets each array with a null word, from `__xi_a`, `__xc_a`, `__xp_a` and `__xt_a` up to the
  *   matching `__x?_z`. The linker sorts the `.CRT$X??` sections by name, so the arrays lie in that order.
  * - A stripped MSVC binary keeps none of those names. Its CRT still calls `_initterm(begin, end)` or
- *   `_initterm_e` on each, so the arrays are found by the two addresses a call passes ([ofInitterm]).
+ *   `_initterm_e` on each, so the arrays are found by the two addresses a call to them passes ([ofInitterm]).
+ *   That needs `_initterm` named: imported from the CRT DLL, or named by Function ID in a static CRT.
  */
 class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySink) : DiagnosticSink by sink {
     private val ptr = program.defaultPointerSize
@@ -55,9 +55,7 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
             if (laid?.isArray != true || laid.length != array.count * ptr) {
                 program.forceCreateData(array.start, ArrayDataType(pointer, array.count, ptr))
             }
-            for (it in slotsAt(array.start, array.count).filter(::isCodePointer)) {
-                define(it, array.kind)
-            }
+            for (target in slotsAt(array.start, array.count).filter(::isCodePointer)) define(target, array.kind)
             debug("startup-array", "${array.kind}, ${array.count} word(s)", array.start)
         }
         return arrays.size
@@ -70,9 +68,6 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
 
     private fun slotsAt(start: Address, count: Int) = program.cursorAt(start).run {
         generateSequence { nextPointer() }.take(count)
-    }
-    private fun slotsAt(range: AddressRange) = program.cursorAt(range.minAddress).run {
-        generateSequence { nextPointer() }.takeWhile { address in range }
     }
 
     private fun isCodePointer(target: Address) = target.offset != 0L && target.offset != allOnes &&
@@ -126,23 +121,12 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
         .toList()
 
     /**
-     * The arrays passed to `_initterm` or `_initterm_e`. An unnamed callee counts when it is passed two or more
-     * such arrays and one of them holds a function. The CRT runs the initializer arrays from one function and the
-     * terminator arrays from another, and the initializers lie first. So the arrays passed from the caller of the
-     * lowest one are initializers, and the rest terminators.
+     * The arrays passed to `_initterm` or `_initterm_e`. The CRT runs the initializer arrays from one function and
+     * the terminator arrays from another, and the initializers lie first. So the arrays passed from the caller of
+     * the lowest one are initializers, and the rest terminators.
      */
     private fun ofInitterm(): List<StartupArray> {
-        val calls = listing.getInstructions(true).iterator().asSequence()
-            .filter { it.flowType.isCall }
-            .mapNotNull { call -> call.bounds()?.let { bounds -> call.callee()?.let { Triple(it, call, bounds) } } }
-            .groupBy({ it.first }, { (_, call, bounds) -> call to bounds })
-            .filter { (callee, sites) ->
-                callee.name.trimStart('_') in INITTERM || (
-                    sites.map { it.second }.distinct().size >= 2 &&
-                        sites.any { (_, bounds) -> slotsAt(bounds).any(::isCodePointer) }
-                    )
-            }
-            .values.flatten()
+        val calls = inittermCalls().mapNotNull { call -> call.bounds()?.let { call to it } }.toList()
         fun callerOf(call: Instruction) = program.functionManager.getFunctionContaining(call.address)
         val initCaller = calls.minByOrNull { it.second.minAddress }?.let { callerOf(it.first) }
         return calls.distinctBy { it.second.minAddress }.map { (call, bounds) ->
@@ -151,42 +135,39 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
         }
     }
 
-    /** The function [this] calls, past its thunk, also when it calls through an import table's pointer. */
-    private fun Instruction.callee(): Function? =
-        (flows.asSequence() + referencesFrom.asSequence().map { it.toAddress })
-            .flatMap { sequenceOf(it, listing.getDataAt(it)?.value as? Address) }
-            .filterNotNull()
-            .firstNotNullOfOrNull { program.functionManager.getFunctionAt(it) }
-            ?.orThunked
+    /**
+     * The calls to each function named `_initterm` or `_initterm_e`: to the function itself, to a thunk of it, or
+     * through a pointer to either, as an import table's.
+     */
+    private fun inittermCalls() = INITTERM.asSequence()
+        .flatMap { name -> program.symbolTable.run { sequenceOf(getSymbols(name), getExternalSymbols(name)) } }
+        .flatMap { it.iterator().asSequence() }
+        .mapNotNull { it.`object` as? Function }
+        .distinct()
+        .flatMap { f -> sequenceOf(f.entryPoint) + f.functionThunkAddresses.orEmpty() }
+        .flatMap(::referrers)
+        .flatMap { from -> if (listing.getDataAt(from)?.isPointer == true) referrers(from) else sequenceOf(from) }
+        .mapNotNull { listing.getInstructionAt(it)?.takeIf { insn -> insn.flowType.isCall } }
+        .distinct()
+
+    private fun referrers(to: Address) =
+        program.referenceManager.getReferencesTo(to).iterator().asSequence().map { it.fromAddress }
 
     /**
-     * The two addresses the instructions just before the call [this] take, as an array's bounds: null words at
-     * both ends, functions or nulls between them, and all of it in one data block.
+     * The two addresses the instructions just before the call [this] take, as the bounds of an array that starts
+     * with a null word and holds only functions and nulls, all of it in one data block.
      */
     private fun Instruction.bounds(): AddressRange? {
         val (a, b) = argumentAddresses().takeIf { it.size == 2 } ?: return null
-        val range = AddressRangeImpl(a, b)
+        val range = minOf(a, b)..<maxOf(a, b)
         val words = (range.length / ptr).toInt()
-        return program.run {
-            when {
-                range.length % ptr != 0L -> null
-
-                words !in 1..MAX_SLOTS -> null
-
-                isCode(range.minAddress) -> null
-
-                memory.getBlock(range.minAddress) != memory.getBlock(range.maxAddress) -> null
-
-                else -> slotsAt(range.minAddress, words).toList().let { slots ->
-                    when {
-                        slots.size == words -> null
-                        slots.first().offset != 0L -> null
-                        slots.any { !isSlot(it) } -> null
-                        else -> range
-                    }
-                }
-            }
+        val slots = when {
+            range.length % ptr != 0L || words !in 1..MAX_SLOTS -> return null
+            program.isCode(range.minAddress) -> return null
+            program.memory.getBlock(range.minAddress) != program.memory.getBlock(range.maxAddress) -> return null
+            else -> slotsAt(range.minAddress, words).toList()
         }
+        return range.takeIf { slots.size == words && slots.first().offset == 0L && slots.all(::isSlot) }
     }
 
     private fun Instruction.argumentAddresses() =
@@ -218,7 +199,8 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
 
         private val GCC_LISTS = mapOf("__CTOR_LIST__" to StartupKind.INIT, "__DTOR_LIST__" to StartupKind.TERM)
 
-        private val INITTERM = setOf("initterm", "initterm_e")
+        /** `_initterm` and `_initterm_e`, also as x86 decorates a C name, with one more leading underscore. */
+        private val INITTERM = listOf("_initterm", "_initterm_e", "__initterm", "__initterm_e")
 
         /** How many instructions before a call may set up its arguments. */
         private const val ARGUMENT_INSTRUCTIONS = 4
