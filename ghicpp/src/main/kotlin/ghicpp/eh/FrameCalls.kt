@@ -45,8 +45,10 @@ private fun Program.firstArgument(model: PrototypeModel): FirstArgument? {
         ?: return null
     return when {
         storage.isRegisterStorage -> FirstArgument(storage.register, null)
+
         // A stack parameter's offset counts from the stack pointer on entry, past what the call pushes.
         storage.isStackStorage -> FirstArgument(null, storage.stackOffset.toLong() - model.stackshift)
+
         else -> null
     }
 }

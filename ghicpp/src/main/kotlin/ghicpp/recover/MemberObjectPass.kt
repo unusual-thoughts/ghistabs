@@ -595,7 +595,7 @@ class MemberObjectPass(
             }
         }
 
-        /** Whether [this] builds a polymorphic object: found building a class with vftables, or taking a table's address. */
+        /** Whether [this] builds a polymorphic object: found building one, or taking a table's address. */
         private fun Function.isPolymorphicConstructor() =
             found.roles[this]?.let { (cls, role) -> role == CONSTRUCTOR && cls.vftables.isNotEmpty() }
                 ?: takesTableAddress()
