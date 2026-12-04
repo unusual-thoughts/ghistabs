@@ -1,12 +1,12 @@
+@file:UsesShims
+
 package ghicpp.hierarchy
 
 import ghicpp.Access
 import ghicpp.ClassNaming
 import ghicpp.abi.VftableBuilder
 import ghicpp.abi.itanium.Itanium
-import ghicpp.hierarchy.ClassHierarchy.BaseRef
-import ghicpp.hierarchy.ClassHierarchy.ClassView
-import ghicpp.hierarchy.ClassHierarchy.Origin
+import ghicpp.hierarchy.ClassHierarchy.*
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.*
 import ghidra.program.model.lang.CompilerSpec
@@ -15,6 +15,7 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -48,7 +49,7 @@ class PureSlotsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             program.functionManager.getFunctionAt(builder.addr(D_F)).apply {
                 parentNamespace = d
                 setCallingConvention(CompilerSpec.CALLING_CONVENTION_thiscall)
-                setSignatureSource(SourceType.IMPORTED)
+                signatureSource = SourceType.IMPORTED
             }
             layTable(a, A_TABLE, ClassNaming.VFTABLE, "A_vftable", PURE)
             layTable(c, C_TABLE, ClassNaming.vftableForLabel("A"), "C_vftable_for_A", PURE)

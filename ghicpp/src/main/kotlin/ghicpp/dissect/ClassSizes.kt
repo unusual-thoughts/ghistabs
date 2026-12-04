@@ -34,61 +34,62 @@ fun sizeBounds(
         cls.bases.filterNot { it.isVirtual }.mapNotNull { b -> b.offset?.let { b.cls to it } }
     }
     // Each base, as the classes holding it place it: from its offset to the next base's, or the holder's end.
-    val holders = mutableMapOf<ClassDecl, MutableList<Pair<ClassDecl, Long?>>>()
-    for ((holder, held) in placed) {
-        val sorted = held.sortedBy { it.second }
-        for ((b, at) in sorted) {
-            val next = sorted.firstOrNull { it.second > at }?.second
-            holders.getOrPut(b) { mutableListOf() } += holder to next?.minus(at)
+    val holders = buildMap {
+        for ((holder, held) in placed) {
+            val sorted = held.sortedBy { it.second }
+            for ((b, at) in sorted) {
+                val next = sorted.firstOrNull { it.second > at }?.second
+                getOrPut(b) { mutableListOf() } += holder to next?.minus(at)
+            }
         }
     }
 
     val dynamic = mutableMapOf<ClassDecl, Boolean>()
-    fun isDynamic(k: ClassDecl, depth: Int = 0): Boolean = dynamic.getOrPut(k) {
+    fun ClassDecl.isDynamic(depth: Int = 0): Boolean = dynamic.getOrPut(this) {
         depth <= MAX_DEPTH && (
-            k in vptrs || k.hasVirtualBases || placed[k].orEmpty().any { (b, _) -> isDynamic(b, depth + 1) }
+            this in vptrs || hasVirtualBases || placed[this].orEmpty().any { (b, _) -> b.isDynamic(depth + 1) }
             )
     }
 
     val least = mutableMapOf<ClassDecl, Long>()
-    fun atLeast(k: ClassDecl, depth: Int = 0): Long = least.getOrPut(k) {
+    fun ClassDecl.atLeast(depth: Int = 0): Long = least.getOrPut(this) {
         if (depth > MAX_DEPTH) return 0
-        fun vbaseLeast(v: ClassDecl) = maxOf(1, atLeast(v, depth + 1))
+        fun ClassDecl.vbaseLeast() = maxOf(1, atLeast(depth + 1))
         val nonVirtual = listOfNotNull(
-            vptrs[k]?.plus(ptrSize),
-            stored[k],
-            placed[k].orEmpty().maxOfOrNull { (b, at) -> at + atLeast(b, depth + 1) },
-            members[k].orEmpty().maxOfOrNull { (m, at) -> at + atLeast(m, depth + 1) },
+            vptrs[this]?.plus(ptrSize),
+            stored[this],
+            placed[this].orEmpty().maxOfOrNull { (b, at) -> at + b.atLeast(depth + 1) },
+            members[this].orEmpty().maxOfOrNull { (m, at) -> at + m.atLeast(depth + 1) },
         ).maxOrNull() ?: 0
-        val vbases = k.allVirtualBases
-        val pastVbases = if (k.vbaseOffsets.isEmpty() && vbases.isNotEmpty()) {
+        val vbases = allVirtualBases
+        val pastVbases = if (vbaseOffsets.isEmpty() && vbases.isNotEmpty()) {
             // Laid out past the non-virtual part, which fills what its holders leave it.
-            val room = holders[k].orEmpty().mapNotNull { it.second }.minOrNull() ?: 0
-            vbases.fold(maxOf(nonVirtual, room)) { at, v -> at.alignedTo(ptrSize) + vbaseLeast(v.cls) }
+            val room = holders[this].orEmpty().mapNotNull { it.second }.minOrNull() ?: 0
+            vbases.fold(maxOf(nonVirtual, room)) { at, v -> at.alignedTo(ptrSize) + v.cls.vbaseLeast() }
         } else {
-            val named = vbases.mapNotNull { v -> v.offset?.plus(vbaseLeast(v.cls)) }
-            (named + k.vbaseOffsets.map { it + 1 }).maxOrNull()
+            val named = vbases.mapNotNull { v -> v.offset?.plus(v.cls.vbaseLeast()) }
+            (named + vbaseOffsets.map { it + 1 }).maxOrNull()
         }
-        val size = listOfNotNull(allocated[k], nonVirtual, pastVbases).max()
-        if (isDynamic(k)) size.alignedTo(ptrSize) else size
+        val size = listOfNotNull(allocated[this], nonVirtual, pastVbases).max()
+        if (isDynamic()) size.alignedTo(ptrSize) else size
     }
 
     val most = mutableMapOf<ClassDecl, Long?>()
-    fun atMost(k: ClassDecl, depth: Int = 0): Long? = if (k in most) {
-        most[k]
+    fun ClassDecl.atMost(depth: Int = 0): Long? = if (this in most) {
+        most[this]
     } else {
-        val bounds = holders[k].orEmpty().takeUnless { k.hasVirtualBases }.orEmpty().mapNotNull { (holder, room) ->
+        val bounds = holders[this].orEmpty().takeUnless { hasVirtualBases }.orEmpty().mapNotNull { (holder, room) ->
             room ?: run {
-                val end = allocated[holder] ?: atMost(holder, depth + 1).takeIf { depth < MAX_DEPTH }
-                val at = placed.getValue(holder).first { it.first == k }.second
+                val end = allocated[holder] ?: holder.takeIf { depth < MAX_DEPTH }?.atMost(depth + 1)
+                val at = placed.getValue(holder).first { it.first == this }.second
                 end?.minus(at)
             }
         }
-        (listOfNotNull(allocated[k]) + bounds).minOrNull().also { most[k] = it }
+        (listOfNotNull(allocated[this]) + bounds).minOrNull().also { most[this] = it }
     }
 
     return (classes + vptrs.keys + allocated.keys).associateWith { k ->
-        allocated[k]?.let { it..it } ?: atLeast(k)..(atMost(k) ?: Long.MAX_VALUE)
+        allocated[k]?.let { it..it } ?: k.atLeast()..(k.atMost() ?: Long.MAX_VALUE)
     }
 }
 
@@ -124,7 +125,8 @@ class AllocationSizeFinder(
         for (call in calls.objectCalls.values.flatten()) {
             val cls = ctors[call.callee]?.takeUnless { call.slot } ?: continue
             val obj = call.obj as? CalledObject.Returned ?: continue
-            if (call.offset != 0L || obj.madeBy?.name !in abi.operatorNewNames || obj.madeAt in inlinedAt) continue
+            val new = with(dissector) { obj.madeBy?.isOperatorNew(abi) == true }
+            if (call.offset != 0L || !new || obj.madeAt in inlinedAt) continue
             obj.arg?.let { sizes.getOrPut(cls) { mutableSetOf() } += it }
         }
         return sizes.mapValues { (cls, all) ->

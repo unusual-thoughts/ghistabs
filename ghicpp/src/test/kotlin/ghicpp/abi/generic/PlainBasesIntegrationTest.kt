@@ -142,6 +142,19 @@ class PlainBasesIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `classes whose tables are identical are tied, each told so`() {
+        val tables = mapOf(cls("X") to listOf(fn("x1"), fn("same")), cls("Y") to listOf(fn("x1"), fn("same")))
+        val candidates = BaseCandidates(tables)
+        candidates.inferBases(classes.values, Dissections(emptyMap()))
+        classes.values.all { it.bases.isEmpty() } mustBe true
+        candidates.tied.keys.map { it.name }.sorted() mustBe listOf("X", "Y")
+        candidates.tied.getValue(
+            cls("X"),
+        ).startsWith("tied with Y for 2 shared slot(s): their tables are identical") mustBe
+            true
+    }
+
+    @Test
     fun `of tables tied for the shortest, the one pure where each other holds a function introduced theirs`() {
         // M is abstract: C and D fill its pure second slot, and override its first, but add no slot of their own.
         val slots = mapOf(
@@ -167,6 +180,21 @@ class PlainBasesIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             slots,
             post = mapOf("mDtor" to setOf("bDtor")),
         ) mustBe mapOf("M" to listOf("B" to 0L), "C" to listOf("M" to 0L), "D" to listOf("M" to 0L))
+    }
+
+    @Test
+    fun `a deleting destructor folded alike across classes deriving from the one it destroys says nothing more`() {
+        // A and T have empty destructors, so the linker folds their deleting destructors into one calling S's.
+        val slots = mapOf(
+            "S" to listOf("sDelete", "s2"),
+            "A" to listOf("folded", "s2", "a3"),
+            "T" to listOf("folded", "s2", "t3", "t4"),
+        )
+        bases(
+            mapOf("sDtor" to setOf("S")),
+            mapOf("sDelete" to mapOf(0L to setOf("sDtor")), "folded" to mapOf(0L to setOf("sDtor"))),
+            slots,
+        ) mustBe mapOf("A" to listOf("S" to 0L), "T" to listOf("S" to 0L))
     }
 
     @Test

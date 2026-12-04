@@ -1,8 +1,6 @@
 package ghicpp.abi.msvc
 
 import ghicpp.*
-import ghicpp.RttiParser
-import ghicpp.VtableRecord
 import ghicpp.abi.slotFunction
 import ghicpp.abi.slots
 import ghicpp.dissect.DissectingParser

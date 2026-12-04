@@ -6,6 +6,7 @@ import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
 
 /**

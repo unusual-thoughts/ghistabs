@@ -1,11 +1,6 @@
 package ghicpp.abi.itanium
 
-import ghicpp.ClassBase
-import ghicpp.ClassDecl
-import ghicpp.ClassNaming
-import ghicpp.ClassPassInput
-import ghicpp.RttiParser
-import ghicpp.VtableRecord
+import ghicpp.*
 import ghicpp.abi.generic.rttiVttStructors
 import ghicpp.abi.rttiOf
 import ghicpp.abi.slotFunction

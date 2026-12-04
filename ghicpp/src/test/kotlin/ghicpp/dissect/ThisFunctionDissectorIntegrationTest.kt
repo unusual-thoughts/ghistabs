@@ -1,6 +1,7 @@
 package ghicpp.dissect
 
 import ghicpp.ClassDecl
+import ghicpp.OPERATOR_DELETE
 import ghicpp.StructorConvention
 import ghicpp.StructorRole.*
 import ghicpp.TestClass
@@ -62,7 +63,10 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
         storers: Map<String, Storer>,
         holders: Map<String, Set<ClassDecl>>,
         calls: Map<String, Set<String>> = emptyMap(),
-    ) = Dissections(
+    ) = dissections(storers, calls).roles(holders.mapKeys { fn(it.key) }, object : StructorConvention {})
+        .mapKeys { it.key.name }
+
+    private fun dissections(storers: Map<String, Storer>, calls: Map<String, Set<String>>) = Dissections(
         (storers.keys + calls.keys).associate {
             val byOffset = calls[it]?.let { called -> mapOf(0L to called.mapTo(mutableSetOf(), ::fn)) }.orEmpty()
             fn(it) to (
@@ -76,7 +80,7 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
                 } ?: DissectionCache.Dissection(subobjectCalls = byOffset)
                 )
         },
-    ).roles(holders.mapKeys { fn(it.key) }, object : StructorConvention {}).mapKeys { it.key.name }
+    )
 
     @Test
     fun `a function storing a base's vptr and then its own builds the derived class`() {
@@ -113,6 +117,60 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
         val found =
             structors(mapOf("dtor" to stores(a)), mapOf("slot" to setOf(b)), mapOf("slot" to setOf("dtor", FREE)))
         found mustBe mapOf("slot" to (b to DELETING_DESTRUCTOR), "dtor" to (a to DESTRUCTOR))
+    }
+
+    @Test
+    fun `a derived class's destructor inlining a base's that its deleting destructor inlines too is the derived's`() {
+        // A's deleting destructor stores A's vptr itself; B's calls a destructor storing only A's, B's own
+        val storers = mapOf("aSlot" to stores(a), "dtor" to stores(a))
+        val calls = mapOf("aSlot" to setOf(FREE), "bSlot" to setOf("dtor", FREE))
+        structors(storers, mapOf("aSlot" to setOf(a), "bSlot" to setOf(x)), calls) mustBe mapOf(
+            "aSlot" to (a to DELETING_DESTRUCTOR),
+            "bSlot" to (x to DELETING_DESTRUCTOR),
+            "dtor" to (x to DESTRUCTOR),
+        )
+    }
+
+    @Test
+    fun `an operator delete without its name is what slots of several classes call last after destroying`() {
+        val storers = mapOf("aDtor" to stores(a), "xDtor" to stores(x))
+        val calls = mapOf("aSlot" to setOf("aDtor", "free"), "xSlot" to setOf("xDtor", "free"))
+        structors(storers, mapOf("aSlot" to setOf(a), "xSlot" to setOf(x)), calls) mustBe mapOf(
+            "aSlot" to (a to DELETING_DESTRUCTOR),
+            "xSlot" to (x to DELETING_DESTRUCTOR),
+            "aDtor" to (a to DESTRUCTOR),
+            "xDtor" to (x to DESTRUCTOR),
+        )
+        val slots = mapOf(fn("aSlot") to setOf(a), fn("xSlot") to setOf(x))
+        dissections(storers, calls).unnamedDeleters(slots, object : StructorConvention {}).map { it.name } mustBe
+            listOf("free")
+        val named = calls.mapValues { (_, called) -> called - "free" + OPERATOR_DELETE }
+        dissections(storers, named).unnamedDeleters(slots, object : StructorConvention {}) mustBe emptySet()
+    }
+
+    @Test
+    fun `a function one class's slot calls last after destroying is not taken for operator delete`() {
+        val storers = mapOf("aDtor" to stores(a), "ctor" to stores(a))
+        val calls = mapOf("aSlot" to setOf("aDtor", "free"))
+        structors(storers, mapOf("aSlot" to setOf(a)), calls)["aSlot"].mustBeNull()
+    }
+
+    @Test
+    fun `an inlined construction's member between two vptr stores is the class's whose destructor destroys it`() {
+        // A's vptr, a member at +4 and a field at +8, then B's vptr; only B's destructor destroys a member at +4
+        val built = InlinedConstruction(
+            fn("factory"),
+            fn("factory").entryPoint,
+            0x10,
+            listOf(
+                InlinedPart(a, mapOf(0L to setOf(fn("aCtor")), 4L to setOf(fn("mCtor"))), mapOf(8 to DataType.DEFAULT)),
+                InlinedPart(b, emptyMap(), emptyMap()),
+            ),
+        )
+        val owned = built.ownedBy(mapOf(b to setOf(4L)))
+        owned.parts.map { it.calls.keys } mustBe listOf(setOf(0L), setOf(4L))
+        owned.parts.first().fields.keys mustBe setOf(8)
+        built.ownedBy(emptyMap()).parts.map { it.calls.keys } mustBe listOf(setOf(0L, 4L), emptySet())
     }
 
     @Test
@@ -246,9 +304,9 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
     }
 
     /**
-     * The classes [Dissections] takes each function to store the vptr of where it belongs, off one function storing
-     * the primary table of [stored] through a vbtable at `this` + 12 and calling `vbaseCtor` there, which stores
-     * [vbase]'s table at its `this` + 0.
+     * Which classes [Dissections] credits each function with building, for this setup: `ctor` stores the primary
+     * table of [stored] through a vbtable at `this` + 12, and calls `vbaseCtor` at that offset. `vbaseCtor` stores
+     * the table of [vbase] at its own `this` + 0.
      */
     private fun storedThroughVbtable(stored: ClassDecl, vbase: ClassDecl): Map<String, Set<ClassDecl>> {
         val at = builder.program.addressFactory.defaultAddressSpace.getAddress(0x500000L)
@@ -260,7 +318,7 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
                 ),
                 fn("vbaseCtor") to builder.program.storer(setOf(vbase)),
             ),
-        ).stores.map { (f, ss) -> f.name to ss.classes }.toMap()
+        ).vptrStores.map { (f, ss) -> f.name to ss.classes }.toMap()
     }
 
     @Test
@@ -276,6 +334,6 @@ class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTe
 
     private companion object {
         // As Ghidra's demangler names it
-        const val FREE = "operator_delete"
+        const val FREE = OPERATOR_DELETE
     }
 }

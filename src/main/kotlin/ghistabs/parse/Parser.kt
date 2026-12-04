@@ -2,7 +2,6 @@ package ghistabs.parse
 
 import ghicpp.Access
 import ghicpp.VirtKind
-import ghicpp.isVptrFieldName
 import ghistabs.parse.TypeDecl.Aggregate.*
 import java.math.BigInteger
 

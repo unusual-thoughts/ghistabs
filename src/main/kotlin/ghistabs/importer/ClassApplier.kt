@@ -1,3 +1,5 @@
+@file:UsesShims
+
 package ghistabs.importer
 
 import ghicpp.*
@@ -14,6 +16,7 @@ import ghidra.program.model.listing.Function
 import ghidra.program.model.symbol.*
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.Level
 import ghistabs.harvest.AddressResolver
@@ -98,10 +101,6 @@ class ClassApplier(
         val vtable: VtableRecord? by lazy { if (isPoly) resolveVtable() else null }
         val abi: CxxAbi get() = vtable?.abi ?: fallbackAbi
 
-        // [resolveMember]'s answers, misses included, so the reparenting and plate-comment passes resolve
-        // each member once.
-        private val members = mutableMapOf<MemberDecl, ResolvedMember?>()
-
         val name get() = located.className
         val body get() = located.classBody
         val qualifiedClassName get() = located.qualifiedClassName
@@ -122,13 +121,10 @@ class ClassApplier(
          * resolve. Not the same question as "what does the stab state": under gcc 2.x the physname field
          * holds only the mangled argument list, so the symbol has to be composed before it can be looked
          * up — which is why both the reparenting pass and the vtable plate comments come through here
-         * rather than reaching for [Method.mangled].
+         * rather than reaching for [Method.mangled]. Misses are kept too, so each member resolves once.
          */
-        fun resolveMember(m: MemberDecl): ResolvedMember? = if (m in members) {
-            members[m]
-        } else {
+        val resolveMember = MemoNull { m: MemberDecl ->
             physnames(m).firstNotNullOfOrNull { name -> resolver.resolve(name)?.let { ResolvedMember(name, it) } }
-                .also { members[m] = it }
         }
 
         /** The first of [m]'s physnames that demangles, linked or not: a pure virtual has no symbol. */

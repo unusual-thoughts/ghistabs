@@ -1,6 +1,9 @@
+@file:UsesShims
+
 package ghidrakt
 import ghidra.docking.settings.FormatSettingsDefinition
 import ghidra.program.model.data.*
+import ghidrakt.compat.*
 import ghidra.program.model.data.Array as DataArray
 import ghidra.program.model.data.Enum as GhidraEnum
 
@@ -108,19 +111,21 @@ open class DtmRegistry(val dtm: DataTypeManager) {
      */
     fun resolveLayout(layout: StructureDataType) =
         getOrRegister<Structure>(layout.dataTypePath, DataTypeConflictHandler.KEEP_HANDLER) { layout }
-            .also { copyFormats(layout, it) }
+            .apply { copyFormats(layout) }
 }
 
 private val DataType.element: DataType get() = (this as? DataArray)?.dataType?.element ?: this
 
 /** [from]'s field display formats, onto [to] and the layouts nested in it, array elements included. */
-private fun copyFormats(from: Composite, to: Composite) {
-    from.components.zip(to.components).forEach { (f, t) ->
-        val format = FormatSettingsDefinition.DEF
-        if (format.hasValue(f.defaultSettings) && !t.defaultSettings.isImmutableSettings) {
-            format.setChoice(t.defaultSettings, format.getChoice(f.defaultSettings))
+private fun Composite.copyFormats(from: Composite) {
+    from.components.zip(components).forEach { (f, t) ->
+        with(FormatSettingsDefinition.DEF) {
+            if (hasValue(f.defaultSettings) && !t.defaultSettings.isImmutableSettings) {
+                setChoice(t.defaultSettings, getChoice(f.defaultSettings))
+            }
         }
-        val nested = f.dataType.element as? Composite ?: return@forEach
-        (t.dataType.element as? Composite)?.let { copyFormats(nested, it) }
+        (f.dataType.element as? Composite)?.let {
+            (t.dataType.element as? Composite)?.copyFormats(it)
+        }
     }
 }

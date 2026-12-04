@@ -5,6 +5,7 @@ import ghicpp.isBaseField
 import ghicpp.isTemplated
 import ghidra.program.model.data.*
 import ghidra.util.task.TaskMonitor
+import ghidrakt.Memo
 
 /** `__x` and `_X` are reserved to the implementation — a name the program never chose. */
 private fun String.isReservedToImplementation() =
@@ -49,12 +50,11 @@ class TemplateNameShortener(aliases: Map<String, String>) {
     // A name with no template arguments can't contain a template target, so the fixpoint is a no-op: skip
     // it (most created types aren't templated). Only valid when every target is itself templated.
     private val allTargetsTemplated = aliasByTarget.keys.all { it.isTemplated }
-    private val cache = HashMap<String, String>()
 
     val isEmpty get() = aliasByTarget.isEmpty()
 
     /** Canonicalise [name] then substitute to a fixpoint; equals the canonical input when nothing shrank. */
-    fun shorten(name: String): String = cache.getOrPut(name) { substitute(canonTemplateName(name)) }
+    val shorten = Memo { name: String -> substitute(canonTemplateName(name)) }
 
     /**
      * Substitute aliases through [text] without canonicalising it: a decompiler token, which may be a

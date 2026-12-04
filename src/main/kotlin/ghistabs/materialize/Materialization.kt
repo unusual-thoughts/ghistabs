@@ -1,14 +1,17 @@
+@file:UsesShims
+
 package ghistabs.materialize
 
-import ghicpp.isVptrFieldName
 import ghidra.program.model.data.*
 import ghidra.program.model.lang.CompilerSpec
 import ghidrakt.*
+import ghidrakt.compat.*
 import ghistabs.harvest.Type
 import ghistabs.parse.CATEGORY
 import ghistabs.parse.GlobalTypeDecl
 import ghistabs.parse.GlobalTypeId
 import ghistabs.parse.TypeDecl
+import ghistabs.parse.isVptrFieldName
 import ghidra.program.model.data.Enum as GhidraEnum
 
 internal fun DataTypeRegistry.materializeBody(ast: Type, category: CategoryPath, placeholder: DataType): DataType =
