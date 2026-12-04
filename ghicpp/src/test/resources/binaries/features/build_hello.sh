@@ -25,7 +25,7 @@ strip_all() { $1 --strip-all -R .stab -R .stabstr -R .comment -o "$3" "$2"; }
 
 case $tc in
   gcc272)
-    # slink's dpkg fails in a container: unpack gcc 2.7.2.3, its g++272, libg++272-dev (static: no
+    # slink's dpkg fails in a container: unpack gcc 2.7.2.3, its cpp and g++272, libg++272-dev (static: no
     # runtime needed), libc6-dev and binutils
     for d in /debs/*.deb; do dpkg-deb -x "$d" /; done
     g++272 -gstabs+ -O0 -static -fhandle-exceptions hello.cc -o hello_elf_gcc272
