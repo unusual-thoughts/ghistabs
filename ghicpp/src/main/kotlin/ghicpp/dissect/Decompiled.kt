@@ -153,7 +153,7 @@ data class PointerInto(val root: HighVariable, val offset: Long) {
 fun Varnode.offsetFrom(offset: Long = 0, depth: Int = 0): Pair<Varnode, Long> = when (
     (def?.opcode)?.takeIf { depth < MAX_TRACE }
 ) {
-    PcodeOp.COPY,  PcodeOp.CAST -> def[0]?.offsetFrom(offset, depth + 1)
+    PcodeOp.COPY, PcodeOp.CAST -> def[0]?.offsetFrom(offset, depth + 1)
 
     PcodeOp.INT_ADD, PcodeOp.PTRSUB -> def[1]?.asConstant()?.let { def[0]?.offsetFrom(offset + it, depth + 1) }
 
