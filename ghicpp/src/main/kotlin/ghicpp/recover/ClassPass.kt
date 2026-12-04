@@ -269,7 +269,8 @@ class ClassPass(
             ?: if (role == StructorRole.CONSTRUCTOR) cls.name else "~${cls.name}"
         return runCatching {
             val (moves, renames) = claim(func, cls, name)
-            val retyped = func.parentNamespace.id == cls.id && func.fixMethodConvention(takesThis = true)
+            val retyped = func.parentNamespace.id == cls.id &&
+                (func.fixMethodConvention(takesThis = true) or (abi.returnsThis(role, program) && func.returnThis()))
             moves || renames || retyped
         }.onFailure {
             warn("class-structor-unnamed", "${func.name} -> ${cls.qualifiedName}::$name: $it", func.entryPoint)
@@ -316,7 +317,7 @@ class ClassPass(
      * ([MemberObjectPass]), where [memberObjects] says to; returns how many classes it gave.
      */
     fun layMembers(result: Result, monitor: TaskMonitor = DUMMY): Int = result.found?.takeIf { memberObjects }
-        ?.let { MemberObjectPass(program, this, fillArrays).run(it, monitor) } ?: 0
+        ?.let { MemberObjectPass(program, this, fillArrays, abi = abi).run(it, monitor) } ?: 0
 
     private fun classStructId(ns: GhidraClass): Long? {
         val struct = program.classStruct(ns) ?: return null

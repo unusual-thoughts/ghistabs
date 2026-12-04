@@ -2,6 +2,7 @@ package ghicpp.abi.generic
 
 import ghicpp.ClassNaming
 import ghicpp.CxxAbi
+import ghicpp.StructorRole
 import ghicpp.VtableRecord
 import ghicpp.abi.gcc2.Gcc2Plain
 import ghicpp.abi.itanium.Itanium
@@ -29,6 +30,10 @@ object PlainVtables : CxxAbi {
     override fun vfptrOffsetOf(record: VtableRecord, program: Program) = program.symbolTable.getSymbols(record.address)
         .firstNotNullOfOrNull { ClassNaming.plainSubobjectOffset(it.name) } ?: 0L
 
+    /** MSVC's structors, where Ghidra took the program for one MSVC built. Others may be Itanium's or gcc 2.x's. */
+    override fun returnsThis(role: StructorRole, program: Program) =
+        program.compilerSpec.compilerSpecID.idAsString == MSVC_SPEC && Msvc.returnsThis(role, program)
+
     override fun isPureVirtualStub(name: String) = abis.any { it.isPureVirtualStub(name) }
 
     override fun isProbablyMangled(name: String) = CxxAbi.mangledBy(name) != null
@@ -45,4 +50,6 @@ object PlainVtables : CxxAbi {
     override fun vtableCandidates(className: String) = emptyList<String>()
 
     override fun demangledVtableClass(obj: DemangledObject): String? = null
+
+    private const val MSVC_SPEC = "windows"
 }
