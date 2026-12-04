@@ -125,7 +125,7 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
      * lowest one are initializers, and the rest terminators.
      */
     private fun ofInitterm(): List<StartupArray> {
-        val calls = listing.getInstructions(true).asSequence()
+        val calls = listing.getInstructions(true).iterator().asSequence()
             .filter { it.flowType.isCall }
             .mapNotNull { call -> call.bounds()?.let { bounds -> call.callee()?.let { Triple(it, call, bounds) } } }
             .groupBy({ it.first }, { (_, call, bounds) -> call to bounds })
