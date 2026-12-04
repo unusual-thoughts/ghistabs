@@ -1,0 +1,52 @@
+package ghicpp.recover
+
+import ghicpp.ClassStructsFixtureTest
+import ghidrakt.test.mustBe
+import org.junit.jupiter.api.Test
+
+/**
+ * `features/locals.cc`, stripped, through the whole analysis: `Buffer` and `Guard` have no vtable and live only
+ * on `work`'s stack, so the class pass learns of them only from what the unwinding calls on them, and each gets a
+ * class off its destructor and the first function called on the same local. [buffer] and [guard] are each class's
+ * constructor and destructor, as offsets from the image base.
+ */
+abstract class LocalsFixtureIntegrationTest(
+    fixture: String,
+    private val buffer: Pair<Long, Long>,
+    private val guard: Pair<Long, Long>,
+) : ClassStructsFixtureTest(fixture, compiler = "gcc") {
+    private fun nameAt(offset: Long) = program.functionManager.getFunctionAt(program.imageBase.add(offset))?.getName(true)
+
+    private fun structorNames(structors: Pair<Long, Long>) = listOf(nameAt(structors.first), nameAt(structors.second))
+
+    @Test
+    fun `each local's constructor and destructor are a class's own`() {
+        val classes = listOf(buffer, guard).map { structors ->
+            val cls = nameAt(structors.second)?.substringBefore("::").orEmpty()
+            structorNames(structors) mustBe listOf("$cls::$cls", "$cls::~$cls")
+            cls
+        }
+        classes.all { it.startsWith("NPKlass_") } mustBe true
+        classes.distinct().size mustBe 2
+    }
+}
+
+/** gcc 12, i386 PIE: its cleanup pad before `_Unwind_Resume` passes the local on the stack. */
+class LocalsGcc12IntegrationTest :
+    LocalsFixtureIntegrationTest("locals_elf_gcc12_stripped", buffer = 0x120aL to 0x1242L, guard = 0x12baL to 0x12deL)
+
+/** gcc 13, x86-64 PIE: its pad passes the local in RDI and jumps over the stack protector's failure call. */
+class LocalsGcc13IntegrationTest :
+    LocalsFixtureIntegrationTest(
+        "locals_elf64_gcc13_stripped",
+        buffer = 0x126aL to 0x12a2L,
+        guard = 0x130eL to 0x133aL,
+    )
+
+/** MinGW gcc 4.2.1, PE32: SJLJ, whose pad runs from where the registration resumes after a throw. */
+class LocalsMingwIntegrationTest :
+    LocalsFixtureIntegrationTest(
+        "locals_gcc421_stripped.exe",
+        buffer = 0x149cL to 0x1458L,
+        guard = 0x13b8L to 0x13e0L,
+    )
