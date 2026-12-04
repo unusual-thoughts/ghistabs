@@ -31,7 +31,8 @@ jobs:
           cl /c /Od /MD /EHsc /GR /Brepro locals.cc /Foout\locals_msvc.obj || exit /b 1
           link /subsystem:console /Brepro out\locals_msvc.obj /out:out\locals_msvc.exe /map:out\locals_msvc.map || exit /b 1
           out\locals_msvc.exe
-          echo exit %ERRORLEVEL%
+          echo exit %ERRORLEVEL%, as locals.cc returns 3
+          exit /b 0
       - uses: actions/upload-artifact@v4
         with:
           name: msvc-fixtures
