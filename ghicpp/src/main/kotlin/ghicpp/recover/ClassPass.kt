@@ -6,6 +6,7 @@ import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
 import ghicpp.MemberAttrs.Companion.recordPlaced
 import ghicpp.abi.slots
 import ghicpp.dissect.*
+import ghicpp.hierarchy.followInSlots
 import ghicpp.hierarchy.typePureSlots
 import ghidra.framework.options.Options
 import ghidra.program.model.data.PointerDataType
@@ -130,6 +131,8 @@ class ClassPass(
             structors.map { (f, structor) -> f to structor.first }
         monitor.message = "Recording classes"
         for ((func, _) in placed) program.recordPlaced(func, structors[func]?.second, virtual = func in owners)
+        monitor.message = "Naming and typing slots after their functions"
+        for ((func, _) in placed) program.followInSlots(func)
         writeRecords(read.recorded)
         monitor.message = "Typing pure virtual slots"
         program.typePureSlots(this)
@@ -157,9 +160,9 @@ class ClassPass(
     }
 
     /**
-     * `vfunctionN`, as `RecoverClassesFromRTTIScript` names a virtual: [func]'s slot, from 1, in [owner]'s
-     * vftables, or where it has none, in those of the classes holding it ([holders]). Where that class has
-     * several tables, `vfunctionN_for_Base` after the base the table serves, as the script names it.
+     * `vfunN_<address>`: [func]'s slot, from 0, in [owner]'s vftables, or where it has none, in those of the
+     * classes holding it ([holders]), then [func]'s address. Where that class has several tables,
+     * `vfunN_<address>_for_Base` after the base the table serves, as `RecoverClassesFromRTTIScript` names one.
      */
     private fun slotName(func: Function, owner: ClassDecl, holders: Set<ClassDecl>): String? {
         for (cls in listOf(owner) + holders) {
@@ -169,7 +172,7 @@ class ClassPass(
                 }
                 if (slot < 0) continue
                 val base = if (cls.vftables.size > 1) cls.servedBase(record, program) else null
-                return "$VFUNCTION${slot + 1}" + base?.let { "_for_${it.name}" }.orEmpty()
+                return "$VFUN${slot}_${func.entryPoint}" + base?.let { "_for_${it.name}" }.orEmpty()
             }
         }
         return null
@@ -324,7 +327,7 @@ class ClassPass(
     }
 
     companion object {
-        private const val VFUNCTION = "vfunction"
+        private const val VFUN = "vfun"
 
         /** The bookmark category of the functions found to be `operator new` or `delete`, several of a kind. */
         const val OPERATOR_BOOKMARK = "Operator by use"
