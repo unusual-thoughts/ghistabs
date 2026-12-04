@@ -20,6 +20,10 @@ The C++ tests run on these; the stabs tests in the root project read them here t
 | `hello_msvc.exe` | MSVC 19.44 (Visual Studio 2022 17.14), x86, `/Od`, `/MD`, stripped | `cl /c /Od /MD /EHsc /GR /Brepro`, then `link /subsystem:console /Brepro`, both run under Wine; the toolchain is the one [msvc-wine](https://github.com/mstorsjo/msvc-wine)'s `vsdownload.py --major 17` fetches, its CRT, SDK and libraries those `xwin splat --arch x86` fetched | `MsvcClassStructsIntegrationTest` |
 | `hello_msvc_clang.exe` | clang 18, i686-pc-windows-msvc, `-O0`, `/MD`, stripped | `clang-cl --target=i686-pc-windows-msvc /c /Od /MD /EHsc /GR -Wno-c++11-narrowing -Wno-deprecated-register` with `-imsvc` the CRT and SDK headers `xwin splat --arch x86` fetched, then `lld-link /subsystem:console /brepro` against its libraries | `MsvcClassStructsIntegrationTest` |
 
+`build_hello.sh` holds the recipes of the builds that come from a ready-made image, and the Hello fixtures workflow
+(`.github/workflows/fixtures-hello.yml`) runs it, one job per toolchain, with cl and clang-cl on a Windows runner;
+its summary says which rebuilt fixtures match the committed ones.
+
 The `hello_*` set is one source, `hello.cc`, built with `g++ -gstabs+ -O0 hello.cc -o <fixture>` across every
 gcc generation that still emits stabs, all i386 so only the compiler varies. It packs most stab forms into one
 screen: typedefs, enums, bitfields, unions, multi-dim arrays, function/data/method pointers, access specifiers,

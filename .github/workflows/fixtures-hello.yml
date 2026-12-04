@@ -1,0 +1,137 @@
+name: Hello fixtures
+
+# Rebuilds the hello fixtures of ghicpp/src/test/resources/binaries/features from hello.cc, one job per
+# toolchain, each in the image README.md names, and uploads them. Nothing is committed from here: the
+# summary job says which builds match the committed fixtures byte for byte.
+# Not here yet, because no ready-made image has them: gcc 2.7.2 (slink debs unpacked), gcc 3.2.3,
+# 3.3 and 3.4 (sarge, which has no i386 image) and the rebuilt MinGW 3.2.3.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - ".github/workflows/fixtures-hello.yml"
+      - "ghicpp/src/test/resources/binaries/features/hello.cc"
+      - "ghicpp/src/test/resources/binaries/features/build_hello.sh"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  FEATURES: ghicpp/src/test/resources/binaries/features
+
+jobs:
+  gcc:
+    name: ${{ matrix.toolchain }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { toolchain: gcc295,       image: "debian/eol:potato",  platform: linux/386 }
+          - { toolchain: gcc41,        image: "debian/eol:etch",    platform: linux/386 }
+          - { toolchain: gcc43,        image: "debian/eol:lenny",   platform: linux/386 }
+          - { toolchain: gcc44,        image: "debian/eol:squeeze", platform: linux/386 }
+          - { toolchain: gcc47,        image: "debian/eol:wheezy",  platform: linux/386 }
+          - { toolchain: gcc49,        image: "debian/eol:jessie",  platform: linux/386 }
+          - { toolchain: gcc6,         image: "debian/eol:stretch", platform: linux/386 }
+          - { toolchain: gcc8,         image: "debian/eol:buster",  platform: linux/386 }
+          - { toolchain: gcc10,        image: "debian/eol:bullseye", platform: linux/386 }
+          - { toolchain: gcc12,        image: "debian:bookworm",    platform: linux/386 }
+          - { toolchain: gcc13-nortti, image: "ubuntu:24.04",       platform: linux/amd64 }
+          - { toolchain: mingw345,     image: "debian/eol:etch",    platform: linux/386 }
+          - { toolchain: mingw421,     image: "debian/eol:lenny",   platform: linux/386 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ${{ env.FEATURES }}
+      - name: Build
+        run: |
+          mkdir out
+          docker run --rm --platform ${{ matrix.platform }} \
+            -v "$PWD/$FEATURES:/src:ro" -v "$PWD/out:/out" -w /src \
+            ${{ matrix.image }} sh build_hello.sh ${{ matrix.toolchain }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hello-${{ matrix.toolchain }}
+          path: out/
+
+  msvc:
+    name: ${{ matrix.toolchain }}
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: [ cl, clang-cl ]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ${{ env.FEATURES }}
+      - name: Build
+        shell: cmd
+        env:
+          TOOLCHAIN: ${{ matrix.toolchain }}
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
+          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x86 || exit /b 1
+          mkdir out
+          copy %FEATURES:/=\%\hello.cc out\ || exit /b 1
+          cd out
+          if "%TOOLCHAIN%"=="cl" (
+            cl /Bv 2>&1 | findstr /b "Microsoft" > compiler.txt
+            cl /c /Od /MD /EHsc /GR /Brepro hello.cc || exit /b 1
+            link /subsystem:console /Brepro hello.obj /out:hello_msvc.exe || exit /b 1
+            set EXE=hello_msvc.exe
+          ) else (
+            "%ProgramFiles%\LLVM\bin\clang-cl" --version | findstr /b "clang" > compiler.txt
+            "%ProgramFiles%\LLVM\bin\clang-cl" --target=i686-pc-windows-msvc /c /Od /MD /EHsc /GR -Wno-c++11-narrowing -Wno-deprecated-register hello.cc || exit /b 1
+            "%ProgramFiles%\LLVM\bin\lld-link" /subsystem:console /brepro hello.obj /out:hello_msvc_clang.exe || exit /b 1
+            set EXE=hello_msvc_clang.exe
+          )
+          del hello.cc hello.obj
+          type compiler.txt
+          %EXE%
+          echo exit %ERRORLEVEL%
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hello-${{ matrix.toolchain }}
+          path: out/
+
+  # One table: every rebuilt fixture against the committed one.
+  summary:
+    needs: [ gcc, msvc ]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ${{ env.FEATURES }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hello-*
+          path: built
+      - name: Compare with the committed fixtures
+        run: |
+          {
+            echo "| Toolchain | Compiler | Fixture | Size | Committed |"
+            echo "|---|---|---|---|---|"
+            for d in built/hello-*; do
+              tc=${d#built/hello-}
+              compiler=$(tr -d '\r' < "$d/compiler.txt" 2>/dev/null | head -1)
+              for f in "$d"/*; do
+                name=$(basename "$f")
+                [ "$name" = compiler.txt ] && continue
+                ref="$FEATURES/$name"
+                if [ ! -f "$ref" ]; then verdict="not committed"
+                elif cmp -s "$f" "$ref"; then verdict="identical"
+                else verdict="differs ($(stat -c %s "$ref") bytes committed)"
+                fi
+                echo "| $tc | $compiler | \`$name\` | $(stat -c %s "$f") | $verdict |"
+              done
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"
