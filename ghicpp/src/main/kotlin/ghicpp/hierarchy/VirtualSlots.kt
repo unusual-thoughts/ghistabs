@@ -58,7 +58,7 @@ data class SlotRenames(val functions: Int, val fields: Int, val skipped: List<St
  * Where a slot is, and what it holds, is read off memory by the ABI's geometry, laid or not; its name and
  * type are its field's ([field]), in whatever struct is laid over it, edited or not.
  */
-// One query or edit per slot question the class tree and the decompiler ask: 13, past the stock 11.
+// One query or edit per slot question the class tree and the decompiler ask: 14, past the stock 11.
 @Suppress("TooManyFunctions")
 class VirtualSlots(private val program: Program, private val hierarchy: ClassHierarchy) {
     private val tables: Map<Long, List<SlotTable>> =
@@ -166,6 +166,20 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         return hierarchy.classes.flatMap(::slotsOf).filter { slot ->
             field(slot)?.let { (laid, f) -> f.ordinal == ordinal && dtm.getID(laid) == id } == true
         }
+    }
+
+    /**
+     * The functions the slot whose field is [struct]'s at [offset] ([slotsAt]) holds, each once, in the tables laid
+     * with [struct]; where those hold none, empty or pure virtual, the overrides of it the tables deriving from
+     * them hold.
+     */
+    fun targetsAt(struct: Structure, offset: Int): List<Function> {
+        val at = slotsAt(struct, offset)
+        val own = at.mapNotNull(::target)
+        if (own.isNotEmpty()) return own.distinctBy { it.entryPoint }
+        val roots = at.map(::root).toSet()
+        return hierarchy.classes.flatMap(::slotsOf).filter { root(it) in roots }.mapNotNull(::target)
+            .distinctBy { it.entryPoint }
     }
 
     /**

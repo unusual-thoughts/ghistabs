@@ -59,11 +59,17 @@ class CppPlugin(tool: PluginTool) : ProgramPlugin(tool) {
         }.setTitle("Export OOAnalyzer Facts").setCanCancel(true).launchModal()
     }
 
-    override fun programActivated(program: Program) = tree.setProgram(program)
+    override fun programActivated(program: Program) {
+        tree.setProgram(program)
+        hookSlotDoubleClicks()
+    }
 
     override fun programDeactivated(program: Program) = tree.setProgram(null)
 
-    override fun locationChanged(loc: ProgramLocation?) = tree.locationChanged(loc)
+    override fun locationChanged(loc: ProgramLocation?) {
+        tree.locationChanged(loc)
+        hookSlotDoubleClicks()
+    }
 
     override fun dispose() {
         tree.dispose()
