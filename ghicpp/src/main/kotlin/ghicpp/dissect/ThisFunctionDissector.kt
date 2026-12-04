@@ -508,4 +508,7 @@ internal fun DissectionCache.Dissection?.orEmpty() = this ?: DissectionCache.Dis
  */
 interface DissectingParser {
     var cache: DissectionCache
+
+    /** Whether it takes bases off constructors as it parses, and so reads more once `operator new` is known. */
+    val infersBases: Boolean get() = false
 }
