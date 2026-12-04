@@ -14,6 +14,9 @@ import ghidrakt.*
 /** The most instructions before a resume call that [cleanupLocalDestructors] reads back. */
 private const val MAX_PAD = 64
 
+/** How many instructions before the resume call gcc stores its call-site index: the argument's push comes between. */
+private const val CALL_SITE_STORE = 3
+
 /** What a cleanup pad calls last to go on unwinding: SJLJ's, and the table-driven unwinder's (DWARF and SEH). */
 private val RESUMES = setOf("Unwind_SjLj_Resume", "Unwind_Resume")
 
@@ -23,23 +26,26 @@ private val RESUMES = setOf("Unwind_SjLj_Resume", "Unwind_Resume")
  * `_Unwind_SjLj_Resume` or `_Unwind_Resume` to go on unwinding, so each function a pad passes the address of a
  * local, `lea r, d(%ebp)` with d negative, as its first argument is a destructor: read in the straight-line code
  * ending in that call. The first argument is the stack's top on 32-bit x86, RDI on x86-64 and RCX on 64-bit
- * Windows, where gcc unwinds through SEH. Empty where no function is named so, and on other processors.
+ * Windows, where gcc unwinds through SEH. With SJLJ the resume needs no name ([sjljResumeAfter]). Empty on other
+ * processors.
  */
 fun Program.cleanupLocalDestructors(monitor: TaskMonitor = TaskMonitor.DUMMY): Set<Function> {
     if (language.processor.toString() != "x86") return emptySet()
-    val resumes = functionManager.getFunctions(true).filter { it.orThunked.name.trimStart('_') in RESUMES }
-    if (resumes.isEmpty()) return emptySet()
-    val receivers = if (SjljRegistrationFinder.canFind(this)) {
-        SjljRegistrationFinder(this).find(memory.executeSet, monitor).mapNotNullTo(mutableSetOf()) { it.resume }
-    } else {
-        emptySet()
+    val registrations = when {
+        SjljRegistrationFinder.canFind(this) -> SjljRegistrationFinder(this).find(memory.executeSet, monitor)
+        else -> emptyList()
     }
+    val receivers = registrations.mapNotNullTo(mutableSetOf()) { it.resume }
+    val resumes = functionManager.getFunctions(true)
+        .filter { it.orThunked.name.trimStart('_') in RESUMES }
+        .mapTo(mutableSetOf()) { it.entryPoint } + registrations.mapNotNull { sjljResumeAfter(it) }
+    if (resumes.isEmpty()) return emptySet()
     val abi = when {
         defaultPointerSize != 8 -> Frame.X86
         executableFormat == PeLoader.PE_NAME -> Frame.WIN64
         else -> Frame.X64
     }
-    return resumes.flatMap { f -> referenceManager.getReferencesTo(f.entryPoint).filter { it.referenceType.isCall } }
+    return resumes.flatMap { f -> referenceManager.getReferencesTo(f).filter { it.referenceType.isCall } }
         .takeWhile { !monitor.isCancelled }
         .flatMap { padDestroying(it.fromAddress, receivers, abi) }
         .mapNotNullTo(linkedSetOf()) { functionManager.getFunctionAt(it)?.orThunked }
@@ -110,6 +116,27 @@ private fun Program.runsBefore(insn: Instruction): Instruction? {
         .filter { it.referenceType.isConditional && it.referenceType.isJump && it.fromAddress < insn.address }
         .singleOrNull()?.let { listing.getInstructionAt(it.fromAddress) }
 }
+
+/**
+ * What the pad at [registration]'s receiver calls to go on unwinding, named or not, as in a stripped static build:
+ * the first call in the straight-line code from the receiver that gcc puts outside every call site, by storing -1
+ * as the context's call-site index within the few instructions before it.
+ */
+private fun Program.sjljResumeAfter(registration: SjljRegistration): Address? {
+    val callSite = registration.lsdaDisplacement - SjljTypes.LSDA_OFFSET + SjljTypes.CALL_SITE_OFFSET
+    val pad = generateSequence(registration.resume?.let(listing::getInstructionAt)) { insn ->
+        insn.takeIf { it.hasFallthrough() && !it.flowType.isJump }?.let { listing.getInstructionAt(it.fallThrough) }
+    }.take(MAX_PAD).toList()
+    return pad.withIndex()
+        .firstOrNull { (k, insn) ->
+            insn.flowType.isCall && pad.subList(maxOf(0, k - CALL_SITE_STORE), k).any { it.storesNoCallSite(callSite) }
+        }
+        ?.value?.flows?.singleOrNull()
+}
+
+/** Whether this is `movl $-1, d(%ebp)` with d [callSite]: no call site, so no landing pad, for the next call. */
+private fun Instruction.storesNoCallSite(callSite: Long) = mnemonicString == "MOV" &&
+    displacement(0, "EBP") == callSite && getScalar(1)?.unsignedValue?.toInt() == -1
 
 /** The register operand [i] is, not one it addresses memory through. */
 private fun Instruction.register(i: Int) =

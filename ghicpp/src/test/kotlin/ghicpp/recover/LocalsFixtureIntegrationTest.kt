@@ -15,7 +15,8 @@ abstract class LocalsFixtureIntegrationTest(
     private val buffer: Pair<Long, Long>,
     private val guard: Pair<Long, Long>,
 ) : ClassStructsFixtureTest(fixture, compiler = "gcc") {
-    private fun nameAt(offset: Long) = program.functionManager.getFunctionAt(program.imageBase.add(offset))?.getName(true)
+    private fun nameAt(offset: Long) =
+        program.functionManager.getFunctionAt(program.imageBase.add(offset))?.getName(true)
 
     private fun structorNames(structors: Pair<Long, Long>) = listOf(nameAt(structors.first), nameAt(structors.second))
 
