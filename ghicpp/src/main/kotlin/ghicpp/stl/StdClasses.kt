@@ -5,7 +5,7 @@ import ghicpp.BaseDecl
 import ghidra.framework.options.GProperties
 import ghidra.program.model.data.CategoryPath
 import ghidra.util.xml.XmlUtilities
-import ghidrakt.GPropertiesFormat
+import ghidrakt.options.GPropertiesFormat
 import kotlinx.serialization.Serializable
 import java.io.File
 import java.io.InputStream

@@ -4,7 +4,7 @@ import ghicpp.ClassHierarchyRecords.Base
 import ghicpp.ClassHierarchyRecords.Entry
 import ghidra.framework.options.GProperties
 import ghidra.program.model.symbol.SourceType
-import ghidrakt.GPropertiesFormat
+import ghidrakt.options.GPropertiesFormat
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Test
 
