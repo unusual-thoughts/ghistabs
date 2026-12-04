@@ -85,6 +85,9 @@ object Msvc : CxxAbi {
         }
     }
 
+    /** A constructor and a deleting destructor return `this` in EAX or RAX. A plain destructor returns nothing. */
+    override fun returnsThis(role: StructorRole, program: Program) = role != StructorRole.DESTRUCTOR
+
     /** Whether this tests its flags for bit 2, which a vector deleting destructor does to free an array. */
     private fun Function.testsVectorFlag() = program.listing.getInstructions(body, true).any { insn ->
         insn.pcode.any { op -> op.opcode == PcodeOp.INT_AND && op.inputs.any { it.asConstant() == 2L } }
