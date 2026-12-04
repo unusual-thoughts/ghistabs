@@ -10,6 +10,7 @@ import ghicpp.abi.functionSlots
 import ghicpp.abi.gcc2.Gcc2Abi
 import ghicpp.abi.gcc2.Gcc2Plain
 import ghicpp.abi.holdsPureVirtualStub
+import ghicpp.abi.isTrivialStub
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.itanium.ItaniumStructor
 import ghicpp.abi.msvc.Msvc
@@ -95,13 +96,15 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val seen = HashSet<Address>()
         return slotsOf(cls).sorted().mapNotNull { slot ->
             target(slot)?.takeIf { it.parentNamespace.path != cls.path && seen.add(it.entryPoint) }?.run {
+                val owner = parentNamespace.takeUnless { it.isGlobal }?.path.orEmpty()
                 ClassHierarchy.InheritedSlot(
-                    parentNamespace.takeUnless { it.isGlobal }?.path.orEmpty(),
+                    owner,
                     name,
                     entryPoint,
                     slot,
                     getPrototypeString(false, false),
                     owner[root(slot).table]?.path,
+                    folded = owner.isEmpty() && isTrivialStub(),
                 )
             }
         }

@@ -388,7 +388,7 @@ fun Program.snapshot(fixture: String): Snapshot {
             VtableExtent(m.address.offset, nextSymbolAfter(m.address).offset, cls.id)
         }
     }.distinct()
-    return Snapshot(fixture, hierarchy, fields, vtables, hierarchy.unattachedVirtuals(this).size)
+    return Snapshot(fixture, hierarchy, fields, vtables, hierarchy.unattachedVirtuals().size)
 }
 
 private fun Program.nextSymbolAfter(at: Address): Address {

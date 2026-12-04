@@ -76,12 +76,12 @@ class GenericVftableAnalyzer :
         val result = pass.run(monitor)
         val members = pass.layMembers(result, monitor)
         val unattached = ClassHierarchy.of(program, ClassRecordSource.describedElsewhere(program))
-            .unattachedVirtuals(program)
+            .unattachedVirtuals()
         for (at in unattached) sink.debug(UNATTACHED, "held in a vftable slot, in no class", at)
         report(
             "$seeded vftable(s) seeded; ${result.classes} class(es), ${result.owned} virtual function(s) owned, " +
                 "${result.structors} constructor(s) and destructor(s) named, $members member object class(es); " +
-                "${unattached.size} virtual function(s) in no class, trivial stubs left out",
+                "${unattached.size} virtual function(s) in no class, folded stubs left out",
         )
         MethodClassAnalyzer.followClassPass(program, set)
         return true
