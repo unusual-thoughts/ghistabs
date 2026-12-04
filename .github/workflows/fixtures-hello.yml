@@ -94,8 +94,11 @@ jobs:
           )
           del hello.cc hello.obj
           type compiler.txt
+          rem Every build prints one line and exits 9.
           %EXE%
-          echo exit %ERRORLEVEL%
+          if not errorlevel 9 exit /b 1
+          if errorlevel 10 exit /b 1
+          exit /b 0
       - uses: actions/upload-artifact@v7
         with:
           name: hello-${{ matrix.toolchain }}
@@ -116,6 +119,20 @@ jobs:
           path: built
       - name: Compare with the committed fixtures
         run: |
+          # Old ld stamps the link time into a PE header, and the checksum follows it: compare without them.
+          cat > pe_cmp.py <<'EOF'
+          import struct, sys
+          def norm(p):
+              b = bytearray(open(p, 'rb').read())
+              if b[:2] != b'MZ':
+                  return None
+              pe = struct.unpack_from('<I', b, 0x3c)[0]
+              b[pe + 8:pe + 12] = bytes(4)    # COFF TimeDateStamp
+              b[pe + 88:pe + 92] = bytes(4)   # optional header CheckSum
+              return b
+          a, b = norm(sys.argv[1]), norm(sys.argv[2])
+          sys.exit(0 if a is not None and a == b else 1)
+          EOF
           {
             echo "| Toolchain | Compiler | Fixture | Size | Committed |"
             echo "|---|---|---|---|---|"
@@ -128,6 +145,7 @@ jobs:
                 ref="$FEATURES/$name"
                 if [ ! -f "$ref" ]; then verdict="not committed"
                 elif cmp -s "$f" "$ref"; then verdict="identical"
+                elif python3 -I "$GITHUB_WORKSPACE/pe_cmp.py" "$f" "$ref"; then verdict="identical but for the PE timestamp and checksum"
                 else verdict="differs ($(stat -c %s "$ref") bytes committed)"
                 fi
                 echo "| $tc | $compiler | \`$name\` | $(stat -c %s "$f") | $verdict |"
