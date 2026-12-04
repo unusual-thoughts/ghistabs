@@ -47,6 +47,8 @@ class MemberObjectPass(
     private val fillArrays: Boolean = true,
     /** Whether the objects `operator new` allocates get classes too, where their constructors store no vptr. */
     private val allocations: Boolean = true,
+    /** Whose structors these are, which says whether a constructor returns `this`. */
+    private val abi: StructorConvention = PlainVtables,
 ) : DiagnosticSink by sink {
     private val dtm = program.dataTypeManager
     private val thisStorage = program.thisStorage()
@@ -618,6 +620,7 @@ class MemberObjectPass(
             setName(if (role == CONSTRUCTOR) ns.name else "~${ns.name}", SourceType.ANALYSIS)
             program.recordPlaced(this, role, virtual = false)
             fixMethodConvention(takesThis = true)
+            if (abi.returnsThis(role, program)) returnThis()
         }.onFailure { warn("member-structor-unnamed", "$name -> ${ns.qualifiedName}: $it", entryPoint) }
     }
 
