@@ -6,17 +6,13 @@ import ghicpp.ClassNaming
 import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.ClassRecordSource
 import ghicpp.CxxAbi
-import ghicpp.abi.functionSlots
+import ghicpp.abi.*
 import ghicpp.abi.gcc2.Gcc2Abi
 import ghicpp.abi.gcc2.Gcc2Plain
-import ghicpp.abi.holdsPureVirtualStub
-import ghicpp.abi.isTrivialStub
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.itanium.ItaniumStructor
 import ghicpp.abi.msvc.Msvc
 import ghicpp.abi.msvc.MsvcStructor
-import ghicpp.abi.ofVftable
-import ghicpp.abi.ofVtableSymbol
 import ghicpp.classStruct
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
@@ -69,8 +65,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         hierarchy.classes.associate { c -> c.id to program.resolve(c)?.let(program::slotTablesOf).orEmpty() }
 
     /** The class each table is of. Of a slot's [root]'s: the base that first declares the slot. */
-    val owner: Map<Address, ClassView> =
-        hierarchy.classes.flatMap { c -> tables[c.id].orEmpty().map { it.address to c } }.toMap()
+    val owner = hierarchy.classes.flatMap { c -> tables[c.id].orEmpty().map { it.address to c } }.toMap()
     private val byAddress: Map<Address, SlotTable> = tables.values.flatten().associateBy { it.address }
 
     /** Every slot of [cls]'s tables. */
@@ -96,15 +91,15 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val seen = HashSet<Address>()
         return slotsOf(cls).sorted().mapNotNull { slot ->
             target(slot)?.takeIf { it.parentNamespace.path != cls.path && seen.add(it.entryPoint) }?.run {
-                val owner = parentNamespace.takeUnless { it.isGlobal }?.path.orEmpty()
+                val ownerPath = parentNamespace.takeUnless { it.isGlobal }?.path.orEmpty()
                 ClassHierarchy.InheritedSlot(
-                    owner,
+                    ownerPath,
                     name,
                     entryPoint,
                     slot,
                     getPrototypeString(false, false),
                     owner[root(slot).table]?.path,
-                    folded = owner.isEmpty() && isTrivialStub(),
+                    folded = ownerPath.isEmpty() && isTrivialStub(),
                 )
             }
         }
