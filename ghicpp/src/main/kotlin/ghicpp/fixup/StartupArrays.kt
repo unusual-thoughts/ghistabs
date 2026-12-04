@@ -1,6 +1,8 @@
 package ghicpp.fixup
 
 import ghidra.program.model.address.Address
+import ghidra.program.model.address.AddressRange
+import ghidra.program.model.address.AddressRangeImpl
 import ghidra.program.model.data.ArrayDataType
 import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.listing.Function
@@ -53,7 +55,9 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
             if (laid?.isArray != true || laid.length != array.count * ptr) {
                 program.forceCreateData(array.start, ArrayDataType(pointer, array.count, ptr))
             }
-            slotsAt(array.start, array.count).filter(::isCodePointer).forEach { define(it, array.kind) }
+            for (it in slotsAt(array.start, array.count).filter(::isCodePointer)) {
+                define(it, array.kind)
+            }
             debug("startup-array", "${array.kind}, ${array.count} word(s)", array.start)
         }
         return arrays.size
@@ -64,7 +68,12 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
         if (f.symbol.source == SourceType.DEFAULT) f.setName("${kind}_$target", SourceType.ANALYSIS)
     }
 
-    private fun slotsAt(start: Address, count: Int) = (0 until count).mapNotNull { program.pointerAt(start + it * ptr) }
+    private fun slotsAt(start: Address, count: Int) = program.cursorAt(start).run {
+        generateSequence { nextPointer() }.take(count)
+    }
+    private fun slotsAt(range: AddressRange) = program.cursorAt(range.minAddress).run {
+        generateSequence { nextPointer() }.takeWhile { address in range }
+    }
 
     private fun isCodePointer(target: Address) = target.offset != 0L && target.offset != allOnes &&
         program.isCode(target) && program.isInitialized(target) && listing.getDefinedDataContaining(target) == null
@@ -116,9 +125,6 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
         .flatten()
         .toList()
 
-    /** A range of words passed to a call, as `_initterm(begin, end)` is. */
-    private data class Bounds(val start: Address, val count: Int)
-
     /**
      * The arrays passed to `_initterm` or `_initterm_e`. An unnamed callee counts when it is passed two or more
      * such arrays and one of them holds a function. The CRT runs the initializer arrays from one function and the
@@ -133,15 +139,15 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
             .filter { (callee, sites) ->
                 callee.name.trimStart('_') in INITTERM || (
                     sites.map { it.second }.distinct().size >= 2 &&
-                        sites.any { (_, bounds) -> slotsAt(bounds.start, bounds.count).any(::isCodePointer) }
+                        sites.any { (_, bounds) -> slotsAt(bounds).any(::isCodePointer) }
                     )
             }
             .values.flatten()
         fun callerOf(call: Instruction) = program.functionManager.getFunctionContaining(call.address)
-        val initCaller = calls.minByOrNull { it.second.start }?.let { callerOf(it.first) }
-        return calls.distinctBy { it.second.start }.map { (call, bounds) ->
+        val initCaller = calls.minByOrNull { it.second.minAddress }?.let { callerOf(it.first) }
+        return calls.distinctBy { it.second.minAddress }.map { (call, bounds) ->
             val kind = if (callerOf(call) == initCaller) StartupKind.INIT else StartupKind.TERM
-            StartupArray(bounds.start, bounds.count, kind)
+            StartupArray(bounds.minAddress, (bounds.length / ptr).toInt(), kind)
         }
     }
 
@@ -157,15 +163,30 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
      * The two addresses the instructions just before the call [this] take, as an array's bounds: null words at
      * both ends, functions or nulls between them, and all of it in one data block.
      */
-    private fun Instruction.bounds(): Bounds? {
+    private fun Instruction.bounds(): AddressRange? {
         val (a, b) = argumentAddresses().takeIf { it.size == 2 } ?: return null
-        val (start, end) = minOf(a, b) to maxOf(a, b)
-        val words = (end - start) / ptr
-        if ((end - start) % ptr != 0L || words !in 1..MAX_SLOTS) return null
-        if (program.isCode(start) || program.memory.getBlock(start) != program.memory.getBlock(end)) return null
-        val slots = slotsAt(start, words.toInt())
-        return Bounds(start, words.toInt())
-            .takeIf { slots.size == it.count && slots.first().offset == 0L && slots.all(::isSlot) }
+        val range = AddressRangeImpl(a, b)
+        val words = (range.length / ptr).toInt()
+        return program.run {
+            when {
+                range.length % ptr != 0L -> null
+
+                words !in 1..MAX_SLOTS -> null
+
+                isCode(range.minAddress) -> null
+
+                memory.getBlock(range.minAddress) != memory.getBlock(range.maxAddress) -> null
+
+                else -> slotsAt(range.minAddress, words).toList().let { slots ->
+                    when {
+                        slots.size == words -> null
+                        slots.first().offset != 0L -> null
+                        slots.any { !isSlot(it) } -> null
+                        else -> range
+                    }
+                }
+            }
+        }
     }
 
     private fun Instruction.argumentAddresses() =
