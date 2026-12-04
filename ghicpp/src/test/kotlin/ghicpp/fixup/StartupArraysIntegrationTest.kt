@@ -93,6 +93,5 @@ class ElfCtorsStartupArraysIntegrationTest : StartupArraysIntegrationTest("hello
 
 /** `.init_array` and `.fini_array` of a PIE, which Ghidra loads at an image base. */
 class ElfInitArrayStartupArraysIntegrationTest : StartupArraysIntegrationTest("hello_elf_gcc12_stripped", "gcc") {
-    override fun Program.expected() =
-        listOf(Triple(imageBase + 0x5b74, 2, INIT), Triple(imageBase + 0x5b7c, 1, TERM))
+    override fun Program.expected() = listOf(Triple(imageBase + 0x5b74, 2, INIT), Triple(imageBase + 0x5b7c, 1, TERM))
 }
