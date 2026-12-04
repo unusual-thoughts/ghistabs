@@ -53,6 +53,9 @@ object ClassNaming {
     // struct itself, where nothing else is: no `<Class>_data` struct wraps them then ([ghicpp.isFlatInferred]).
     const val INFERRED = "inferred"
 
+    // The name a folded stub Ghidra named by default takes, `STUB_<address>` ([ghicpp.hierarchy.nameFoldedStubs]).
+    const val STUB_PREFIX = "STUB_"
+
     fun vtableLabel(internal: Boolean, construction: Boolean = false) = prefix(internal, construction) + VTABLE
 
     /** A vftable's label: `vftable_for_<base>` given a [base], else `vftable` with its prefixes. */

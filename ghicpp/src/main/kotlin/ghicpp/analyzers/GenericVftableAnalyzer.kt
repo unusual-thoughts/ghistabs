@@ -4,6 +4,7 @@ import ghicpp.ClassRecordSource
 import ghicpp.VfptrModel
 import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.hierarchy.ClassHierarchy
+import ghicpp.hierarchy.nameFoldedStubs
 import ghicpp.hierarchy.unattachedVirtuals
 import ghicpp.recover.ClassPass
 import ghicpp.recover.ClassPass.Companion.DISCOVER_OPERATORS
@@ -75,13 +76,14 @@ class GenericVftableAnalyzer :
         val pass = ClassPass(program, parser, sink, options)
         val result = pass.run(monitor)
         val members = pass.layMembers(result, monitor)
-        val unattached = ClassHierarchy.of(program, ClassRecordSource.describedElsewhere(program))
-            .unattachedVirtuals()
+        val hierarchy = ClassHierarchy.of(program, ClassRecordSource.describedElsewhere(program))
+        val unattached = hierarchy.unattachedVirtuals()
+        val stubs = hierarchy.nameFoldedStubs(program)
         for (at in unattached) sink.debug(UNATTACHED, "held in a vftable slot, in no class", at)
         report(
             "$seeded vftable(s) seeded; ${result.classes} class(es), ${result.owned} virtual function(s) owned, " +
                 "${result.structors} constructor(s) and destructor(s) named, $members member object class(es); " +
-                "${unattached.size} virtual function(s) in no class, folded stubs left out",
+                "${unattached.size} virtual function(s) in no class, folded stubs left out; $stubs stub(s) named",
         )
         MethodClassAnalyzer.followClassPass(program, set)
         return true
