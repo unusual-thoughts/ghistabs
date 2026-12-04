@@ -2,7 +2,9 @@ package ghicpp.recover
 
 import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.classStruct
+import ghicpp.eh.localDestructors
 import ghidra.app.cmd.data.exceptionhandling.EHFunctionInfoModel
+import ghidra.app.util.datatype.microsoft.DataValidationOptions
 import ghidra.app.util.opinion.PeLoader
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.Address
@@ -69,8 +71,9 @@ class StackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             for (at in listOf(CTOR, DTOR)) functions.getFunctionAt(addr(at)).setCallingConvention("__thiscall")
             if (thunk) {
                 val body = AddressSet(addr(THUNK), addr(THUNK).add(4))
-                functions.createFunction(null, addr(THUNK), body, SourceType.DEFAULT)
-                    .setThunkedFunction(functions.getFunctionAt(addr(DTOR)))
+                val thunk = functions.getFunctionAt(addr(THUNK))
+                    ?: functions.createFunction(null, addr(THUNK), body, SourceType.DEFAULT)
+                thunk.setThunkedFunction(functions.getFunctionAt(addr(DTOR)))
             }
         }
     }
@@ -96,6 +99,14 @@ class StackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
     private fun classNamed(name: String) =
         program.symbolTable.getClassSymbol(name, program.globalNamespace)?.`object` as? GhidraClass
+
+    @Test
+    fun `the funclet of the FuncInfo's unwind map names the destructor`() {
+        build()
+        runCatching { EHFunctionInfoModel(program, addr(FUNC_INFO), DataValidationOptions()).validate() }
+            .exceptionOrNull()?.message mustBe null
+        program.localDestructors().map { it.entryPoint } mustBe listOf(addr(DTOR))
+    }
 
     @Test
     fun `an object MSVC unwinds on the stack gets a class off its destructor and the first function called on it`() {
