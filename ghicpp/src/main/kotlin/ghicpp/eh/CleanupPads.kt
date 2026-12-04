@@ -56,15 +56,14 @@ private enum class Frame(val base: String, val argument: String?, val clobbered:
 }
 
 /**
- * The functions the straight-line code before the call at [resume] calls with a local's address first: the
- * instructions back to the last jump or return, or to one of [receivers], where an SJLJ registration resumes after
- * a throw, read forward, following which register holds which displacement from [abi]'s frame base and what goes
- * on the stack's top.
+ * The functions the code before the call at [resume] calls with a local's address first: the instructions that run
+ * before it ([runsBefore]) back to a jump or return, or to one of [receivers], where an SJLJ registration resumes
+ * after a throw, read forward, following which register holds which displacement from [abi]'s frame base and what
+ * goes on the stack's top.
  */
 private fun Program.padDestroying(resume: Address, receivers: Set<Address>, abi: Frame): List<Address> {
-    val back = generateSequence(listing.getInstructionBefore(resume)) { listing.getInstructionBefore(it.address) }
+    val back = generateSequence(listing.getInstructionAt(resume)?.let(::runsBefore), ::runsBefore)
         .take(MAX_PAD)
-        .takeWhile { !it.flowType.isJump && !it.flowType.isTerminal }
         .toList()
     // Where the registration resumes, if not after a jump or return: the pads for each state fall through to the next.
     val start = back.indexOfFirst { it.address in receivers }
@@ -97,6 +96,19 @@ private fun Program.padDestroying(resume: Address, receivers: Set<Address>, abi:
         }
         called
     }
+}
+
+/**
+ * What runs right before [insn] in straight-line code: the instruction before it where that falls through, else the
+ * one conditional jump to it from before it, as the stack protector's check jumps over its failure call; null where
+ * neither, as after a jump or a return.
+ */
+private fun Program.runsBefore(insn: Instruction): Instruction? {
+    val before = listing.getInstructionBefore(insn.address) ?: return null
+    if (before.hasFallthrough()) return before
+    return referenceManager.getReferencesTo(insn.address)
+        .filter { it.referenceType.isConditional && it.referenceType.isJump && it.fromAddress < insn.address }
+        .singleOrNull()?.let { listing.getInstructionAt(it.fromAddress) }
 }
 
 /** The register operand [i] is, not one it addresses memory through. */
