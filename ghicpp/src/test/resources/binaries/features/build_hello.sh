@@ -47,7 +47,9 @@ case $tc in
   mingw421)
     apt_install mingw32
     i586-mingw32msvc-g++ -gstabs+ -O0 -static hello.cc -o hello_gcc421.exe
-    i586-mingw32msvc-objcopy --remove-section='.debug_*' hello_gcc421.exe
+    # lenny's objcopy takes no wildcards: name each .debug_* section (libgcc's DWARF) itself
+    i586-mingw32msvc-objcopy $(i586-mingw32msvc-objdump -h hello_gcc421.exe |
+      awk '$2 ~ /^\.debug_/ { printf " --remove-section=%s", $2 }') hello_gcc421.exe
     strip_all i586-mingw32msvc-strip hello_gcc421.exe hello_gcc421_stripped.exe
     ;;
   *) echo "unknown toolchain: $tc" >&2; exit 2 ;;
