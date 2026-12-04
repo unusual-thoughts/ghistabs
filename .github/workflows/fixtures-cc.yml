@@ -1,0 +1,287 @@
+name: Feature fixtures
+
+# Builds one source of ghicpp/src/test/resources/binaries/features with every toolchain the hello fixtures
+# were built with, one job per toolchain, each in the image README.md names, and uploads what it built
+# (artifacts <stem>-<toolchain>). Nothing is committed from here: the summary job says which builds match
+# the committed fixtures of the same name. fixtures-hello.yml calls it for hello.cc; run it by hand, or call
+# it, for any other source.
+# Sarge has no i386 image, so gcc 3.2.3, 3.3, 3.4 and the rebuilt MinGW 3.2.3 build in a debootstrapped
+# sarge i386 chroot. `container:` can't stand in for docker run: the runner's Node, which checkout and
+# upload-artifact need, doesn't run in i386 or pre-buster images.
+on:
+  workflow_call:
+    inputs:
+      source:
+        description: Source file in the features directory, e.g. hello.cc
+        type: string
+        required: true
+      toolchains:
+        description: Toolchains to build with, space-separated (gcc272 ... gcc13-nortti, mingw323, mingw345, mingw421, cl, clang-cl), or all
+        type: string
+        default: all
+      exit-code:
+        description: Exit code the Windows builds must return when run; empty to only print it
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Source file in the features directory, e.g. hello.cc
+        type: string
+        required: true
+      toolchains:
+        description: Toolchains to build with, space-separated (gcc272 ... gcc13-nortti, mingw323, mingw345, mingw421, cl, clang-cl), or all
+        type: string
+        default: all
+      exit-code:
+        description: Exit code the Windows builds must return when run; empty to only print it
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  FEATURES: ghicpp/src/test/resources/binaries/features
+  SOURCE: ${{ inputs.source }}
+
+jobs:
+  # The toolchains asked for, as one matrix per kind of job.
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      stem: ${{ steps.plan.outputs.stem }}
+      docker: ${{ steps.plan.outputs.docker }}
+      sarge: ${{ steps.plan.outputs.sarge }}
+      windows: ${{ steps.plan.outputs.windows }}
+    steps:
+      - id: plan
+        shell: python3 {0}
+        env:
+          TOOLCHAINS: ${{ inputs.toolchains }}
+        run: |
+          import json, os, re, sys
+          eol = lambda release: {"image": f"debian/eol:{release}", "platform": "linux/386"}
+          docker = {
+              "gcc272": eol("slink"), "gcc295": eol("potato"), "gcc41": eol("etch"), "gcc43": eol("lenny"),
+              "gcc44": eol("squeeze"), "gcc47": eol("wheezy"), "gcc49": eol("jessie"), "gcc6": eol("stretch"),
+              "gcc8": eol("buster"), "gcc10": eol("bullseye"),
+              "gcc12": {"image": "debian:bookworm", "platform": "linux/386"},
+              "gcc13-nortti": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
+              "mingw345": eol("etch"), "mingw421": eol("lenny"),
+          }
+          sarge = ["gcc32", "gcc33", "gcc34", "mingw323"]
+          windows = ["cl", "clang-cl"]
+          known = list(docker) + sarge + windows
+          asked = os.environ["TOOLCHAINS"].split()
+          if asked in ([], ["all"]):
+              asked = known
+          unknown = [t for t in asked if t not in known]
+          if unknown:
+              print(f"::error::unknown toolchains: {' '.join(unknown)}; known: {' '.join(known)}")
+              sys.exit(1)
+          source = os.environ["SOURCE"]
+          if not re.fullmatch(r"[A-Za-z0-9_]+\.(cc|cpp|c)", source):
+              print(f"::error::source must be a file name in the features directory, not {source!r}")
+              sys.exit(1)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"stem={source.rsplit('.', 1)[0]}\n")
+              out.write("docker=" + json.dumps([dict(toolchain=t, **docker[t]) for t in asked if t in docker]) + "\n")
+              out.write("sarge=" + json.dumps([t for t in asked if t in sarge]) + "\n")
+              out.write("windows=" + json.dumps([t for t in asked if t in windows]) + "\n")
+
+  docker:
+    name: ${{ matrix.toolchain }}
+    needs: plan
+    if: needs.plan.outputs.docker != '[]'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.docker) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: ${{ env.FEATURES }}
+      # gcc 2.7.2.3 and its g++272 as slink shipped them, unpacked rather than installed
+      - name: Fetch slink's gcc 2.7.2.3 debs
+        if: matrix.toolchain == 'gcc272'
+        run: |
+          mkdir debs && cd debs
+          b=http://archive.debian.org/debian/dists/slink/main/binary-i386
+          for d in interpreters/cpp_2.7.2.3-7.deb devel/gcc_2.7.2.3-7.deb devel/g++272_2.7.2.3-7.deb devel/binutils_2.9.1.0.19a-2.deb \
+                   devel/libc6-dev_2.0.7.19981211-6.deb devel/libg++272-dev_2.7.2.8-0.1.deb; do
+            curl -fsSLO --retry 3 "$b/$d"
+          done
+      - name: Build
+        run: |
+          mkdir -p out debs
+          docker run --rm --platform ${{ matrix.platform }} \
+            -v "$PWD/$FEATURES:/src:ro" -v "$PWD/out:/out" -v "$PWD/debs:/debs:ro" -w /src \
+            ${{ matrix.image }} sh build_fixture.sh ${{ matrix.toolchain }} "$SOURCE"
+      # The committed 4.2.1 fixtures went through a current objcopy and strip, not lenny's: lenny's takes no
+      # wildcard and keeps section alignment flags in the image.
+      - name: Drop 4.2.1's DWARF and strip it
+        if: matrix.toolchain == 'mingw421'
+        working-directory: out
+        env:
+          EXE: ${{ needs.plan.outputs.stem }}_gcc421
+        run: |
+          sudo chown "$USER" . $EXE.exe
+          objcopy --remove-section='.debug_*' $EXE.exe
+          strip --strip-all -R .stab -R .stabstr -R .comment -o ${EXE}_stripped.exe $EXE.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.plan.outputs.stem }}-${{ matrix.toolchain }}
+          path: out/
+
+  # Sarge's toolchains, in a sarge i386 chroot: debian/eol:sarge has no i386 image.
+  sarge:
+    name: ${{ matrix.toolchain }}
+    needs: plan
+    if: needs.plan.outputs.sarge != '[]'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: ${{ fromJSON(needs.plan.outputs.sarge) }}
+    env:
+      ROOT: /srv/sarge
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: ${{ env.FEATURES }}
+      - name: Debootstrap sarge i386
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q debootstrap
+          # MinGW 3.2.3 is rebuilt from source: the buildd set and the tools build_mingw323.sh names
+          extra=
+          if [ ${{ matrix.toolchain }} = mingw323 ]; then
+            extra="--variant=buildd --include=flex-old,bison,make,patch,bzip2"
+          fi
+          sudo debootstrap --arch=i386 --no-check-gpg $extra sarge "$ROOT" http://archive.debian.org/debian
+          sudo mount --bind /proc "$ROOT/proc"
+          sudo mount --bind /dev "$ROOT/dev"
+          sudo mkdir -p "$ROOT/src" "$ROOT/debs" "$ROOT/build/src2"
+          sudo cp "$FEATURES/$SOURCE" "$FEATURES"/build_fixture.sh "$FEATURES"/build_mingw323.sh "$ROOT/src/"
+      # gcc 3.2.3-9 as Debian last shipped it (sarge dropped 3.2), by snapshot.debian.org's file hashes
+      - name: Fetch gcc 3.2.3 debs
+        if: matrix.toolchain == 'gcc32'
+        working-directory: ${{ env.ROOT }}/debs
+        run: |
+          for f in cpp-3.2:b9fca060da623052bd2b0e7f56e0407d1f257029 g++-3.2:7864fac4dece9ead23d3ecc83a346c02a9fc1875 \
+                   gcc-3.2:849ab36170a9d15219a6590db86b985ab6e25edb gcc-3.2-base:ca3f600c0fa61012b633ae8c289a22e789c1d192 \
+                   libstdc++5-dev:f2acd345575d72cc5834224e1300c4cfa9e9c01f; do
+            sudo curl -fsSL --http1.1 --retry 5 --retry-all-errors -o "${f%%:*}_3.2.3-9_i386.deb" "https://snapshot.debian.org/file/${f#*:}"
+          done
+      # The MinGW-3.1.0-1 bundle's sources, and its binary release for c++config.h
+      - name: Fetch the MinGW 3.2.3 sources
+        if: matrix.toolchain == 'mingw323'
+        working-directory: ${{ env.ROOT }}/build/src2
+        run: |
+          b=https://downloads.sourceforge.net/project/mingw/OldFiles
+          for f in gcc-3.2.3-20030504-1-src.tar.gz mingw-runtime-3.1-src.tar.gz w32api-2.4-src.tar.gz \
+                   gcc-3.2.3-20030504-1.tar.gz "Previous%20Release_%20binutils-2.13.90/binutils-2.13.90-20030111-1-src.tar.gz"; do
+            sudo curl -fsSL --retry 3 -o "${f##*/}" "$b/$f"
+          done
+          ls -l
+      - name: Build
+        run: |
+          sudo chroot "$ROOT" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LANG=C \
+            /bin/sh -c "cd /src && sh build_fixture.sh ${{ matrix.toolchain }} $SOURCE"
+          mkdir out && sudo cp "$ROOT"/out/* out/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.plan.outputs.stem }}-${{ matrix.toolchain }}
+          path: out/
+
+  windows:
+    name: ${{ matrix.toolchain }}
+    needs: plan
+    if: needs.plan.outputs.windows != '[]'
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: ${{ fromJSON(needs.plan.outputs.windows) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: ${{ env.FEATURES }}
+      - name: Build
+        shell: cmd
+        env:
+          TOOLCHAIN: ${{ matrix.toolchain }}
+          STEM: ${{ needs.plan.outputs.stem }}
+          EXIT_CODE: ${{ inputs.exit-code }}
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
+          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x86 || exit /b 1
+          mkdir out
+          copy %FEATURES:/=\%\%SOURCE% out\ || exit /b 1
+          cd out
+          if "%TOOLCHAIN%"=="cl" (
+            cl /Bv 2>&1 | findstr /b "Microsoft" > compiler.txt
+            cl /c /Od /MD /EHsc /GR /Brepro %SOURCE% /Fo%STEM%.obj || exit /b 1
+            link /subsystem:console /Brepro %STEM%.obj /out:%STEM%_msvc.exe /map:%STEM%_msvc.map || exit /b 1
+            set EXE=%STEM%_msvc.exe
+          ) else (
+            "%ProgramFiles%\LLVM\bin\clang-cl" --version | findstr /b "clang" > compiler.txt
+            "%ProgramFiles%\LLVM\bin\clang-cl" --target=i686-pc-windows-msvc /c /Od /MD /EHsc /GR -Wno-c++11-narrowing -Wno-deprecated-register %SOURCE% /Fo%STEM%.obj || exit /b 1
+            "%ProgramFiles%\LLVM\bin\lld-link" /subsystem:console /brepro %STEM%.obj /out:%STEM%_msvc_clang.exe /map:%STEM%_msvc_clang.map || exit /b 1
+            set EXE=%STEM%_msvc_clang.exe
+          )
+          del %SOURCE% %STEM%.obj
+          type compiler.txt
+          %EXE%
+          set CODE=%ERRORLEVEL%
+          echo %EXE% exited %CODE%
+          if not "%EXIT_CODE%"=="" if not "%CODE%"=="%EXIT_CODE%" exit /b 1
+          exit /b 0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.plan.outputs.stem }}-${{ matrix.toolchain }}
+          path: out/
+
+  # One table: every build against the committed fixture of the same name.
+  summary:
+    needs: [ plan, docker, sarge, windows ]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            ${{ env.FEATURES }}
+            .github/scripts
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ needs.plan.outputs.stem }}-*
+          path: built
+      - name: Compare with the committed fixtures
+        env:
+          STEM: ${{ needs.plan.outputs.stem }}
+        run: |
+          {
+            echo "### \`$SOURCE\`"
+            echo
+            echo "| Toolchain | Compiler | Fixture | Size | Committed |"
+            echo "|---|---|---|---|---|"
+            for d in built/"$STEM"-*; do
+              [ -d "$d" ] || continue
+              tc=${d#built/$STEM-}
+              compiler=$(tr -d '\r' < "$d/compiler.txt" 2>/dev/null | head -1)
+              for f in "$d"/*; do
+                name=$(basename "$f")
+                case $name in compiler.txt|*.map) continue ;; esac
+                ref="$FEATURES/$name"
+                if [ ! -f "$ref" ]; then verdict="not committed"
+                elif cmp -s "$f" "$ref"; then verdict="identical"
+                elif pe=$(python3 -I .github/scripts/pe_cmp.py "$f" "$ref"); then verdict=$pe
+                else verdict="differs ($(stat -c %s "$ref") bytes committed)"
+                fi
+                echo "| $tc | $compiler | \`$name\` | $(stat -c %s "$f") | $verdict |"
+              done
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"

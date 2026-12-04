@@ -104,5 +104,4 @@ make all CFLAGS=-O2 CFLAGS_FOR_TARGET="$DBG -O2" CXXFLAGS_FOR_TARGET="$DBG -O2" 
 make install
 cd ..
 
-# the fixture, from hello.cc in /out
-cd /out && $T-g++ -gstabs+ -O0 -static hello.cc -o hello_gcc323_fullstabs.exe
+# The fixtures are built with $P/bin/$T-g++ -gstabs+ -O0 -static: build_fixture.sh mingw323.
