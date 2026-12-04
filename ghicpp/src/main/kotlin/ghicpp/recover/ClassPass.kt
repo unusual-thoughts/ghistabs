@@ -3,6 +3,7 @@ package ghicpp.recover
 import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
+import ghicpp.MemberAttrs.Companion.isPlacedByClassPass
 import ghicpp.MemberAttrs.Companion.recordPlaced
 import ghicpp.abi.slots
 import ghicpp.dissect.*
@@ -203,10 +204,14 @@ class ClassPass(
      * Whether [this]'s name and class are a guess this pass may replace with its own, being the later analysis:
      * it has no name, or one an analysis gave it in a class, as `RecoverClassesFromRTTIScript` names what it
      * places. A name a user or the debug info gave stays, and one an analysis gave a global function, such as
-     * Function ID's.
+     * Function ID's. That one stays once a class pass moved the function into its class too, so a rerun
+     * names it as the first run did, unless it is a slot name, which the pass gives again.
      */
-    private fun Function.guessed() = symbol.source == SourceType.DEFAULT ||
-        (symbol.source == SourceType.ANALYSIS && parentNamespace is GhidraClass)
+    private fun Function.guessed(): Boolean {
+        val passNamed = !program.isPlacedByClassPass(this) || SLOT_NAME.matches(name)
+        return symbol.source == SourceType.DEFAULT ||
+            (symbol.source == SourceType.ANALYSIS && parentNamespace is GhidraClass && passNamed)
+    }
 
     /** An empty struct for each class with none, before any function moves in ([stubClassStruct]). */
     private fun stubStructs(classes: Collection<ClassDecl>) {
@@ -328,6 +333,9 @@ class ClassPass(
 
     companion object {
         private const val VFUN = "vfun"
+
+        /** A name [slotName] gives, or `vfunctionN` as an earlier run and `RecoverClassesFromRTTIScript` gave. */
+        private val SLOT_NAME = Regex("""vfun(ction)?\d+(_\p{XDigit}+)?(_for_.+)?""")
 
         /** The bookmark category of the functions found to be `operator new` or `delete`, several of a kind. */
         const val OPERATOR_BOOKMARK = "Operator by use"
