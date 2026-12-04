@@ -3,16 +3,7 @@ package ghicpp.ooa
 import ghicpp.abi.generic.PlainVtables
 import ghicpp.abi.holdsPureVirtualStub
 import ghicpp.abi.msvc.Msvc
-import ghicpp.dissect.CalledObject
-import ghicpp.dissect.DECOMPILE_TIMEOUT_SECONDS
-import ghicpp.dissect.ObjectCall
-import ghicpp.dissect.PointerInto
-import ghicpp.dissect.constantAddress
-import ghicpp.dissect.decompileEach
-import ghicpp.dissect.objectCalls
-import ghicpp.dissect.offsetFrom
-import ghicpp.dissect.pointerInto
-import ghicpp.dissect.thisVariable
+import ghicpp.dissect.*
 import ghicpp.hierarchy.slotTablesOf
 import ghicpp.takesThisAt
 import ghicpp.thisAt
@@ -29,16 +20,10 @@ import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.data.VoidDataType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
-import ghidra.program.model.pcode.HighFunction
-import ghidra.program.model.pcode.HighFunctionDBUtil
-import ghidra.program.model.pcode.HighVariable
-import ghidra.program.model.pcode.PcodeOp
-import ghidra.program.model.pcode.Varnode
+import ghidra.program.model.pcode.*
 import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
-import ghidrakt.orThunked
-import ghidrakt.pointerAt
-import ghidrakt.rolledBack
+import ghidrakt.*
 import java.io.Writer
 
 /**
@@ -309,7 +294,6 @@ class OoFactExporter(private val program: Program, private val monitor: TaskMoni
                 .getStorageLocations(
                     program,
                     arrayOf<DataType>(VoidDataType.dataType) + Array(index + 1) { PointerDataType(dtm) },
-                    false,
                     false,
                 ).getOrNull(index + 1)?.firstVarnode?.let(::positionOf)
 
