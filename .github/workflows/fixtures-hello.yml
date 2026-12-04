@@ -3,8 +3,8 @@ name: Hello fixtures
 # Rebuilds the hello fixtures of ghicpp/src/test/resources/binaries/features from hello.cc, one job per
 # toolchain, each in the image README.md names, and uploads them. Nothing is committed from here: the
 # summary job says which builds match the committed fixtures byte for byte.
-# Not here yet, because no ready-made image has them: gcc 2.7.2 (slink debs unpacked), gcc 3.2.3,
-# 3.3 and 3.4 (sarge, which has no i386 image) and the rebuilt MinGW 3.2.3.
+# Sarge has no i386 image, so gcc 3.2.3, 3.3, 3.4 and the rebuilt MinGW 3.2.3 build in a debootstrapped
+# sarge i386 chroot instead.
 on:
   workflow_dispatch:
   pull_request:
@@ -13,6 +13,7 @@ on:
       - ".github/workflows/fixtures-hello.yml"
       - "ghicpp/src/test/resources/binaries/features/hello.cc"
       - "ghicpp/src/test/resources/binaries/features/build_hello.sh"
+      - "ghicpp/src/test/resources/binaries/features/build_mingw323.sh"
 
 permissions:
   contents: read
@@ -32,6 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { toolchain: gcc272,       image: "debian/eol:slink",   platform: linux/386 }
           - { toolchain: gcc295,       image: "debian/eol:potato",  platform: linux/386 }
           - { toolchain: gcc41,        image: "debian/eol:etch",    platform: linux/386 }
           - { toolchain: gcc43,        image: "debian/eol:lenny",   platform: linux/386 }
@@ -49,12 +51,89 @@ jobs:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: ${{ env.FEATURES }}
+      # gcc 2.7.2.3 and its g++272 as slink shipped them, unpacked rather than installed
+      - name: Fetch slink's gcc 2.7.2.3 debs
+        if: matrix.toolchain == 'gcc272'
+        run: |
+          mkdir debs && cd debs
+          b=http://archive.debian.org/debian/dists/slink/main/binary-i386
+          for d in devel/gcc_2.7.2.3-7.deb devel/g++272_2.7.2.3-7.deb devel/binutils_2.9.1.0.19a-2.deb \
+                   devel/libc6-dev_2.0.7.19981211-6.deb libs/libg++272_2.7.2.8-0.1.deb libs/libg++272-dev_2.7.2.8-0.1.deb; do
+            curl -fsSLO --retry 3 "$b/$d"
+          done
       - name: Build
         run: |
-          mkdir out
+          mkdir -p out debs
           docker run --rm --platform ${{ matrix.platform }} \
-            -v "$PWD/$FEATURES:/src:ro" -v "$PWD/out:/out" -w /src \
+            -v "$PWD/$FEATURES:/src:ro" -v "$PWD/out:/out" -v "$PWD/debs:/debs:ro" -w /src \
             ${{ matrix.image }} sh build_hello.sh ${{ matrix.toolchain }}
+      # The committed 4.2.1 fixtures went through a current objcopy and strip, not lenny's: lenny's takes no
+      # wildcard and keeps section alignment flags in the image.
+      - name: Drop 4.2.1's DWARF and strip it
+        if: matrix.toolchain == 'mingw421'
+        working-directory: out
+        run: |
+          sudo chown "$USER" . hello_gcc421.exe
+          objcopy --remove-section='.debug_*' hello_gcc421.exe
+          strip --strip-all -R .stab -R .stabstr -R .comment -o hello_gcc421_stripped.exe hello_gcc421.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hello-${{ matrix.toolchain }}
+          path: out/
+
+  # Sarge's toolchains, in a sarge i386 chroot: debian/eol:sarge has no i386 image.
+  sarge:
+    name: ${{ matrix.toolchain }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: [ gcc32, gcc33, gcc34, mingw323 ]
+    env:
+      ROOT: /srv/sarge
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: ${{ env.FEATURES }}
+      - name: Debootstrap sarge i386
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q debootstrap
+          # MinGW 3.2.3 is rebuilt from source: the buildd set and the tools build_mingw323.sh names
+          extra=
+          if [ ${{ matrix.toolchain }} = mingw323 ]; then
+            extra="--variant=buildd --include=flex-old,bison,make,patch,bzip2"
+          fi
+          sudo debootstrap --arch=i386 --no-check-gpg $extra sarge "$ROOT" http://archive.debian.org/debian
+          sudo mount --bind /proc "$ROOT/proc"
+          sudo mount --bind /dev "$ROOT/dev"
+          sudo mkdir -p "$ROOT/src" "$ROOT/debs" "$ROOT/build/src2"
+          sudo cp "$FEATURES"/hello.cc "$FEATURES"/build_hello.sh "$FEATURES"/build_mingw323.sh "$ROOT/src/"
+      # gcc 3.2.3-9 as Debian last shipped it (sarge dropped 3.2), by snapshot.debian.org's file hashes
+      - name: Fetch gcc 3.2.3 debs
+        if: matrix.toolchain == 'gcc32'
+        working-directory: ${{ env.ROOT }}/debs
+        run: |
+          for f in cpp-3.2:b9fca060da623052bd2b0e7f56e0407d1f257029 g++-3.2:7864fac4dece9ead23d3ecc83a346c02a9fc1875 \
+                   gcc-3.2:849ab36170a9d15219a6590db86b985ab6e25edb gcc-3.2-base:ca3f600c0fa61012b633ae8c289a22e789c1d192 \
+                   libstdc++5-dev:f2acd345575d72cc5834224e1300c4cfa9e9c01f; do
+            sudo curl -fsSL --retry 3 -o "${f%%:*}_3.2.3-9_i386.deb" "https://snapshot.debian.org/file/${f#*:}"
+          done
+      # The MinGW-3.1.0-1 bundle's sources, and its binary release for c++config.h
+      - name: Fetch the MinGW 3.2.3 sources
+        if: matrix.toolchain == 'mingw323'
+        working-directory: ${{ env.ROOT }}/build/src2
+        run: |
+          b=https://downloads.sourceforge.net/project/mingw/OldFiles
+          for f in gcc-3.2.3-20030504-1-src.tar.gz mingw-runtime-3.1-src.tar.gz w32api-2.4-src.tar.gz \
+                   gcc-3.2.3-20030504-1.tar.gz "Previous%20Release_%20binutils-2.13.90/binutils-2.13.90-20030111-1-src.tar.gz"; do
+            sudo curl -fsSL --retry 3 -o "${f##*/}" "$b/$f"
+          done
+          ls -l
+      - name: Build
+        run: |
+          sudo chroot "$ROOT" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LANG=C \
+            /bin/sh -c 'cd /src && sh build_hello.sh ${{ matrix.toolchain }}'
+          mkdir out && sudo cp "$ROOT"/out/hello_* "$ROOT"/out/compiler.txt out/
       - uses: actions/upload-artifact@v7
         with:
           name: hello-${{ matrix.toolchain }}
@@ -106,33 +185,21 @@ jobs:
 
   # One table: every rebuilt fixture against the committed one.
   summary:
-    needs: [ gcc, msvc ]
+    needs: [ gcc, sarge, msvc ]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: ${{ env.FEATURES }}
+          sparse-checkout: |
+            ${{ env.FEATURES }}
+            .github/scripts
       - uses: actions/download-artifact@v8
         with:
           pattern: hello-*
           path: built
       - name: Compare with the committed fixtures
         run: |
-          # Old ld stamps the link time into a PE header, and the checksum follows it: compare without them.
-          cat > pe_cmp.py <<'EOF'
-          import struct, sys
-          def norm(p):
-              b = bytearray(open(p, 'rb').read())
-              if b[:2] != b'MZ':
-                  return None
-              pe = struct.unpack_from('<I', b, 0x3c)[0]
-              b[pe + 8:pe + 12] = bytes(4)    # COFF TimeDateStamp
-              b[pe + 88:pe + 92] = bytes(4)   # optional header CheckSum
-              return b
-          a, b = norm(sys.argv[1]), norm(sys.argv[2])
-          sys.exit(0 if a is not None and a == b else 1)
-          EOF
           {
             echo "| Toolchain | Compiler | Fixture | Size | Committed |"
             echo "|---|---|---|---|---|"
@@ -145,7 +212,7 @@ jobs:
                 ref="$FEATURES/$name"
                 if [ ! -f "$ref" ]; then verdict="not committed"
                 elif cmp -s "$f" "$ref"; then verdict="identical"
-                elif python3 -I "$GITHUB_WORKSPACE/pe_cmp.py" "$f" "$ref"; then verdict="identical but for the PE timestamp and checksum"
+                elif pe=$(python3 -I .github/scripts/pe_cmp.py "$f" "$ref"); then verdict=$pe
                 else verdict="differs ($(stat -c %s "$ref") bytes committed)"
                 fi
                 echo "| $tc | $compiler | \`$name\` | $(stat -c %s "$f") | $verdict |"

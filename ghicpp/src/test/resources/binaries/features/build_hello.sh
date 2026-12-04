@@ -1,11 +1,14 @@
 #!/bin/sh
 # Builds the hello fixtures of one toolchain from hello.cc, the way README.md says each was built.
-# Runs inside the toolchain's image (fixtures-hello.yml picks it) as root, with hello.cc in the
-# current directory; the fixtures land in /out, which is the directory their stabs record.
+# Runs as root inside the toolchain's image, or for sarge's toolchains inside a debootstrapped sarge
+# i386 chroot (fixtures-hello.yml sets either up), with hello.cc in the current directory; the
+# fixtures land in /out, which is the directory their stabs record. Toolchains that come as loose
+# .debs (gcc272, gcc32) find them in /debs.
 #   build_hello.sh <toolchain>
 # Kept to plain sh: potato's ash runs it too.
 set -e
 tc=$1
+src=$(pwd)
 mkdir -p /out
 cp hello.cc /out/
 cd /out
@@ -21,6 +24,24 @@ stabs() { $1 -gstabs+ -O0 hello.cc -o "$2"; }
 strip_all() { $1 --strip-all -R .stab -R .stabstr -R .comment -o "$3" "$2"; }
 
 case $tc in
+  gcc272)
+    # slink's dpkg fails in a container: unpack gcc 2.7.2.3, its g++272, libg++272 and binutils
+    for d in /debs/*.deb; do dpkg-deb -x "$d" /; done
+    g++272 -gstabs+ -O0 -static -fhandle-exceptions hello.cc -o hello_elf_gcc272
+    ;;
+  gcc32)
+    # sarge dropped gcc 3.2: its 3.2.3-9 debs come from snapshot.debian.org
+    apt_install libc6-dev binutils libstdc++5
+    dpkg -i --force-depends /debs/*.deb
+    stabs g++-3.2 hello_elf_gcc32
+    ;;
+  gcc33)   apt_install g++;                stabs g++ hello_elf_gcc33 ;;
+  gcc34)   apt_install g++-3.4;            stabs g++-3.4 hello_elf_gcc34 ;;
+  mingw323)
+    # build_mingw323.sh rebuilds the toolchain in /build, its sources in /build/src2, and builds
+    # the fixture from /out/hello.cc
+    sh "$src/build_mingw323.sh"
+    ;;
   gcc295)  apt_install g++;                stabs g++ hello_elf_gcc295 ;;
   gcc41)   apt_install g++;                stabs g++ hello_elf_gcc41 ;;
   gcc43)   apt_install g++;                stabs g++ hello_elf_gcc43 ;;
@@ -47,10 +68,7 @@ case $tc in
   mingw421)
     apt_install mingw32
     i586-mingw32msvc-g++ -gstabs+ -O0 -static hello.cc -o hello_gcc421.exe
-    # lenny's objcopy takes no wildcards: name each .debug_* section (libgcc's DWARF) itself
-    i586-mingw32msvc-objcopy $(i586-mingw32msvc-objdump -h hello_gcc421.exe |
-      awk '$2 ~ /^\.debug_/ { printf " --remove-section=%s", $2 }') hello_gcc421.exe
-    strip_all i586-mingw32msvc-strip hello_gcc421.exe hello_gcc421_stripped.exe
+    # then fixtures-hello.yml drops its DWARF and strips it with the runner's binutils
     ;;
   *) echo "unknown toolchain: $tc" >&2; exit 2 ;;
 esac
@@ -58,6 +76,10 @@ esac
 rm hello.cc
 # Which compiler this was, for the run's summary.
 case $tc in
+  gcc272) g++272 --version ;;
+  gcc32) g++-3.2 --version | head -1 ;;
+  gcc34) g++-3.4 --version | head -1 ;;
+  mingw323) /mingw/bin/mingw32-g++ --version | head -1 ;;
   mingw*) i586-mingw32msvc-g++ --version | head -1 ;;
   *) g++ --version | head -1 ;;
 esac > /out/compiler.txt
