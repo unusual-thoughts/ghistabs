@@ -5,8 +5,10 @@ import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassEdit
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.abi.slotDefinition
+import ghicpp.dissect.FieldRetype
 import ghicpp.dissect.updateFieldTypes
 import ghicpp.hierarchy.ClassHierarchy.*
+import ghidra.app.util.NamespaceUtils
 import ghidra.program.model.data.*
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Function
@@ -95,8 +97,25 @@ internal fun ClassHierarchy.derivesFrom(cls: ClassView, ancestor: ClassView): Bo
 }
 
 /** What a class's bases come from when that is worth a warning before changing them: null if nothing solid. */
-internal fun ClassView.solidSource(): String? =
-    origin.desc.removePrefix("from ").takeIf { origin.baseSource == SourceType.IMPORTED }
+internal fun ClassView.solidSource(): String? = origin.desc.removePrefix("from ").takeIf {
+    // With no bases, whether its origin says it has none; a hand edit's own say is the user's.
+    if (bases.isEmpty()) {
+        origin.basesKnown && origin != Origin.EDITED
+    } else {
+        bases.any {
+            it.source == SourceType.IMPORTED
+        }
+    }
+}
+
+/**
+ * Whether its bases are stated rather than guessed or unknown: each by the stabs, RTTI or a hand edit, or, with
+ * none, by an origin that says it has none.
+ */
+val ClassView.basesStated: Boolean
+    get() = if (bases.isEmpty()) origin.basesKnown else bases.all { it.source in STATED_BASES }
+
+private val STATED_BASES = setOf(SourceType.IMPORTED, SourceType.USER_DEFINED)
 
 /** What ties [member] to its class when that is worth a warning before moving it: null if nothing does. */
 fun Program.memberSource(member: Member): String? = when {
@@ -110,7 +129,8 @@ fun Program.memberSource(member: Member): String? = when {
 
 /**
  * Sets [owner]'s bases to [bases], by hand ([ClassHierarchyRecords.EDITS]): the class then shows these
- * whatever its stabs or typeinfo say.
+ * whatever its stabs or typeinfo say. A base it already had keeps who stated it; one added or changed here is the
+ * user's.
  */
 fun Program.setBases(owner: ClassView, bases: List<BaseRef>) {
     val entries = bases.map {
@@ -120,6 +140,7 @@ fun Program.setBases(owner: ClassView, bases: List<BaseRef>) {
             it.isVirtual,
             it.access ?: Access.PUBLIC,
             it.offset,
+            it.source ?: SourceType.USER_DEFINED,
         )
     }
     writeClassEdit(owner.id, ClassHierarchyRecords.Entry(owner.structId, entries))
@@ -220,6 +241,22 @@ fun Program.moveMember(member: Member, target: ClassView) {
     sym.setNameAndNamespace(sym.name, ns, sym.source.takeUnless { it == SourceType.DEFAULT } ?: SourceType.USER_DEFINED)
 }
 
+/**
+ * Moves [func] into the class at [path] (`ns::Cls`, from the global namespace), made where there is none, a
+ * namespace so named made a class, and makes it a method of it ([makeMethod]): `__thiscall`, its `this` typed
+ * with the class's struct, which a class with none gets empty first ([stubClassStruct]). Its name stays. The
+ * class; throws what Ghidra does (a bad path, a name taken there, a signature refused).
+ */
+fun Program.moveIntoClass(func: Function, path: String): GhidraClass {
+    val ns = NamespaceUtils.createNamespaceHierarchy(path, globalNamespace, this, SourceType.USER_DEFINED)
+        ?: error("no namespace at $path")
+    val cls = ns as? GhidraClass ?: NamespaceUtils.convertNamespaceToClass(ns)
+    stubClassStruct(cls)
+    if (func.parentNamespace != cls) func.setParentNamespace(cls)
+    func.makeMethod()
+    return cls
+}
+
 fun Program.resolve(cls: ClassView) = symbolTable.getSymbol(cls.id)?.`object` as? GhidraClass
 
 /** The functions [ns] holds, its thunks and imports aside. */
@@ -233,11 +270,15 @@ internal fun Program.functionOf(m: Member): Function? = m.takeIf { it.kind == Me
 
 /**
  * Retypes [cls]'s own fields off what [methods] load and store through `this`, or off all of [methodsOf] its
- * namespace's when null.
+ * namespace's when null. The fields it typed.
  */
-internal fun Program.updateFieldTypes(cls: ClassView, methods: List<Function>?, monitor: TaskMonitor) {
-    val ns = resolve(cls) ?: return
-    updateFieldTypes(ns, methods ?: methodsOf(ns), monitor)
+internal fun Program.updateFieldTypes(
+    cls: ClassView,
+    methods: List<Function>?,
+    monitor: TaskMonitor,
+): List<FieldRetype> {
+    val ns = resolve(cls) ?: return emptyList()
+    return updateFieldTypes(ns, methods ?: methodsOf(ns), monitor)
 }
 
 /**
@@ -245,14 +286,44 @@ internal fun Program.updateFieldTypes(cls: ClassView, methods: List<Function>?, 
  * pass gives each function one, shared by every table holding it.
  */
 internal fun Program.slotDefinitionsOf(func: Function): Set<FunctionDefinition> =
+    slotFieldsOf(func).mapNotNull { it.definition }.toSet()
+
+/** The fields of the laid vftables pointing at [func] or at a thunk to it. */
+private fun Program.slotFieldsOf(func: Function): List<DataTypeComponent> =
     (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).asSequence()
         .flatMap { referenceManager.getReferencesTo(it).iterator().asSequence() }
         .mapNotNull { ref ->
             val table = listing.getDataContaining(ref.fromAddress)?.takeIf { it.dataType is Structure }
             val slot = table?.getPrimitiveAt(ref.fromAddress.subtract(table.address).toInt())
-            (slot?.dataType as? Pointer)?.dataType as? FunctionDefinition
+            (slot?.parent?.baseDataType as? Structure)?.getComponent(slot.componentIndex)
         }
-        .toSet()
+        .distinct().toList()
+
+private val DataTypeComponent.definition get() = (dataType as? Pointer)?.dataType as? FunctionDefinition
+
+/**
+ * Names and types each slot holding [func] that is still as it was laid, its comment the address it points
+ * at ([ghicpp.abi.VftableBuilder.addSlot]), after [func] as it is now. The field and its definition take its
+ * name, and the definition its signature, so a table laid before a pass named [func] and moved it into its
+ * class reads as the pass left it. A slot typed otherwise, by hand or off an override, stays. How many
+ * fields it changed.
+ */
+internal fun Program.followInSlots(func: Function): Int {
+    val laid = (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).map { "$it" }
+    return slotFieldsOf(func).count { field ->
+        val def = field.definition?.takeIf { field.comment in laid } ?: return@count false
+        val before = field.fieldName to def.getPrototypeString(true)
+        def.replaceWith(slotDefinition(def.categoryPath, def.name, func.signature, dataTypeManager))
+        // An overload, or a function in two slots of one table, takes a `_1` suffix, as the table was laid.
+        val used = (field.parent as Structure).definedComponents.filter { it.ordinal != field.ordinal }
+            .mapNotNull { it.fieldName }.toSet()
+        val name = generateSequence(0) { it + 1 }.map { if (it == 0) func.name else "${func.name}_$it" }
+            .first { it !in used }
+        runCatching { field.fieldName = name }
+        runCatching { if (def.name != name) def.name = name }
+        before != (field.fieldName to def.getPrototypeString(true))
+    }
+}
 
 /**
  * Copies [func]'s signature into each of its [slotDefinitionsOf], as `ApplyClassFunctionSignatureUpdatesScript`

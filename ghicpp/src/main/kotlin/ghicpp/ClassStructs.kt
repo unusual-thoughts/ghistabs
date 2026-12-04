@@ -78,9 +78,28 @@ fun DiagnosticSink.placeBase(
         }
 }
 
-/** The class's struct where `RecoverClassesFromRTTIScript` files it. */
+/**
+ * The class's struct: its [knownLayout] where an archive gives one, else where `RecoverClassesFromRTTIScript`
+ * files it.
+ */
 fun Program.classStruct(ns: GhidraClass) =
-    dataTypeManager.getDataType(ClassNaming.vftableCategory(ns), ns.name) as? Structure
+    knownLayout(ns) ?: dataTypeManager.getDataType(ClassNaming.vftableCategory(ns), ns.name) as? Structure
+
+/**
+ * The layout an archive gives the class, at its namespace path (`/std/basic_streambuf<…>` for
+ * `std::basic_streambuf<…>`), as the bundled MSVC runtime archives do ([ghicpp.stl.StlApplier]): what the
+ * class passes take as it is, rather than size and fill a struct of their own.
+ */
+fun Program.knownLayout(ns: GhidraClass): Structure? {
+    val scopes = ns.getPathList(true).dropLast(1)
+    val category = if (scopes.isEmpty()) CategoryPath.ROOT else CategoryPath(CategoryPath.ROOT, scopes)
+    val struct = dataTypeManager.getDataType(category, ns.name)
+    return (struct as? Structure)?.takeIf { it.isKnownLayout() }
+}
+
+/** Whether this struct is a defined one linked to an archive ([knownLayout]), which no class pass changes. */
+fun Structure.isKnownLayout() = !isNotYetDefined &&
+    sourceArchive?.archiveType.let { it == ArchiveType.FILE || it == ArchiveType.PROJECT }
 
 /**
  * Gives [ns] an empty [classStruct] where it has none. Done before any function moves into [ns]: a `__thiscall`
@@ -104,10 +123,10 @@ fun Program.stubClassStruct(ns: GhidraClass) {
 private const val GHIDRA_PLACEHOLDER = "PlaceHolder Class Structure"
 
 /**
- * Gives [ns] a [classStruct] of [size] bytes, or grows its own to them. Where its last field is one of its own
- * `<Class>_data` structs, or, split around a deriving class's vptr, its own `_fields` run ending in one, that grows
- * with it, so the fields its constructors store past the old end are refilled there. A base's `_fields` part keeps
- * its size: it is the base's, which grew none.
+ * Gives [ns] a [classStruct] of [size] bytes, or grows its own to them; a [knownLayout] stays as it is. Where its
+ * last field is one of its own `<Class>_data` structs, or, split around a deriving class's vptr, its own `_fields`
+ * run ending in one, that grows with it, so the fields its constructors store past the old end are refilled there.
+ * A base's `_fields` part keeps its size: it is the base's, which grew none.
  */
 fun Program.sizeClassStruct(ns: GhidraClass, size: Int) {
     if (size <= 0) return
@@ -116,6 +135,8 @@ fun Program.sizeClassStruct(ns: GhidraClass, size: Int) {
             StructureDataType(ClassNaming.vftableCategory(ns), ns.name, size),
             DataTypeConflictHandler.KEEP_HANDLER,
         )
+
+        else if struct.isKnownLayout() -> Unit
 
         else if struct.isZeroLength -> struct.growStructure(size)
 
@@ -169,9 +190,9 @@ internal fun DiagnosticSink.placeMember(owner: Structure, at: Int, member: Struc
                 into = part.dataType as Structure
             }
 
-            part != null && into == owner && owner.isOwnData(part) -> {
+            part != null && owner.stretchesData(into, part) -> {
                 val start = minOf(part.offset, offset)
-                into = owner.stretch(part, range)
+                into = into.stretch(part, range)
                 offset -= start
                 ownData = true
             }
@@ -225,17 +246,17 @@ private fun DataTypeComponent.endsAtEndOf(struct: Structure) =
     offset + length == if (struct.isZeroLength) 0 else struct.length
 
 /**
- * Where [length] bytes at [at] in this class struct go first, and at what offset into it: past the run of its own
- * fields ([isOwnFields]) with nothing laid after it, into that run, stretched to hold them, which each class
- * deriving from it holds too; else into this. Short of the end too, as a struct sized ahead of its fields holds
- * undefined bytes past that run, which they go over.
+ * Where [length] bytes at [at] in this class struct go first, and at what offset into it: past the run of its
+ * own fields ([isOwnFields]) with nothing laid after it, or starting in it and running past its end, into that
+ * run, stretched to hold them, which each class deriving from it holds too; else into this. Short of the end
+ * too, as a struct sized ahead of its fields holds undefined bytes past that run, which they go over.
  */
 private fun Structure.landing(at: Int, length: Int): Pair<Structure, Int> {
     settle()
     val tail = definedComponents.lastOrNull { isOwnFields(it) }?.takeIf { run ->
         definedComponents.none { it.ordinal > run.ordinal && it.length > 0 && it.offset < at + length }
     }
-    if (tail == null || at < tail.offset + tail.length) return this to at
+    if (tail == null || at < tail.offset || at + length <= tail.offset + tail.length) return this to at
     return stretch(tail, at.withLength(length)) to at - tail.offset
 }
 
@@ -249,9 +270,15 @@ fun Structure.isOwnData(part: DataTypeComponent) = (part.dataType as? Structure)
  * bases laid inside it, without the vptr a deriving class took over ([BaseSplitter]); filed beside it, or
  * beside its self-base.
  */
-fun Structure.isOwnFields(part: DataTypeComponent) = (part.dataType as? Structure)?.let {
-    it.categoryPath.isAncestorOrSelf(categoryPath) && it.name.startsWith(name + ClassNaming.FIELDS)
-} == true
+fun Structure.isOwnFields(part: DataTypeComponent) = (part.dataType as? Structure)?.let(::holdsRun) == true
+
+/** Whether [part] of [into], this class struct or one of its own `_fields` runs, is its own `<Class>_data`. */
+private fun Structure.stretchesData(into: Structure, part: DataTypeComponent) =
+    (into == this || holdsRun(into)) && isOwnData(part)
+
+/** Whether [run] is one of this class struct's own `<Class>_fields` runs ([isOwnFields]). */
+private fun Structure.holdsRun(run: Structure) =
+    run.categoryPath.isAncestorOrSelf(categoryPath) && run.name.startsWith(name + ClassNaming.FIELDS)
 
 /**
  * Whether this class struct holds only fields the class pass inferred, laid in it with no `<Class>_data` struct

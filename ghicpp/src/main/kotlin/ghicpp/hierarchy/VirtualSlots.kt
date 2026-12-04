@@ -6,16 +6,13 @@ import ghicpp.ClassNaming
 import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.ClassRecordSource
 import ghicpp.CxxAbi
-import ghicpp.abi.functionSlots
+import ghicpp.abi.*
 import ghicpp.abi.gcc2.Gcc2Abi
 import ghicpp.abi.gcc2.Gcc2Plain
-import ghicpp.abi.holdsPureVirtualStub
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.itanium.ItaniumStructor
 import ghicpp.abi.msvc.Msvc
 import ghicpp.abi.msvc.MsvcStructor
-import ghicpp.abi.ofVftable
-import ghicpp.abi.ofVtableSymbol
 import ghicpp.classStruct
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
@@ -61,11 +58,14 @@ data class SlotRenames(val functions: Int, val fields: Int, val skipped: List<St
  * Where a slot is, and what it holds, is read off memory by the ABI's geometry, laid or not; its name and
  * type are its field's ([field]), in whatever struct is laid over it, edited or not.
  */
+// One query or edit per slot question the class tree and the decompiler ask: 14, past the stock 11.
+@Suppress("TooManyFunctions")
 class VirtualSlots(private val program: Program, private val hierarchy: ClassHierarchy) {
     private val tables: Map<Long, List<SlotTable>> =
         hierarchy.classes.associate { c -> c.id to program.resolve(c)?.let(program::slotTablesOf).orEmpty() }
-    private val owner: Map<Address, ClassView> =
-        hierarchy.classes.flatMap { c -> tables[c.id].orEmpty().map { it.address to c } }.toMap()
+
+    /** The class each table is of. Of a slot's [root]'s: the base that first declares the slot. */
+    val owner = hierarchy.classes.flatMap { c -> tables[c.id].orEmpty().map { it.address to c } }.toMap()
     private val byAddress: Map<Address, SlotTable> = tables.values.flatten().associateBy { it.address }
 
     /** Every slot of [cls]'s tables. */
@@ -91,12 +91,15 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val seen = HashSet<Address>()
         return slotsOf(cls).sorted().mapNotNull { slot ->
             target(slot)?.takeIf { it.parentNamespace.path != cls.path && seen.add(it.entryPoint) }?.run {
+                val ownerPath = parentNamespace.takeUnless { it.isGlobal }?.path.orEmpty()
                 ClassHierarchy.InheritedSlot(
-                    parentNamespace.takeUnless { it.isGlobal }?.path.orEmpty(),
+                    ownerPath,
                     name,
                     entryPoint,
                     slot,
                     getPrototypeString(false, false),
+                    owner[root(slot).table]?.path,
+                    folded = ownerPath.isEmpty() && isTrivialStub(),
                 )
             }
         }
@@ -112,7 +115,15 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         while (true) {
             val up = byAddress[s.table]?.let(::extended)?.takeIf { seen.add(it.address) } ?: break
             if (s.index >= up.pfns.size) break
-            s = VirtualSlot(up.address, up.label, s.index)
+            val next = VirtualSlot(up.address, up.label, s.index)
+            // A gcc 2.x table ends in a null entry, read as one more slot: no slot to override. An Itanium
+            // abstract class's destructor slots hold null too, and are overridden.
+            if (s.index == up.pfns.lastIndex && pointee(next)?.offset == 0L &&
+                CxxAbi.ofVftable(program, up.address) is Gcc2Abi
+            ) {
+                break
+            }
+            s = next
             yield(s)
         }
     }
@@ -142,6 +153,49 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
                 .onSuccess { functions++ }.onFailure { skipped += "${f.qualifiedName}: ${it.message}" }
         }
         return SlotRenames(functions, slots.count { nameSlot(it, newName, skipped) }, skipped)
+    }
+
+    /**
+     * The slots whose field is [struct]'s at [offset], in every table laid with [struct]: the slot a call the
+     * decompiler shows through `vptr->field` goes through.
+     */
+    fun slotsAt(struct: Structure, offset: Int): List<VirtualSlot> {
+        val dtm = program.dataTypeManager
+        val id = dtm.getID(struct)
+        val ordinal = struct.getComponentContaining(offset)?.ordinal ?: return emptyList()
+        return hierarchy.classes.flatMap(::slotsOf).filter { slot ->
+            field(slot)?.let { (laid, f) -> f.ordinal == ordinal && dtm.getID(laid) == id } == true
+        }
+    }
+
+    /**
+     * The functions the slot whose field is [struct]'s at [offset] ([slotsAt]) holds, each once, in the tables laid
+     * with [struct]; where those hold none, empty or pure virtual, the overrides of it the tables deriving from
+     * them hold.
+     */
+    fun targetsAt(struct: Structure, offset: Int): List<Function> {
+        val at = slotsAt(struct, offset)
+        val own = at.mapNotNull(::target)
+        if (own.isNotEmpty()) return own.distinctBy { it.entryPoint }
+        val roots = at.map(::root).toSet()
+        return hierarchy.classes.flatMap(::slotsOf).filter { root(it) in roots }.mapNotNull(::target)
+            .distinctBy { it.entryPoint }
+    }
+
+    /**
+     * Renames the slot whose field is [struct]'s at [offset] ([slotsAt]) to [newName], and the same slot in
+     * every table, overriding it or overridden by it: as [rename] does, off a function one of them holds, else,
+     * each being empty or pure virtual, its fields alone. Throws where no laid table types a slot with that field.
+     */
+    fun renameField(struct: Structure, offset: Int, newName: String): SlotRenames {
+        val at = slotsAt(struct, offset)
+        require(at.isNotEmpty()) { "No vftable of a known class is laid with ${struct.name} there" }
+        val roots = at.map(::root).toSet()
+        val same = hierarchy.classes.flatMap(::slotsOf).filter { root(it) in roots }
+        // The clicked table's own function first: a slot it fills is the one meant, whatever else shares it.
+        (at + same).firstNotNullOfOrNull(::target)?.let { return rename(it, newName) }
+        val skipped = mutableListOf<String>()
+        return SlotRenames(0, same.count { nameSlot(it, newName, skipped) }, skipped)
     }
 
     /** Names each of [slots] after the function it holds, when that function has a name of its own. */
