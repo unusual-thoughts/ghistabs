@@ -272,14 +272,17 @@ internal fun Program.followInSlots(func: Function): Int {
     return slotFieldsOf(func).count { field ->
         val def = field.definition?.takeIf { field.comment in laid } ?: return@count false
         val before = field.fieldName to def.getPrototypeString(true)
-        def.replaceWith(slotDefinition(def.categoryPath, def.name, func.signature, dataTypeManager))
-        // An overload, or a function in two slots of one table, takes a `_1` suffix, as the table was laid.
+        // Only what changed: each edit of a definition has Ghidra sort every type of the program.
+        val signed = slotDefinition(def.categoryPath, def.name, func.signature, dataTypeManager)
+        if (signed.getPrototypeString(true) != before.second) def.replaceWith(signed)
+        // An overload, or a function in two slots of one table, takes a `_1` suffix, as the table was laid. The
+        // definition, which tables share, takes the function's name alone.
         val used = (field.parent as Structure).definedComponents.filter { it.ordinal != field.ordinal }
             .mapNotNull { it.fieldName }.toSet()
         val name = generateSequence(0) { it + 1 }.map { if (it == 0) func.name else "${func.name}_$it" }
             .first { it !in used }
-        runCatching { field.fieldName = name }
-        runCatching { if (def.name != name) def.name = name }
+        if (field.fieldName != name) runCatching { field.fieldName = name }
+        if (def.name != func.name) runCatching { def.name = func.name }
         before != (field.fieldName to def.getPrototypeString(true))
     }
 }
