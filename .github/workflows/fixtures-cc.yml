@@ -137,7 +137,7 @@ jobs:
           b=http://archive.debian.org/debian/dists/slink/main/binary-i386
           for d in interpreters/cpp_2.7.2.3-7.deb devel/gcc_2.7.2.3-7.deb devel/g++272_2.7.2.3-7.deb devel/binutils_2.9.1.0.19a-2.deb \
                    devel/libc6-dev_2.0.7.19981211-6.deb devel/libg++272-dev_2.7.2.8-0.1.deb; do
-            curl -fsSLO --retry 3 "$b/$d"
+            curl -fsSLO --retry 5 --retry-all-errors "$b/$d"
           done
       # gcc 3.2.3-9 as Debian last shipped it (sarge dropped 3.2), by snapshot.debian.org's file hashes
       - name: Fetch gcc 3.2.3 debs
@@ -157,12 +157,12 @@ jobs:
           b=https://downloads.sourceforge.net/project/mingw/OldFiles
           for f in gcc-3.2.3-20030504-1-src.tar.gz mingw-runtime-3.1-src.tar.gz w32api-2.4-src.tar.gz \
                    gcc-3.2.3-20030504-1.tar.gz "Previous%20Release_%20binutils-2.13.90/binutils-2.13.90-20030111-1-src.tar.gz"; do
-            curl -fsSL --retry 3 -o "${f##*/}" "$b/$f"
+            curl -fsSL --retry 5 --retry-all-errors -o "${f##*/}" "$b/$f"
           done
       # xwin fetches the MSVC CRT and the Windows SDK clang-cl compiles and links against
       - name: Fetch xwin
         if: matrix.kind == 'clang-cl'
-        run: curl -fsSL --retry 3 https://github.com/Jake-Shadle/xwin/releases/download/0.6.5/xwin-0.6.5-x86_64-unknown-linux-musl.tar.gz | tar xz --strip-components=1 -C debs
+        run: curl -fsSL --retry 5 --retry-all-errors https://github.com/Jake-Shadle/xwin/releases/download/0.6.5/xwin-0.6.5-x86_64-unknown-linux-musl.tar.gz | tar xz --strip-components=1 -C debs
       - name: Build
         env:
           PKG: ${{ matrix.pkg }}
