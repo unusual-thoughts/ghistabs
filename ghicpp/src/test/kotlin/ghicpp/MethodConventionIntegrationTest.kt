@@ -2,6 +2,7 @@ package ghicpp
 
 import ghicpp.MemberAttrs.Companion.recordPlaced
 import ghicpp.analyzers.MethodConventionAnalyzer
+import ghidra.app.cmd.function.DecompilerParameterIdCmd
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.DataType
@@ -84,7 +85,27 @@ class MethodConventionIntegrationTest : AbstractGhidraHeadlessIntegrationTest() 
         method("0x401020", "__stdcall").fix(takesThis = false).mustBeFalse()
         method("0x401030", "__stdcall", source = SourceType.USER_DEFINED).fix().mustBeFalse()
         method("0x401040", "__cdecl").fix().mustBeFalse()
-        method("0x401070", "__stdcall", source = SourceType.DEFAULT).fix().mustBeFalse()
+    }
+
+    @Test
+    fun `one with no signature yet takes __thiscall alone, for Decompiler Parameter ID to read its parameters`() {
+        // mov eax, [ecx + 4]; add eax, [esp + 4]; ret 4
+        builder.setBytes("0x401080", "8b 41 04 03 44 24 04 c2 04 00", true)
+        val f = builder.createFunction("0x401080")
+        builder.withTransaction { f.parentNamespace = klass }
+        f.signatureSource mustBe SourceType.DEFAULT
+        f.fix().mustBeTrue()
+        f.callingConventionName mustBe "__thiscall"
+        f.signatureSource mustBe SourceType.DEFAULT
+        program.runTransaction {
+            DecompilerParameterIdCmd("id", f.body, SourceType.ANALYSIS, false, false, 60)
+                .applyTo(program, TaskMonitor.DUMMY)
+        }
+        f.callingConventionName mustBe "__thiscall"
+        f.signatureSource mustBe SourceType.ANALYSIS
+        // It commits `this` as a parameter of its own, in custom storage, which the convention analyzer gives back.
+        f.fix()
+        f.storage mustBe listOf("this@ECX:4 (auto)", "param_1@Stack[0x4]:4")
     }
 
     @Test
