@@ -197,11 +197,11 @@ jobs:
       # The PE builds go through the runner's objcopy and strip, as the committed ones did: lenny's objcopy
       # takes no wildcard, and its strip keeps section alignment flags in the image.
       - name: Strip the PE builds
-        if: startsWith(matrix.toolchain, 'mingw')
+        if: startsWith(matrix.toolchain, 'mingw') && matrix.toolchain != 'mingw421-squeeze'
         working-directory: out/${{ matrix.toolchain }}
         run: |
           for f in *.exe; do
-            case ${{ matrix.toolchain }} in mingw421*) objcopy --remove-section='.debug_*' "$f" ;; esac  # libgcc's DWARF
+            case ${{ matrix.toolchain }} in mingw421) objcopy --remove-section='.debug_*' "$f" ;; esac  # libgcc's DWARF
             strip --strip-all -R .stab -R .stabstr -R .comment -o "${f%.exe}_stripped.exe" "$f"
           done
       - uses: actions/upload-artifact@v7
