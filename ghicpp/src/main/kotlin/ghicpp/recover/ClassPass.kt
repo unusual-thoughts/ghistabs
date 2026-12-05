@@ -152,7 +152,7 @@ class ClassPass(
         monitor: TaskMonitor,
     ): Triple<ClassPassInput, ThisFunctionDissector, FoundStructors> {
         val names = abi.operatorNewNames.takeIf { inlinedConstructors }.orEmpty()
-        val cache = DissectionCache(fillArrays, names, discoverOperators).also { it.foundNews += news }
+        val cache = DissectionCache(fillArrays, names, discoverOperators, news)
         // The parser dissecting the storers as it parses reads them so, and this reads them off it.
         (parser as? DissectingParser)?.cache = cache
         val read = parser.parse(monitor)
