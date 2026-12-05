@@ -554,18 +554,21 @@ class MemberObjectPass(
                 listOf(f) + f.getFunctionThunkAddresses(true).orEmpty().mapNotNull(functions::getFunctionAt)
             }.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.getCallingFunctions(monitor) }
             val calls = dissector.readCalls(callers, monitor, "Decompiling what builds objects on the stack")
-            // Each destructor, with the first function called on each local it destroys.
+            // Each destructor, with the first function called on each local it destroys. A local that a function
+            // returning by value fills through its hidden pointer has no constructor among those calls.
             val firsts = calls.objectCalls.values.flatMap { inCaller ->
                 inCaller.filter { it.obj is CalledObject.Local }.groupBy { it.obj to it.offset }.values.mapNotNull {
                     val dtor = it.lastOrNull { call -> call.callee in unwound }?.callee ?: return@mapNotNull null
-                    dtor to it.minBy { call -> call.at }.callee
+                    dtor to it.minBy { call -> call.at }.takeUnless { call -> call.slot }?.callee
                 }
             }.groupBy({ it.first }, { it.second })
             // A local built by a polymorphic class's constructor is that class's, though its destructor shows no
             // vptr, as clang leaves none stored in a destructor with an empty body.
-            val polymorphic = firsts.filterValues { built -> built.any { it.isPolymorphicConstructor() } }.keys
+            val polymorphic = firsts.filterValues { built -> built.any { it?.isPolymorphicConstructor() == true } }.keys
             polymorphic.forEach { debug("member-on-stack-polymorphic", "${it.name} destroys what a vptr is stored in") }
-            val built = firsts.mapValues { (dtor, ctors) -> ctors.filter { it != dtor && it.couldBeStructor() } }
+            val built = firsts.mapValues { (dtor, ctors) ->
+                ctors.filterNotNull().filter { it != dtor && it.couldBeStructor() }
+            }
             // One no function is seen calling on a local is left out: what it destroys, and so its class, is
             // unknown, as where the frame holds the object at an offset from another register than its base.
             return (unwound - polymorphic).filter { it in firsts }.map { dtor ->
