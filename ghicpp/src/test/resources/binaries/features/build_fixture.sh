@@ -5,7 +5,7 @@
 #   RTTI=0       -fno-rtti; the fixtures get a _nortti suffix
 #   STABS=0      no -gstabs+
 #   FULLSTABS=1  mingw323 only: its runtime, libgcc and libstdc++ rebuilt with stabs; suffix _fullstabs
-# Every ELF build also gets a stripped twin, <fixture>_stripped (fixtures-cc.yml strips the PE builds).
+# Every ELF build also gets a stripped twin, <fixture>_stripped (fixtures-cc.yml strips the MinGW builds).
 #
 # Runs as root inside the toolchain's image, with the source in the current directory. The fixtures,
 # named after the source (hello.cc gives hello_elf_gcc12, hello_gcc421.exe, ...), land in /out, which is
@@ -100,6 +100,24 @@ case $tc in
     # then fixtures-cc.yml drops its DWARF (libgcc's) with the runner's binutils
     cc i586-mingw32msvc-g++ ${s}_gcc421$suffix.exe -static
     ;;
+  mingw421-squeeze)
+    # squeeze's mingw32 4.2.1.dfsg-2: lenny's compiler, its libstdc++ assembled by binutils 2.20
+    apt_install mingw32
+    cc i586-mingw32msvc-g++ ${s}_gcc421$suffix.exe -static
+    ;;
+  clang-cl)
+    # clang-cl under the MSVC ABI, against the CRT and SDK xwin (in /debs) fetches; no stabs, no stripped twin
+    apt_install clang-18 lld-18 ca-certificates
+    /debs/xwin --accept-license --arch x86 --sdk-version 10.0.22621 splat --output /xwin
+    gr=/GR
+    [ "$RTTI" = 0 ] && gr=/GR-
+    clang-cl-18 --target=i686-pc-windows-msvc /c /Od /MD /EHsc $gr -Wno-c++11-narrowing -Wno-deprecated-register \
+      -imsvc /xwin/crt/include -imsvc /xwin/sdk/include/ucrt -imsvc /xwin/sdk/include/um -imsvc /xwin/sdk/include/shared \
+      "$source" /Fo$s.obj
+    lld-link-18 /subsystem:console /brepro /libpath:/xwin/crt/lib/x86 /libpath:/xwin/sdk/lib/um/x86 \
+      /libpath:/xwin/sdk/lib/ucrt/x86 $s.obj /out:${s}_msvc_clang$suffix.exe /map:${s}_msvc_clang$suffix.map
+    rm $s.obj
+    ;;
   mingw323)
     woody_to_sarge
     apt_install build-essential flex-old bison make patch bzip2
@@ -122,6 +140,7 @@ case $tc in
   gcc34) g++-3.4 --version | head -1 ;;
   mingw323) /mingw/bin/mingw32-g++ --version | head -1 ;;
   mingw*) i586-mingw32msvc-g++ --version | head -1 ;;
+  clang-cl) clang-cl-18 --version | head -1 ;;
   gcc13-aarch64) aarch64-linux-gnu-g++ --version | head -1 ;;
   gcc13-arm) arm-linux-gnueabihf-g++ --version | head -1 ;;
   *) g++ --version | head -1 ;;
