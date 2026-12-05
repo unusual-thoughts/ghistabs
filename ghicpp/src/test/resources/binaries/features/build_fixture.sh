@@ -108,7 +108,7 @@ case $tc in
   clang-cl)
     # clang-cl under the MSVC ABI, against the CRT and SDK xwin (in /debs) fetches; no stabs, no stripped twin
     apt_install clang-18 lld-18 ca-certificates
-    /debs/xwin --accept-license --arch x86 --sdk-version 10.0.22621 splat --output /xwin
+    /debs/xwin --accept-license --arch x86 --sdk-version 10.0.22621 --cache-dir /xwin-cache splat --output /xwin
     gr=/GR
     [ "$RTTI" = 0 ] && gr=/GR-
     clang-cl-18 --target=i686-pc-windows-msvc /c /Od /MD /EHsc $gr -Wno-c++11-narrowing -Wno-deprecated-register \
