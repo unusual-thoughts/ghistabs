@@ -33,7 +33,7 @@ struct TxtParser : Parser {
 
 NOINLINE Parser *openParser(int bin)
 {
-    Parser *p = bin ? (Parser *)new BinParser : (Parser *)new TxtParser;
+    Parser *p = bin ? (Parser *)(new BinParser) : (Parser *)(new TxtParser);   // parenthesised for gcc 3.2/3.3
     p->line = p->kind();   // used after the branches merge, so both `new` results meet in one variable
     return p;
 }
