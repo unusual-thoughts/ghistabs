@@ -184,14 +184,14 @@ jobs:
       - name: Build
         run: |
           docker run --rm --platform ${{ matrix.platform }} -e RTTI -e STABS -e FULLSTABS \
-            -v "$PWD/$FEATURES:/src:ro" -v "$PWD/out:/out" -v "$PWD/debs:/debs:ro" -v "$PWD/src2:/build/src2:ro" -w /src \
+            -v "$PWD/$FEATURES:/src:ro" -v "$PWD/out/${{ matrix.toolchain }}:/out" -v "$PWD/debs:/debs:ro" -v "$PWD/src2:/build/src2:ro" -w /src \
             ${{ matrix.image }} sh build_fixture.sh ${{ matrix.toolchain }} "$SOURCE"
           sudo chown -R "$USER" out
       # The PE builds go through the runner's objcopy and strip, as the committed ones did: lenny's objcopy
       # takes no wildcard, and its strip keeps section alignment flags in the image.
       - name: Strip the PE builds
         if: startsWith(matrix.toolchain, 'mingw')
-        working-directory: out
+        working-directory: out/${{ matrix.toolchain }}
         run: |
           for f in *.exe; do
             if [ ${{ matrix.toolchain }} = mingw421 ]; then objcopy --remove-section='.debug_*' "$f"; fi  # libgcc's DWARF
@@ -240,9 +240,9 @@ jobs:
           set SUFFIX=
           if "%RTTI%"=="0" set GR=/GR-
           if "%RTTI%"=="0" set SUFFIX=_nortti
-          mkdir out
-          copy %FEATURES:/=\%\%SOURCE% out\ || exit /b 1
-          cd out
+          mkdir out\%TOOLCHAIN%
+          copy %FEATURES:/=\%\%SOURCE% out\%TOOLCHAIN%\ || exit /b 1
+          cd out\%TOOLCHAIN%
           if "%TOOLCHAIN%"=="cl" (
             cl /Bv 2>&1 | findstr /b "Microsoft" > compiler.txt
             cl /c /Od /MD /EHsc %GR% /Brepro %SOURCE% /Fo%STEM%.obj || exit /b 1
@@ -284,18 +284,18 @@ jobs:
         with:
           pattern: ${{ needs.plan.outputs.name }}-*
           path: built
+          # each artifact holds one <toolchain>/ directory
+          merge-multiple: true
       - name: Compare with the committed fixtures
-        env:
-          NAME: ${{ needs.plan.outputs.name }}
         run: |
           {
             echo "### \`$SOURCE\` (rtti $RTTI, stabs $STABS, fullstabs $FULLSTABS)"
             echo
             echo "| Toolchain | Compiler | Fixture | Size | Committed |"
             echo "|---|---|---|---|---|"
-            for d in built/"$NAME"-*; do
+            for d in built/*; do
               [ -d "$d" ] || continue
-              tc=${d#built/$NAME-}
+              tc=${d#built/}
               compiler=$(tr -d '\r' < "$d/compiler.txt" 2>/dev/null | head -1)
               for f in "$d"/*; do
                 name=$(basename "$f")
