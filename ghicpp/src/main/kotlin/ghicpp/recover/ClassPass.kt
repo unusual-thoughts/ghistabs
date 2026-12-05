@@ -130,7 +130,7 @@ class ClassPass(
         val placed = owners.entries.mapNotNull { (f, owner) -> owner?.let { f to it } } +
             structors.map { (f, structor) -> f to structor.first }
         monitor.message = "Recording classes"
-        for ((func, _) in placed) program.recordPlaced(func, structors[func]?.second, virtual = func in owners)
+        for ((func, _) in placed) func.recordPlaced(structors[func]?.second, virtual = func in owners)
         writeRecords(read.recorded)
         monitor.message = "Typing pure virtual slots"
         program.typePureSlots(this)
@@ -204,10 +204,10 @@ class ClassPass(
      * Function ID's. That one stays once a class pass moved the function into its class too, so a rerun
      * names it as the first run did, unless it is a slot name, which the pass gives again.
      */
-    private fun Function.guessed(): Boolean {
-        val passNamed = !program.isPlacedByClassPass(this) || ClassNaming.isSlotName(name)
-        return symbol.source == SourceType.DEFAULT ||
-            (symbol.source == SourceType.ANALYSIS && parentNamespace is GhidraClass && passNamed)
+    private fun Function.guessed() = when (symbol.source) {
+        SourceType.DEFAULT -> true
+        SourceType.ANALYSIS if parentNamespace is GhidraClass -> !isPlacedByClassPass() || ClassNaming.isSlotName(name)
+        else -> false
     }
 
     /** An empty struct for each class with none, before any function moves in ([stubClassStruct]). */
