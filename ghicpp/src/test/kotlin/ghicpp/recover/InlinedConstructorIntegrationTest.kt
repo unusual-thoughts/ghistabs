@@ -137,23 +137,29 @@ class InlinedConstructorIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
         }
     }
 
-    /** Two constructors and a caller building their classes with [NEW], which is left unnamed. */
-    private fun unnamedNew() {
+    /**
+     * Two constructors and a caller building their classes with [NEW], which is left unnamed. Unless [callsBase],
+     * the derived constructor only stores its table, and only the factory's inlined construction tells its base.
+     */
+    private fun unnamedNew(callsBase: Boolean = true) {
         builder.setBytes(BASE_CTOR, "8b c1 c7 00 10 20 40 00 c3") // mov eax, ecx; mov [eax], BASE_TABLE; ret
-        builder.setBytes(
-            DERIVED_CTOR,
+        val derived = if (callsBase) {
             "56 8b f1 e8 e8 ff ff ff" + // push esi; mov esi, ecx; call BASE_CTOR
-                " c7 06 20 20 40 00 8b c6 5e c3", // mov [esi], DERIVED_TABLE; mov eax, esi; pop esi; ret
-        )
+                " c7 06 20 20 40 00 8b c6 5e c3" // mov [esi], DERIVED_TABLE; mov eax, esi; pop esi; ret
+        } else {
+            "8b c1 c7 00 20 20 40 00 c3" // mov eax, ecx; mov [eax], DERIVED_TABLE; ret
+        }
+        builder.setBytes(DERIVED_CTOR, derived)
         builder.setBytes(
             CALLER,
             "6a 10 e8 b9 00 00 00 83 c4 04 8b c8 e8 4f 00 00 00" + // push 0x10; call NEW; ...; call BASE_CTOR
                 " 6a 20 e8 a8 00 00 00 83 c4 04 8b c8 e8 4e 00 00 00 c3", // push 0x20; call NEW; ...; call DERIVED_CTOR
         )
-        val bodies = listOf(BASE_CTOR to 0x09, DERIVED_CTOR to 0x12, CALLER to 0x23)
+        val bodies = listOf(BASE_CTOR to 0x09, DERIVED_CTOR to derived.split(' ').size, CALLER to 0x23)
         for ((at, length) in bodies) builder.disassemble(at, length)
         builder.createMemoryReference("0x4010a2", BASE_TABLE, RefType.DATA, SourceType.ANALYSIS, 0)
-        builder.createMemoryReference("0x4010b8", DERIVED_TABLE, RefType.DATA, SourceType.ANALYSIS, 0)
+        val derivedStore = if (callsBase) "0x4010b8" else "0x4010b2"
+        builder.createMemoryReference(derivedStore, DERIVED_TABLE, RefType.DATA, SourceType.ANALYSIS, 0)
         builder.withTransaction {
             val functions = program.functionManager
             for ((at, length) in bodies) {
@@ -218,6 +224,18 @@ class InlinedConstructorIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
             program.bookmarkManager.getBookmark(addr(at), BookmarkType.ANALYSIS, ClassPass.OPERATOR_BOOKMARK)
                 .comment mustBe "one of 2 functions used as $OPERATOR_NEW"
         }
+    }
+
+    @Test
+    fun `a base only an inlined construction tells is found once the classes are read again knowing operator new`() {
+        unnamedNew(callsBase = false)
+        program.runTransaction("recover") {
+            GenericVftableFinder(program).seed() mustBe 2
+            val found = ClassPass(program, PlainVtableParser(program), DummySink).run(TaskMonitor.DUMMY).found!!
+            found.news.map { it.entryPoint } mustBe listOf(addr(NEW))
+            found.inlined.single().order.map { it.name } mustBe listOf(BASE, DERIVED)
+        }
+        structOf(DERIVED).getComponentAt(4).comment mustBe BASE
     }
 
     @Test

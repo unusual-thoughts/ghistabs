@@ -413,6 +413,8 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
     /** How it reads the storers: a constructor inlined after `operator new` orders the bases it builds, if read. */
     override var cache = DissectionCache(operatorNewNames = PlainVtables.operatorNewNames)
 
+    override val infersBases get() = true
+
     override val abi get() = PlainVtables
 
     private val symbols = program.symbolTable
