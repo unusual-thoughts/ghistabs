@@ -1,6 +1,11 @@
 #!/bin/sh
 # Builds one feature fixture source with one toolchain, the way README.md says the hello fixtures were built.
 #   build_fixture.sh <toolchain> <source.cc>
+# <toolchain> is a named recipe (gcc41, mingw421, ...) or one of the generic kinds plan_fixtures.py resolves a
+# version to, which take the rest from the environment:
+#   gcc, mingw   PKG (the package to install), GXX (the compiler), TAG (the fixture's version: 42 for 4.2) and,
+#                for a sarge release, UPGRADE=sarge
+#   clang-cl     TAG, the LLVM major (default 18; a TAG also goes into the fixture's name)
 # Options, from the environment (fixtures-cc.yml passes its inputs):
 #   OPT=1|2      -O1/-O2 (/O1, /O2) instead of -O0; the fixtures get an _O1/_O2 suffix
 #   RTTI=0       -fno-rtti; the fixtures get a _nortti suffix
@@ -106,18 +111,35 @@ case $tc in
   clang-cl)
     # clang-cl under the MSVC ABI, against the CRT and SDK xwin (in /debs) fetches; no stabs, no stripped twin.
     # Ubuntu ships neither the clang-cl nor the lld-link name: clang and lld in that mode are the same programs.
-    apt_install clang-18 lld-18 ca-certificates
+    llvm=${TAG:-18}
+    apt_install ca-certificates
+    if ! apt-cache show clang-$llvm >/dev/null 2>&1; then
+      # past Ubuntu's own LLVMs
+      echo "deb [trusted=yes] http://apt.llvm.org/noble/ llvm-toolchain-noble-$llvm main" > /etc/apt/sources.list.d/llvm.list
+    fi
+    apt_install clang-$llvm lld-$llvm
     /debs/xwin --accept-license --arch x86 --sdk-version 10.0.22621 --cache-dir /xwin-cache splat --output /xwin
     gr=/GR
     [ "$RTTI" = 0 ] && gr=/GR-
     o=/Od
     [ "$OPT" = 0 ] || o=/O$OPT
-    /usr/lib/llvm-18/bin/clang --driver-mode=cl --target=i686-pc-windows-msvc /c $o /MD /EHsc $gr -Wno-c++11-narrowing -Wno-deprecated-register \
+    exe=${s}_msvc_clang$TAG$suffix
+    /usr/lib/llvm-$llvm/bin/clang --driver-mode=cl --target=i686-pc-windows-msvc /c $o /MD /EHsc $gr -Wno-c++11-narrowing -Wno-deprecated-register \
       -imsvc /xwin/crt/include -imsvc /xwin/sdk/include/ucrt -imsvc /xwin/sdk/include/um -imsvc /xwin/sdk/include/shared \
       "$source" /Fo$s.obj
-    /usr/lib/llvm-18/bin/lld -flavor link /subsystem:console /brepro /libpath:/xwin/crt/lib/x86 /libpath:/xwin/sdk/lib/um/x86 \
-      /libpath:/xwin/sdk/lib/ucrt/x86 $s.obj /out:${s}_msvc_clang$suffix.exe /map:${s}_msvc_clang$suffix.map
+    /usr/lib/llvm-$llvm/bin/lld -flavor link /subsystem:console /brepro /libpath:/xwin/crt/lib/x86 /libpath:/xwin/sdk/lib/um/x86 \
+      /libpath:/xwin/sdk/lib/ucrt/x86 $s.obj /out:$exe.exe /map:$exe.map
     rm $s.obj
+    ;;
+  gcc)
+    [ "$UPGRADE" = sarge ] && woody_to_sarge
+    apt_install $PKG
+    cc $GXX ${s}_elf_gcc$TAG$suffix
+    ;;
+  mingw)
+    [ "$UPGRADE" = sarge ] && woody_to_sarge
+    apt_install $PKG
+    cc $GXX ${s}_gcc$TAG$suffix.exe -static
     ;;
   mingw323)
     woody_to_sarge
@@ -140,8 +162,9 @@ case $tc in
   gcc32) g++-3.2 --version | head -1 ;;
   gcc34) g++-3.4 --version | head -1 ;;
   mingw323) /mingw/bin/mingw32-g++ --version | head -1 ;;
+  gcc|mingw) $GXX --version | head -1 ;;
   mingw*) i586-mingw32msvc-g++ --version | head -1 ;;
-  clang-cl) /usr/lib/llvm-18/bin/clang --version | head -1 ;;
+  clang-cl) /usr/lib/llvm-${TAG:-18}/bin/clang --version | head -1 ;;
   gcc13-aarch64) aarch64-linux-gnu-g++ --version | head -1 ;;
   gcc13-arm) arm-linux-gnueabihf-g++ --version | head -1 ;;
   *) g++ --version | head -1 ;;
