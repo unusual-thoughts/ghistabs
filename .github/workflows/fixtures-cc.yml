@@ -1,7 +1,7 @@
 name: Feature fixtures
 
-# Builds one source of ghicpp/src/test/resources/binaries/features with every toolchain the hello fixtures
-# were built with, one job per toolchain, each in the image README.md names, and uploads what it built:
+# Builds one source of ghicpp/src/test/resources/binaries/features with the toolchains asked for (the named
+# recipes the hello fixtures were built with, or gcc, MinGW, clang-cl and cl by version), one job per toolchain, each in the image README.md names, and uploads what it built:
 # each fixture and, but for cl and clang-cl (which link without symbols), its stripped twin <fixture>_stripped.
 # clang-cl runs on Linux against the CRT and SDK xwin fetches, as the committed clang-cl fixtures were built.
 # Nothing is committed from here: the summary job says which builds match the committed fixtures of the
@@ -17,7 +17,7 @@ on:
         type: string
         required: true
       toolchains:
-        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 cl clang-cl), or all
+        description: Toolchains, space-separated - named recipes (gcc272 ... gcc13, gcc13-aarch64, gcc13-arm, mingw323, mingw345, mingw421, clang-cl, cl; all for every one) or versions (gcc-4.2, gcc-3.4@sarge, mingw-4.6, clang-cl-17, cl-14.38), see .github/scripts/plan_fixtures.py
         type: string
         default: all
       opt:
@@ -51,7 +51,7 @@ on:
         type: string
         required: true
       toolchains:
-        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 cl clang-cl), or all
+        description: Toolchains, space-separated - named recipes (gcc272 ... gcc13, gcc13-aarch64, gcc13-arm, mingw323, mingw345, mingw421, clang-cl, cl; all for every one) or versions (gcc-4.2, gcc-3.4@sarge, mingw-4.6, clang-cl-17, cl-14.38), see .github/scripts/plan_fixtures.py
         type: string
         default: all
       opt:
@@ -99,50 +99,13 @@ jobs:
       linux: ${{ steps.plan.outputs.linux }}
       windows: ${{ steps.plan.outputs.windows }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
       - id: plan
-        shell: python3 {0}
         env:
           TOOLCHAINS: ${{ inputs.toolchains }}
-        run: |
-          import json, os, re, sys
-          eol = lambda release: {"image": f"debian/eol:{release}", "platform": "linux/386"}
-          linux = {
-              "gcc272": eol("slink"), "gcc295": eol("potato"),
-              "gcc32": eol("woody"), "gcc33": eol("woody"), "gcc34": eol("woody"),
-              "gcc41": eol("etch"), "gcc43": eol("lenny"), "gcc44": eol("squeeze"), "gcc47": eol("wheezy"),
-              "gcc49": eol("jessie"), "gcc6": eol("stretch"), "gcc8": eol("buster"), "gcc10": eol("bullseye"),
-              "gcc12": {"image": "debian:bookworm", "platform": "linux/386"},
-              "gcc13": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
-              "gcc13-aarch64": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
-              "gcc13-arm": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
-              "mingw323": eol("woody"), "mingw345": eol("etch"), "mingw421": eol("lenny"),
-              "clang-cl": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
-          }
-          windows = ["cl"]
-          known = list(linux) + windows
-          asked = os.environ["TOOLCHAINS"].split()
-          if asked in ([], ["all"]):
-              asked = known
-          unknown = [t for t in asked if t not in known]
-          if unknown:
-              print(f"::error::unknown toolchains: {' '.join(unknown)}; known: {' '.join(known)}")
-              sys.exit(1)
-          source = os.environ["SOURCE"]
-          if not re.fullmatch(r"[A-Za-z0-9_]+\.(cc|cpp|c)", source):
-              print(f"::error::source must be a file name in the features directory, not {source!r}")
-              sys.exit(1)
-          if os.environ["OPT"] not in ("0", "1", "2"):
-              print(f"::error::opt must be 0, 1 or 2, not {os.environ['OPT']!r}")
-              sys.exit(1)
-          name = source.rsplit(".", 1)[0]
-          name += f"_O{os.environ['OPT']}" if os.environ["OPT"] != "0" else ""
-          name += "_nortti" if os.environ["RTTI"] == "0" else ""
-          name += "_nostabs" if os.environ["STABS"] == "0" else ""
-          name += "_fullstabs" if os.environ["FULLSTABS"] == "1" else ""
-          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              out.write(f"name={name}\n")
-              out.write("linux=" + json.dumps([dict(toolchain=t, **linux[t]) for t in asked if t in linux]) + "\n")
-              out.write("windows=" + json.dumps([t for t in asked if t in windows]) + "\n")
+        run: python3 -I .github/scripts/plan_fixtures.py $TOOLCHAINS
 
   linux:
     name: ${{ matrix.toolchain }}
@@ -168,7 +131,7 @@ jobs:
       - run: mkdir -p out debs src2
       # gcc 2.7.2.3 and its g++272 as slink shipped them, unpacked rather than installed
       - name: Fetch slink's gcc 2.7.2.3 debs
-        if: matrix.toolchain == 'gcc272'
+        if: matrix.kind == 'gcc272'
         working-directory: debs
         run: |
           b=http://archive.debian.org/debian/dists/slink/main/binary-i386
@@ -178,7 +141,7 @@ jobs:
           done
       # gcc 3.2.3-9 as Debian last shipped it (sarge dropped 3.2), by snapshot.debian.org's file hashes
       - name: Fetch gcc 3.2.3 debs
-        if: matrix.toolchain == 'gcc32'
+        if: matrix.kind == 'gcc32'
         working-directory: debs
         run: |
           for f in cpp-3.2:b9fca060da623052bd2b0e7f56e0407d1f257029 g++-3.2:7864fac4dece9ead23d3ecc83a346c02a9fc1875 \
@@ -188,7 +151,7 @@ jobs:
           done
       # The MinGW-3.1.0-1 bundle's sources, and its binary release for c++config.h
       - name: Fetch the MinGW 3.2.3 sources
-        if: matrix.toolchain == 'mingw323'
+        if: matrix.kind == 'mingw323'
         working-directory: src2
         run: |
           b=https://downloads.sourceforge.net/project/mingw/OldFiles
@@ -198,22 +161,27 @@ jobs:
           done
       # xwin fetches the MSVC CRT and the Windows SDK clang-cl compiles and links against
       - name: Fetch xwin
-        if: matrix.toolchain == 'clang-cl'
+        if: matrix.kind == 'clang-cl'
         run: curl -fsSL --retry 3 https://github.com/Jake-Shadle/xwin/releases/download/0.6.5/xwin-0.6.5-x86_64-unknown-linux-musl.tar.gz | tar xz --strip-components=1 -C debs
       - name: Build
+        env:
+          PKG: ${{ matrix.pkg }}
+          GXX: ${{ matrix.gxx }}
+          TAG: ${{ matrix.tag }}
+          UPGRADE: ${{ matrix.upgrade }}
         run: |
-          docker run --rm --platform ${{ matrix.platform }} -e OPT -e RTTI -e STABS -e FULLSTABS \
+          docker run --rm --platform ${{ matrix.platform }} -e OPT -e RTTI -e STABS -e FULLSTABS -e PKG -e GXX -e TAG -e UPGRADE \
             -v "$PWD/$FEATURES:/src:ro" -v "$PWD/out/${{ matrix.toolchain }}:/out" -v "$PWD/debs:/debs:ro" -v "$PWD/src2:/build/src2:ro" -w /src \
-            ${{ matrix.image }} sh build_fixture.sh ${{ matrix.toolchain }} "$SOURCE"
+            ${{ matrix.image }} sh build_fixture.sh ${{ matrix.kind }} "$SOURCE"
           sudo chown -R "$USER" out
       # The PE builds go through the runner's objcopy and strip, as the committed ones did: lenny's objcopy
       # takes no wildcard, and its strip keeps section alignment flags in the image.
       - name: Strip the PE builds
-        if: startsWith(matrix.toolchain, 'mingw')
+        if: startsWith(matrix.kind, 'mingw')
         working-directory: out/${{ matrix.toolchain }}
         run: |
           for f in *.exe; do
-            case ${{ matrix.toolchain }} in mingw421) objcopy --remove-section='.debug_*' "$f" ;; esac  # libgcc's DWARF
+            case ${{ matrix.kind }} in mingw421) objcopy --remove-section='.debug_*' "$f" ;; esac  # libgcc's DWARF
             strip --strip-all -R .stab -R .stabstr -R .comment -o "${f%.exe}_stripped.exe" "$f"
           done
       - uses: actions/upload-artifact@v7
@@ -229,7 +197,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        toolchain: ${{ fromJSON(needs.plan.outputs.windows) }}
+        include: ${{ fromJSON(needs.plan.outputs.windows) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -246,10 +214,17 @@ jobs:
         shell: cmd
         env:
           TOOLCHAIN: ${{ matrix.toolchain }}
+          VCVARS: ${{ matrix.vcvars }}
+          TAG: ${{ matrix.tag }}
+          COMPONENT: ${{ matrix.component }}
           EXIT_CODE: ${{ inputs.exit-code }}
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
-          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x86 || exit /b 1
+          rem The toolset asked for, installed into the runner's Visual Studio 2022 if it lacks it
+          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x86 -vcvars_ver=%VCVARS% || set NEED=1
+          if "%NEED%"=="1" if "%COMPONENT%"=="" exit /b 1
+          if "%NEED%"=="1" start /wait "" "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vs_installer.exe" modify --installPath "%VS%" --add %COMPONENT% --quiet --norestart --nocache
+          if "%NEED%"=="1" call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x86 -vcvars_ver=%VCVARS% || exit /b 1
           for %%f in (%SOURCE%) do set STEM=%%~nf
           set GR=/GR
           set O=/Od
@@ -263,8 +238,8 @@ jobs:
           cd out\%TOOLCHAIN%
           cl /Bv 2>&1 | findstr /b "Microsoft" > compiler.txt
           cl /c %O% /MD /EHsc %GR% /Brepro %SOURCE% /Fo%STEM%.obj || exit /b 1
-          link /subsystem:console /Brepro %STEM%.obj /out:%STEM%_msvc%SUFFIX%.exe /map:%STEM%_msvc%SUFFIX%.map || exit /b 1
-          set EXE=%STEM%_msvc%SUFFIX%.exe
+          link /subsystem:console /Brepro %STEM%.obj /out:%STEM%_msvc%TAG%%SUFFIX%.exe /map:%STEM%_msvc%TAG%%SUFFIX%.map || exit /b 1
+          set EXE=%STEM%_msvc%TAG%%SUFFIX%.exe
           del %SOURCE% %STEM%.obj
           type compiler.txt
           %EXE%
