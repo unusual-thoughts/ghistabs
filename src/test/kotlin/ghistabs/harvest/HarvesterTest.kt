@@ -6,6 +6,7 @@ import ghidrakt.test.mustBeA
 import ghistabs.parse.SourceFile
 import ghistabs.parse.StabRecord
 import ghistabs.parse.StabType
+import ghistabs.parse.TypeDecl
 import ghistabs.test.dummyHarvester
 import org.junit.jupiter.api.Test
 
@@ -830,5 +831,28 @@ class HarvesterTest {
             "__muldi3" to listOf(10),
             "__divdi3" to listOf(20),
         )
+    }
+
+    /**
+     * Each `L_` copy of libgcc2.c numbers its own types. On `xmltest_gcc345_fullstabs` one copy gives
+     * (0,24) to `const DWunion`, and the `L__main` copy gives it to `__CTOR_LIST__`'s `func_ptr[2]`.
+     */
+    @Test
+    fun `two CUs from one source keep their own type numbers`() {
+        val (_, harvester) = dummyHarvester()
+        val records = listOf(
+            StabRecord(0, StabType.N_SO, 0, 0, 0L, "libgcc2.c"),
+            StabRecord(1, StabType.N_LSYM, 0, 0, 0L, "DWunion:t(0,24)=u8low:(0,1),0,32;high:(0,1),32,32;;"),
+            StabRecord(2, StabType.N_SO, 0, 0, 0L, ""),
+            StabRecord(3, StabType.N_SO, 0, 0, 0L, "libgcc2.c"),
+            StabRecord(4, StabType.N_GSYM, 0, 0, 0L, "__CTOR_LIST__:G(0,24)=ar(0,3);0;1;(0,1)"),
+            StabRecord(5, StabType.N_GSYM, 0, 0, 0L, "__DTOR_LIST__:G(0,24)"),
+            StabRecord(6, StabType.N_SO, 0, 0, 0L, ""),
+        )
+
+        val harvest = harvester.harvest(records)
+
+        harvest.statics.map { harvest.types.getValue(checkNotNull(it.body.type.id)).body::class } mustBe
+            listOf(TypeDecl.Array::class, TypeDecl.Array::class)
     }
 }
