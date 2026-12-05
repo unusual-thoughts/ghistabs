@@ -55,6 +55,9 @@ class ClassPass(
     /** Whether the member objects [run]'s constructors build get classes, laid in their holders ([layMembers]). */
     var memberObjects: Boolean by MEMBER_OBJECTS
 
+    /** Whether the objects built on the stack get classes, where exception handling destroys them. */
+    var localObjects: Boolean by LOCAL_OBJECTS
+
     /** Whether a class is as large as its own virtual functions and destructors reach at least ([methodsReach]). */
     var methodSizes: Boolean by METHOD_SIZES
 
@@ -337,7 +340,7 @@ class ClassPass(
      * ([MemberObjectPass]), where [memberObjects] says to; returns how many classes it gave.
      */
     fun layMembers(result: Result, monitor: TaskMonitor = DUMMY): Int = result.found?.takeIf { memberObjects }
-        ?.let { MemberObjectPass(program, this, fillArrays, abi = abi).run(it, monitor) } ?: 0
+        ?.let { MemberObjectPass(program, this, fillArrays, abi = abi, locals = localObjects).run(it, monitor) } ?: 0
 
     private fun classStructId(ns: GhidraClass): Long? {
         val struct = program.classStruct(ns) ?: return null
@@ -377,6 +380,12 @@ class ClassPass(
             "Classes of member objects",
             "Give a class to each member a constructor builds at an offset into this with a function that " +
                 "stores no vtable, and lay it in the class holding it",
+            true,
+        )
+        val LOCAL_OBJECTS = BoolOption(
+            "Classes of stack objects",
+            "Give a class to each object a function builds on its stack with a constructor that stores no " +
+                "vtable, where the exception handling code destroys it",
             true,
         )
     }
