@@ -133,7 +133,7 @@ class ClassPass(
         monitor.message = "Recording classes"
         for ((func, _) in placed) func.recordPlaced(structors[func]?.second, virtual = func in owners)
         monitor.message = "Naming and typing slots after their functions"
-        for ((func, _) in placed) program.followInSlots(func)
+        program.followInSlots(placed.map { it.first })
         writeRecords(read.recorded)
         monitor.message = "Typing pure virtual slots"
         program.typePureSlots(this)
