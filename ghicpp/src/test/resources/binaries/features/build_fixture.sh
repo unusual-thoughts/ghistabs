@@ -52,7 +52,7 @@ cc() {
   $c $flags "$@" "$source" -o "$out"
   case $out in
     *.exe) ;;
-    *) strip --strip-all -R .stab -R .stabstr -R .comment -o "${out}_stripped" "$out" ;;
+    *) ${STRIP:-strip} --strip-all -R .stab -R .stabstr -R .comment -o "${out}_stripped" "$out" ;;
   esac
 }
 
@@ -83,6 +83,14 @@ case $tc in
   gcc10)   apt_install g++;  cc g++ ${s}_elf_gcc10$suffix ;;
   gcc12)   apt_install g++;  cc g++ ${s}_elf_gcc12$suffix ;;
   gcc13)   apt_install g++;  cc g++ ${s}_elf64_gcc13$suffix ;;
+  gcc13-aarch64)
+    apt_install g++-aarch64-linux-gnu
+    STRIP=aarch64-linux-gnu-strip cc aarch64-linux-gnu-g++ ${s}_elf_aarch64_gcc13$suffix
+    ;;
+  gcc13-arm)
+    apt_install g++-arm-linux-gnueabihf
+    STRIP=arm-linux-gnueabihf-strip cc arm-linux-gnueabihf-g++ ${s}_elf_arm_gcc13$suffix
+    ;;
   mingw345)
     apt_install mingw32
     cc i586-mingw32msvc-g++ ${s}_gcc345$suffix.exe -static
@@ -114,6 +122,8 @@ case $tc in
   gcc34) g++-3.4 --version | head -1 ;;
   mingw323) /mingw/bin/mingw32-g++ --version | head -1 ;;
   mingw*) i586-mingw32msvc-g++ --version | head -1 ;;
+  gcc13-aarch64) aarch64-linux-gnu-g++ --version | head -1 ;;
+  gcc13-arm) arm-linux-gnueabihf-g++ --version | head -1 ;;
   *) g++ --version | head -1 ;;
 esac > /out/compiler.txt
 ls -l /out
