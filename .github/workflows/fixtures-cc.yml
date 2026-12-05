@@ -16,7 +16,7 @@ on:
         type: string
         required: true
       toolchains:
-        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 mingw323 mingw345 mingw421 cl clang-cl), or all
+        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 cl clang-cl), or all
         type: string
         default: all
       rtti:
@@ -35,6 +35,10 @@ on:
         description: Exit code the Windows builds must return when run; empty to only print it
         type: string
         default: ''
+      ref:
+        description: Branch, tag or commit to take the source, and the committed fixtures it is compared with, from; empty for this run's own
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       source:
@@ -42,7 +46,7 @@ on:
         type: string
         required: true
       toolchains:
-        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 mingw323 mingw345 mingw421 cl clang-cl), or all
+        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 cl clang-cl), or all
         type: string
         default: all
       rtti:
@@ -59,6 +63,10 @@ on:
         default: false
       exit-code:
         description: Exit code the Windows builds must return when run; empty to only print it
+        type: string
+        default: ''
+      ref:
+        description: Branch, tag or commit to take the source, and the committed fixtures it is compared with, from; empty for this run's own
         type: string
         default: ''
 
@@ -95,6 +103,8 @@ jobs:
               "gcc49": eol("jessie"), "gcc6": eol("stretch"), "gcc8": eol("buster"), "gcc10": eol("bullseye"),
               "gcc12": {"image": "debian:bookworm", "platform": "linux/386"},
               "gcc13": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
+              "gcc13-aarch64": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
+              "gcc13-arm": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
               "mingw323": eol("woody"), "mingw345": eol("etch"), "mingw421": eol("lenny"),
           }
           windows = ["cl", "clang-cl"]
@@ -132,6 +142,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: ${{ env.FEATURES }}
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          path: ref
+          sparse-checkout: ${{ env.FEATURES }}
+      - name: Take the source from the ref
+        shell: bash
+        run: cp "ref/$FEATURES/$SOURCE" "$FEATURES/"
       - run: mkdir -p out debs src2
       # gcc 2.7.2.3 and its g++272 as slink shipped them, unpacked rather than installed
       - name: Fetch slink's gcc 2.7.2.3 debs
@@ -197,6 +215,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: ${{ env.FEATURES }}
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          path: ref
+          sparse-checkout: ${{ env.FEATURES }}
+      - name: Take the source from the ref
+        shell: bash
+        run: cp "ref/$FEATURES/$SOURCE" "$FEATURES/"
+      # The committed clang-cl fixtures are clang 18's; the runner's LLVM is newer.
+      - name: Install LLVM 18
+        if: matrix.toolchain == 'clang-cl'
+        run: choco install llvm --version=18.1.8 --allow-downgrade -y --no-progress
       - name: Build
         shell: cmd
         env:
@@ -244,9 +274,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: |
-            ${{ env.FEATURES }}
-            .github/scripts
+          sparse-checkout: .github/scripts
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          path: ref
+          sparse-checkout: ${{ env.FEATURES }}
       - uses: actions/download-artifact@v8
         with:
           pattern: ${{ needs.plan.outputs.name }}-*
@@ -267,7 +300,7 @@ jobs:
               for f in "$d"/*; do
                 name=$(basename "$f")
                 case $name in compiler.txt|*.map) continue ;; esac
-                ref="$FEATURES/$name"
+                ref="ref/$FEATURES/$name"
                 if [ ! -f "$ref" ]; then verdict="not committed"
                 elif cmp -s "$f" "$ref"; then verdict="identical"
                 elif pe=$(python3 -I .github/scripts/pe_cmp.py "$f" "$ref"); then verdict=$pe
