@@ -18,6 +18,9 @@ import java.math.BigInteger
 /** The section of ARM EHABI's index of functions and how each unwinds. */
 const val ARM_EXIDX = ".ARM.exidx"
 
+/** The decoder of the LSDA fields that are always unsigned LEB128, with no encoding byte of their own. */
+private val ULEB128 = DwarfDecoderFactory.getDecoder(DW_EH_PE_uleb128.code)
+
 /** The `.ARM.exidx` word of a function that cannot unwind. */
 private const val CANT_UNWIND = 1
 
@@ -84,7 +87,7 @@ private fun Program.landingPads(at: Address, function: Address): List<Address> {
     fun encoding() = DwarfDecoderFactory.getDecoder(GccAnalysisUtils.readByte(this, here).toInt() and 0xff)
         .also { here += 1 }
     fun DwarfEHDecoder.omitted() = dataFormat == DW_EH_PE_omit
-    fun uleb() = decode(DwarfDecoderFactory.getDecoder(DW_EH_PE_uleb128.code))
+    fun uleb() = decode(ULEB128)
     val base = encoding().let { if (it.omitted()) function else function.getNewAddress(decode(it)) }
     if (!encoding().omitted()) uleb()
     val sites = encoding()
