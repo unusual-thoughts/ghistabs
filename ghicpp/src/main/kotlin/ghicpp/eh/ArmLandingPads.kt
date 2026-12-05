@@ -1,11 +1,14 @@
 package ghicpp.eh
 
 import ghidra.app.cmd.disassemble.DisassembleCommand
+import ghidra.app.plugin.exceptionhandlers.gcc.DwarfDecodeContext
+import ghidra.app.plugin.exceptionhandlers.gcc.DwarfDecoderFactory
+import ghidra.app.plugin.exceptionhandlers.gcc.GccAnalysisUtils
+import ghidra.app.plugin.exceptionhandlers.gcc.DwarfEHDataDecodeFormat.DW_EH_PE_uleb128
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.lang.RegisterValue
 import ghidra.program.model.listing.Program
-import ghidra.program.model.mem.MemoryAccessException
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import java.math.BigInteger
@@ -13,13 +16,11 @@ import java.math.BigInteger
 /** The section of ARM EHABI's index of functions and how each unwinds. */
 const val ARM_EXIDX = ".ARM.exidx"
 
+/** The encoding byte of a field left out: `DwarfEHDataDecodeFormat.DW_EH_PE_omit` codes only its low nibble. */
+private const val OMIT = 0xff
+
 /** The `.ARM.exidx` word of a function that cannot unwind. */
 private const val CANT_UNWIND = 1
-
-/** `DW_EH_PE_omit`, `DW_EH_PE_uleb128` and `DW_EH_PE_udata4`, the encodings gcc's LSDA headers use. */
-private const val OMIT = 0xff
-private const val ULEB128 = 0x01
-private const val UDATA4 = 0x03
 
 /**
  * Disassembles the landing pads ARM EHABI's exception tables name for the functions that start in [functions],
@@ -63,7 +64,7 @@ internal fun Program.armLandingPads(functions: AddressSetView): List<Pair<Addres
             if (start !in functions) return@runCatching emptyList()
             val entry = listing.getInstructionAt(start) ?: return@runCatching emptyList()
             val thumb = tmode?.let { entry.getValue(it, false) } == BigInteger.ONE
-            landingPads(table + 8 + 4L * words).map { start + it to thumb }
+            landingPads(table + 8 + 4L * words, start).map { it to thumb }
         }.getOrDefault(emptyList())
     }
 }
@@ -71,36 +72,29 @@ internal fun Program.armLandingPads(functions: AddressSetView): List<Pair<Addres
 /** The address the 31-bit offset at [at] points to, relative to [at]. */
 private fun Program.prel31(at: Address): Address = at + ((memory.getInt(at) shl 1) shr 1).toLong()
 
-/** The landing pads, as offsets from the function, of the LSDA at [at]; none where its header is not gcc's. */
-private fun Program.landingPads(at: Address): List<Long> {
+/**
+ * The landing pads of the LSDA at [at], read with Ghidra's DWARF EH decoders ([DwarfDecoderFactory]): each an
+ * offset from the landing-pad base the header names, else from the function at [function].
+ */
+private fun Program.landingPads(at: Address, function: Address): List<Address> {
     var here = at
-    fun u8() = (memory.getByte(here).toInt() and 0xff).also { here += 1 }
-    fun uleb(): Long {
-        var value = 0L
-        var shift = 0
-        while (true) {
-            val b = u8()
-            value = value or ((b and 0x7f).toLong() shl shift)
-            if (b and 0x80 == 0) return value
-            shift += 7
-        }
+    fun decode(encoding: Int): Long {
+        val context = DwarfDecodeContext(this, here)
+        return DwarfDecoderFactory.getDecoder(encoding).decode(context).also { here += context.encodedLength }
     }
-    fun read(encoding: Int): Long = when (encoding) {
-        ULEB128 -> uleb()
-        UDATA4 -> (memory.getInt(here).toLong() and 0xffffffffL).also { here += 4 }
-        else -> throw MemoryAccessException("encoding $encoding")
-    }
-    if (u8() != OMIT) return emptyList()
-    if (u8() != OMIT) uleb()
-    val encoding = u8()
-    val end = uleb().let { here + it }
+    fun encoding() = (GccAnalysisUtils.readByte(this, here).toInt() and 0xff).also { here += 1 }
+    fun uleb() = decode(DW_EH_PE_uleb128.code)
+    val base = encoding().let { if (it == OMIT) function else function.getNewAddress(decode(it)) }
+    if (encoding() != OMIT) uleb()
+    val sites = encoding()
+    val end = here + uleb()
     return buildList {
         while (here < end) {
-            read(encoding)
-            read(encoding)
-            val pad = read(encoding)
+            decode(sites)
+            decode(sites)
+            val pad = decode(sites)
             uleb()
-            if (pad != 0L) add(pad)
+            if (pad != 0L) add(base + pad)
         }
     }
 }
