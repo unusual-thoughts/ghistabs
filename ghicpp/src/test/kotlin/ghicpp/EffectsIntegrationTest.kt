@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test
 @Tag("integration")
 class EffectsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     /** The effects of the function [bytes] make up, on [language] under [compiler]. */
-    private fun effects(bytes: String, language: String = ProgramBuilder._X86, compiler: String = "gcc"): Effects {
+    private fun effects(bytes: String, language: String = ProgramBuilder._X86, compiler: String = "gcc"): Effects? {
         val builder = ProgramBuilder("effects", language, compiler, this)
         try {
             builder.setExecute(builder.createMemory(".text", "0x401000", 0x100), true)
@@ -77,6 +77,6 @@ class EffectsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     @Test
     fun `a jump out of the body is a call`() {
         // jmp 0x401080
-        effects("e9 7b 00 00 00").calls mustBe true
+        effects("e9 7b 00 00 00")?.calls mustBe true
     }
 }

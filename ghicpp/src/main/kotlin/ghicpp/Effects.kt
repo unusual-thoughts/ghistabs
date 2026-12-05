@@ -28,35 +28,29 @@ data class Effects(val calls: Boolean, val storesOutside: Boolean, val setsRetur
         setsReturn || other.setsReturn,
         work + other.work,
     )
-
-    companion object {
-        val NONE = Effects(calls = false, storesOutside = false, setsReturn = false, work = 0)
-    }
 }
 
 /**
- * What [this] does, or what the function it thunks does. A jump out of its body counts as a call, and so does one
- * whose target is unknown.
+ * What [this] does, or what the function it thunks does; null where it has no instructions to read. A jump out of
+ * its body counts as a call, and so does one whose target is unknown.
  */
-val Function.effects: Effects get() = orThunked.run {
+val Function.effects: Effects? get() = orThunked.run {
     val frame = Frame(program.compilerSpec.stackPointer.let { Varnode(it.address, it.minimumByteSize) })
     val returns = program.returnStorage(callingConvention ?: program.compilerSpec.defaultCallingConvention)
-    program.listing.getInstructions(body, true).map {
-        it.effects(body, frame, returns)
-    }.fold(Effects.NONE, Effects::plus)
+    program.listing.getInstructions(body, true).map { it.effects(body, frame, returns) }.reduceOrNull(Effects::plus)
 }
 
 /**
  * Whether [this] does nothing: it calls nothing, stores nothing outside its frame, and returns no value. Such are
  * the constructors of an empty class, as gcc emits them out of line.
  */
-fun Function.hasEmptyBody() = effects.run { !calls && !storesOutside && !setsReturn }
+fun Function.hasEmptyBody() = effects?.run { !calls && !storesOutside && !setsReturn } == true
 
 /**
  * Whether [this] is a stub alike in many classes: it calls nothing, stores nothing outside its frame, and does one
  * thing at most, as `ret`, `xor eax, eax; ret 4` or `mov eax, [ecx+0x10]; ret`.
  */
-fun Function.isTrivialStub() = effects.run { !calls && !storesOutside && work <= 1 }
+fun Function.isTrivialStub() = effects?.run { !calls && !storesOutside && work <= 1 } == true
 
 /** Where a function under [model] returns a pointer, or a floating-point value. */
 private fun Program.returnStorage(model: PrototypeModel): List<Varnode> =
