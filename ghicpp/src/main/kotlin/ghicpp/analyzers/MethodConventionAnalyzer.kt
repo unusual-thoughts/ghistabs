@@ -44,7 +44,7 @@ class MethodConventionAnalyzer :
         monitor.initialize(methods.size.toLong(), "Fixing method conventions")
         val fixed = methods.count { f ->
             monitor.increment()
-            runCatching { f.fixMethodConvention(takesThis = program.isPlacedByClassPass(f)) }
+            runCatching { f.fixMethodConvention(takesThis = f.isPlacedByClassPass()) }
                 .onFailure { log.appendMsg(NAME, "failed on ${f.name} @${f.entryPoint}: ${it.message}") }
                 .getOrDefault(false)
         }

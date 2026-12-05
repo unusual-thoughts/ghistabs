@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test
  * `Up` and `Down` derive virtually from `Core`, and `Both` from them. Built twice, by cl and by clang-cl, which lay
  * the classes alike and place the functions differently.
  */
-abstract class MsvcClassStructsIntegrationTest(fixture: String, private val rectDeletingDestructor: String) :
+abstract class MsvcClassStructsIntegrationTest(fixture: String) :
     ClassStructsFixtureTest(fixture, compiler = "windows") {
     @Test
     fun `each vptr is the class's own, typed to the table it points at, its bases split around it`() {
@@ -39,8 +39,8 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String, private val rect
             28 to "_base_Named: Named_fields_4_12",
             36 to "_data: Label_data",
         )
-        program.classStruct("Rect_vftable").definedComponents.map { it.fieldName } mustBe
-            listOf(rectDeletingDestructor, "vfunction2", "vfunction3", "vfunction4")
+        program.classStruct("Rect_vftable").definedComponents.map { it.fieldName.slotOnly() } mustBe
+            listOf("vfun0", "vfun1", "vfun2", "vfun3")
     }
 
     @Test
@@ -185,7 +185,7 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String, private val rect
 
     @Test
     fun `a virtual returning a double still returns it in ST0 once it is __thiscall`() {
-        val area = program.functionManager.getFunctions(true).single { it.getName(true) == "Circle::vfunction2" }
+        val area = program.functionManager.getFunctions(true).single { it.getName(true).slotOnly() == "Circle::vfun1" }
         area.callingConventionName mustBe "__thiscall"
         area.returnType.name mustBe "double"
         area.`return`.register?.name mustBe "ST0"
@@ -194,18 +194,18 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String, private val rect
 
     @Test
     fun `a virtual function Ghidra typed __fastcall is __thiscall again once the class pass places it`() {
-        val vfunction = program.functionManager.getFunctions(true).first {
-            it.name.startsWith("vfunction") && it.callingConventionName == "__thiscall" && it.parameterCount == 1
+        val vfun = program.functionManager.getFunctions(true).first {
+            it.name.startsWith("vfun") && it.callingConventionName == "__thiscall" && it.parameterCount == 1
         }
-        program.runTransaction { vfunction.setCallingConvention("__fastcall") }
+        program.runTransaction { vfun.setCallingConvention("__fastcall") }
         program.runTransaction { MsvcClassAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog()) }
-        vfunction.callingConventionName mustBe "__thiscall"
+        vfun.callingConventionName mustBe "__thiscall"
     }
 
     @Test
     fun `applying a method's signature to its slot retypes it in every vftable holding it`() {
         // `Core::f`, the second slot of `Core`'s table and of `Up`'s for it.
-        val f = program.functionManager.getFunctions(true).single { it.getName(true) == "Core::vfunction2" }
+        val f = program.functionManager.getFunctions(true).single { it.getName(true).slotOnly() == "Core::vfun1" }
         program.runTransaction {
             f.setReturnType(IntegerDataType.dataType, SourceType.USER_DEFINED)
             program.applySignatureToSlots(f) mustBe 1
@@ -226,14 +226,20 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String, private val rect
         MsvcStructor.ofMangled("??_ECircle@@UAEPAXI@Z") mustBe MsvcStructor.VECTOR_DELETING_DESTRUCTOR
     }
 
+    @Test
+    fun `a constructor returns its this, typed as its class`() {
+        val ctors = program.functionManager.getFunctions(true).filter { it.getName(true) == "Circle::Circle" }
+        ctors.map { it.returnType.displayName } mustBe listOf("Circle *", "Circle *")
+    }
+
     /** `Shape::area` is pure: its slot holds `_purecall`, and is typed off `Circle`'s override instead. */
     @Test
     fun `a pure virtual slot is typed off an override, this its own class`() {
         val slot = program.classStruct("Shape_vftable").getComponent(1)
         val def = (slot.dataType as Pointer).dataType as FunctionDefinition
-        def.getPrototypeString(true) mustBe "double __thiscall vfunction2(Shape * this)"
-        slot.fieldName mustBe "vfunction2"
-        slot.comment mustBe "pure virtual, typed off Circle::vfunction2"
+        def.getPrototypeString(true).slotOnly() mustBe "double __thiscall vfun1(Shape * this)"
+        slot.fieldName.slotOnly() mustBe "vfun1"
+        slot.comment.slotOnly() mustBe "pure virtual, typed off Circle::vfun1"
     }
 
     @Test
@@ -250,7 +256,7 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String, private val rect
         }
         program.functionManager.getFunctions(true).filter { it.name == "area" }.map { it.parentNamespace.name }
             .sorted() mustBe listOf("Circle", "Label", "Rect")
-        program.classStruct("Core_vftable").getComponent(1).fieldName mustBe "vfunction2"
+        program.classStruct("Core_vftable").getComponent(1).fieldName.slotOnly() mustBe "vfun1"
     }
 
     @Test
@@ -264,7 +270,7 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String, private val rect
             perim.setName("perim", SourceType.USER_DEFINED)
             slots.applyNames(slots.slotsOf(rect)).fields mustBe 1
             program.classStruct("Rect_vftable").getComponent(3).fieldName mustBe "perim"
-            program.classStruct("Label_vftable_for_Rect").getComponent(3).fieldName mustBe "vfunction4"
+            program.classStruct("Label_vftable_for_Rect").getComponent(3).fieldName.slotOnly() mustBe "vfun3"
             slots.applyNames(slots.slotsOf(perim)).fields mustBe 1
             program.classStruct("Label_vftable_for_Rect").getComponent(3).fieldName mustBe "perim"
         }
@@ -320,7 +326,13 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String, private val rect
 }
 
 /** `hello` built by cl; `Rect`'s deleting destructor, its vftable's first slot, is where cl puts it. */
-class ClMsvcClassStructsIntegrationTest : MsvcClassStructsIntegrationTest("hello_msvc.exe", "FUN_00402150")
+class ClMsvcClassStructsIntegrationTest : MsvcClassStructsIntegrationTest("hello_msvc.exe")
 
 /** `hello` built by clang-cl. */
-class ClangClMsvcClassStructsIntegrationTest : MsvcClassStructsIntegrationTest("hello_msvc_clang.exe", "FUN_00401fc0")
+class ClangClMsvcClassStructsIntegrationTest : MsvcClassStructsIntegrationTest("hello_msvc_clang.exe")
+
+/**
+ * [this] with each name a class pass gives a virtual, `vfunN_<address>`, cut to `vfunN`, as cl and clang-cl place
+ * the functions apart.
+ */
+private fun String.slotOnly() = replace(Regex("""(vfun\d+)_\p{XDigit}{8}"""), "$1")

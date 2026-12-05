@@ -3,6 +3,7 @@ package ghicpp.abi.gcc2
 import ghicpp.CxxAbi
 import ghicpp.MemberDecl
 import ghicpp.Structor
+import ghicpp.StructorRole
 import ghicpp.VtableRecord
 import ghicpp.abi.prevailing
 import ghicpp.leafName
@@ -204,6 +205,9 @@ sealed interface Gcc2Abi : CxxAbi {
     fun headerBytes(ptrSize: Int) = 2L * ptrSize
 
     override val primaryVptrOffset get() = null
+
+    /** A constructor returns `this` in EAX. A destructor returns nothing. */
+    override fun returnsThis(role: StructorRole, program: Program) = role == StructorRole.CONSTRUCTOR
 
     /** libgcc's `__pure_virtual`, with a.out's extra underscore too. */
     override fun isPureVirtualStub(name: String) = name.trimStart('_') == "pure_virtual"
