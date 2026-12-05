@@ -566,10 +566,11 @@ class MemberObjectPass(
             // vptr, as clang leaves none stored in a destructor with an empty body.
             val polymorphic = firsts.filterValues { built -> built.any { it?.isPolymorphicConstructor() == true } }.keys
             polymorphic.forEach { debug("member-on-stack-polymorphic", "${it.name} destroys what a vptr is stored in") }
-            // A virtual function, whose address a vtable takes, is no constructor, though it may return a local
-            // by value in a convention that hides its return pointer.
+            // A method of a recorded class is no constructor of another class, though it may return a local by
+            // value in a convention that hides its return pointer, as a virtual function given `__thiscall` does.
             val built = firsts.mapValues { (dtor, ctors) ->
-                ctors.filterNotNull().filter { it != dtor && it.couldBeStructor() && !it.isAddressTaken() }
+                ctors.filterNotNull().filter { it != dtor && it.couldBeStructor() }
+                    .filter { it.parentNamespace.id !in recorded }
             }
             // One no function is seen calling on a local is left out: what it destroys, and so its class, is
             // unknown, as where the frame holds the object at an offset from another register than its base.
