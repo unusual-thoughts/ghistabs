@@ -17,7 +17,7 @@ on:
         type: string
         required: true
       toolchains:
-        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 mingw421-squeeze cl clang-cl), or all
+        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 cl clang-cl), or all
         type: string
         default: all
       rtti:
@@ -47,7 +47,7 @@ on:
         type: string
         required: true
       toolchains:
-        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 mingw421-squeeze cl clang-cl), or all
+        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 cl clang-cl), or all
         type: string
         default: all
       rtti:
@@ -107,7 +107,6 @@ jobs:
               "gcc13-aarch64": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
               "gcc13-arm": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
               "mingw323": eol("woody"), "mingw345": eol("etch"), "mingw421": eol("lenny"),
-              "mingw421-squeeze": eol("squeeze"),
               "clang-cl": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
           }
           windows = ["cl"]
@@ -197,7 +196,7 @@ jobs:
       # The PE builds go through the runner's objcopy and strip, as the committed ones did: lenny's objcopy
       # takes no wildcard, and its strip keeps section alignment flags in the image.
       - name: Strip the PE builds
-        if: startsWith(matrix.toolchain, 'mingw') && matrix.toolchain != 'mingw421-squeeze'
+        if: startsWith(matrix.toolchain, 'mingw')
         working-directory: out/${{ matrix.toolchain }}
         run: |
           for f in *.exe; do

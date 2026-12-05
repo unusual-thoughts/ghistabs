@@ -100,13 +100,6 @@ case $tc in
     # then fixtures-cc.yml drops its DWARF (libgcc's) with the runner's binutils
     cc i586-mingw32msvc-g++ ${s}_gcc421$suffix.exe -static
     ;;
-  mingw421-squeeze)
-    # squeeze's mingw32 4.2.1.dfsg-2: lenny's compiler, its libstdc++ assembled by binutils 2.20; stripped
-    # by squeeze's own strip, which keeps section alignment flags in the image (fixtures-cc.yml leaves it be)
-    apt_install mingw32
-    cc i586-mingw32msvc-g++ ${s}_gcc421$suffix.exe -static
-    i586-mingw32msvc-strip --strip-all -R .stab -R .stabstr -R .comment -o ${s}_gcc421${suffix}_stripped.exe ${s}_gcc421$suffix.exe
-    ;;
   clang-cl)
     # clang-cl under the MSVC ABI, against the CRT and SDK xwin (in /debs) fetches; no stabs, no stripped twin.
     # Ubuntu ships neither the clang-cl nor the lld-link name: clang and lld in that mode are the same programs.
