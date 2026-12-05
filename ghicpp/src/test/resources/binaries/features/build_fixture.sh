@@ -106,15 +106,16 @@ case $tc in
     cc i586-mingw32msvc-g++ ${s}_gcc421$suffix.exe -static
     ;;
   clang-cl)
-    # clang-cl under the MSVC ABI, against the CRT and SDK xwin (in /debs) fetches; no stabs, no stripped twin
+    # clang-cl under the MSVC ABI, against the CRT and SDK xwin (in /debs) fetches; no stabs, no stripped twin.
+    # Ubuntu ships neither the clang-cl nor the lld-link name: clang and lld in that mode are the same programs.
     apt_install clang-18 lld-18 ca-certificates
     /debs/xwin --accept-license --arch x86 --sdk-version 10.0.22621 --cache-dir /xwin-cache splat --output /xwin
     gr=/GR
     [ "$RTTI" = 0 ] && gr=/GR-
-    /usr/lib/llvm-18/bin/clang-cl --target=i686-pc-windows-msvc /c /Od /MD /EHsc $gr -Wno-c++11-narrowing -Wno-deprecated-register \
+    /usr/lib/llvm-18/bin/clang --driver-mode=cl --target=i686-pc-windows-msvc /c /Od /MD /EHsc $gr -Wno-c++11-narrowing -Wno-deprecated-register \
       -imsvc /xwin/crt/include -imsvc /xwin/sdk/include/ucrt -imsvc /xwin/sdk/include/um -imsvc /xwin/sdk/include/shared \
       "$source" /Fo$s.obj
-    /usr/lib/llvm-18/bin/lld-link /subsystem:console /brepro /libpath:/xwin/crt/lib/x86 /libpath:/xwin/sdk/lib/um/x86 \
+    /usr/lib/llvm-18/bin/lld -flavor link /subsystem:console /brepro /libpath:/xwin/crt/lib/x86 /libpath:/xwin/sdk/lib/um/x86 \
       /libpath:/xwin/sdk/lib/ucrt/x86 $s.obj /out:${s}_msvc_clang$suffix.exe /map:${s}_msvc_clang$suffix.map
     rm $s.obj
     ;;
@@ -140,7 +141,7 @@ case $tc in
   gcc34) g++-3.4 --version | head -1 ;;
   mingw323) /mingw/bin/mingw32-g++ --version | head -1 ;;
   mingw*) i586-mingw32msvc-g++ --version | head -1 ;;
-  clang-cl) /usr/lib/llvm-18/bin/clang-cl --version | head -1 ;;
+  clang-cl) /usr/lib/llvm-18/bin/clang --version | head -1 ;;
   gcc13-aarch64) aarch64-linux-gnu-g++ --version | head -1 ;;
   gcc13-arm) arm-linux-gnueabihf-g++ --version | head -1 ;;
   *) g++ --version | head -1 ;;
