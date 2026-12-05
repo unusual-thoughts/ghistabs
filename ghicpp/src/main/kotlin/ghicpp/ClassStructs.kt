@@ -169,9 +169,9 @@ internal fun DiagnosticSink.placeMember(owner: Structure, at: Int, member: Struc
                 into = part.dataType as Structure
             }
 
-            part != null && into == owner && owner.isOwnData(part) -> {
+            part != null && owner.stretchesData(into, part) -> {
                 val start = minOf(part.offset, offset)
-                into = owner.stretch(part, range)
+                into = into.stretch(part, range)
                 offset -= start
                 ownData = true
             }
@@ -225,17 +225,17 @@ private fun DataTypeComponent.endsAtEndOf(struct: Structure) =
     offset + length == if (struct.isZeroLength) 0 else struct.length
 
 /**
- * Where [length] bytes at [at] in this class struct go first, and at what offset into it: past the run of its own
- * fields ([isOwnFields]) with nothing laid after it, into that run, stretched to hold them, which each class
- * deriving from it holds too; else into this. Short of the end too, as a struct sized ahead of its fields holds
- * undefined bytes past that run, which they go over.
+ * Where [length] bytes at [at] in this class struct go first, and at what offset into it: past the run of its
+ * own fields ([isOwnFields]) with nothing laid after it, or starting in it and running past its end, into that
+ * run, stretched to hold them, which each class deriving from it holds too; else into this. Short of the end
+ * too, as a struct sized ahead of its fields holds undefined bytes past that run, which they go over.
  */
 private fun Structure.landing(at: Int, length: Int): Pair<Structure, Int> {
     settle()
     val tail = definedComponents.lastOrNull { isOwnFields(it) }?.takeIf { run ->
         definedComponents.none { it.ordinal > run.ordinal && it.length > 0 && it.offset < at + length }
     }
-    if (tail == null || at < tail.offset + tail.length) return this to at
+    if (tail == null || at < tail.offset || at + length <= tail.offset + tail.length) return this to at
     return stretch(tail, at.withLength(length)) to at - tail.offset
 }
 
@@ -249,9 +249,15 @@ fun Structure.isOwnData(part: DataTypeComponent) = (part.dataType as? Structure)
  * bases laid inside it, without the vptr a deriving class took over ([BaseSplitter]); filed beside it, or
  * beside its self-base.
  */
-fun Structure.isOwnFields(part: DataTypeComponent) = (part.dataType as? Structure)?.let {
-    it.categoryPath.isAncestorOrSelf(categoryPath) && it.name.startsWith(name + ClassNaming.FIELDS)
-} == true
+fun Structure.isOwnFields(part: DataTypeComponent) = (part.dataType as? Structure)?.let(::holdsRun) == true
+
+/** Whether [part] of [into], this class struct or one of its own `_fields` runs, is its own `<Class>_data`. */
+private fun Structure.stretchesData(into: Structure, part: DataTypeComponent) =
+    (into == this || holdsRun(into)) && isOwnData(part)
+
+/** Whether [run] is one of this class struct's own `<Class>_fields` runs ([isOwnFields]). */
+private fun Structure.holdsRun(run: Structure) =
+    run.categoryPath.isAncestorOrSelf(categoryPath) && run.name.startsWith(name + ClassNaming.FIELDS)
 
 /**
  * Whether this class struct holds only fields the class pass inferred, laid in it with no `<Class>_data` struct
