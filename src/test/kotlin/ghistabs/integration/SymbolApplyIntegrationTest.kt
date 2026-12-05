@@ -18,6 +18,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
+import ghidra.program.model.data.Array as GhidraArray
 import ghidra.program.model.data.Enum as GhidraEnum
 
 /**
@@ -315,5 +316,29 @@ class SymbolApplyIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
         defined.mustBe(1, "placeholder overwritten counts as one defined")
         program.listing.getDataAt(addr(0x401010)).dataType.name mustBe "Point"
+    }
+
+    /**
+     * gbl-ctors.h declares `func_ptr __CTOR_LIST__[2]`, and the linker fills in the real list. A longer
+     * array of pointers already laid there, by the init and term array analyzer, keeps its length.
+     */
+    @Test
+    fun aShorterPointerArrayKeepsTheLaidLength() {
+        val program = builder.program
+        builder.createLabel("0x401000", "__CTOR_LIST__")
+        val laid = ArrayDataType(PointerDataType(), 4)
+        program.runTransaction("lay") { program.listing.createData(addr(0x401000), laid) }
+        val records = listOf(
+            StabRecord(0, StabType.N_SO, 0, 0, 0, "libgcc2.c"),
+            StabRecord(1, StabType.N_LSYM, 0, 0, 0, "int:t(0,1)=r(0,1);-2147483648;2147483647;"),
+            StabRecord(2, StabType.N_LSYM, 0, 0, 0, "void:t(0,2)=(0,2)"),
+            StabRecord(3, StabType.N_GSYM, 0, 0, 0, "__CTOR_LIST__:G(0,24)=ar(0,1);0;1;(0,3)=*(0,4)=f(0,2)"),
+        )
+
+        program.defaultContext().runOnRecords(StabReader.Result(records))
+
+        val array = program.listing.getDataAt(addr(0x401000)).dataType as GhidraArray
+        array.numElements mustBe 4
+        (array.dataType as Pointer).dataType.must { this is FunctionDefinition }
     }
 }

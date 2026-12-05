@@ -680,8 +680,9 @@ class SymbolApplier(private val ctx: ImportContext<*>, private val registry: Dat
 
         try {
             // Cygwin PE with no .rdata section puts const data in .text, where it gets disassembled.
-            val placed = ctx.program
-                .forceCreateData(addr, dt) { debug("code-cleared-for-data", decl.name, address = addr) }
+            val placed = ctx.program.forceCreateData(addr, dt.lengthenedTo(listing.getDataAt(addr))) {
+                debug("code-cleared-for-data", decl.name, address = addr)
+            }
 
             // createData returns the data *covering* addr, which under CLEAR_ALL_CONFLICT_DATA can be
             // a larger item that already holds this type — isExistingNonDynamicType returns it as a
@@ -703,6 +704,22 @@ class SymbolApplier(private val ctx: ImportContext<*>, private val registry: Dat
             return false
         }
         return true
+    }
+
+    /**
+     * This array type, lengthened to cover a longer array of pointers already laid at the same address.
+     * A list the linker fills in is declared at a placeholder length: gbl-ctors.h declares
+     * `func_ptr __CTOR_LIST__[2]`, and the init and term array analyzer lays the whole list there.
+     */
+    private fun DataType.lengthenedTo(laid: Data?): DataType {
+        val declared = this as? GhidraArray ?: return this
+        val existing = laid?.dataType as? GhidraArray ?: return this
+        val pointers = listOf(declared, existing).all { it.dataType.withoutTypedefs() is Pointer }
+        return if (pointers && existing.length > declared.length && existing.elementLength == declared.elementLength) {
+            ArrayDataType(declared.dataType, existing.numElements, declared.elementLength)
+        } else {
+            this
+        }
     }
 
     /**
