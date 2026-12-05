@@ -221,10 +221,13 @@ jobs:
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
           rem The toolset asked for, installed into the runner's Visual Studio 2022 if it lacks it
-          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x86 -vcvars_ver=%VCVARS% || set NEED=1
+          rem vcvarsall reports a missing toolset but still exits 0: check the version it set up
+          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x86 -vcvars_ver=%VCVARS%
+          echo %VCToolsVersion%| findstr /b "%VCVARS%" >nul || set NEED=1
           if "%NEED%"=="1" if "%COMPONENT%"=="" exit /b 1
           if "%NEED%"=="1" start /wait "" "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vs_installer.exe" modify --installPath "%VS%" --add %COMPONENT% --quiet --norestart --nocache
-          if "%NEED%"=="1" call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x86 -vcvars_ver=%VCVARS% || exit /b 1
+          if "%NEED%"=="1" call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x86 -vcvars_ver=%VCVARS%
+          echo %VCToolsVersion%| findstr /b "%VCVARS%" >nul || exit /b 1
           for %%f in (%SOURCE%) do set STEM=%%~nf
           set GR=/GR
           set O=/Od
