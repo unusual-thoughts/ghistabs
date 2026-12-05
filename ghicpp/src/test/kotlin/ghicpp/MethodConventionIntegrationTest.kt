@@ -92,7 +92,7 @@ class MethodConventionIntegrationTest : AbstractGhidraHeadlessIntegrationTest() 
         val placed = method("0x401050", "__stdcall")
         val unplaced = method("0x401060", "__stdcall")
         program.runTransaction {
-            program.recordPlaced(placed, structor = null, virtual = false)
+            placed.recordPlaced(structor = null, virtual = false)
             MethodConventionAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
         }
         placed.callingConventionName mustBe "__thiscall"
