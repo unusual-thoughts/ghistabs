@@ -6,32 +6,41 @@
 // noinline, so there it may inline both constructors or neither. Prints one line and exits 7.
 #include <stdio.h>
 
+// noinline goes in front for MSVC and behind the declarator for gcc: gcc 3.2/3.3 don't parse it in front
 #if defined(_MSC_VER)
 #define NOINLINE __declspec(noinline)
+#define NOINLINE_GNU
 #elif defined(__GNUC__) && __GNUC__ >= 3
-#define NOINLINE __attribute__((noinline))
+#define NOINLINE
+#define NOINLINE_GNU __attribute__((noinline))
 #else
 #define NOINLINE
+#define NOINLINE_GNU
 #endif
 
 struct Parser {
-    NOINLINE Parser() : line(0) {}
+    NOINLINE Parser() NOINLINE_GNU;
     virtual ~Parser() {}
     virtual int kind() const { return 0; }
     int line;
 };
+Parser::Parser() : line(0) {}
+
 struct BinParser : Parser {
-    NOINLINE BinParser() { buf[0] = 0; }
+    NOINLINE BinParser() NOINLINE_GNU;
     int kind() const { return 1; }
     char buf[0x40];   // allocated larger than TxtParser, so a wrong size shows
 };
+BinParser::BinParser() { buf[0] = 0; }
+
 struct TxtParser : Parser {
     TxtParser() : col(0) {}   // inlined into the factory
     int kind() const { return 2; }
     int col;
 };
 
-NOINLINE Parser *openParser(int bin)
+NOINLINE Parser *openParser(int bin) NOINLINE_GNU;
+Parser *openParser(int bin)
 {
     Parser *p = bin ? (Parser *)(new BinParser) : (Parser *)(new TxtParser);   // parenthesised for gcc 3.2/3.3
     p->line = p->kind();   // used after the branches merge, so both `new` results meet in one variable
