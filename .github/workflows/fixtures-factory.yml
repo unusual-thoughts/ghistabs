@@ -19,11 +19,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # factory.cc exits 7. MinGW 3.2.3 is left out: its toolchain takes 12 minutes to rebuild.
+  # factory.cc exits 7. MinGW 3.2.3 is left out, its toolchain takes 12 minutes to rebuild, and gcc 2.7.2,
+  # whose -O2 inlining leaves stabs pointing at labels it deleted.
   factory:
     uses: ./.github/workflows/fixtures-cc.yml
     with:
       source: factory.cc
-      toolchains: gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw345 mingw421 cl clang-cl
+      toolchains: gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw345 mingw421 cl clang-cl
       opt: '2'
       exit-code: '7'
