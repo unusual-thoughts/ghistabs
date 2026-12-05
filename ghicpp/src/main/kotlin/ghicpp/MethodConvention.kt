@@ -235,26 +235,6 @@ fun Function.giveThis() {
     )
 }
 
-/**
- * Whether [this] only returns: its body sets up and tears down a frame at most. Such are the constructors
- * of an empty class, as gcc emits them out of line.
- */
-fun Function.hasEmptyBody(): Boolean {
-    val instructions = program.listing.getInstructions(body, true).iterator().asSequence()
-        .take(MAX_EMPTY_BODY + 1).toList()
-    return instructions.size <= MAX_EMPTY_BODY && instructions.lastOrNull()?.flowType?.isTerminal == true &&
-        instructions.all { it.toString().replace(" ", "") in EMPTY_BODY }
-}
-
-/** How many instructions an empty body ([hasEmptyBody]) runs to at most. */
-private const val MAX_EMPTY_BODY = 6
-
-/** The instructions an empty body is made of, spaces left out: a frame set up and torn down, and a return. */
-private val EMPTY_BODY = setOf(
-    "PUSHEBP", "MOVEBP,ESP", "POPEBP", "PUSHRBP", "MOVRBP,RSP", "POPRBP", "LEAVE", "RET", "NOP", "ENDBR32",
-    "ENDBR64",
-)
-
 private const val FASTCALL = CompilerSpec.CALLING_CONVENTION_fastcall
 private const val STDCALL = CompilerSpec.CALLING_CONVENTION_stdcall
 private const val THISCALL = CompilerSpec.CALLING_CONVENTION_thiscall
