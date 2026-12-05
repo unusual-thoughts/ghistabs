@@ -3,7 +3,9 @@ package ghicpp.eh
 import ghidra.app.cmd.disassemble.DisassembleCommand
 import ghidra.app.plugin.exceptionhandlers.gcc.DwarfDecodeContext
 import ghidra.app.plugin.exceptionhandlers.gcc.DwarfDecoderFactory
+import ghidra.app.plugin.exceptionhandlers.gcc.DwarfEHDataDecodeFormat.DW_EH_PE_omit
 import ghidra.app.plugin.exceptionhandlers.gcc.DwarfEHDataDecodeFormat.DW_EH_PE_uleb128
+import ghidra.app.plugin.exceptionhandlers.gcc.DwarfEHDecoder
 import ghidra.app.plugin.exceptionhandlers.gcc.GccAnalysisUtils
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressSetView
@@ -15,9 +17,6 @@ import java.math.BigInteger
 
 /** The section of ARM EHABI's index of functions and how each unwinds. */
 const val ARM_EXIDX = ".ARM.exidx"
-
-/** The encoding byte of a field left out: `DwarfEHDataDecodeFormat.DW_EH_PE_omit` codes only its low nibble. */
-private const val OMIT = 0xff
 
 /** The `.ARM.exidx` word of a function that cannot unwind. */
 private const val CANT_UNWIND = 1
@@ -78,14 +77,16 @@ private fun Program.prel31(at: Address): Address = at + ((memory.getInt(at) shl 
  */
 private fun Program.landingPads(at: Address, function: Address): List<Address> {
     var here = at
-    fun decode(encoding: Int): Long {
+    fun decode(decoder: DwarfEHDecoder): Long {
         val context = DwarfDecodeContext(this, here)
-        return DwarfDecoderFactory.getDecoder(encoding).decode(context).also { here += context.encodedLength }
+        return decoder.decode(context).also { here += context.encodedLength }
     }
-    fun encoding() = (GccAnalysisUtils.readByte(this, here).toInt() and 0xff).also { here += 1 }
-    fun uleb() = decode(DW_EH_PE_uleb128.code)
-    val base = encoding().let { if (it == OMIT) function else function.getNewAddress(decode(it)) }
-    if (encoding() != OMIT) uleb()
+    fun encoding() = DwarfDecoderFactory.getDecoder(GccAnalysisUtils.readByte(this, here).toInt() and 0xff)
+        .also { here += 1 }
+    fun DwarfEHDecoder.omitted() = dataFormat == DW_EH_PE_omit
+    fun uleb() = decode(DwarfDecoderFactory.getDecoder(DW_EH_PE_uleb128.code))
+    val base = encoding().let { if (it.omitted()) function else function.getNewAddress(decode(it)) }
+    if (!encoding().omitted()) uleb()
     val sites = encoding()
     val end = here + uleb()
     return buildList {
