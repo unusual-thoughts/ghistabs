@@ -3,6 +3,7 @@ name: Feature fixtures
 # Builds one source of ghicpp/src/test/resources/binaries/features with every toolchain the hello fixtures
 # were built with, one job per toolchain, each in the image README.md names, and uploads what it built:
 # each fixture and, but for cl and clang-cl (which link without symbols), its stripped twin <fixture>_stripped.
+# clang-cl runs on Linux against the CRT and SDK xwin fetches, as the committed clang-cl fixtures were built.
 # Nothing is committed from here: the summary job says which builds match the committed fixtures of the
 # same name. fixtures-hello.yml calls it for hello.cc; run it by hand, or call it, for any other source.
 # debian/eol:sarge has no i386 image, so gcc 3.2.3, 3.3, 3.4 and MinGW 3.2.3 start from woody's and upgrade
@@ -16,7 +17,7 @@ on:
         type: string
         required: true
       toolchains:
-        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 cl clang-cl), or all
+        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 mingw421-squeeze cl clang-cl), or all
         type: string
         default: all
       rtti:
@@ -32,7 +33,7 @@ on:
         type: boolean
         default: false
       exit-code:
-        description: Exit code the Windows builds must return when run; empty to only print it
+        description: Exit code the cl build must return when run; empty to only print it
         type: string
         default: ''
       ref:
@@ -46,7 +47,7 @@ on:
         type: string
         required: true
       toolchains:
-        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 cl clang-cl), or all
+        description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 mingw421-squeeze cl clang-cl), or all
         type: string
         default: all
       rtti:
@@ -62,7 +63,7 @@ on:
         type: boolean
         default: false
       exit-code:
-        description: Exit code the Windows builds must return when run; empty to only print it
+        description: Exit code the cl build must return when run; empty to only print it
         type: string
         default: ''
       ref:
@@ -106,8 +107,10 @@ jobs:
               "gcc13-aarch64": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
               "gcc13-arm": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
               "mingw323": eol("woody"), "mingw345": eol("etch"), "mingw421": eol("lenny"),
+              "mingw421-squeeze": eol("squeeze"),
+              "clang-cl": {"image": "ubuntu:24.04", "platform": "linux/amd64"},
           }
-          windows = ["cl", "clang-cl"]
+          windows = ["cl"]
           known = list(linux) + windows
           asked = os.environ["TOOLCHAINS"].split()
           if asked in ([], ["all"]):
@@ -181,6 +184,10 @@ jobs:
                    gcc-3.2.3-20030504-1.tar.gz "Previous%20Release_%20binutils-2.13.90/binutils-2.13.90-20030111-1-src.tar.gz"; do
             curl -fsSL --retry 3 -o "${f##*/}" "$b/$f"
           done
+      # xwin fetches the MSVC CRT and the Windows SDK clang-cl compiles and links against
+      - name: Fetch xwin
+        if: matrix.toolchain == 'clang-cl'
+        run: curl -fsSL --retry 3 https://github.com/Jake-Shadle/xwin/releases/download/0.6.5/xwin-0.6.5-x86_64-unknown-linux-musl.tar.gz | tar xz --strip-components=1 -C debs
       - name: Build
         run: |
           docker run --rm --platform ${{ matrix.platform }} -e RTTI -e STABS -e FULLSTABS \
@@ -194,7 +201,7 @@ jobs:
         working-directory: out/${{ matrix.toolchain }}
         run: |
           for f in *.exe; do
-            if [ ${{ matrix.toolchain }} = mingw421 ]; then objcopy --remove-section='.debug_*' "$f"; fi  # libgcc's DWARF
+            case ${{ matrix.toolchain }} in mingw421*) objcopy --remove-section='.debug_*' "$f" ;; esac  # libgcc's DWARF
             strip --strip-all -R .stab -R .stabstr -R .comment -o "${f%.exe}_stripped.exe" "$f"
           done
       - uses: actions/upload-artifact@v7
@@ -223,10 +230,6 @@ jobs:
       - name: Take the source from the ref
         shell: bash
         run: cp "ref/$FEATURES/$SOURCE" "$FEATURES/"
-      # The committed clang-cl fixtures are clang 18's; the runner's LLVM is newer.
-      - name: Install LLVM 18
-        if: matrix.toolchain == 'clang-cl'
-        run: choco install llvm --version=18.1.8 --allow-downgrade -y --no-progress
       - name: Build
         shell: cmd
         env:
@@ -243,17 +246,10 @@ jobs:
           mkdir out\%TOOLCHAIN%
           copy %FEATURES:/=\%\%SOURCE% out\%TOOLCHAIN%\ || exit /b 1
           cd out\%TOOLCHAIN%
-          if "%TOOLCHAIN%"=="cl" (
-            cl /Bv 2>&1 | findstr /b "Microsoft" > compiler.txt
-            cl /c /Od /MD /EHsc %GR% /Brepro %SOURCE% /Fo%STEM%.obj || exit /b 1
-            link /subsystem:console /Brepro %STEM%.obj /out:%STEM%_msvc%SUFFIX%.exe /map:%STEM%_msvc%SUFFIX%.map || exit /b 1
-            set EXE=%STEM%_msvc%SUFFIX%.exe
-          ) else (
-            "%ProgramFiles%\LLVM\bin\clang-cl" --version | findstr /b "clang" > compiler.txt
-            "%ProgramFiles%\LLVM\bin\clang-cl" --target=i686-pc-windows-msvc /c /Od /MD /EHsc %GR% -Wno-c++11-narrowing -Wno-deprecated-register %SOURCE% /Fo%STEM%.obj || exit /b 1
-            "%ProgramFiles%\LLVM\bin\lld-link" /subsystem:console /brepro %STEM%.obj /out:%STEM%_msvc_clang%SUFFIX%.exe /map:%STEM%_msvc_clang%SUFFIX%.map || exit /b 1
-            set EXE=%STEM%_msvc_clang%SUFFIX%.exe
-          )
+          cl /Bv 2>&1 | findstr /b "Microsoft" > compiler.txt
+          cl /c /Od /MD /EHsc %GR% /Brepro %SOURCE% /Fo%STEM%.obj || exit /b 1
+          link /subsystem:console /Brepro %STEM%.obj /out:%STEM%_msvc%SUFFIX%.exe /map:%STEM%_msvc%SUFFIX%.map || exit /b 1
+          set EXE=%STEM%_msvc%SUFFIX%.exe
           del %SOURCE% %STEM%.obj
           type compiler.txt
           %EXE%
