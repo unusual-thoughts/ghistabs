@@ -2,6 +2,7 @@
 # Builds one feature fixture source with one toolchain, the way README.md says the hello fixtures were built.
 #   build_fixture.sh <toolchain> <source.cc>
 # Options, from the environment (fixtures-cc.yml passes its inputs):
+#   OPT=1|2      -O1/-O2 (/O1, /O2) instead of -O0; the fixtures get an _O1/_O2 suffix
 #   RTTI=0       -fno-rtti; the fixtures get a _nortti suffix
 #   STABS=0      no -gstabs+
 #   FULLSTABS=1  mingw323 only: its runtime, libgcc and libstdc++ rebuilt with stabs; suffix _fullstabs
@@ -17,6 +18,7 @@ tc=$1
 source=$2
 s=${source%.*}
 src=$(pwd)
+OPT=${OPT:-0}
 RTTI=${RTTI:-1}
 STABS=${STABS:-1}
 FULLSTABS=${FULLSTABS:-0}
@@ -24,10 +26,11 @@ mkdir -p /out
 cp "$source" /out/
 cd /out
 
-flags="-O0"
+flags="-O$OPT"
 [ "$STABS" = 1 ] && flags="-gstabs+ $flags"
 suffix=
-if [ "$RTTI" = 0 ]; then flags="$flags -fno-rtti"; suffix=_nortti; fi
+[ "$OPT" = 0 ] || suffix=_O$OPT
+if [ "$RTTI" = 0 ]; then flags="$flags -fno-rtti"; suffix=${suffix}_nortti; fi
 
 # The apt of every Debian image here, archived or not. Old releases' Release files have expired,
 # and their keys with them.
@@ -107,7 +110,9 @@ case $tc in
     /debs/xwin --accept-license --arch x86 --sdk-version 10.0.22621 --cache-dir /xwin-cache splat --output /xwin
     gr=/GR
     [ "$RTTI" = 0 ] && gr=/GR-
-    /usr/lib/llvm-18/bin/clang --driver-mode=cl --target=i686-pc-windows-msvc /c /Od /MD /EHsc $gr -Wno-c++11-narrowing -Wno-deprecated-register \
+    o=/Od
+    [ "$OPT" = 0 ] || o=/O$OPT
+    /usr/lib/llvm-18/bin/clang --driver-mode=cl --target=i686-pc-windows-msvc /c $o /MD /EHsc $gr -Wno-c++11-narrowing -Wno-deprecated-register \
       -imsvc /xwin/crt/include -imsvc /xwin/sdk/include/ucrt -imsvc /xwin/sdk/include/um -imsvc /xwin/sdk/include/shared \
       "$source" /Fo$s.obj
     /usr/lib/llvm-18/bin/lld -flavor link /subsystem:console /brepro /libpath:/xwin/crt/lib/x86 /libpath:/xwin/sdk/lib/um/x86 \

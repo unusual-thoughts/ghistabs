@@ -20,6 +20,10 @@ on:
         description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 cl clang-cl), or all
         type: string
         default: all
+      opt:
+        description: Optimisation level, 0, 1 or 2 (-O, /O; /Od for 0); above 0 the fixtures get an _O1/_O2 suffix
+        type: string
+        default: '0'
       rtti:
         description: Build with RTTI; without, the fixtures get a _nortti suffix
         type: boolean
@@ -50,6 +54,10 @@ on:
         description: Toolchains to build with, space-separated (gcc272 gcc295 gcc32 gcc33 gcc34 gcc41 gcc43 gcc44 gcc47 gcc49 gcc6 gcc8 gcc10 gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw323 mingw345 mingw421 cl clang-cl), or all
         type: string
         default: all
+      opt:
+        description: Optimisation level, 0, 1 or 2 (-O, /O; /Od for 0); above 0 the fixtures get an _O1/_O2 suffix
+        type: string
+        default: '0'
       rtti:
         description: Build with RTTI; without, the fixtures get a _nortti suffix
         type: boolean
@@ -77,6 +85,7 @@ permissions:
 env:
   FEATURES: ghicpp/src/test/resources/binaries/features
   SOURCE: ${{ inputs.source }}
+  OPT: ${{ inputs.opt }}
   RTTI: ${{ inputs.rtti && '1' || '0' }}
   STABS: ${{ inputs.stabs && '1' || '0' }}
   FULLSTABS: ${{ inputs.fullstabs && '1' || '0' }}
@@ -122,7 +131,11 @@ jobs:
           if not re.fullmatch(r"[A-Za-z0-9_]+\.(cc|cpp|c)", source):
               print(f"::error::source must be a file name in the features directory, not {source!r}")
               sys.exit(1)
+          if os.environ["OPT"] not in ("0", "1", "2"):
+              print(f"::error::opt must be 0, 1 or 2, not {os.environ['OPT']!r}")
+              sys.exit(1)
           name = source.rsplit(".", 1)[0]
+          name += f"_O{os.environ['OPT']}" if os.environ["OPT"] != "0" else ""
           name += "_nortti" if os.environ["RTTI"] == "0" else ""
           name += "_nostabs" if os.environ["STABS"] == "0" else ""
           name += "_fullstabs" if os.environ["FULLSTABS"] == "1" else ""
@@ -189,7 +202,7 @@ jobs:
         run: curl -fsSL --retry 3 https://github.com/Jake-Shadle/xwin/releases/download/0.6.5/xwin-0.6.5-x86_64-unknown-linux-musl.tar.gz | tar xz --strip-components=1 -C debs
       - name: Build
         run: |
-          docker run --rm --platform ${{ matrix.platform }} -e RTTI -e STABS -e FULLSTABS \
+          docker run --rm --platform ${{ matrix.platform }} -e OPT -e RTTI -e STABS -e FULLSTABS \
             -v "$PWD/$FEATURES:/src:ro" -v "$PWD/out/${{ matrix.toolchain }}:/out" -v "$PWD/debs:/debs:ro" -v "$PWD/src2:/build/src2:ro" -w /src \
             ${{ matrix.image }} sh build_fixture.sh ${{ matrix.toolchain }} "$SOURCE"
           sudo chown -R "$USER" out
@@ -239,14 +252,17 @@ jobs:
           call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x86 || exit /b 1
           for %%f in (%SOURCE%) do set STEM=%%~nf
           set GR=/GR
+          set O=/Od
           set SUFFIX=
+          if not "%OPT%"=="0" set O=/O%OPT%
+          if not "%OPT%"=="0" set SUFFIX=_O%OPT%
           if "%RTTI%"=="0" set GR=/GR-
-          if "%RTTI%"=="0" set SUFFIX=_nortti
+          if "%RTTI%"=="0" set SUFFIX=%SUFFIX%_nortti
           mkdir out\%TOOLCHAIN%
           copy %FEATURES:/=\%\%SOURCE% out\%TOOLCHAIN%\ || exit /b 1
           cd out\%TOOLCHAIN%
           cl /Bv 2>&1 | findstr /b "Microsoft" > compiler.txt
-          cl /c /Od /MD /EHsc %GR% /Brepro %SOURCE% /Fo%STEM%.obj || exit /b 1
+          cl /c %O% /MD /EHsc %GR% /Brepro %SOURCE% /Fo%STEM%.obj || exit /b 1
           link /subsystem:console /Brepro %STEM%.obj /out:%STEM%_msvc%SUFFIX%.exe /map:%STEM%_msvc%SUFFIX%.map || exit /b 1
           set EXE=%STEM%_msvc%SUFFIX%.exe
           del %SOURCE% %STEM%.obj
@@ -284,7 +300,7 @@ jobs:
       - name: Compare with the committed fixtures
         run: |
           {
-            echo "### \`$SOURCE\` (rtti $RTTI, stabs $STABS, fullstabs $FULLSTABS)"
+            echo "### \`$SOURCE\` (opt $OPT, rtti $RTTI, stabs $STABS, fullstabs $FULLSTABS)"
             echo
             echo "| Toolchain | Compiler | Fixture | Size | Committed |"
             echo "|---|---|---|---|---|"

@@ -22,11 +22,12 @@ The C++ tests run on these; the stabs tests in the root project read them here t
 
 `build_fixture.sh` holds the gcc and MinGW recipes for any source here, and the Feature fixtures workflow
 (`.github/workflows/fixtures-cc.yml`) runs it, one job per toolchain, with cl and clang-cl on a Windows runner. Its
-inputs are the source, the toolchains, and `rtti`, `stabs` and `fullstabs` (MinGW 3.2.3's libraries rebuilt with
+inputs are the source, the toolchains, and `opt`, `rtti`, `stabs` and `fullstabs` (MinGW 3.2.3's libraries rebuilt with
 stabs); every gcc and MinGW build comes with a stripped twin, `<fixture>_stripped`. `debian/eol:sarge` has no i386
 image, so sarge's toolchains start from `debian/eol:woody` and dist-upgrade it to sarge. The summary says which builds
 match the committed fixtures. Run it by hand, or call it from another workflow, as `fixtures-hello.yml` does for
-`hello.cc`.
+`hello.cc`. `factory.cc` (a factory whose branches build two classes, one constructor inlined) builds at `-O2` in
+`fixtures-factory.yml`; its fixtures aren't committed yet.
 
 The `hello_*` set is one source, `hello.cc`, built with `g++ -gstabs+ -O0 hello.cc -o <fixture>` across every
 gcc generation that still emits stabs, all i386 so only the compiler varies. It packs most stab forms into one
