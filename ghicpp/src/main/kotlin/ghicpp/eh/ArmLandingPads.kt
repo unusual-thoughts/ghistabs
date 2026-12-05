@@ -4,7 +4,6 @@ import ghidra.app.cmd.disassemble.DisassembleCommand
 import ghidra.app.plugin.exceptionhandlers.gcc.DwarfDecodeContext
 import ghidra.app.plugin.exceptionhandlers.gcc.DwarfDecoderFactory
 import ghidra.app.plugin.exceptionhandlers.gcc.DwarfEHDataDecodeFormat.DW_EH_PE_omit
-import ghidra.app.plugin.exceptionhandlers.gcc.DwarfEHDataDecodeFormat.DW_EH_PE_uleb128
 import ghidra.app.plugin.exceptionhandlers.gcc.DwarfEHDecoder
 import ghidra.app.plugin.exceptionhandlers.gcc.GccAnalysisUtils
 import ghidra.program.model.address.Address
@@ -81,10 +80,10 @@ private fun Program.landingPads(at: Address, function: Address): List<Address> {
         val context = DwarfDecodeContext(this, here)
         return decoder.decode(context).also { here += context.encodedLength }
     }
-    fun decoder(encoding: Int) = DwarfDecoderFactory.getDecoder(encoding)
-    fun encoding() = decoder(GccAnalysisUtils.readByte(this, here).toInt() and 0xff).also { here += 1 }
+    fun encoding() = DwarfDecoderFactory.getDecoder(GccAnalysisUtils.readByte(this, here).toInt() and 0xff)
+        .also { here += 1 }
     fun DwarfEHDecoder.omitted() = dataFormat == DW_EH_PE_omit
-    fun uleb() = decode(decoder(DW_EH_PE_uleb128.code))
+    fun uleb() = GccAnalysisUtils.readULEB128Info(this, here).also { here += it.length.toLong() }.asLong()
     val base = encoding().let { if (it.omitted()) function else function.getNewAddress(decode(it)) }
     if (!encoding().omitted()) uleb()
     val sites = encoding()
