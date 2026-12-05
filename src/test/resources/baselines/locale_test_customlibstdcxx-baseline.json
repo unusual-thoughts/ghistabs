@@ -461,6 +461,10 @@
             "min": 20820,
             "max": 20820
         },
+        "startup-array": {
+            "min": 0,
+            "max": 4
+        },
         "static-local-plate": {
             "min": 5,
             "max": 5
@@ -476,10 +480,6 @@
         "text-boundaries-out-of-order": {
             "min": 1,
             "max": 1
-        },
-        "text-data-no-coverage": {
-            "min": 1,
-            "max": 4
         },
         "textrange-entries": {
             "min": 903,

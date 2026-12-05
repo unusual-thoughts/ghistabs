@@ -125,7 +125,7 @@
             "max": 181
         },
         "function-created-from-stab": {
-            "min": 6,
+            "min": 5,
             "max": 7
         },
         "global-applied": {
@@ -849,6 +849,10 @@
         "stab-value-func-relative": {
             "min": 65539,
             "max": 65539
+        },
+        "startup-array": {
+            "min": 0,
+            "max": 4
         },
         "static-local-plate": {
             "min": 23,

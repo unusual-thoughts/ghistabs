@@ -222,7 +222,7 @@ class VftableBuilder(
             vftable.addReservedHeader()
             targets.forEachIndexed { slot, target ->
                 vftable.addEntryAdjustment(slot)
-                addSlot(vftable, category, target, abi, used)
+                addSlot(vftable, category, target, abi, used, slot = slot)
             }
         }
     }
@@ -243,6 +243,7 @@ class VftableBuilder(
         abi: CxxAbi,
         used: MutableSet<String> = mutableSetOf(),
         defined: SlotDefinitions? = null,
+        slot: Int? = null,
     ) {
         val shared = defined?.takeUnless { isPureVirtualStub(target, abi) }
         val reused = shared?.get(target)
@@ -251,7 +252,10 @@ class VftableBuilder(
         val linkage = symtab.getSymbols(target).map { it.name }.firstOrNull(abi::isProbablyMangled)
             ?: symtab.getPrimarySymbol(target)?.name
             ?: "slot"
-        val leaf = reused?.name ?: Demangler.of(linkage)?.name ?: linkage
+        // A function with no name yet takes the one a class pass would give it, so it needn't rename the definition.
+        val unnamed = func?.takeIf { !it.isThunk && it.symbol.source == SourceType.DEFAULT }
+        val leaf = reused?.name ?: slot?.let { s -> unnamed?.let { ClassNaming.slotName(s, it.entryPoint) } }
+            ?: Demangler.of(linkage)?.name ?: linkage
         val name = generateSequence(0) { it + 1 }
             .map { if (it == 0) leaf else "${leaf}_$it" }
             .first(used::add)

@@ -254,33 +254,33 @@ data class MemberAttrs(
             listing.getCodeUnitAt(at)?.getObjectProperty(MEMBERS) as? MemberAttrs
 
         /**
-         * Records that a class pass moved [func] into its class, a [structor] where it found it one, and [virtual]
+         * Records that a class pass moved [this] into its class, a [structor] where it found it one, and [virtual]
          * where a vtable holds it, unless the stabs or the user stated its attributes already.
          */
-        fun Program.recordPlaced(func: Function, structor: StructorRole?, virtual: Boolean) {
-            val old = memberAttrs(func.entryPoint)
+        fun Function.recordPlaced(structor: StructorRole?, virtual: Boolean) {
+            val old = program.memberAttrs(entryPoint)
             if (old?.source == SourceType.IMPORTED || old?.source == SourceType.USER_DEFINED) return
             val virt = VirtKind.VIRTUAL.takeIf { virtual } ?: old?.virt
-            writeMember(
-                func.entryPoint,
+            program.writeMember(
+                entryPoint,
                 MemberAttrs(virt = virt, source = SourceType.ANALYSIS, structor = structor ?: old?.structor),
             )
         }
 
-        /** Whether a class pass moved [func] into its class ([recordPlaced]). */
-        fun Program.isPlacedByClassPass(func: Function) = memberAttrs(func.entryPoint)?.source == SourceType.ANALYSIS
+        /** Whether a class pass moved [this] into its class ([recordPlaced]). */
+        fun Function.isPlacedByClassPass() = program.memberAttrs(entryPoint)?.source == SourceType.ANALYSIS
 
         /**
-         * Records that [func]'s class is a guess off the objects it is called on, at [SourceType.DEFAULT], unless
+         * Records that [this]'s class is a guess off the objects it is called on, at [SourceType.DEFAULT], unless
          * something stated its attributes already.
          */
-        fun Program.recordGuessed(func: Function) {
-            if (memberAttrs(func.entryPoint)?.source != null) return
-            writeMember(func.entryPoint, MemberAttrs(source = SourceType.DEFAULT))
+        fun Function.recordGuessed() {
+            if (program.memberAttrs(entryPoint)?.source != null) return
+            program.writeMember(entryPoint, MemberAttrs(source = SourceType.DEFAULT))
         }
 
-        /** Whether [func]'s class is a guess ([recordGuessed]) nothing has confirmed since. */
-        fun Program.isGuessedClass(func: Function) = memberAttrs(func.entryPoint)?.source == SourceType.DEFAULT
+        /** Whether [this]'s class is a guess ([recordGuessed]) nothing has confirmed since. */
+        fun Function.isGuessedClass() = program.memberAttrs(entryPoint)?.source == SourceType.DEFAULT
     }
 }
 

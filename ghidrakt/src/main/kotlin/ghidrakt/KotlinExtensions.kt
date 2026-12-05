@@ -46,6 +46,17 @@ class Once<T, R>(private val f: (T) -> R) : (T) -> R {
     override fun invoke(arg: T): R = value ?: f(arg).also { value = it }
 }
 
+class Memo<T, R>(private val f: (T) -> R) : (T) -> R {
+    private val cache = mutableMapOf<T, R>()
+    override fun invoke(arg: T): R = cache.getOrPut(arg) { f(arg) }
+}
+
+/** A [Memo] that also keeps a null result, which `getOrPut` would compute again on every call. */
+class MemoNull<T, R>(private val f: (T) -> R?) : (T) -> R? {
+    private val cache = mutableMapOf<T, R?>()
+    override fun invoke(arg: T): R? = if (arg in cache) cache[arg] else f(arg).also { cache[arg] = it }
+}
+
 fun Int.withLength(len: Int) = this..<this + len
 
 /** Whether these share an element with [other]; an empty range shares none. */

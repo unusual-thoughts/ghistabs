@@ -214,7 +214,9 @@ class ClassStructFiller(
             StructureDataType(primary.categoryPath, name, 0, dtm)
         }
         if (vftable.numComponents == 0) {
-            record.slots(program).forEach { slots.addSlot(vftable, category, it, abi, defined = defined) }
+            record.slots(program).forEachIndexed { i, at ->
+                slots.addSlot(vftable, category, at, abi, defined = defined, slot = i)
+            }
         }
         vftable.describeVxTable(ns.name, label?.name ?: ClassNaming.VFTABLE, record.vfptrOffset(program))
         runCatching { program.forceCreateData(record.addressPoint, vftable) }
