@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test
  * `Up` and `Down` derive virtually from `Core`, and `Both` from them. Built twice, by cl and by clang-cl, which lay
  * the classes alike and place the functions differently.
  */
-abstract class MsvcClassStructsIntegrationTest(fixture: String, private val rectDeletingDestructor: String) :
+abstract class MsvcClassStructsIntegrationTest(fixture: String) :
     ClassStructsFixtureTest(fixture, compiler = "windows") {
     @Test
     fun `each vptr is the class's own, typed to the table it points at, its bases split around it`() {
@@ -40,7 +40,7 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String, private val rect
             36 to "_data: Label_data",
         )
         program.classStruct("Rect_vftable").definedComponents.map { it.fieldName.slotOnly() } mustBe
-            listOf(rectDeletingDestructor, "vfun1", "vfun2", "vfun3")
+            listOf("vfun0", "vfun1", "vfun2", "vfun3")
     }
 
     @Test
@@ -326,10 +326,10 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String, private val rect
 }
 
 /** `hello` built by cl; `Rect`'s deleting destructor, its vftable's first slot, is where cl puts it. */
-class ClMsvcClassStructsIntegrationTest : MsvcClassStructsIntegrationTest("hello_msvc.exe", "FUN_00402150")
+class ClMsvcClassStructsIntegrationTest : MsvcClassStructsIntegrationTest("hello_msvc.exe")
 
 /** `hello` built by clang-cl. */
-class ClangClMsvcClassStructsIntegrationTest : MsvcClassStructsIntegrationTest("hello_msvc_clang.exe", "FUN_00401fc0")
+class ClangClMsvcClassStructsIntegrationTest : MsvcClassStructsIntegrationTest("hello_msvc_clang.exe")
 
 /**
  * [this] with each name a class pass gives a virtual, `vfunN_<address>`, cut to `vfunN`, as cl and clang-cl place

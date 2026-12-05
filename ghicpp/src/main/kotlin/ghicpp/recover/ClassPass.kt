@@ -133,7 +133,7 @@ class ClassPass(
         monitor.message = "Recording classes"
         for ((func, _) in placed) program.recordPlaced(func, structors[func]?.second, virtual = func in owners)
         monitor.message = "Naming and typing slots after their functions"
-        for ((func, _) in placed) program.followInSlots(func)
+        program.followInSlots(placed.map { it.first })
         writeRecords(read.recorded)
         monitor.message = "Typing pure virtual slots"
         program.typePureSlots(this)
@@ -173,7 +173,7 @@ class ClassPass(
                 }
                 if (slot < 0) continue
                 val base = if (cls.vftables.size > 1) cls.servedBase(record, program) else null
-                return "$VFUN${slot}_${func.entryPoint}" + base?.let { "_for_${it.name}" }.orEmpty()
+                return ClassNaming.slotName(slot, func.entryPoint) + base?.let { "_for_${it.name}" }.orEmpty()
             }
         }
         return null
@@ -333,8 +333,6 @@ class ClassPass(
     }
 
     companion object {
-        private const val VFUN = "vfun"
-
         /** A name [slotName] gives, or `vfunctionN` as an earlier run and `RecoverClassesFromRTTIScript` gave. */
         private val SLOT_NAME = Regex("""vfun(ction)?\d+(_\p{XDigit}+)?(_for_.+)?""")
 
