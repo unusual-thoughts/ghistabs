@@ -14,17 +14,24 @@ import ghidrakt.orThunked
 
 /**
  * What a function does, read from the p-code of its instructions: whether it [calls] anything, whether it
- * [storesOutside] its own frame, whether it [setsReturn] (writes where it would return a value, even as scratch), and
- * how many of its instructions [work].
+ * [storesOutside] its own frame, whether it [storesInside] it, whether it [setsReturn] (writes where it would return a
+ * value, even as scratch), and how many of its instructions [work].
  *
  * An instruction works where it reads or writes memory outside the frame, branches on a condition, calls, or sets
  * the return value. Setting up the frame, spilling an argument into it and reading the argument back do no work.
  * So a getter is one instruction of work at any optimisation level, as is a function returning a constant.
  */
-data class Effects(val calls: Boolean, val storesOutside: Boolean, val setsReturn: Boolean, val work: Int) {
+data class Effects(
+    val calls: Boolean,
+    val storesOutside: Boolean,
+    val storesInside: Boolean,
+    val setsReturn: Boolean,
+    val work: Int,
+) {
     operator fun plus(other: Effects) = Effects(
         calls || other.calls,
         storesOutside || other.storesOutside,
+        storesInside || other.storesInside,
         setsReturn || other.setsReturn,
         work + other.work,
     )
@@ -47,10 +54,14 @@ val Function.effects: Effects? get() = orThunked.run {
 fun Function.hasEmptyBody() = effects?.run { !calls && !storesOutside && !setsReturn } == true
 
 /**
- * Whether [this] is a stub alike in many classes: it calls nothing, stores nothing outside its frame, and does one
+ * Whether [this] is a stub the linker may fold alike across classes: it calls nothing, stores nothing, and does one
  * thing at most, as `ret`, `xor eax, eax; ret 4` or `mov eax, [ecx+0x10]; ret`.
+ *
+ * Identical code folding is a linker option for optimised builds. A function compiled without optimisation pushes
+ * its frame pointer, so it stores into its frame and is never taken for a stub. gcc does not fold, and the same
+ * small function in several gcc vtables is one a base introduced.
  */
-fun Function.isTrivialStub() = effects?.run { !calls && !storesOutside && work <= 1 } == true
+fun Function.isTrivialStub() = effects?.run { !calls && !storesOutside && !storesInside && work <= 1 } == true
 
 /** Where a function under [model] returns a pointer, or a floating-point value. */
 private fun Program.returnStorage(model: PrototypeModel): List<Varnode> =
@@ -79,6 +90,7 @@ private fun Instruction.effects(body: AddressSetView, frame: Frame, returns: Lis
     return Effects(
         calls = flow.isCall || (flow.isJump && (flows.isEmpty() || flows.any { it !in body })),
         storesOutside = ops.zip(works).any { (op, worked) -> op.opcode == PcodeOp.STORE && worked },
+        storesInside = ops.zip(works).any { (op, worked) -> op.opcode == PcodeOp.STORE && !worked },
         setsReturn = ops.any { it.sets() },
         work = if (works.any { it }) 1 else 0,
     )

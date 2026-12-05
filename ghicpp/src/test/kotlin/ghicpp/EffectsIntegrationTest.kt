@@ -32,29 +32,34 @@ class EffectsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         }
     }
 
-    private fun effects(calls: Boolean = false, stores: Boolean = false, returns: Boolean = false, work: Int) =
-        Effects(calls, stores, returns, work)
+    private fun effects(
+        calls: Boolean = false,
+        stores: Boolean = false,
+        frame: Boolean = false,
+        returns: Boolean = false,
+        work: Int,
+    ) = Effects(calls, stores, frame, returns, work)
 
     @Test
     fun `gcc's out-of-line empty constructor does nothing`() {
         // push ebp; mov ebp, esp; nop; pop ebp; ret
-        effects("55 89 e5 90 5d c3") mustBe effects(work = 0)
+        effects("55 89 e5 90 5d c3") mustBe effects(frame = true, work = 0)
     }
 
     @Test
     fun `an x86-64 empty constructor spilling this into its frame does nothing`() {
         // push rbp; mov rbp, rsp; mov [rbp-8], rdi; nop; pop rbp; ret
-        effects("55 48 89 e5 48 89 7d f8 90 5d c3", ProgramBuilder._X64) mustBe effects(work = 0)
+        effects("55 48 89 e5 48 89 7d f8 90 5d c3", ProgramBuilder._X64) mustBe effects(frame = true, work = 0)
     }
 
     @Test
     fun `a getter is one instruction of work at -O0 and optimised`() {
         // push ebp; mov ebp, esp; mov eax, [ebp+8]; mov eax, [eax+4]; pop ebp; ret
-        effects("55 89 e5 8b 45 08 8b 40 04 5d c3") mustBe effects(returns = true, work = 1)
+        effects("55 89 e5 8b 45 08 8b 40 04 5d c3") mustBe effects(frame = true, returns = true, work = 1)
         // push ebp; mov ebp, esp; push ecx; mov [ebp-4], ecx; mov eax, [ebp-4]; mov eax, [eax+0x10]; mov esp, ebp;
         // pop ebp; ret
         effects("55 8b ec 51 89 4d fc 8b 45 fc 8b 40 10 8b e5 5d c3", compiler = "windows") mustBe
-            effects(returns = true, work = 1)
+            effects(frame = true, returns = true, work = 1)
         // mov eax, [ecx+0x10]; ret
         effects("8b 41 10 c3", compiler = "windows") mustBe effects(returns = true, work = 1)
         // xor eax, eax; ret 4
@@ -65,7 +70,7 @@ class EffectsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     fun `a setter stores outside its frame, and reading this into EAX counts as setting the return`() {
         // push ebp; mov ebp, esp; mov eax, [ebp+8]; mov dword [eax+4], 0; pop ebp; ret
         effects("55 89 e5 8b 45 08 c7 40 04 00 00 00 00 5d c3") mustBe
-            effects(stores = true, returns = true, work = 1)
+            effects(stores = true, frame = true, returns = true, work = 1)
     }
 
     @Test
