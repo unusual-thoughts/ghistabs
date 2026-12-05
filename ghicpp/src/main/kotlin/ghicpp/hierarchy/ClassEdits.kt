@@ -245,14 +245,20 @@ internal fun Program.updateFieldTypes(cls: ClassView, methods: List<Function>?, 
  * pass gives each function one, shared by every table holding it.
  */
 internal fun Program.slotDefinitionsOf(func: Function): Set<FunctionDefinition> =
+    slotFieldsOf(func).mapNotNull { it.definition }.toSet()
+
+/** The fields of the laid vftables pointing at [func] or at a thunk to it. */
+private fun Program.slotFieldsOf(func: Function): List<DataTypeComponent> =
     (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).asSequence()
         .flatMap { referenceManager.getReferencesTo(it).iterator().asSequence() }
         .mapNotNull { ref ->
             val table = listing.getDataContaining(ref.fromAddress)?.takeIf { it.dataType is Structure }
             val slot = table?.getPrimitiveAt(ref.fromAddress.subtract(table.address).toInt())
-            (slot?.dataType as? Pointer)?.dataType as? FunctionDefinition
+            (slot?.parent?.baseDataType as? Structure)?.getComponent(slot.componentIndex)
         }
-        .toSet()
+        .distinct().toList()
+
+private val DataTypeComponent.definition get() = (dataType as? Pointer)?.dataType as? FunctionDefinition
 
 /**
  * Copies [func]'s signature into each of its [slotDefinitionsOf], as `ApplyClassFunctionSignatureUpdatesScript`
