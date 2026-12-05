@@ -1,0 +1,302 @@
+name: Feature fixtures
+
+# Builds one source of ghicpp/src/test/resources/binaries/features with the toolchains asked for (the named
+# recipes the hello fixtures were built with, or gcc, MinGW, clang-cl and cl by version), one job per toolchain, each in the image README.md names, and uploads what it built:
+# each fixture and, but for cl and clang-cl (which link without symbols), its stripped twin <fixture>_stripped.
+# clang-cl runs on Linux against the CRT and SDK xwin fetches, as the committed clang-cl fixtures were built.
+# Nothing is committed from here: the summary job says which builds match the committed fixtures of the
+# same name. fixtures-hello.yml calls it for hello.cc; run it by hand, or call it, for any other source.
+# debian/eol:sarge has no i386 image, so gcc 3.2.3, 3.3, 3.4 and MinGW 3.2.3 start from woody's and upgrade
+# it to sarge. `container:` can't stand in for docker run: the runner's Node, which checkout and
+# upload-artifact need, doesn't run in i386 or pre-buster images.
+on:
+  workflow_call:
+    inputs:
+      source:
+        description: Source file in the features directory, e.g. hello.cc
+        type: string
+        required: true
+      toolchains:
+        description: Toolchains, space-separated - named recipes (gcc272 ... gcc13, gcc13-aarch64, gcc13-arm, mingw323, mingw345, mingw421, clang-cl, cl; all for every one) or versions (gcc-4.2, gcc-3.4@sarge, mingw-4.6, clang-cl-17, cl-14.38), see .github/scripts/plan_fixtures.py
+        type: string
+        default: all
+      opt:
+        description: Optimisation level, 0, 1 or 2 (-O, /O; /Od for 0); above 0 the fixtures get an _O1/_O2 suffix
+        type: string
+        default: '0'
+      rtti:
+        description: Build with RTTI; without, the fixtures get a _nortti suffix
+        type: boolean
+        default: true
+      stabs:
+        description: Build with -gstabs+ (gcc and MinGW)
+        type: boolean
+        default: true
+      fullstabs:
+        description: mingw323 only, rebuild its runtime, libgcc and libstdc++ with stabs too (suffix _fullstabs)
+        type: boolean
+        default: false
+      exit-code:
+        description: Exit code the cl build must return when run; empty to only print it
+        type: string
+        default: ''
+      ref:
+        description: Branch, tag or commit to take the source, and the committed fixtures it is compared with, from; empty for this run's own
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Source file in the features directory, e.g. hello.cc
+        type: string
+        required: true
+      toolchains:
+        description: Toolchains, space-separated - named recipes (gcc272 ... gcc13, gcc13-aarch64, gcc13-arm, mingw323, mingw345, mingw421, clang-cl, cl; all for every one) or versions (gcc-4.2, gcc-3.4@sarge, mingw-4.6, clang-cl-17, cl-14.38), see .github/scripts/plan_fixtures.py
+        type: string
+        default: all
+      opt:
+        description: Optimisation level, 0, 1 or 2 (-O, /O; /Od for 0); above 0 the fixtures get an _O1/_O2 suffix
+        type: string
+        default: '0'
+      rtti:
+        description: Build with RTTI; without, the fixtures get a _nortti suffix
+        type: boolean
+        default: true
+      stabs:
+        description: Build with -gstabs+ (gcc and MinGW)
+        type: boolean
+        default: true
+      fullstabs:
+        description: mingw323 only, rebuild its runtime, libgcc and libstdc++ with stabs too (suffix _fullstabs)
+        type: boolean
+        default: false
+      exit-code:
+        description: Exit code the cl build must return when run; empty to only print it
+        type: string
+        default: ''
+      ref:
+        description: Branch, tag or commit to take the source, and the committed fixtures it is compared with, from; empty for this run's own
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  FEATURES: ghicpp/src/test/resources/binaries/features
+  SOURCE: ${{ inputs.source }}
+  OPT: ${{ inputs.opt }}
+  RTTI: ${{ inputs.rtti && '1' || '0' }}
+  STABS: ${{ inputs.stabs && '1' || '0' }}
+  FULLSTABS: ${{ inputs.fullstabs && '1' || '0' }}
+
+jobs:
+  # The toolchains asked for, as one matrix per kind of runner, and the name this build's artifacts share.
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      name: ${{ steps.plan.outputs.name }}
+      linux: ${{ steps.plan.outputs.linux }}
+      windows: ${{ steps.plan.outputs.windows }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - id: plan
+        env:
+          TOOLCHAINS: ${{ inputs.toolchains }}
+        run: python3 -I .github/scripts/plan_fixtures.py $TOOLCHAINS
+
+  linux:
+    name: ${{ matrix.toolchain }}
+    needs: plan
+    if: needs.plan.outputs.linux != '[]'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.linux) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: ${{ env.FEATURES }}
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          path: ref
+          sparse-checkout: ${{ env.FEATURES }}
+      - name: Take the source from the ref
+        shell: bash
+        run: cp "ref/$FEATURES/$SOURCE" "$FEATURES/"
+      - run: mkdir -p out debs src2
+      # gcc 2.7.2.3 and its g++272 as slink shipped them, unpacked rather than installed
+      - name: Fetch slink's gcc 2.7.2.3 debs
+        if: matrix.kind == 'gcc272'
+        working-directory: debs
+        run: |
+          b=http://archive.debian.org/debian/dists/slink/main/binary-i386
+          for d in interpreters/cpp_2.7.2.3-7.deb devel/gcc_2.7.2.3-7.deb devel/g++272_2.7.2.3-7.deb devel/binutils_2.9.1.0.19a-2.deb \
+                   devel/libc6-dev_2.0.7.19981211-6.deb devel/libg++272-dev_2.7.2.8-0.1.deb; do
+            curl -fsSLO --retry 5 --retry-all-errors "$b/$d"
+          done
+      # gcc 3.2.3-9 as Debian last shipped it (sarge dropped 3.2), by snapshot.debian.org's file hashes
+      - name: Fetch gcc 3.2.3 debs
+        if: matrix.kind == 'gcc32'
+        working-directory: debs
+        run: |
+          for f in cpp-3.2:b9fca060da623052bd2b0e7f56e0407d1f257029 g++-3.2:7864fac4dece9ead23d3ecc83a346c02a9fc1875 \
+                   gcc-3.2:849ab36170a9d15219a6590db86b985ab6e25edb gcc-3.2-base:ca3f600c0fa61012b633ae8c289a22e789c1d192 \
+                   libstdc++5-dev:f2acd345575d72cc5834224e1300c4cfa9e9c01f; do
+            curl -fsSL --http1.1 --retry 5 --retry-all-errors -o "${f%%:*}_3.2.3-9_i386.deb" "https://snapshot.debian.org/file/${f#*:}"
+          done
+      # The MinGW-3.1.0-1 bundle's sources, and its binary release for c++config.h
+      - name: Fetch the MinGW 3.2.3 sources
+        if: matrix.kind == 'mingw323'
+        working-directory: src2
+        run: |
+          b=https://downloads.sourceforge.net/project/mingw/OldFiles
+          for f in gcc-3.2.3-20030504-1-src.tar.gz mingw-runtime-3.1-src.tar.gz w32api-2.4-src.tar.gz \
+                   gcc-3.2.3-20030504-1.tar.gz "Previous%20Release_%20binutils-2.13.90/binutils-2.13.90-20030111-1-src.tar.gz"; do
+            curl -fsSL --retry 5 --retry-all-errors -o "${f##*/}" "$b/$f"
+          done
+      # xwin fetches the MSVC CRT and the Windows SDK clang-cl compiles and links against
+      - name: Fetch xwin
+        if: matrix.kind == 'clang-cl'
+        run: curl -fsSL --retry 5 --retry-all-errors https://github.com/Jake-Shadle/xwin/releases/download/0.6.5/xwin-0.6.5-x86_64-unknown-linux-musl.tar.gz | tar xz --strip-components=1 -C debs
+      - name: Build
+        env:
+          PKG: ${{ matrix.pkg }}
+          GXX: ${{ matrix.gxx }}
+          TAG: ${{ matrix.tag }}
+          UPGRADE: ${{ matrix.upgrade }}
+        run: |
+          docker run --rm --platform ${{ matrix.platform }} -e OPT -e RTTI -e STABS -e FULLSTABS -e PKG -e GXX -e TAG -e UPGRADE \
+            -v "$PWD/$FEATURES:/src:ro" -v "$PWD/out/${{ matrix.toolchain }}:/out" -v "$PWD/debs:/debs:ro" -v "$PWD/src2:/build/src2:ro" -w /src \
+            ${{ matrix.image }} sh build_fixture.sh ${{ matrix.kind }} "$SOURCE"
+          sudo chown -R "$USER" out
+      # The PE builds go through the runner's objcopy and strip, as the committed ones did: lenny's objcopy
+      # takes no wildcard, and its strip keeps section alignment flags in the image.
+      - name: Strip the PE builds
+        if: startsWith(matrix.kind, 'mingw')
+        working-directory: out/${{ matrix.toolchain }}
+        run: |
+          for f in *.exe; do
+            case ${{ matrix.kind }} in mingw421) objcopy --remove-section='.debug_*' "$f" ;; esac  # libgcc's DWARF
+            strip --strip-all -R .stab -R .stabstr -R .comment -o "${f%.exe}_stripped.exe" "$f"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.plan.outputs.name }}-${{ matrix.toolchain }}
+          path: out/
+
+  windows:
+    name: ${{ matrix.toolchain }}
+    needs: plan
+    if: needs.plan.outputs.windows != '[]'
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.windows) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: ${{ env.FEATURES }}
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          path: ref
+          sparse-checkout: ${{ env.FEATURES }}
+      - name: Take the source from the ref
+        shell: bash
+        run: cp "ref/$FEATURES/$SOURCE" "$FEATURES/"
+      - name: Build
+        shell: cmd
+        env:
+          TOOLCHAIN: ${{ matrix.toolchain }}
+          VCVARS: ${{ matrix.vcvars }}
+          TAG: ${{ matrix.tag }}
+          COMPONENT: ${{ matrix.component }}
+          EXIT_CODE: ${{ inputs.exit-code }}
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
+          rem The toolset asked for, installed into the runner's Visual Studio 2022 if it lacks it
+          rem vcvarsall reports a missing toolset but still exits 0: check the version it set up
+          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x86 -vcvars_ver=%VCVARS%
+          echo %VCToolsVersion%| findstr /b "%VCVARS%" >nul || set NEED=1
+          if "%NEED%"=="1" if "%COMPONENT%"=="" exit /b 1
+          if "%NEED%"=="1" start /wait "" "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vs_installer.exe" modify --installPath "%VS%" --add %COMPONENT% --quiet --norestart --nocache
+          if "%NEED%"=="1" call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" x86 -vcvars_ver=%VCVARS%
+          echo %VCToolsVersion%| findstr /b "%VCVARS%" >nul || exit /b 1
+          for %%f in (%SOURCE%) do set STEM=%%~nf
+          set GR=/GR
+          set O=/Od
+          set SUFFIX=
+          if not "%OPT%"=="0" set O=/O%OPT%
+          if not "%OPT%"=="0" set SUFFIX=_O%OPT%
+          if "%RTTI%"=="0" set GR=/GR-
+          if "%RTTI%"=="0" set SUFFIX=%SUFFIX%_nortti
+          mkdir out\%TOOLCHAIN%
+          copy %FEATURES:/=\%\%SOURCE% out\%TOOLCHAIN%\ || exit /b 1
+          cd out\%TOOLCHAIN%
+          cl /Bv 2>&1 | findstr /b "Microsoft" > compiler.txt
+          cl /c %O% /MD /EHsc %GR% /Brepro %SOURCE% /Fo%STEM%.obj || exit /b 1
+          link /subsystem:console /Brepro %STEM%.obj /out:%STEM%_msvc%TAG%%SUFFIX%.exe /map:%STEM%_msvc%TAG%%SUFFIX%.map || exit /b 1
+          set EXE=%STEM%_msvc%TAG%%SUFFIX%.exe
+          del %SOURCE% %STEM%.obj
+          type compiler.txt
+          %EXE%
+          set CODE=%ERRORLEVEL%
+          echo %EXE% exited %CODE%
+          if not "%EXIT_CODE%"=="" if not "%CODE%"=="%EXIT_CODE%" exit /b 1
+          exit /b 0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.plan.outputs.name }}-${{ matrix.toolchain }}
+          path: out/
+
+  # One table: every build against the committed fixture of the same name.
+  summary:
+    needs: [ plan, linux, windows ]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          path: ref
+          sparse-checkout: ${{ env.FEATURES }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ needs.plan.outputs.name }}-*
+          path: built
+          # each artifact holds one <toolchain>/ directory
+          merge-multiple: true
+      - name: Compare with the committed fixtures
+        run: |
+          {
+            echo "### \`$SOURCE\` (opt $OPT, rtti $RTTI, stabs $STABS, fullstabs $FULLSTABS)"
+            echo
+            echo "| Toolchain | Compiler | Fixture | Size | Committed |"
+            echo "|---|---|---|---|---|"
+            for d in built/*; do
+              [ -d "$d" ] || continue
+              tc=${d#built/}
+              compiler=$(tr -d '\r' < "$d/compiler.txt" 2>/dev/null | head -1)
+              for f in "$d"/*; do
+                name=$(basename "$f")
+                case $name in compiler.txt|*.map) continue ;; esac
+                ref="ref/$FEATURES/$name"
+                if [ ! -f "$ref" ]; then verdict="not committed"
+                elif cmp -s "$f" "$ref"; then verdict="identical"
+                elif pe=$(python3 -I .github/scripts/pe_cmp.py "$f" "$ref"); then verdict=$pe
+                else verdict="differs ($(stat -c %s "$ref") bytes committed)"
+                fi
+                echo "| $tc | $compiler | \`$name\` | $(stat -c %s "$f") | $verdict |"
+              done
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"
