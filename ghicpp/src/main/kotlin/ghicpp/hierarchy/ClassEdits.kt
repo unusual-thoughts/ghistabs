@@ -261,6 +261,30 @@ private fun Program.slotFieldsOf(func: Function): List<DataTypeComponent> =
 private val DataTypeComponent.definition get() = (dataType as? Pointer)?.dataType as? FunctionDefinition
 
 /**
+ * Names and types each slot holding [func] that is still as it was laid, its comment the address it points
+ * at ([ghicpp.abi.VftableBuilder.addSlot]), after [func] as it is now. The field and its definition take its
+ * name, and the definition its signature, so a table laid before a pass named [func] and moved it into its
+ * class reads as the pass left it. A slot typed otherwise, by hand or off an override, stays. How many
+ * fields it changed.
+ */
+internal fun Program.followInSlots(func: Function): Int {
+    val laid = (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).map { "$it" }
+    return slotFieldsOf(func).count { field ->
+        val def = field.definition?.takeIf { field.comment in laid } ?: return@count false
+        val before = field.fieldName to def.getPrototypeString(true)
+        def.replaceWith(slotDefinition(def.categoryPath, def.name, func.signature, dataTypeManager))
+        // An overload, or a function in two slots of one table, takes a `_1` suffix, as the table was laid.
+        val used = (field.parent as Structure).definedComponents.filter { it.ordinal != field.ordinal }
+            .mapNotNull { it.fieldName }.toSet()
+        val name = generateSequence(0) { it + 1 }.map { if (it == 0) func.name else "${func.name}_$it" }
+            .first { it !in used }
+        runCatching { field.fieldName = name }
+        runCatching { if (def.name != name) def.name = name }
+        before != (field.fieldName to def.getPrototypeString(true))
+    }
+}
+
+/**
  * Copies [func]'s signature into each of its [slotDefinitionsOf], as `ApplyClassFunctionSignatureUpdatesScript`
  * does for a whole class: every vftable holding it then calls it so. A definition keeps its name. How many
  * it changed.
