@@ -1,5 +1,6 @@
 package ghicpp
 
+import ghidra.program.model.address.Address
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypePath
 import ghidra.program.model.symbol.Namespace
@@ -52,6 +53,9 @@ object ClassNaming {
     // The comment on each field the class pass inferred from its constructors' stores and laid in the class
     // struct itself, where nothing else is: no `<Class>_data` struct wraps them then ([ghicpp.isFlatInferred]).
     const val INFERRED = "inferred"
+
+    /** The name a class pass gives the virtual function at [at] in [slot] of its class's table, from 0. */
+    fun slotName(slot: Int, at: Address) = "vfun${slot}_$at"
 
     fun vtableLabel(internal: Boolean, construction: Boolean = false) = prefix(internal, construction) + VTABLE
 
