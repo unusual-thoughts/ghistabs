@@ -37,7 +37,7 @@ import ghidrakt.options.OptionContainer
 class ClassPass(
     private val program: Program,
     private val parser: RttiParser,
-    sink: DiagnosticSink,
+    private val sink: DiagnosticSink,
     options: Options? = null,
 ) : OptionContainer(),
     DiagnosticSink by sink {
@@ -79,17 +79,8 @@ class ClassPass(
     private val abi = parser.abi
 
     /** Runs the pass over the classes [parser] reads. */
-    fun run(monitor: TaskMonitor = DUMMY): Result {
-        val news = abi.operatorNewNames.takeIf { inlinedConstructors }.orEmpty()
-        val cache = DissectionCache(fillArrays, news, discoverOperators)
-        // The parser dissecting the storers as it parses reads them so, and this reads them off it.
-        (parser as? DissectingParser)?.cache = cache
-        val read = parser.parse(monitor)
+    fun run(monitor: TaskMonitor = DUMMY): Result = dissect(monitor).run {
         val owners = read.holders.mapValues { (_, hs) -> introducingClass(hs) }
-        val inspector = ThisFunctionDissector(program, read.classes, this, cache)
-        // Find the structors before stubbing the structs. Stubbing changes the program, and the parser's reads of
-        // the storers, which this reuses, would then be out of date.
-        val found = inspector.find(read.holders, abi, monitor, read.vttStructors)
         stubStructs(read.classes)
         val structors = found.roles
         var moved = 0
@@ -114,28 +105,63 @@ class ClassPass(
         nameOperator(found.news, OPERATOR_NEW)
         val ctors = found.constructors
         val stores = found.constructorStores
-        val methodStores = if (methodSizes) methodsReach(read.classes, owners, structors, inspector, monitor) else null
+        val methodStores = if (methodSizes) methodsReach(read.classes, owners, structors, dissector, monitor) else null
         val reached = stores.collateWith(methodStores).mapValues { (cls, stores) ->
             val end = stores.flatMap { it.entries }.maxOfOrNull { (offset, dt) -> offset + dt.length }?.toLong() ?: 0L
             // A class with a vptr is aligned at least as a pointer, which a trailing `bool` leaves it short of.
             val align = if (cls.vftables.isEmpty()) 1L else program.defaultPointerSize.toLong()
             end.alignedTo(align)
         }
-        val called = AllocationSizeFinder(program, abi, this, inspector).read(ctors, monitor, found.inlined)
+        val called = AllocationSizeFinder(program, abi, sink, dissector).read(ctors, monitor, found.inlined)
         val allocated = called.collateWith(found.inlinedSizes).mapValues { it.value.max() }
         val sizes = sizeClasses(read.classes, allocated, reached, found.memberObjects)
         monitor.message = "Filling class structs"
-        val filled = ClassStructFiller(program, abi, this, vfptrModel).fillAll(read.recorded, stores)
-        program.typeAllocations(found, this, monitor)
+        val filled = ClassStructFiller(program, abi, sink, vfptrModel).fillAll(read.recorded, stores)
+        program.typeAllocations(found, sink, monitor)
         val placed = owners.entries.mapNotNull { (f, owner) -> owner?.let { f to it } } +
             structors.map { (f, structor) -> f to structor.first }
         monitor.message = "Recording classes"
         for ((func, _) in placed) func.recordPlaced(structors[func]?.second, virtual = func in owners)
         writeRecords(read.recorded)
         monitor.message = "Typing pure virtual slots"
-        program.typePureSlots(this)
+        program.typePureSlots(sink)
         return Result(read.recorded.size, owners.size - shared, moved, shared, named, sizes.size, filled)
             .also { it.found = found }
+    }
+
+    private inner class DissectResults(cache: DissectionCache, monitor: TaskMonitor) {
+        val read: ClassPassInput = parser.parse(monitor)
+        val dissector = ThisFunctionDissector(program, read.classes, sink, cache)
+        val found: FoundStructors = dissector.find(read.holders, abi, monitor, read.vttStructors)
+    }
+
+    /**
+     * Parses the classes and finds their structors. A parser that takes bases off the constructors
+     * ([DissectingParser.infersBases]) did so before the `operator new` they are inlined after was found, so it
+     * parses again knowing it.
+     */
+    private fun dissect(monitor: TaskMonitor): DissectResults = dissect(emptySet(), monitor).let { first ->
+        when (val news = first.found.news) {
+            emptySet<Function>() -> first
+            else if (parser as? DissectingParser)?.infersBases == true -> dissect(news, monitor)
+            else -> first
+        }
+    }
+
+    /**
+     * Parses the classes and finds their structors, with [news] taken for `operator new` as well as the ones named
+     * so. The structors are found before [run] stubs the structs: stubbing changes the program, and the parser's
+     * reads of the storers, which finding them reuses, would then be out of date.
+     */
+    private fun dissect(news: Set<Function>, monitor: TaskMonitor): DissectResults = DissectionCache(
+        fillArrays,
+        abi.operatorNewNames.takeIf { inlinedConstructors }.orEmpty(),
+        discoverOperators,
+        news,
+    ).let { cache ->
+        // The parser dissecting the storers as it parses reads them so, and this reads them off it.
+        (parser as? DissectingParser)?.cache = cache
+        DissectResults(cache, monitor)
     }
 
     /**
