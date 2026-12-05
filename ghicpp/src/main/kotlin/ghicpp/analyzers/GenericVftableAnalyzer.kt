@@ -9,6 +9,7 @@ import ghicpp.recover.ClassPass
 import ghicpp.recover.ClassPass.Companion.DISCOVER_OPERATORS
 import ghicpp.recover.ClassPass.Companion.FILL_ARRAYS
 import ghicpp.recover.ClassPass.Companion.INLINED_CONSTRUCTORS
+import ghicpp.recover.ClassPass.Companion.LOCAL_OBJECTS
 import ghicpp.recover.ClassPass.Companion.MEMBER_OBJECTS
 import ghicpp.recover.ClassPass.Companion.METHOD_SIZES
 import ghicpp.recover.GenericVftableFinder
@@ -61,6 +62,7 @@ class GenericVftableAnalyzer :
         INLINED_CONSTRUCTORS,
         DISCOVER_OPERATORS,
         MEMBER_OBJECTS,
+        LOCAL_OBJECTS,
         METHOD_SIZES,
     )
 
