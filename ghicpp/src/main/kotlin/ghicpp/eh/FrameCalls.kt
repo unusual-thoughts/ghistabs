@@ -41,7 +41,7 @@ private const val THISCALL = CompilerSpec.CALLING_CONVENTION_thiscall
 
 private fun Program.firstArgument(model: PrototypeModel): FirstArgument? {
     val types = arrayOf<DataType>(VoidDataType.dataType, PointerDataType(VoidDataType.dataType, dataTypeManager))
-    val storage = runCatching { model.getStorageLocations(this, types, false) }.getOrNull()?.getOrNull(1)
+    val storage = runCatching { model.getStorageLocations(this, types, false, false) }.getOrNull()?.getOrNull(1)
         ?: return null
     return when {
         storage.isRegisterStorage -> FirstArgument(storage.register, null)
