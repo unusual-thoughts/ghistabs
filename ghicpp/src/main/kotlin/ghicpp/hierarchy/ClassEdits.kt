@@ -261,6 +261,32 @@ private fun Program.slotFieldsOf(func: Function): List<DataTypeComponent> =
 private val DataTypeComponent.definition get() = (dataType as? Pointer)?.dataType as? FunctionDefinition
 
 /**
+ * Names and types each slot holding one of [funcs] that is still as it was laid, its comment the address it
+ * points at ([ghicpp.abi.VftableBuilder.addSlot]), after its function as it is now. The field and its definition
+ * take the function's name, and the definition its signature, so a table laid before a pass named the functions
+ * and moved them into their classes reads as the pass left it. A slot typed otherwise, by hand or off an
+ * override, stays. How many fields it changed.
+ */
+internal fun Program.followInSlots(funcs: Collection<Function>): Int = funcs.sumOf { func ->
+    val laid = (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).map { "$it" }
+    slotFieldsOf(func).count { field ->
+        val def = field.definition?.takeIf { field.comment in laid } ?: return@count false
+        val before = field.fieldName to def.getPrototypeString(true)
+        // An overload, or a function in two slots of one table, takes a `_1` suffix, as the table was laid.
+        // The definition, which tables share, takes the function's name alone.
+        val used = (field.parent as Structure).definedComponents.filter { it.ordinal != field.ordinal }
+            .mapNotNull { it.fieldName }.toSet()
+        val name = generateSequence(0) { it + 1 }.map { if (it == 0) func.name else "${func.name}_$it" }
+            .first { it !in used }
+        if (field.fieldName != name) runCatching { field.fieldName = name }
+        val signed = slotDefinition(def.categoryPath, def.name, func.signature, dataTypeManager)
+        if (signed.getPrototypeString(true) != before.second) def.replaceWith(signed)
+        if (def.name != func.name) runCatching { def.name = func.name }
+        before != (field.fieldName to def.getPrototypeString(true))
+    }
+}
+
+/**
  * Copies [func]'s signature into each of its [slotDefinitionsOf], as `ApplyClassFunctionSignatureUpdatesScript`
  * does for a whole class: every vftable holding it then calls it so. A definition keeps its name. How many
  * it changed.
