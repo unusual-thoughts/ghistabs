@@ -4,8 +4,8 @@ import ghidra.app.cmd.disassemble.DisassembleCommand
 import ghidra.app.plugin.exceptionhandlers.gcc.DwarfDecodeContext
 import ghidra.app.plugin.exceptionhandlers.gcc.DwarfDecoderFactory
 import ghidra.app.plugin.exceptionhandlers.gcc.DwarfEHDataDecodeFormat.DW_EH_PE_omit
+import ghidra.app.plugin.exceptionhandlers.gcc.DwarfEHDataDecodeFormat.DW_EH_PE_uleb128
 import ghidra.app.plugin.exceptionhandlers.gcc.DwarfEHDecoder
-import ghidra.app.plugin.exceptionhandlers.gcc.GccAnalysisUtils
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.lang.RegisterValue
@@ -76,24 +76,23 @@ private fun Program.prel31(at: Address): Address = at + ((memory.getInt(at) shl 
  */
 private fun Program.landingPads(at: Address, function: Address): List<Address> {
     var here = at
-    fun decode(decoder: DwarfEHDecoder): Long {
-        val context = DwarfDecodeContext(this, here)
-        return decoder.decode(context).also { here += context.encodedLength }
+    fun DwarfEHDecoder.decode(): Long = DwarfDecodeContext(this@landingPads, here).run {
+        decode(this).also { here += encodedLength }
     }
-    fun encoding() = DwarfDecoderFactory.getDecoder(GccAnalysisUtils.readByte(this, here).toInt() and 0xff)
-        .also { here += 1 }
     fun DwarfEHDecoder.omitted() = dataFormat == DW_EH_PE_omit
-    fun uleb() = GccAnalysisUtils.readULEB128Info(this, here).also { here += it.length.toLong() }.asLong()
-    val base = encoding().let { if (it.omitted()) function else function.getNewAddress(decode(it)) }
-    if (!encoding().omitted()) uleb()
+    fun encoding() = DwarfDecoderFactory.getDecoder(memory.getByte(here).toInt() and 0xff).also { here += 1 }
+    val uleb = DwarfDecoderFactory.getDecoder(DW_EH_PE_uleb128.code)
+
+    val base = encoding().let { if (it.omitted()) function else function.getNewAddress(it.decode()) }
+    if (!encoding().omitted()) uleb.decode()
     val sites = encoding()
-    val end = here + uleb()
+    val end = here + uleb.decode()
     return buildList {
         while (here < end) {
-            decode(sites)
-            decode(sites)
-            val pad = decode(sites)
-            uleb()
+            sites.decode()
+            sites.decode()
+            val pad = sites.decode()
+            uleb.decode()
             if (pad != 0L) add(base + pad)
         }
     }
