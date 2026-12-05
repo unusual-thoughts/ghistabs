@@ -125,7 +125,9 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
     /**
      * A slot of the class's own vftables that still holds a base's function, the class not overriding it:
-     * [name], a function of the class at [ownerPath], at [address]. Never a pure virtual slot.
+     * [name], a function of the class at [ownerPath], at [address]. Never a pure virtual slot. Or, where [folded],
+     * a trivial stub no class has ([isTrivialStub]), which the linker folds alike across classes that needn't be
+     * related: each class holding it lists it as its own.
      */
     @Serializable
     data class InheritedSlot(
@@ -134,6 +136,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val address: Address,
         val slot: VirtualSlot,
         val signature: String? = null,
+        val folded: Boolean = false,
     ) {
         /** `Base::f`, by the class's own name: the tooltip has the rest. */
         val label: String get() = (ownerPath.lastOrNull()?.let { "$it::" }.orEmpty()) + name
@@ -546,11 +549,20 @@ private fun List<Symbol>.withoutRepeats(isMember: (Symbol) -> Boolean): Pair<Lis
 
 /**
  * The functions a vftable slot holds that no class has, where they are: each class holding one shows it
- * inherited from nowhere ([ClassHierarchy.InheritedSlot.ownerPath] empty). A trivial stub ([isTrivialStub]) is
- * left out: the linker folds one alike across unrelated classes, so no one class has it. What remains is how far
- * the bases recovered fall short of telling which class introduced each virtual function.
+ * inherited from nowhere ([ClassHierarchy.InheritedSlot.ownerPath] empty). A folded stub
+ * ([ClassHierarchy.InheritedSlot.folded]) is left out: no one class has it. What remains is how far the bases
+ * recovered fall short of telling which class introduced each virtual function.
  */
-fun ClassHierarchy.unattachedVirtuals(program: Program): Set<Address> =
-    classes.flatMap { it.inherited }.filter { it.ownerPath.isEmpty() }
-        .map { it.address }
-        .filterTo(sortedSetOf()) { at -> program.functionManager.getFunctionAt(at)?.isTrivialStub() != true }
+fun ClassHierarchy.unattachedVirtuals(): Set<Address> =
+    classes.flatMap { it.inherited }.filter { it.ownerPath.isEmpty() && !it.folded }.mapTo(sortedSetOf()) { it.address }
+
+/**
+ * Names each folded stub ([ClassHierarchy.InheritedSlot.folded]) that Ghidra named by default
+ * `STUB_<address>`, so it reads as one in every class holding it. Returns how many it named.
+ */
+fun ClassHierarchy.nameFoldedStubs(program: Program): Int =
+    classes.flatMap { it.inherited }.filter { it.folded }.mapTo(sortedSetOf()) { it.address }.count { at ->
+        val func = program.functionManager.getFunctionAt(at)
+        func?.symbol?.source == SourceType.DEFAULT &&
+            runCatching { func.setName("${ClassNaming.STUB_PREFIX}$at", SourceType.ANALYSIS) }.isSuccess
+    }

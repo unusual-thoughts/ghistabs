@@ -54,6 +54,9 @@ object ClassNaming {
     // struct itself, where nothing else is: no `<Class>_data` struct wraps them then ([ghicpp.isFlatInferred]).
     const val INFERRED = "inferred"
 
+    // The name a folded stub Ghidra named by default takes, `STUB_<address>` ([ghicpp.hierarchy.nameFoldedStubs]).
+    const val STUB_PREFIX = "STUB_"
+
     /** A name [slotName] gives, or `vfunctionN` as an earlier run and `RecoverClassesFromRTTIScript` gave. */
     private val SLOT_NAME = Regex("""vfun(ction)?\d+(_\p{XDigit}+)?(_for_.+)?""")
 
