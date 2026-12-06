@@ -90,9 +90,7 @@ class StabCursor(private val resolver: AddressResolver, sink: DiagnosticSink) :
                 StabType.N_SO if rec.name.isDirectory -> pendingDirectory = rec.name
 
                 StabType.N_SO if rec.name.isNotEmpty() -> {
-                    val cu = SourceFile.CUSource(rec.name, pendingDirectory).let { first ->
-                        first.copy(copy = cuContexts.values.count { it.cu.copy(copy = 0) == first })
-                    }
+                    val cu = SourceFile.CUSource(rec.name, pendingDirectory, rec.index)
                     cuContexts[rec.index] = CuContext(cu, this, sharedHeaderRegistry, rec.language, rec.boundaryAddress)
                     cuIndex = rec.index
                     pendingDirectory = null

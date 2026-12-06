@@ -62,12 +62,12 @@ sealed class SourceFile : Comparable<SourceFile> {
     /**
      * CU source. [directory] is set from the leading directory-`N_SO` (one ending in `/`).
      *
-     * [copy] counts the earlier CUs opened with the same pair of `N_SO`s. libgcc2.c is compiled once per
+     * [index] is the index of the `N_SO` that opened it. libgcc2.c is compiled once per
      * `L_` object, and each copy numbers its own types, so one copy's (0,24) is `const DWunion` and another's
      * is `func_ptr[2]`.
      */
     @Serializable(with = ToStringSerializer::class)
-    data class CUSource(override val filename: String, val directory: String? = null, val copy: Int = 0) :
+    data class CUSource(override val filename: String, val directory: String? = null, val index: Int = 0) :
         SourceFile() {
         /**
          * Where the CU is, directory and all.
@@ -80,7 +80,7 @@ sealed class SourceFile : Comparable<SourceFile> {
          */
         val spelling get() = directory?.takeUnless { filename.isRootedPath }?.plus(filename) ?: filename
 
-        override fun toString() = if (copy == 0) spelling else "$spelling#$copy"
+        override fun toString() = "$spelling#$index"
     }
 }
 
