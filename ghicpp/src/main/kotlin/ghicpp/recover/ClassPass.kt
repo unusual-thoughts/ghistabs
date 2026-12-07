@@ -7,7 +7,7 @@ import ghicpp.MemberAttrs.Companion.isPlacedByClassPass
 import ghicpp.MemberAttrs.Companion.recordPlaced
 import ghicpp.abi.slots
 import ghicpp.dissect.*
-import ghicpp.hierarchy.followInSlots
+import ghicpp.hierarchy.syncLaidSlots
 import ghicpp.hierarchy.typePureSlots
 import ghidra.framework.options.Options
 import ghidra.program.model.data.PointerDataType
@@ -133,7 +133,7 @@ class ClassPass(
         monitor.message = "Recording classes"
         for ((func, _) in placed) func.recordPlaced(structors[func]?.second, virtual = func in owners)
         monitor.message = "Naming and typing slots after their functions"
-        program.followInSlots(placed.map { it.first })
+        program.syncLaidSlots(placed.map { it.first })
         writeRecords(read.recorded)
         monitor.message = "Typing pure virtual slots"
         program.typePureSlots(this)

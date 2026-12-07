@@ -268,7 +268,7 @@ private val DataTypeComponent.definition get() = (dataType as? Pointer)?.dataTyp
  * and moved them into their classes reads as the pass left it. A slot typed otherwise, by hand or off an
  * override, stays. The definitions are renamed together, last. How many fields it changed.
  */
-internal fun Program.followInSlots(funcs: Collection<Function>): Int {
+internal fun Program.syncLaidSlots(funcs: Collection<Function>): Int {
     val renames = mutableMapOf<FunctionDefinition, String>()
     val changed = funcs.sumOf { func ->
         val laid = (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).map { "$it" }
