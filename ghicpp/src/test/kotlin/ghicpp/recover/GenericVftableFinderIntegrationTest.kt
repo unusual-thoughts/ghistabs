@@ -9,6 +9,8 @@ import ghidra.program.model.address.AddressSet
 import ghidra.program.model.data.ArrayDataType
 import ghidra.program.model.data.ByteDataType
 import ghidra.program.model.data.DWordDataType
+import ghidra.program.model.data.FunctionDefinition
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.RefType
@@ -119,6 +121,8 @@ class GenericVftableFinderIntegrationTest : AbstractGhidraHeadlessIntegrationTes
     fun `a seeded table's class gets its slots as virtuals and the function storing it as its constructor`() {
         program.runTransaction("seed") {
             GenericVftableFinder(program).seed() mustBe 2
+            // Found to take `this` in ECX once its table was laid, as the method convention analyzer finds one.
+            program.functionManager.getFunctionAt(addr(VF2)).setCallingConvention("__thiscall")
             ClassPass(program, PlainVtableParser(program), DummySink).run(TaskMonitor.DUMMY)
         }
         val cls = "${GenericVftableFinder.SEEDED_CLASS_PREFIX}00402010"
@@ -131,9 +135,11 @@ class GenericVftableFinderIntegrationTest : AbstractGhidraHeadlessIntegrationTes
         nameAt(CTOR) mustBe "$cls::$cls"
         // Made a function off its slot alone.
         nameAt(VF3) mustBe "${GenericVftableFinder.SEEDED_CLASS_PREFIX}00402018::vfun0_00401120"
-        // The table, laid when it was seeded, names the slot as the pass names its function.
+        // The table, laid when it was seeded, follows its function's name and convention.
         val slot = (program.listing.getDataAt(addr(TABLE)).dataType as Structure).getComponent(1)
         slot.fieldName mustBe "vfun1_00401110"
+        ((slot.dataType as Pointer).dataType as FunctionDefinition).getPrototypeString(true) mustBe
+            "undefined __thiscall vfun1_00401110($cls * this)"
 
         // Run again, it finds the tables it seeded claimed.
         program.runTransaction("again") { GenericVftableFinder(program).seed() mustBe 0 }
