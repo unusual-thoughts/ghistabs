@@ -3,7 +3,7 @@
 
 Layers, bottom up:
 
-  1 kernel   ghidrakt, ghidrakt.diagnose
+  1 kernel   stages: ghidrakt.compat → ghidrakt, ghidrakt.diagnose → ghidrakt.options
   2 C++      stages: ghicpp (model) → ghicpp.dissect, ghicpp.eh, ghicpp.fixup → ghicpp.abi →
              ghicpp.structs → ghicpp.recover → ghicpp.hierarchy → ghicpp.analyzers → ghicpp.gui
   3 stabs    stages: parse → harvest → index → materialize → scan → importer → render → entrypoints
@@ -11,7 +11,7 @@ Layers, bottom up:
 An edge is a violation when it points up this stack: a layer importing a higher one (so ghicpp
 importing anything of stabs), or an earlier stage of a layer importing a later one. An edge that closes
 a cycle between packages of one stage is one too; a cycle across stages already has an edge up a stage.
-A package in no layer, or a C++ or stabs package in no stage, is flagged too, so a new one has to be
+A package in no layer, or a package in no stage of its layer, is flagged too, so a new one has to be
 placed here. Counts are import lines, not distinct edges, so weight tracks how entangled a pair is.
 
 A package is folded to two levels (`ghicpp.abi.itanium` into `ghicpp.abi`) and self-loops dropped. An
@@ -36,10 +36,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOTS = ("ghidrakt", "ghistabs", "ghicpp")
-KERNEL = {"ghidrakt", "ghidrakt.diagnose"}
 LAYER_TITLES = {0: "in no layer", 1: "kernel", 2: "C++", 3: "stabs"}
 
 # Packages of one stage may import each other, short of a cycle.
+KERNEL_STAGES = [["ghidrakt.compat"], ["ghidrakt", "ghidrakt.diagnose"], ["ghidrakt.options"]]
 CPP_STAGES = [
     ["ghicpp"],
     ["ghicpp.dissect", "ghicpp.eh", "ghicpp.fixup"],
@@ -51,7 +51,7 @@ CPP_STAGES = [
     ["ghicpp.gui"],
 ]
 STABS_STAGES = ["parse", "harvest", "index", "materialize", "scan", "importer", "render", "entrypoints"]
-STAGE = {p: i for i, stage in enumerate(CPP_STAGES, 1) for p in stage} | {
+STAGE = {p: i for stages in (KERNEL_STAGES, CPP_STAGES) for i, stage in enumerate(stages, 1) for p in stage} | {
     f"ghistabs.{s}": i for i, s in enumerate(STABS_STAGES, 1)
 }
 
@@ -78,7 +78,7 @@ def fold(p):
 
 
 def layer_of(p):
-    if p in KERNEL:
+    if p == "ghidrakt" or p.startswith("ghidrakt."):
         return 1
     if p == "ghicpp" or p.startswith("ghicpp."):
         return 2
@@ -147,7 +147,7 @@ def edges(root):
             return "package in no layer"
         if la < lb:
             return "imports a higher layer"
-        if la == lb > 1:
+        if la == lb:
             sa, sb = STAGE.get(a), STAGE.get(b)
             if sa is None or sb is None:
                 return "package in no stage"
