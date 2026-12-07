@@ -51,8 +51,8 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
         val pointer = PointerDataType(program.dataTypeManager)
         for (array in arrays) {
             monitor.increment()
-            val laid = listing.getDataAt(array.start)
-            if (laid?.isArray != true || laid.length != array.count * ptr) {
+            // An array already at the start was declared there, by debug info or by hand, and keeps its length.
+            if (listing.getDataAt(array.start)?.isArray != true) {
                 program.forceCreateData(array.start, ArrayDataType(pointer, array.count, ptr))
             }
             for (target in slotsAt(array.start, array.count).filter(::isCodePointer)) define(target, array.kind)

@@ -4,9 +4,12 @@ import ghicpp.fixup.StartupKind.INIT
 import ghicpp.fixup.StartupKind.TERM
 import ghicpp.recover.GenericVftableFinder
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
+import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.Array
+import ghidra.program.model.data.ArrayDataType
 import ghidra.program.model.data.Pointer
+import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType.DEFAULT
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
@@ -94,4 +97,31 @@ class ElfCtorsStartupArraysIntegrationTest : StartupArraysIntegrationTest("hello
 /** `.init_array` and `.fini_array` of a PIE, which Ghidra loads at an image base. */
 class ElfInitArrayStartupArraysIntegrationTest : StartupArraysIntegrationTest("hello_elf_gcc12_stripped", "gcc") {
     override fun Program.expected() = listOf(Triple(imageBase + 0x5b74, 2, INIT), Triple(imageBase + 0x5b7c, 1, TERM))
+}
+
+/**
+ * gbl-ctors.h declares `func_ptr __CTOR_LIST__[2]`, and stabs lay that array before or after this analyzer runs,
+ * depending on the import mode. The declared array stays either way.
+ */
+@Tag("integration")
+class DeclaredStartupArrayIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+    private val builder = ProgramBuilder("ctors", ProgramBuilder._X86, "windows", this).apply {
+        setExecute(createMemory(".text", "0x401000", 0x100), true)
+        setBytes("0x401080", "ff ff ff ff 00 10 40 00 10 10 40 00 00 00 00 00")
+        createLabel("0x401080", "__CTOR_LIST__")
+    }
+
+    @AfterEach
+    fun tearDown() = builder.dispose()
+
+    @Test
+    fun `an array declared at the list start keeps its length`() {
+        val program = builder.program
+        val start = program.addressFactory.defaultAddressSpace.getAddress(0x401080)
+        program.runTransaction("lay") {
+            program.listing.createData(start, ArrayDataType(PointerDataType(), 2))
+            StartupArrays(program).lay()
+        }
+        (program.listing.getDataAt(start).dataType as Array).numElements mustBe 2
+    }
 }
