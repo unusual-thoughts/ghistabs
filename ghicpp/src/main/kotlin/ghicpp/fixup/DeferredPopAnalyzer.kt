@@ -255,8 +255,8 @@ private fun Program.removeOverrides(f: Function, calls: Set<Address>) {
 /** [model] re-encoded under [name], popping [extra] more bytes. See [derivedConventionXml]. */
 private fun Program.poppingConventionXml(model: PrototypeModel, name: String, extra: Int) =
     XmlEncode().apply { model.encode(this, compilerSpec.pcodeInjectLibrary) }.toString()
-        .replaceFirst(Regex("name=\"[^\"]*\""), "name=\"$name\"")
-        .replaceFirst(Regex("extrapop=\"-?\\d+\""), "extrapop=\"${model.extrapop + extra}\"")
+        .replaceFirst(Regex("""name="[^"]*""""), "name=\"$name\"")
+        .replaceFirst(Regex("""extrapop="-?\d+""""), "extrapop=\"${model.extrapop + extra}\"")
 
 /**
  * ESP, as an offset from its value at entry, at every block of [f] — tracked through the p-code the
