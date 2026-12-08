@@ -8,8 +8,11 @@ import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.Array
 import ghidra.program.model.data.ArrayDataType
+import ghidra.program.model.data.DataType
+import ghidra.program.model.data.FunctionDefinitionDataType
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.PointerDataType
+import ghidra.program.model.data.TypedefDataType
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType.DEFAULT
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
@@ -101,7 +104,7 @@ class ElfInitArrayStartupArraysIntegrationTest : StartupArraysIntegrationTest("h
 
 /**
  * gbl-ctors.h declares `func_ptr __CTOR_LIST__[2]`, and stabs lay that array before or after this analyzer runs,
- * depending on the import mode. The declared array stays either way.
+ * depending on the import mode. A declared type at the list stays, and a pointer Ghidra discovered there does not.
  */
 @Tag("integration")
 class DeclaredStartupArrayIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
@@ -110,18 +113,31 @@ class DeclaredStartupArrayIntegrationTest : AbstractGhidraHeadlessIntegrationTes
         setBytes("0x401080", "ff ff ff ff 00 10 40 00 10 10 40 00 00 00 00 00")
         createLabel("0x401080", "__CTOR_LIST__")
     }
+    private val program get() = builder.program
+    private val start get() = program.addressFactory.defaultAddressSpace.getAddress(0x401080)
 
     @AfterEach
     fun tearDown() = builder.dispose()
 
+    private fun layOver(found: DataType): Int = program.runTransaction("lay") {
+        program.listing.createData(start, found)
+        StartupArrays(program).lay()
+        (program.listing.getDataAt(start).dataType as Array).numElements
+    }
+
     @Test
-    fun `an array declared at the list start keeps its length`() {
-        val program = builder.program
-        val start = program.addressFactory.defaultAddressSpace.getAddress(0x401080)
-        program.runTransaction("lay") {
-            program.listing.createData(start, ArrayDataType(PointerDataType(), 2))
-            StartupArrays(program).lay()
-        }
-        (program.listing.getDataAt(start).dataType as Array).numElements mustBe 2
+    fun `a declared array at the list start keeps its length`() {
+        val funcPtr = TypedefDataType("func_ptr", PointerDataType(FunctionDefinitionDataType("ctor")))
+        layOver(ArrayDataType(funcPtr, 2)) mustBe 2
+    }
+
+    @Test
+    fun `a discovered pointer at the list start is replaced by the whole list`() {
+        layOver(PointerDataType()) mustBe 4
+    }
+
+    @Test
+    fun `a guessed pointer array of another length is replaced by the whole list`() {
+        layOver(ArrayDataType(PointerDataType(), 2)) mustBe 4
     }
 }

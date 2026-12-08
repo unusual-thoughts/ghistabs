@@ -3,7 +3,10 @@ package ghicpp.fixup
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressRange
 import ghidra.program.model.data.ArrayDataType
+import ghidra.program.model.data.DataType
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.PointerDataType
+import ghidra.program.model.data.Undefined
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Instruction
 import ghidra.program.model.listing.Program
@@ -12,6 +15,7 @@ import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
+import ghidra.program.model.data.Array as DataArray
 
 /** Whether the C runtime calls the functions of a [StartupArray] before `main` or at exit. */
 enum class StartupKind { INIT, TERM }
@@ -51,14 +55,23 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
         val pointer = PointerDataType(program.dataTypeManager)
         for (array in arrays) {
             monitor.increment()
-            // An array already at the start was declared there, by debug info or by hand, and keeps its length.
-            if (listing.getDataAt(array.start)?.isArray != true) {
+            if (listing.getDefinedDataAt(array.start)?.dataType?.isGuess != false) {
                 program.forceCreateData(array.start, ArrayDataType(pointer, array.count, ptr))
             }
             for (target in slotsAt(array.start, array.count).filter(::isCodePointer)) define(target, array.kind)
             debug("startup-array", "${array.kind}, ${array.count} word(s)", array.start)
         }
         return arrays.size
+    }
+
+    /**
+     * Whether this type is one of Ghidra's own guesses: undefined bytes, an untyped pointer, or an array of
+     * those. Any other type at a list was declared there, by debug info or by hand, and stays.
+     */
+    private val DataType.isGuess: Boolean get() = when (this) {
+        is DataArray -> dataType.isGuess
+        is Pointer -> dataType == null || dataType == DataType.DEFAULT
+        else -> this is Undefined || this == DataType.DEFAULT
     }
 
     private fun define(target: Address, kind: StartupKind) {
