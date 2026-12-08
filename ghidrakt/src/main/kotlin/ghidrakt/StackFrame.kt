@@ -165,29 +165,40 @@ private fun Program.returnStorage(model: PrototypeModel): List<Varnode> =
 
 /** The footprint of [insn], one instruction of a function with [body], from what the registers hold before it. */
 private fun VarnodeContext.footprint(insn: Instruction, body: AddressSetView, returns: List<Varnode>): Footprint {
-    fun Varnode?.inFrame() = this != null && isSymbol(this) && isStackSymbolicSpace(this)
     val readBack = mutableSetOf<Varnode>()
     val ops = inputValues(insn).map { (op, inputs) ->
         val sets = op.output?.let { out -> returns.any(out::intersects) } == true
-        val works = when (op.opcode) {
-            PcodeOp.STORE, PcodeOp.LOAD -> !inputs[1].inFrame()
-
-            PcodeOp.CBRANCH, PcodeOp.BRANCHIND, PcodeOp.CALL, PcodeOp.CALLIND -> true
-
-            else -> sets && op.inputs.zip(inputs).filterNot { it.first.isConstant }
-                .let { vars -> vars.isEmpty() || vars.any { (v, value) -> !value.inFrame() && v !in readBack } }
-        }
+        val works = works(op, inputs, sets, readBack)
         val reads = (op.opcode == PcodeOp.LOAD && !works) || (op.opcode == PcodeOp.COPY && op.inputs[0] in readBack)
         op.output?.let { if (reads) readBack += it }
         Triple(op, sets, works)
     }
-    val flow = insn.flowType
     fun stores(outside: Boolean) = ops.any { (op, _, works) -> op.opcode == PcodeOp.STORE && works == outside }
     return Footprint(
-        calls = flow.isCall || (flow.isJump && (insn.flows.isEmpty() || insn.flows.any { it !in body })),
+        calls = insn.leaves(body),
         storesOutside = stores(outside = true),
         storesInside = stores(outside = false),
         setsReturn = ops.any { it.second },
         work = if (ops.any { it.third }) 1 else 0,
     )
 }
+
+/** Whether this calls, or jumps out of [body] or to a target unknown. */
+private fun Instruction.leaves(body: AddressSetView) =
+    flowType.isCall || (flowType.isJump && (flows.isEmpty() || flows.any { it !in body }))
+
+/**
+ * Whether [op] works, as [Footprint] defines it, given the values of its [inputs], whether it [sets] the return
+ * value, and the varnodes this instruction has [readBack] from the frame so far.
+ */
+private fun VarnodeContext.works(op: PcodeOp, inputs: List<Varnode?>, sets: Boolean, readBack: Set<Varnode>) =
+    when (op.opcode) {
+        PcodeOp.STORE, PcodeOp.LOAD -> !inFrame(inputs[1])
+
+        PcodeOp.CBRANCH, PcodeOp.BRANCHIND, PcodeOp.CALL, PcodeOp.CALLIND -> true
+
+        else -> sets && op.inputs.zip(inputs).filterNot { it.first.isConstant }
+            .let { vars -> vars.isEmpty() || vars.any { (v, value) -> !inFrame(value) && v !in readBack } }
+    }
+
+private fun VarnodeContext.inFrame(value: Varnode?) = value != null && isSymbol(value) && isStackSymbolicSpace(value)
