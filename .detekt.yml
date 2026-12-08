@@ -84,6 +84,11 @@ style:
   WildcardImport:
     active: false
 
+  # A raw string cannot hold an escaped newline or tab, so `\n` and `\t` would become literal line
+  # breaks and tab characters. The rule still counts quote and backslash escapes.
+  StringShouldBeRawString:
+    ignoredCharacters: ['\n', '\t']
+
   # Fires on layout arithmetic, bit widths and stab type codes, where the literal *is* the
   # meaning and a named constant would only restate it.
   MagicNumber:
