@@ -235,6 +235,12 @@ fun Function.giveThis() {
     )
 }
 
+/**
+ * Whether [this] does nothing ([footprint]): it calls nothing, stores nothing outside its frame, and returns no
+ * value. Such are the constructors of an empty class, as gcc emits them out of line.
+ */
+fun Function.hasEmptyBody() = footprint()?.run { !calls && !storesOutside && !setsReturn } == true
+
 private const val FASTCALL = CompilerSpec.CALLING_CONVENTION_fastcall
 private const val STDCALL = CompilerSpec.CALLING_CONVENTION_stdcall
 private const val THISCALL = CompilerSpec.CALLING_CONVENTION_thiscall

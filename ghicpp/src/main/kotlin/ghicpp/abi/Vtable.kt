@@ -276,3 +276,13 @@ fun Program.isVtableClaimed(record: VtableRecord): Boolean = symbolTable.getSymb
  */
 fun Program.definedVtableRecord(at: Address, abi: CxxAbi): VtableRecord? =
     at.takeIf(::isInitialized)?.let { abi.recordAt(this, it) }
+
+/**
+ * Whether this function is a stub the linker may fold alike across classes ([footprint]): it calls nothing, stores
+ * nothing, and does one thing at most, as `ret`, `xor eax, eax; ret 4` or `mov eax, [ecx+0x10]; ret`.
+ *
+ * Identical code folding is a linker option for optimised builds. A function compiled without optimisation pushes
+ * its frame pointer, so it stores into its frame and is never taken for a stub. gcc does not fold, and the same
+ * small function in several gcc vtables is one a base introduced.
+ */
+fun Function.isTrivialStub() = footprint()?.run { !calls && !storesOutside && !storesInside && work <= 1 } == true
