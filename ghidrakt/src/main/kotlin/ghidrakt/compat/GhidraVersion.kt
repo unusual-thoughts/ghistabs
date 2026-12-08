@@ -1,7 +1,5 @@
 package ghidrakt.compat
 
-import ghidrakt.Demangler
-
 /**
  * Capabilities that need no *compile-time* variance, probed from the jars actually on the classpath.
  *
@@ -15,7 +13,7 @@ import ghidrakt.Demangler
  * shim, or it finds our own declaration and answers true on every release.
  */
 private fun hasClass(name: String) =
-    runCatching { Class.forName(name, false, Demangler::class.java.classLoader) }.isSuccess
+    runCatching { Class.forName(name, false, UsesShims::class.java.classLoader) }.isSuccess
 
 /**
  * Whether Ghidra's `PreProcessor` echoes the lines a conditional dropped — the `///-` marker its CPP
