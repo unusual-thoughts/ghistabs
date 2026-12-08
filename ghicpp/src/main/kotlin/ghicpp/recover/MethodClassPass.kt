@@ -133,12 +133,12 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
         val candidates = functions.filterTo(mutableSetOf()) { it.isCandidate() }
         if (candidates.isEmpty()) return MethodClassResult()
         val byId = bases.keys.associateBy { it.id }
-        val recorded = functions.filterTo(mutableSetOf()) { program.isPlacedByClassPass(it) }
+        val recorded = functions.filterTo(mutableSetOf()) { it.isPlacedByClassPass() }
         val recordedCtors = recorded.filterTo(mutableSetOf()) {
             program.memberAttrs(it.entryPoint)?.structor == StructorRole.CONSTRUCTOR
         }
         // What counts as placed in its class: what a class pass placed, and, trusted, what an earlier run guessed.
-        val trusted = recorded + functions.filter { trustGuesses && program.isGuessedClass(it) }
+        val trusted = recorded + functions.filter { trustGuesses && it.isGuessedClass() }
         val methods = functions.filter { it.hasKnownClass() || it in trusted }
             .mapNotNull { f -> byId[f.parentNamespace.id]?.let { f to it } }.toMap(mutableMapOf())
         // A constructor the debug info names goes by its class's name.
@@ -254,7 +254,7 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
     private fun place(f: Function, guess: MethodClassGuess, round: Int): Boolean = runCatching {
         f.parentNamespace = guess.cls
         f.fixMethodConvention(takesThis = true)
-        program.recordGuessed(f)
+        f.recordGuessed()
         val off = if (round == 1) "objects of known class" else "objects of known or guessed class, round $round"
         program.bookmarkManager.setBookmark(
             f.entryPoint,

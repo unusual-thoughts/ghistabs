@@ -119,7 +119,17 @@ private fun Function.returnTypeUnder(model: PrototypeModel): DataType? {
 fun Function.restoreThisParam(): Boolean {
     // Custom storage means no auto-params, so a `this` among the parameters is a stored one: the shape to undo.
     // So is no parameter at all, where an analysis saw `this` go unread, as in a `what()` returning a literal.
-    val storedThis = parameters.any { it.name == Function.THIS_PARAM_NAME }
+    // Or its first parameter where the convention passes `this`, named as any other: what it commits for a method
+    // whose convention alone was set ([thiscallFromDefaultConvention]).
+    val thisAt = callingConvention?.getStorageLocations(
+        program,
+        arrayOf(VoidDataType.dataType, PointerDataType(program.dataTypeManager)),
+        false,
+        false,
+    )?.getOrNull(1)
+    val unnamed = parameters.firstOrNull()
+        ?.takeIf { it.name != Function.THIS_PARAM_NAME && it.variableStorage == thisAt }
+    val storedThis = unnamed != null || parameters.any { it.name == Function.THIS_PARAM_NAME }
     val unreadThis = parameterCount == 0 && !signatureSource.isHigherPriorityThan(SourceType.ANALYSIS)
     val frozen = isMethod && hasCustomVariableStorage() && callingConvention?.hasThisPointer() == true &&
         (storedThis || unreadThis)
@@ -132,7 +142,8 @@ fun Function.restoreThisParam(): Boolean {
     updateFunction(
         callingConventionName,
         ReturnParameterImpl(returned, program),
-        parameters.filterNot { it.isInjected }.map { ParameterImpl(it.name, it.dataType, program, it.source) },
+        parameters.filterNot { it.isInjected || it == unnamed }
+            .map { ParameterImpl(it.name, it.dataType, program, it.source) },
         Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS,
         true,
         signatureSource,
@@ -146,10 +157,10 @@ fun Function.restoreThisParam(): Boolean {
  * ([returnTypeUnder]). Under x86 gcc, whose `__thiscall` takes `this` on the stack as `__cdecl` takes its
  * first argument, that argument becomes `this`. Under MSVC, whose `__thiscall` takes `this` in ECX, a
  * `__stdcall` an analysis committed becomes it with its stack arguments where they are, both popping them:
- * what Ghidra makes of a method that never reads `this` ([fastcallToThiscall] covers one that does). Not one
- * with no signature yet, as a class pass makes a slot's target: Decompiler Parameter ID may find it reads ECX
- * and EDX, and [ghicpp.analyzers.MethodConventionAnalyzer] takes it from there. Only for a function known to
- * take `this`: a static member function sits in its class too. Whether it changed anything.
+ * what Ghidra makes of a method that never reads `this` ([fastcallToThiscall] covers one that does). One with
+ * no signature yet, as a class pass makes a slot's target, takes the convention alone, its signature still the
+ * default for Decompiler Parameter ID to read under it. Only for a function known to take `this`: a static
+ * member function sits in its class too. Whether it changed anything.
  */
 fun Function.thiscallFromDefaultConvention(): Boolean {
     val fm = program.functionManager
@@ -159,6 +170,11 @@ fun Function.thiscallFromDefaultConvention(): Boolean {
         Function.UNKNOWN_CALLING_CONVENTION_STRING, Function.DEFAULT_CALLING_CONVENTION_STRING -> defaultModel
         defaultModel.name -> defaultModel
         else -> return false
+    }
+    // No signature yet: the convention alone, the signature left to Decompiler Parameter ID, which reads one only
+    // while its source is the default, and reads it under the convention.
+    if (signatureSource == SourceType.DEFAULT) {
+        return runCatching { setCallingConvention(THISCALL) }.isSuccess && callingConventionName == THISCALL
     }
     if (signatureSource.isHigherPriorityThan(SourceType.ANALYSIS)) return false
     val pointer = PointerDataType(program.dataTypeManager)

@@ -142,6 +142,32 @@ class ClassStructLayoutIntegrationTest : AbstractGhidraHeadlessIntegrationTest()
     }
 
     @Test
+    fun `a member starting in its holder's short fields run and running past it stretches the run to hold it`() {
+        // Split around a vptr, the run holds only the class's own field at +4, and the struct is sized ahead of it.
+        val (owner, member) = edit {
+            val own = add(
+                StructureDataType(category, "Owner_data", 4).apply {
+                    replaceAtOffset(0, DWordDataType.dataType, 4, "field_0x4", null)
+                },
+            )
+            val run = add(
+                StructureDataType(category, "Owner_fields_4_8", 4).apply {
+                    replaceAtOffset(0, own, own.length, ClassNaming.DATA, "own fields")
+                },
+            )
+            owner(run, 4) to member()
+        }
+        edit { sink.placeMember(owner, 4, member) }
+        val run = owner.getComponentAt(4)
+        run.length mustBe 8
+        val own = (run.dataType as Structure).getComponentAt(0).dataType as Structure
+        own.name mustBe "Owner_data"
+        own.getComponentAt(0).dataType mustBe member
+        owner.length mustBe 0x20
+        unplaced() mustBe emptyList()
+    }
+
+    @Test
     fun `a member over the vptr is left unplaced with a warning`() {
         val (owner, member) = edit { owner(data(4, 4), 4) to member() }
         edit { sink.placeMember(owner, 2, member) }

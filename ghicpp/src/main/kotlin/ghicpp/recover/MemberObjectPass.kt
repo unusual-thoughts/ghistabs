@@ -618,7 +618,7 @@ class MemberObjectPass(
         runCatching {
             parentNamespace = ns
             setName(if (role == CONSTRUCTOR) ns.name else "~${ns.name}", SourceType.ANALYSIS)
-            program.recordPlaced(this, role, virtual = false)
+            recordPlaced(role, virtual = false)
             fixMethodConvention(takesThis = true)
             if (abi.returnsThis(role, program)) returnThis()
         }.onFailure { warn("member-structor-unnamed", "$name -> ${ns.qualifiedName}: $it", entryPoint) }

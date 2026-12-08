@@ -477,6 +477,8 @@ class DissectionCache(
     val operatorNewNames: Set<String> = emptySet(),
     /** Whether an unnamed `operator new` and `operator delete` are found by how they are called. */
     val discoverOperators: Boolean = true,
+    /** The functions already known to be `operator new` though none is named so, as an earlier read found them. */
+    knownNews: Set<Function> = emptySet(),
 ) {
     /** A function, read for these vptrs, for what it stores only or loads too. */
     internal data class Key(
@@ -502,7 +504,7 @@ class DissectionCache(
     internal val reads = mutableMapOf<Key, Dissection>()
 
     /** The functions found to be `operator new` by how they are called, where none is named so. */
-    internal val foundNews = mutableSetOf<Function>()
+    internal val foundNews = knownNews.toMutableSet()
 }
 
 internal fun DissectionCache.Dissection?.orEmpty() = this ?: DissectionCache.Dissection()
@@ -513,4 +515,7 @@ internal fun DissectionCache.Dissection?.orEmpty() = this ?: DissectionCache.Dis
  */
 interface DissectingParser {
     var cache: DissectionCache
+
+    /** Whether it takes bases off constructors as it parses, and so reads more once `operator new` is known. */
+    val infersBases: Boolean get() = false
 }

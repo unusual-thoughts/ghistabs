@@ -8,6 +8,7 @@ import ghicpp.abi.slotDefinition
 import ghicpp.dissect.updateFieldTypes
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghidra.app.util.NamespaceUtils
+import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.model.data.*
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Function
@@ -262,14 +263,54 @@ internal fun Program.updateFieldTypes(cls: ClassView, methods: List<Function>?, 
  * pass gives each function one, shared by every table holding it.
  */
 internal fun Program.slotDefinitionsOf(func: Function): Set<FunctionDefinition> =
+    slotFieldsOf(func).mapNotNull { it.definition }.toSet()
+
+/** The fields of the laid vftables pointing at [func] or at a thunk to it. */
+private fun Program.slotFieldsOf(func: Function): List<DataTypeComponent> =
     (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).asSequence()
         .flatMap { referenceManager.getReferencesTo(it).iterator().asSequence() }
         .mapNotNull { ref ->
             val table = listing.getDataContaining(ref.fromAddress)?.takeIf { it.dataType is Structure }
             val slot = table?.getPrimitiveAt(ref.fromAddress.subtract(table.address).toInt())
-            (slot?.dataType as? Pointer)?.dataType as? FunctionDefinition
+            (slot?.parent?.baseDataType as? Structure)?.getComponent(slot.componentIndex)
         }
-        .toSet()
+        .distinct().toList()
+
+private val DataTypeComponent.definition get() = (dataType as? Pointer)?.dataType as? FunctionDefinition
+
+/**
+ * Names and types each slot holding one of [funcs] that is still as it was laid, its comment the address it
+ * points at ([ghicpp.abi.VftableBuilder.addSlot]), after its function as it is now. The field and its definition
+ * take the function's name, and the definition its signature, so a table laid before a pass named the functions
+ * and moved them into their classes reads as the pass left it. A slot typed otherwise, by hand or off an
+ * override, stays. The definitions are renamed together, last. How many fields it changed.
+ */
+internal fun Program.syncLaidSlots(funcs: Collection<Function>): Int {
+    val renames = mutableMapOf<FunctionDefinition, String>()
+    val changed = funcs.sumOf { func ->
+        val laid = (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).map { "$it" }
+        slotFieldsOf(func).count { field ->
+            val def = field.definition?.takeIf { field.comment in laid } ?: return@count false
+            val before = field.fieldName to def.getPrototypeString(true)
+            // An overload, or a function in two slots of one table, takes a `_1` suffix, as the table was laid.
+            // The definition, which tables share, takes the function's name alone.
+            val used = (field.parent as Structure).definedComponents.filter { it.ordinal != field.ordinal }
+                .mapNotNull { it.fieldName }.toSet()
+            val name = generateSequence(0) { it + 1 }.map { if (it == 0) func.name else "${func.name}_$it" }
+                .first { it !in used }
+            if (field.fieldName != name) runCatching { field.fieldName = name }
+            val signed = slotDefinition(def.categoryPath, def.name, func.signature, dataTypeManager)
+            if (signed.getPrototypeString(true) != before.second) def.replaceWith(signed)
+            if (def.name != func.name) renames[def] = func.name
+            before != (field.fieldName to def.getPrototypeString(true))
+        }
+    }
+    // Ghidra 12.3 sorts its list of every type by name on each rename once anything asked for that list, as
+    // reading a signature does. Dropping its caches first, once, lets the renames together sort nothing.
+    if (renames.isNotEmpty()) (dataTypeManager as? DataTypeManagerDB)?.invalidateCache()
+    renames.forEach { (def, name) -> runCatching { def.name = name } }
+    return changed
+}
 
 /**
  * Copies [func]'s signature into each of its [slotDefinitionsOf], as `ApplyClassFunctionSignatureUpdatesScript`
