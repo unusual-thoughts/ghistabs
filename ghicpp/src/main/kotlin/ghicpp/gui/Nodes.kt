@@ -277,15 +277,20 @@ class MemberNode(val member: Member) : GTreeNode() {
 
 /**
  * A slot of the class above it that a base's function fills, [InheritedSlot.label] spelling which:
- * muted, the class's own members standing out among them.
+ * muted, the class's own members standing out among them. A folded stub ([InheritedSlot.folded]) no class has
+ * shows as the class's own virtual function, badged "f".
  */
 class InheritedSlotNode(val inherited: InheritedSlot) : GTreeNode() {
     override fun getName() = inherited.label
-    override fun getIcon(expanded: Boolean): Icon = INHERITED_ICON
+    override fun getIcon(expanded: Boolean): Icon = if (inherited.folded) FOLDED_ICON else INHERITED_ICON
     override fun getToolTip(): String = buildString {
         append("<html>").append(escape(inherited.signature ?: inherited.label))
-        append("<br>inherited from ").append(escape(inherited.ownerPath.joinToString("::").ifEmpty { "no class" }))
-        append(", not overridden")
+        if (inherited.folded) {
+            append("<br>a stub folded alike across classes, which no one class has")
+        } else {
+            append("<br>inherited from ").append(escape(inherited.ownerPath.joinToString("::").ifEmpty { "no class" }))
+            append(", not overridden")
+        }
         append("<br>").append(escape(inherited.slot.toString()))
         append("<br>at ").append(inherited.address)
     }
@@ -517,6 +522,11 @@ internal val INHERITED_ICON: Icon by lazy {
     }
 }
 
+/** A virtual function's icon badged "f", as a folded stub's in each class holding it ([InheritedSlot.folded]). */
+private val FOLDED_ICON: Icon by lazy {
+    memberIcon(MemberKind.FUNCTION, MemberAttrs(virt = VirtKind.VIRTUAL), false).badged("f")
+}
+
 /** [this] colour moved [amount] of the way to [other]. */
 private fun Color.mix(other: Color, amount: Double): Color {
     fun channel(a: Int, b: Int) = (a + (b - a) * amount).toInt()
@@ -545,7 +555,9 @@ internal class ClassTreeRenderer : GTreeRenderer() {
         super.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus)
         if (!selected) {
             (value as? MemberNode)?.color?.let { foreground = it }
-            if (value is InheritedSlotNode) foreground = inheritedColor
+            if (value is InheritedSlotNode) {
+                foreground = if (value.inherited.folded) VIRT_COLORS.getValue(VirtKind.VIRTUAL) else inheritedColor
+            }
         }
         return this
     }

@@ -97,7 +97,7 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
     @Test
     fun `updating field types from a method types the fields it reads`() {
         // `Label::area` returns `color`, which `Label::Label` stores a constant in.
-        val area = program.methods("Label").single { it.name == "vfunction3_for_Rect" }
+        val area = program.methods("Label").single { it.name.isAreaForRect() }
         program.runTransaction { program.updateFieldTypes(area.classNs, listOf(area), TaskMonitor.DUMMY) }
         program.data("Label") mustBe listOf(0 to "field_0x24: int")
     }
@@ -122,7 +122,7 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
     @Test
     fun `the window updates a class's field types from a method selected`() {
         val label = ClassHierarchy.of(program, hasStabs = false).classes.single { it.qualifiedName == "Label" }
-        val area = label.members.single { it.name == "vfunction3_for_Rect" }
+        val area = label.members.single { it.name.isAreaForRect() }
         program.runTransaction {
             program.updateFieldTypes(label, listOf(program.functionOf(area)!!), TaskMonitor.DUMMY)
         }
@@ -158,9 +158,9 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
         val shape = program.dataTypeManager.getDataType("/ClassDataTypes/Shape/Shape_vftable") as Structure
         val slot = shape.getComponent(2)
         val def = (slot.dataType as Pointer).dataType as FunctionDefinition
-        def.getPrototypeString(true) mustBe "undefined __thiscall vfunction3(Shape * this)"
-        slot.fieldName mustBe "vfunction3"
-        slot.comment mustBe "pure virtual, typed off Circle::vfunction3"
+        def.getPrototypeString(true) mustBe "undefined __thiscall vfun2_00011c48(Shape * this)"
+        slot.fieldName mustBe "vfun2_00011c48"
+        slot.comment mustBe "pure virtual, typed off Circle::vfun2_00011c48"
     }
 
     @Test
@@ -209,3 +209,6 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
         (dataTypeManager.getDataType("/ClassDataTypes/$cls/${cls}_data") as Structure).definedComponents
             .map { it.offset to "${it.fieldName}: ${it.dataType.name}" }
 }
+
+/** Whether this names `Label::area`, slot 2 of its table for `Rect`, wherever the fixture holds it. */
+private fun String.isAreaForRect() = startsWith("vfun2_") && endsWith("_for_Rect")

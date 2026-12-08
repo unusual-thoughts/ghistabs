@@ -3,9 +3,11 @@ package ghicpp.recover
 import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
+import ghicpp.MemberAttrs.Companion.isPlacedByClassPass
 import ghicpp.MemberAttrs.Companion.recordPlaced
 import ghicpp.abi.slots
 import ghicpp.dissect.*
+import ghicpp.hierarchy.syncLaidSlots
 import ghicpp.hierarchy.typePureSlots
 import ghidra.framework.options.Options
 import ghidra.program.model.data.PointerDataType
@@ -76,19 +78,11 @@ class ClassPass(
     }
 
     private val abi = parser.abi
+    private val dissecting = parser as? DissectingParser
 
     /** Runs the pass over the classes [parser] reads. */
-    fun run(monitor: TaskMonitor = DUMMY): Result {
-        val news = abi.operatorNewNames.takeIf { inlinedConstructors }.orEmpty()
-        val cache = DissectionCache(fillArrays, news, discoverOperators)
-        // The parser dissecting the storers as it parses reads them so, and this reads them off it.
-        (parser as? DissectingParser)?.cache = cache
-        val read = parser.parse(monitor)
+    fun run(monitor: TaskMonitor = DUMMY): Result = dissect(monitor) { read, inspector, found ->
         val owners = read.holders.mapValues { (_, hs) -> introducingClass(hs) }
-        val inspector = ThisFunctionDissector(program, read.classes, this, cache)
-        // Find the structors before stubbing the structs. Stubbing changes the program, and the parser's reads of
-        // the storers, which this reuses, would then be out of date.
-        val found = inspector.find(read.holders, abi, monitor, read.vttStructors)
         stubStructs(read.classes)
         val structors = found.roles
         var moved = 0
@@ -129,12 +123,37 @@ class ClassPass(
         val placed = owners.entries.mapNotNull { (f, owner) -> owner?.let { f to it } } +
             structors.map { (f, structor) -> f to structor.first }
         monitor.message = "Recording classes"
-        for ((func, _) in placed) program.recordPlaced(func, structors[func]?.second, virtual = func in owners)
+        for ((func, _) in placed) func.recordPlaced(structors[func]?.second, virtual = func in owners)
+        monitor.message = "Naming and typing slots after their functions"
+        program.syncLaidSlots(placed.map { it.first })
         writeRecords(read.recorded)
         monitor.message = "Typing pure virtual slots"
         program.typePureSlots(this)
-        return Result(read.recorded.size, owners.size - shared, moved, shared, named, sizes.size, filled)
+        Result(read.recorded.size, owners.size - shared, moved, shared, named, sizes.size, filled)
             .also { it.found = found }
+    }
+
+    /**
+     * Parses the classes and finds their structors, and hands them to [use]. [news] are taken for `operator new` as
+     * well as the ones named so. A parser that takes bases off the constructors ([DissectingParser.infersBases])
+     * did so before the `operator new` they are inlined after was found, so it parses once more knowing it.
+     * The structors are found before [run] stubs the structs: stubbing changes the program, and the parser's
+     * reads of the storers, which finding them reuses, would then be out of date.
+     */
+    private fun <R> dissect(
+        monitor: TaskMonitor,
+        news: Set<Function> = emptySet(),
+        use: (ClassPassInput, ThisFunctionDissector, FoundStructors) -> R,
+    ): R {
+        val names = abi.operatorNewNames.takeIf { inlinedConstructors }.orEmpty()
+        val cache = DissectionCache(fillArrays, names, discoverOperators, news)
+        // The parser dissecting the storers as it parses reads them so, and this reads them off it.
+        dissecting?.cache = cache
+        val read = parser.parse(monitor)
+        val inspector = ThisFunctionDissector(program, read.classes, this, cache)
+        val found = inspector.find(read.holders, abi, monitor, read.vttStructors)
+        val reparse = news.isEmpty() && found.news.isNotEmpty() && dissecting?.infersBases == true
+        return if (reparse) dissect(monitor, found.news, use) else use(read, inspector, found)
     }
 
     /**
@@ -157,9 +176,9 @@ class ClassPass(
     }
 
     /**
-     * `vfunctionN`, as `RecoverClassesFromRTTIScript` names a virtual: [func]'s slot, from 1, in [owner]'s
-     * vftables, or where it has none, in those of the classes holding it ([holders]). Where that class has
-     * several tables, `vfunctionN_for_Base` after the base the table serves, as the script names it.
+     * `vfunN_<address>`: [func]'s slot, from 0, in [owner]'s vftables, or where it has none, in those of the
+     * classes holding it ([holders]), then [func]'s address. Where that class has several tables,
+     * `vfunN_<address>_for_Base` after the base the table serves, as `RecoverClassesFromRTTIScript` names one.
      */
     private fun slotName(func: Function, owner: ClassDecl, holders: Set<ClassDecl>): String? {
         for (cls in listOf(owner) + holders) {
@@ -169,7 +188,7 @@ class ClassPass(
                 }
                 if (slot < 0) continue
                 val base = if (cls.vftables.size > 1) cls.servedBase(record, program) else null
-                return "$VFUNCTION${slot + 1}" + base?.let { "_for_${it.name}" }.orEmpty()
+                return ClassNaming.slotName(slot, func.entryPoint) + base?.let { "_for_${it.name}" }.orEmpty()
             }
         }
         return null
@@ -200,10 +219,14 @@ class ClassPass(
      * Whether [this]'s name and class are a guess this pass may replace with its own, being the later analysis:
      * it has no name, or one an analysis gave it in a class, as `RecoverClassesFromRTTIScript` names what it
      * places. A name a user or the debug info gave stays, and one an analysis gave a global function, such as
-     * Function ID's.
+     * Function ID's. That one stays once a class pass moved the function into its class too, so a rerun
+     * names it as the first run did, unless it is a slot name, which the pass gives again.
      */
-    private fun Function.guessed() = symbol.source == SourceType.DEFAULT ||
-        (symbol.source == SourceType.ANALYSIS && parentNamespace is GhidraClass)
+    private fun Function.guessed() = when (symbol.source) {
+        SourceType.DEFAULT -> true
+        SourceType.ANALYSIS if parentNamespace is GhidraClass -> !isPlacedByClassPass() || ClassNaming.isSlotName(name)
+        else -> false
+    }
 
     /** An empty struct for each class with none, before any function moves in ([stubClassStruct]). */
     private fun stubStructs(classes: Collection<ClassDecl>) {
@@ -325,8 +348,6 @@ class ClassPass(
     }
 
     companion object {
-        private const val VFUNCTION = "vfunction"
-
         /** The bookmark category of the functions found to be `operator new` or `delete`, several of a kind. */
         const val OPERATOR_BOOKMARK = "Operator by use"
         val FILL_ARRAYS = BoolOption(
