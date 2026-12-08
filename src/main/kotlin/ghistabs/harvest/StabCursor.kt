@@ -24,7 +24,7 @@ class StabCursor(private val resolver: AddressResolver, sink: DiagnosticSink) :
 
     /**
      * One per named N_SO, keyed by its record index: two CUs can share a filename (libgcc2.c, once per
-     * `L_` object), and [SourceFile.CUSource.copy] tells them apart.
+     * `L_` object), and [SourceFile.CUSource.index] tells them apart.
      */
     private val cuContexts = mutableMapOf<Int, CuContext>()
 
