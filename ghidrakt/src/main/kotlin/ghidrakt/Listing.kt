@@ -58,14 +58,16 @@ fun Listing.clearAnyDisassembly(range: AddressRange): Boolean {
  *
  * [length] is both what gets cleared and what createData is given; a `Dynamic` type passing -1 sizes
  * itself and so clears nothing. [onClearedCode] fires only when there was disassembly to remove, for
- * a caller that wants to count or report it. Throws like the API it wraps.
+ * a caller that wants to count or report it. [mode] says which conflicting data may go. Throws like
+ * the API it wraps.
  */
 fun Program.forceCreateData(
     addr: Address,
     dt: DataType,
     length: Int = dt.length,
+    mode: DataUtilities.ClearDataMode = DataUtilities.ClearDataMode.CLEAR_ALL_CONFLICT_DATA,
     onClearedCode: () -> Unit = {},
 ): Data {
     if (listing.clearAnyDisassembly(addr..<addr + length)) onClearedCode()
-    return DataUtilities.createData(this, addr, dt, length, DataUtilities.ClearDataMode.CLEAR_ALL_CONFLICT_DATA)
+    return DataUtilities.createData(this, addr, dt, length, mode)
 }

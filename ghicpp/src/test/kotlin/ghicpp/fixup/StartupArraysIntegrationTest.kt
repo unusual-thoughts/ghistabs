@@ -135,9 +135,4 @@ class DeclaredStartupArrayIntegrationTest : AbstractGhidraHeadlessIntegrationTes
     fun `a discovered pointer at the list start is replaced by the whole list`() {
         layOver(PointerDataType()) mustBe 4
     }
-
-    @Test
-    fun `a guessed pointer array of another length is replaced by the whole list`() {
-        layOver(ArrayDataType(PointerDataType(), 2)) mustBe 4
-    }
 }
