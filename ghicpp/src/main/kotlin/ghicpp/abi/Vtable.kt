@@ -281,8 +281,9 @@ fun Program.definedVtableRecord(at: Address, abi: CxxAbi): VtableRecord? =
  * Whether this function is one the linker may fold alike across classes ([footprint]): it calls nothing and stores
  * nothing, as `ret`, `xor eax, eax; ret 4` or `mov eax, [ecx+0x10]; ret`.
  *
- * Identical code folding is a linker option for optimised builds, and it folds functions of any size. A function
- * compiled without optimisation pushes its frame pointer, so it stores into its frame and is never taken for a stub.
- * gcc does not fold, and the same small function in several gcc vtables is one a base introduced.
+ * Identical code folding is for optimised builds, and it folds functions of any size: MSVC's `/OPT:ICF`, gold's and
+ * lld's `--icf`, and gcc's `-fipa-icf` from gcc 5 at `-O2`. A function compiled without optimisation pushes its frame
+ * pointer, so it stores into its frame and is never taken for a stub. There the same small function in several
+ * vtables is one a base introduced.
  */
 fun Function.isTrivialStub() = footprint()?.run { !calls && !storesOutside && !storesInside } == true
