@@ -18,6 +18,7 @@ import ghidra.program.model.symbol.SourceType.DEFAULT
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.diagnose.CapturingSink
 import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeEmpty
@@ -134,5 +135,12 @@ class DeclaredStartupArrayIntegrationTest : AbstractGhidraHeadlessIntegrationTes
     @Test
     fun `a discovered pointer at the list start is replaced by the whole list`() {
         layOver(PointerDataType()) mustBe 4
+    }
+
+    @Test
+    fun `a list laid again finds its own array and reports nothing declared`() {
+        val sink = CapturingSink()
+        program.runTransaction("lay twice") { repeat(2) { StartupArrays(program, sink).lay() } }
+        sink.lines.filter { it.tag == "startup-array-declared" }.mustBeEmpty()
     }
 }

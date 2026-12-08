@@ -54,13 +54,12 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
             monitor.increment()
             // Default data is Ghidra's own guess: undefined bytes or an untyped pointer. Any other type at a list
             // was declared there, by debug info or by hand, and stays.
-            runCatching {
-                program.forceCreateData(
-                    array.start,
-                    ArrayDataType(pointer, array.count, ptr),
-                    mode = ClearDataMode.CLEAR_ALL_DEFAULT_CONFLICT_DATA,
-                )
-            }.onFailure { debug("startup-array-declared", "${array.kind}: ${it.message}", array.start) }
+            val list = ArrayDataType(pointer, array.count, ptr)
+            if (listing.getDataAt(array.start)?.dataType?.isEquivalent(list) != true) {
+                runCatching {
+                    program.forceCreateData(array.start, list, mode = ClearDataMode.CLEAR_ALL_DEFAULT_CONFLICT_DATA)
+                }.onFailure { debug("startup-array-declared", "${array.kind}: ${it.message}", array.start) }
+            }
             for (target in slotsAt(array.start, array.count).filter(::isCodePointer)) define(target, array.kind)
             debug("startup-array", "${array.kind}, ${array.count} word(s)", array.start)
         }
