@@ -126,8 +126,9 @@ data class ClassHierarchy(val classes: List<ClassView>) {
     /**
      * A slot of the class's own vftables that still holds a base's function, the class not overriding it:
      * [name], a function of the class at [ownerPath], at [address]. Never a pure virtual slot. Or, where [folded],
-     * a trivial stub no class has ([isTrivialStub]), which the linker folds alike across classes that needn't be
-     * related: each class holding it lists it as its own.
+     * a function no class has that the linker folds alike across classes that needn't be related. That is a trivial
+     * stub ([isTrivialStub]) or a function the tables hold in different slots ([foldedAcrossSlots]). Each class
+     * holding it lists it as its own.
      */
     @Serializable
     data class InheritedSlot(

@@ -6,6 +6,7 @@ import ghicpp.ClassNaming
 import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.ClassRecordSource
 import ghicpp.CxxAbi
+import ghicpp.abi.foldedAcrossSlots
 import ghicpp.abi.functionSlots
 import ghicpp.abi.gcc2.Gcc2Abi
 import ghicpp.abi.gcc2.Gcc2Plain
@@ -69,6 +70,12 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         hierarchy.classes.flatMap { c -> tables[c.id].orEmpty().map { it.address to c } }.toMap()
     private val byAddress: Map<Address, SlotTable> = tables.values.flatten().associateBy { it.address }
 
+    /** The functions the classes' primary tables hold in different slots, which the linker folded. */
+    private val acrossSlots by lazy {
+        tables.values.flatten().filter { it.base == null }
+            .map { t -> t.pfns.indices.map { target(VirtualSlot(t.address, t.label, it)) } }.foldedAcrossSlots()
+    }
+
     /** Every slot of [cls]'s tables. */
     fun slotsOf(cls: ClassView): List<VirtualSlot> =
         tables[cls.id].orEmpty().flatMap { t -> t.pfns.indices.map { VirtualSlot(t.address, t.label, it) } }
@@ -99,7 +106,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
                     entryPoint,
                     slot,
                     getPrototypeString(false, false),
-                    folded = owner.isEmpty() && isTrivialStub(),
+                    folded = owner.isEmpty() && (this in acrossSlots || isTrivialStub()),
                 )
             }
         }

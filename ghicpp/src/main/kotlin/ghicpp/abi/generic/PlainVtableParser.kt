@@ -65,6 +65,14 @@ internal class BaseCandidates(
 
     private fun length(c: ClassDecl) = slots[c]?.size ?: 0
 
+    /** The functions the tables hold in different slots, which the linker folded ([foldedAcrossSlots]). */
+    private val acrossSlots by lazy {
+        slots.map { (c, fs) -> fs.mapIndexed { i, f -> f.takeUnless { i in pure[c].orEmpty() } } }.foldedAcrossSlots()
+    }
+
+    /** Whether the linker folded functions alike, as some are in different slots ([acrossSlots]). */
+    private val linkerFolds get() = acrossSlots.isNotEmpty()
+
     private fun add(derived: ClassDecl, base: ClassDecl, why: String) {
         if (derived == base) return
         byClass.getOrPut(derived) { mutableSetOf() } += base
@@ -169,7 +177,9 @@ internal class BaseCandidates(
      * other is a deleting destructor that calls the destructor of a class other than the ones holding it
      * ([destroyedBy]). Each of those classes has an empty destructor of its own, and derives from that class. The
      * base's destructor need not be seen destroying: a root class's destructor calls no other. Such a destructor
-     * says nothing either about a slot a class inherits past a base ([inheritsPast]).
+     * says nothing either about a slot a class inherits past a base ([inheritsPast]). A function the tables hold in
+     * different slots is folded as well ([foldedAcrossSlots]). Its binary was linked with folding, so there a class
+     * derives from the introducer only when they share two functions.
      */
     fun addSharedSlots(uses: Dissections) {
         val all = slots.flatMap { (c, fs) -> fs.mapIndexedNotNull { i, f -> f?.let { Triple(it, i, c) } } }
@@ -180,6 +190,7 @@ internal class BaseCandidates(
             .groupBy({ it.first to it.second }, { it.third })
         val ties = mutableMapOf<List<ClassDecl>, MutableList<String>>()
         val past = mutableMapOf<Pair<ClassDecl, ClassDecl>, MutableList<String>>()
+        val shared = mutableMapOf<Pair<ClassDecl, ClassDecl>, MutableList<String>>()
         for ((func, at) in held.groupBy { it.first }) {
             if (at.map { it.second }.distinct().size != 1) continue
             val slot = "${func.name} in slot ${at.first().second}"
@@ -202,8 +213,16 @@ internal class BaseCandidates(
                     cls.inheritsPast(introducer, slots, holders, ::length) ->
                         past.getOrPut(cls to introducer) { mutableListOf() } += slot
 
-                    else -> add(cls, introducer, how)
+                    else -> shared.getOrPut(cls to introducer) { mutableListOf() } += how
                 }
+            }
+        }
+        for ((pair, hows) in shared) {
+            val (cls, introducer) = pair
+            if (linkerFolds && hows.size < 2) {
+                debug("base-slot-doubted", "${cls.name} : ${introducer.name} only as it ${hows.single()}", cls.at)
+            } else {
+                hows.forEach { add(cls, introducer, it) }
             }
         }
 
@@ -247,7 +266,7 @@ internal class BaseCandidates(
         .onEach { (f, cs) -> debug("base-slot-folded", "${f.name} is folded alike across ${cs.names}", f.entryPoint) }
         .keys
 
-    private fun Function.isFolded(holders: List<ClassDecl>, uses: Dissections) = isTrivialStub() ||
+    private fun Function.isFolded(holders: List<ClassDecl>, uses: Dissections) = this in acrossSlots || isTrivialStub() ||
         uses.destroyedBy(this, anyCallee = true).let { it.isNotEmpty() && it.none { c -> c in holders } }
 
     /**

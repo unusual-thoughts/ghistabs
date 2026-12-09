@@ -20,7 +20,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * An x86 program with no RTTI and two unrelated classes, each with a constructor storing its table. Both tables
- * hold a `ret` stub, as the linker folds one alike across classes, and a function that stores, in the same slots.
+ * hold a `ret` stub, as the linker folds one alike across classes, and a function that stores. By default both are
+ * in the same slots.
  */
 @Tag("integration")
 class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
@@ -28,7 +29,13 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private val program: Program get() = builder.program
 
     @BeforeEach
-    fun setUp() {
+    fun setUp() = build(
+        tableA = "00 11 40 00 40 11 40 00 50 11 40 00",
+        tableB = "10 11 40 00 40 11 40 00 50 11 40 00",
+    )
+
+    private fun build(tableA: String, tableB: String) {
+        if (::builder.isInitialized) builder.dispose()
         builder = ProgramBuilder("folded-stubs", ProgramBuilder._X86)
         builder.setExecute(builder.createMemory(".text", "0x401000", 0x200), true)
         builder.createMemory(".data", "0x402000", 0x100)
@@ -39,10 +46,12 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         for (at in listOf(OWN_A, OWN_B)) builder.setBytes(at, "8b 41 04 40 40 c3")
         // mov dword ptr [ecx+4], 0; ret
         builder.setBytes(SHARED, "c7 41 04 00 00 00 00 c3")
+        // mov dword ptr [ecx+8], 0; ret
+        builder.setBytes(KEPT, "c7 41 08 00 00 00 00 c3")
         builder.setBytes(STUB, "c3")
-        builder.setBytes(TABLE_A, "00 11 40 00 40 11 40 00 50 11 40 00")
-        builder.setBytes(TABLE_B, "10 11 40 00 40 11 40 00 50 11 40 00")
-        val bodies = listOf(CTOR_A to 9, CTOR_B to 9, OWN_A to 6, OWN_B to 6, STUB to 1, SHARED to 8)
+        builder.setBytes(TABLE_A, tableA)
+        builder.setBytes(TABLE_B, tableB)
+        val bodies = listOf(CTOR_A to 9, CTOR_B to 9, OWN_A to 6, OWN_B to 6, STUB to 1, SHARED to 8, KEPT to 8)
         for ((at, length) in bodies) builder.disassemble(at, length)
         builder.createMemoryReference(CTOR_A, TABLE_A, RefType.DATA, SourceType.ANALYSIS, 0)
         builder.createMemoryReference(CTOR_B, TABLE_B, RefType.DATA, SourceType.ANALYSIS, 0)
@@ -77,6 +86,22 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `a function in different slots is folded, and there one shared slot is no evidence of a base`() {
+        // A: own, shared, kept. B: own, stub, kept, shared. B's longer table holds A's kept function in its slot.
+        build(
+            tableA = "00 11 40 00 50 11 40 00 60 11 40 00",
+            tableB = "10 11 40 00 40 11 40 00 60 11 40 00 50 11 40 00",
+        )
+        val hierarchy = ClassHierarchy.of(program, hasStabs = false)
+        for (table in listOf(TABLE_A, TABLE_B)) {
+            val cls = hierarchy.classes.single { it.vftable == builder.addr(table) }
+            cls.bases mustBe emptyList()
+            cls.inherited.single { it.address == builder.addr(SHARED) }.folded mustBe true
+        }
+        hierarchy.unattachedVirtuals() mustBe setOf(builder.addr(KEPT))
+    }
+
+    @Test
     fun `a folded stub named by default is named STUB_ and its address, and a name of the reverser's stays`() {
         val stub = program.functionManager.getFunctionAt(builder.addr(STUB))
         fun named() = program.runTransaction("name") {
@@ -97,6 +122,7 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         const val OWN_B = "0x401110"
         const val STUB = "0x401140"
         const val SHARED = "0x401150"
+        const val KEPT = "0x401160"
         const val TABLE_A = "0x402010"
         const val TABLE_B = "0x402020"
     }

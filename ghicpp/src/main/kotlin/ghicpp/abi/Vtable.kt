@@ -287,3 +287,14 @@ fun Program.definedVtableRecord(at: Address, abi: CxxAbi): VtableRecord? =
  * vtables is one a base introduced.
  */
 fun Function.isTrivialStub() = footprint()?.run { !calls && !storesOutside && !storesInside } == true
+
+/**
+ * Of the functions these tables hold, those two tables hold in slots that don't overlap. A class's table keeps its
+ * base's functions in the slots the base's table has them in, so only the linker folding functions alike puts one
+ * function in different slots. Two slots of one table don't count: a table misread from an array of function
+ * pointers may repeat a function anywhere. The tables are primary ones, without pure virtual stubs.
+ */
+fun Collection<List<Function?>>.foldedAcrossSlots(): Set<Function> = flatMap { fs ->
+    fs.mapIndexedNotNull { i, f -> f?.let { it to i } }.groupBy({ it.first }, { it.second }).toList()
+}.groupBy({ it.first }, { it.second.toSet() })
+    .filterValues { held -> held.any { a -> held.any { b -> a.none(b::contains) } } }.keys
