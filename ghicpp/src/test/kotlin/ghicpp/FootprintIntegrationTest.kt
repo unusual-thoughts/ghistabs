@@ -44,7 +44,8 @@ class FootprintIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         frame: Boolean = false,
         returns: Boolean = false,
         work: Int,
-    ) = Footprint(calls, stores, frame, returns, work)
+        exits: Boolean = true,
+    ) = Footprint(calls, stores, frame, returns, work, exits)
 
     @Test
     fun `gcc's out-of-line empty constructor does nothing`() {

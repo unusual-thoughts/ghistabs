@@ -48,23 +48,28 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         builder.setBytes(SHARED, "c7 41 04 00 00 00 00 c3")
         // mov dword ptr [ecx+8], 0; ret
         builder.setBytes(KEPT, "c7 41 08 00 00 00 00 c3")
+        // push 0x19; call OWN_A, which the body ends with: an unnamed pure virtual stub calling what aborts
+        builder.setBytes(PURE, "6a 19 e8 89 ff ff ff")
         builder.setBytes(STUB, "c3")
         builder.setBytes(TABLE_A, tableA)
         builder.setBytes(TABLE_B, tableB)
-        val bodies = listOf(CTOR_A to 9, CTOR_B to 9, OWN_A to 6, OWN_B to 6, STUB to 1, SHARED to 8, KEPT to 8)
+        val bodies = listOf(CTOR_A to 9, CTOR_B to 9, OWN_A to 6, OWN_B to 6) +
+            listOf(STUB to 1, SHARED to 8, KEPT to 8, PURE to 7)
         for ((at, length) in bodies) builder.disassemble(at, length)
         builder.createMemoryReference(CTOR_A, TABLE_A, RefType.DATA, SourceType.ANALYSIS, 0)
         builder.createMemoryReference(CTOR_B, TABLE_B, RefType.DATA, SourceType.ANALYSIS, 0)
         builder.withTransaction {
             for ((at, length) in bodies) {
                 val start = builder.addr(at)
-                program.functionManager.createFunction(
-                    null,
-                    start,
-                    AddressSet(start, start.add(length - 1L)),
-                    SourceType.DEFAULT,
-                )
-                    .setCallingConvention("__thiscall")
+                // Disassembling a call makes a function of its target.
+                val function = program.functionManager.getFunctionAt(start)
+                    ?: program.functionManager.createFunction(
+                        null,
+                        start,
+                        AddressSet(start, start.add(length - 1L)),
+                        SourceType.DEFAULT,
+                    )
+                function.setCallingConvention("__thiscall")
             }
             GenericVftableFinder(program).seed() mustBe 2
             ClassPass(program, PlainVtableParser(program), DummySink).run(TaskMonitor.DUMMY)
@@ -102,6 +107,13 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `an unnamed pure virtual stub in different slots is no folded function, nor any class's`() {
+        build(tableA = "00 11 40 00 70 11 40 00", tableB = "10 11 40 00 50 11 40 00 70 11 40 00")
+        val hierarchy = ClassHierarchy.of(program, hasStabs = false)
+        hierarchy.classes.flatMap { it.inherited }.filter { it.address == builder.addr(PURE) } mustBe emptyList()
+    }
+
+    @Test
     fun `a folded stub named by default is named STUB_ and its address, and a name of the reverser's stays`() {
         val stub = program.functionManager.getFunctionAt(builder.addr(STUB))
         fun named() = program.runTransaction("name") {
@@ -123,6 +135,7 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         const val STUB = "0x401140"
         const val SHARED = "0x401150"
         const val KEPT = "0x401160"
+        const val PURE = "0x401170"
         const val TABLE_A = "0x402010"
         const val TABLE_B = "0x402020"
     }

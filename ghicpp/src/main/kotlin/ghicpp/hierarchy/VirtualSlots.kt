@@ -18,6 +18,7 @@ import ghicpp.abi.msvc.Msvc
 import ghicpp.abi.msvc.MsvcStructor
 import ghicpp.abi.ofVftable
 import ghicpp.abi.ofVtableSymbol
+import ghicpp.abi.unnamedPureStubs
 import ghicpp.classStruct
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
@@ -70,11 +71,15 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         hierarchy.classes.flatMap { c -> tables[c.id].orEmpty().map { it.address to c } }.toMap()
     private val byAddress: Map<Address, SlotTable> = tables.values.flatten().associateBy { it.address }
 
+    private val primaries by lazy { tables.values.flatten().filter { it.base == null } }
+
+    /** The unnamed pure virtual stubs the classes' primary tables hold ([unnamedPureStubs]). */
+    private val unnamedStubs by lazy { primaries.map { t -> t.slots.map(::held) }.unnamedPureStubs() }
+
     /** The functions the classes' primary tables hold in different slots, which the linker folded. */
-    private val acrossSlots by lazy {
-        tables.values.flatten().filter { it.base == null }
-            .map { t -> t.pfns.indices.map { target(VirtualSlot(t.address, t.label, it)) } }.foldedAcrossSlots()
-    }
+    private val acrossSlots by lazy { primaries.map { t -> t.slots.map(::target) }.foldedAcrossSlots() }
+
+    private val SlotTable.slots get() = pfns.indices.map { VirtualSlot(address, label, it) }
 
     /** Every slot of [cls]'s tables. */
     fun slotsOf(cls: ClassView): List<VirtualSlot> =
@@ -85,7 +90,10 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         hierarchy.classes.flatMap(::slotsOf).filter { target(it)?.entryPoint == func.entryPoint }
 
     /** The function [slot] holds, past a thunk; none for an empty or pure virtual slot, or an import. */
-    fun target(slot: VirtualSlot): Function? {
+    fun target(slot: VirtualSlot): Function? = held(slot)?.takeUnless { it in unnamedStubs }
+
+    /** The function [slot] holds, past a thunk; none for an empty slot, an import or a named pure virtual stub. */
+    private fun held(slot: VirtualSlot): Function? {
         val at = pointee(slot) ?: return null
         val f = program.functionManager.getFunctionAt(at) ?: return null
         return f.orThunked.takeUnless { it.isExternal || isPureVirtualStub(it.name) }

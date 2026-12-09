@@ -288,13 +288,28 @@ fun Program.definedVtableRecord(at: Address, abi: CxxAbi): VtableRecord? =
  */
 fun Function.isTrivialStub() = footprint()?.run { !calls && !storesOutside && !storesInside } == true
 
+/** Whether this function never returns: Ghidra says so, or no path through it exits ([Footprint.exits]). */
+fun Function.neverReturns() = hasNoReturn() || footprint()?.exits == false
+
+/**
+ * Of the functions these tables hold, the unnamed pure virtual stubs. Such a stub never returns, as it aborts, and
+ * it fills more than one slot. A function the analysis wrongly thinks never returns fills one. The tables are
+ * primary ones.
+ */
+fun Collection<List<Function?>>.unnamedPureStubs(): Set<Function> =
+    slotsHeld().filter { (f, held) -> held.flatten().toSet().size > 1 && f.neverReturns() }.keys
+
 /**
  * Of the functions these tables hold, those two tables hold in slots that don't overlap. A class's table keeps its
  * base's functions in the slots the base's table has them in, so only the linker folding functions alike puts one
  * function in different slots. Two slots of one table don't count: a table misread from an array of function
- * pointers may repeat a function anywhere. The tables are primary ones, without pure virtual stubs.
+ * pointers may repeat a function anywhere. An unnamed pure virtual stub doesn't count either ([unnamedPureStubs]).
+ * The tables are primary ones.
  */
-fun Collection<List<Function?>>.foldedAcrossSlots(): Set<Function> = flatMap { fs ->
+fun Collection<List<Function?>>.foldedAcrossSlots(): Set<Function> = slotsHeld()
+    .filter { (f, held) -> held.any { a -> held.any { b -> a.none(b::contains) } } && !f.neverReturns() }.keys
+
+/** Each function these tables hold, with the slots each table holds it in. */
+private fun Collection<List<Function?>>.slotsHeld(): Map<Function, List<Set<Int>>> = flatMap { fs ->
     fs.mapIndexedNotNull { i, f -> f?.let { it to i } }.groupBy({ it.first }, { it.second }).toList()
 }.groupBy({ it.first }, { it.second.toSet() })
-    .filterValues { held -> held.any { a -> held.any { b -> a.none(b::contains) } } }.keys

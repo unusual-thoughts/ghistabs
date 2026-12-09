@@ -123,7 +123,8 @@ fun Function.staleFrameShift(offsets: Collection<Int>, span: AddressSetView): In
 /**
  * What a function does beyond keeping its own frame, read by propagating its p-code ([propagate]): whether it
  * [calls] anything, whether it [storesOutside] its frame, whether it [storesInside] it, whether it [setsReturn]
- * (writes where it would return a value, even as scratch), and how many of its instructions [work].
+ * (writes where it would return a value, even as scratch), how many of its instructions [work], and whether it
+ * [exits]: returns, or jumps out of its body. A function that never exits ends in a call that doesn't return.
  *
  * An instruction works where it reads or writes memory outside the frame, branches on a condition, calls, or sets
  * the return value. Setting up the frame, spilling an argument into it and reading the argument back do no work.
@@ -135,6 +136,7 @@ data class Footprint(
     val storesInside: Boolean,
     val setsReturn: Boolean,
     val work: Int,
+    val exits: Boolean,
 ) {
     operator fun plus(other: Footprint) = Footprint(
         calls || other.calls,
@@ -142,6 +144,7 @@ data class Footprint(
         storesInside || other.storesInside,
         setsReturn || other.setsReturn,
         work + other.work,
+        exits || other.exits,
     )
 }
 
@@ -180,12 +183,15 @@ private fun VarnodeContext.footprint(insn: Instruction, body: AddressSetView, re
         storesInside = stores(outside = false),
         setsReturn = ops.any { it.second },
         work = if (ops.any { it.third }) 1 else 0,
+        exits = insn.pcode.any { it.opcode == PcodeOp.RETURN } || insn.jumpsOut(body),
     )
 }
 
-/** Whether this calls, or jumps out of [body] or to a target unknown. */
-private fun Instruction.leaves(body: AddressSetView) =
-    flowType.isCall || (flowType.isJump && (flows.isEmpty() || flows.any { it !in body }))
+/** Whether this calls, or jumps out of [body] or to a target unknown ([jumpsOut]). */
+private fun Instruction.leaves(body: AddressSetView) = flowType.isCall || jumpsOut(body)
+
+private fun Instruction.jumpsOut(body: AddressSetView) =
+    flowType.isJump && (flows.isEmpty() || flows.any { it !in body })
 
 /**
  * Whether [op] works, as [Footprint] defines it, given the values of its [inputs], whether it [sets] the return

@@ -451,15 +451,15 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         val own = targets.mapValues { (_, ats) ->
             ats.map { at -> at.takeIf { it.offset != 0L }?.let { program.slotFunction(it, PlainVtables) } }
         }
-        // An unnamed pure virtual stub never returns: it aborts.
-        val slots = own.mapValues { (_, fs) -> fs.map { f -> f?.takeUnless { it.hasNoReturn() } } }
+        val stubs = own.values.unnamedPureStubs()
+        val slots = own.mapValues { (_, fs) -> fs.map { f -> f?.takeUnless { it.hasNoReturn() || it in stubs } } }
         // Read the slots' functions too. addDeletingSlots needs the destructors that deleting destructors call, and
         // the class pass reads the same functions next, through the same cache.
         val held = slots.values.flatMapTo(mutableSetOf()) { it.filterNotNull() }
         val holders = holders(classes)
         uses = ThisFunctionDissector(program, classes, sink, cache).readStorers(monitor, held)
         monitor.message = "Inferring bases from constructors"
-        val candidates = BaseCandidates(slots, pureSlots(targets, own), sink)
+        val candidates = BaseCandidates(slots, pureSlots(targets, own, stubs), sink)
         candidates.inferBases(classes, uses, classes.associateWith { subobjects(it, uses) })
         program.bookmarkTies(candidates.tied)
         for (v in vtt) {
@@ -545,21 +545,16 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
     /**
      * The indices of each class's primary table's pure virtual slots, off what its slots point at ([targets]) and
      * the program's own functions those are ([own]): null, a pure virtual stub [PlainVtables] names
-     * ([holdsPureVirtualStub]), or an unnamed one, which never returns and fills more than one slot. A function the
-     * analysis wrongly thinks never returns fills one.
+     * ([holdsPureVirtualStub]), or one of the unnamed [stubs] ([unnamedPureStubs]).
      */
     private fun pureSlots(
         targets: Map<PlainClass, List<Address>>,
         own: Map<PlainClass, List<Function?>>,
-    ): Map<PlainClass, Set<Int>> {
-        val slotsHeld = own.values.flatMap { fs -> fs.withIndex().mapNotNull { (i, f) -> f?.let { it to i } } }
-            .groupBy({ it.first }, { it.second }).mapValues { it.value.toSet().size }
-        return targets.mapValues { (cls, ats) ->
-            ats.indices.filterTo(mutableSetOf()) { i ->
-                val f = own.getValue(cls)[i]
-                ats[i].offset == 0L || program.holdsPureVirtualStub(ats[i], PlainVtables::isPureVirtualStub) ||
-                    (f != null && f.hasNoReturn() && slotsHeld.getValue(f) > 1)
-            }
+        stubs: Set<Function>,
+    ) = targets.mapValues { (cls, ats) ->
+        ats.indices.filterTo(mutableSetOf()) { i ->
+            ats[i].offset == 0L || program.holdsPureVirtualStub(ats[i], PlainVtables::isPureVirtualStub) ||
+                own.getValue(cls)[i] in stubs
         }
     }
 
