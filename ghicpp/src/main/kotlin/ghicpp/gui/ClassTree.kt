@@ -85,10 +85,12 @@ class ClassTree(plugin: Plugin) :
                 }
             }
         })
-        // A class with one vftable opens onto its slots.
+        // A class with one vftable opens onto its slots, its bases' groups open too.
         addTreeExpansionListener(object : TreeExpansionListener {
             override fun treeExpanded(e: TreeExpansionEvent) {
-                (e.path.lastPathComponent as? ClassNode)?.loneVftable()?.let(::expandPath)
+                val table = (e.path.lastPathComponent as? ClassNode)?.loneVftable() ?: return
+                expandPath(table)
+                table.children.filterIsInstance<BaseSlotsNode>().forEach(::expandPath)
             }
 
             override fun treeCollapsed(e: TreeExpansionEvent) = Unit
