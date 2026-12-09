@@ -217,17 +217,17 @@ internal class BaseCandidates(
                 }
             }
         }
-        for ((pair, hows) in shared) {
-            val (cls, introducer) = pair
-            if (linkerFolds && hows.size < 2) {
-                debug("base-slot-doubted", "${cls.name} : ${introducer.name} only as it ${hows.single()}", cls.at)
-            } else {
-                hows.forEach { add(cls, introducer, it) }
-            }
-        }
-
+        shared.forEach { (cls, introducer), hows -> addShared(cls, introducer, hows) }
         ties.forEach { (classes, shared) -> classes.logTie(shared) }
         past.forEach { (cls, introducer), shared -> cls.logSlotDropped(introducer, shared) }
+    }
+
+    /** Adds [introducer] as a base of [cls], which shares functions with it, unless one shared where the linker folds. */
+    private fun addShared(cls: ClassDecl, introducer: ClassDecl, hows: List<String>) = when {
+        linkerFolds && hows.size < 2 ->
+            debug("base-slot-doubted", "${cls.name} : ${introducer.name} only as it ${hows.single()}", cls.at)
+
+        else -> hows.forEach { add(cls, introducer, it) }
     }
 
     private fun Collection<ClassDecl>.logTie(shared: List<String>) {
@@ -266,8 +266,9 @@ internal class BaseCandidates(
         .onEach { (f, cs) -> debug("base-slot-folded", "${f.name} is folded alike across ${cs.names}", f.entryPoint) }
         .keys
 
-    private fun Function.isFolded(holders: List<ClassDecl>, uses: Dissections) = this in acrossSlots || isTrivialStub() ||
-        uses.destroyedBy(this, anyCallee = true).let { it.isNotEmpty() && it.none { c -> c in holders } }
+    private fun Function.isFolded(holders: List<ClassDecl>, uses: Dissections) =
+        this in acrossSlots || isTrivialStub() ||
+            uses.destroyedBy(this, anyCallee = true).let { it.isNotEmpty() && it.none { c -> c in holders } }
 
     /**
      * Whether this class's table is [pure] where [other]'s holds a function, and [other]'s nowhere this one's isn't:
