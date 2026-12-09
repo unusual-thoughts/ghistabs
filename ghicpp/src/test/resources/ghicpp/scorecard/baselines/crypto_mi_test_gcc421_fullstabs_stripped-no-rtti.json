@@ -38,7 +38,7 @@
     "vftables-fn": 0,
     "vftables-fp": 0,
     "vftables-tp": 570,
-    "vfunctions-unattached": 1,
+    "vfunctions-unattached": 0,
     "virtual-methods-fn": 0,
     "virtual-methods-fp": 12,
     "virtual-methods-tp": 2721
