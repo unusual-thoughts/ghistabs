@@ -139,7 +139,9 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
 
         val node = ClassTreeRoot(program.name, hierarchy).children.single { it.name == "Circle" }
         node.children.first().name mustBe "Shape"
-        node.children.filterIsInstance<MemberNode>().map { it.member } mustBe circle
+        // Its virtual functions under its vftable, the rest in its order.
+        (node as ClassNode).memberNodes().map { it.member }.toSet() mustBe circle.toSet()
+        node.children.filterIsInstance<MemberNode>().map { it.member } mustBe circle.filter { it.slot == null }
         // Under a base, a class shows only its own bases.
         node.children.first().children.none { it is MemberNode }.mustBeTrue()
         ClassTreeRoot(program.name, hierarchy, memberKinds = emptySet()).children.single { it.name == "Circle" }
@@ -586,22 +588,25 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
             cls.inherited.map { it.address }.distinct().size mustBe cls.inherited.size
         }
 
+        // Its members, those under its vftables and their bases' groups too, in tree order.
+        fun GTreeNode.flat(): List<GTreeNode> =
+            children.flatMap { listOf(it) + if (it is VftableNode || it is BaseSlotsNode) it.flat() else emptyList() }
         fun labelChildren(show: Boolean) = ClassTreeRoot(program.name, hierarchy, showInherited = show)
-            .children.single { it.name == "Label" }.children
+            .children.single { it.name == "Label" }.flat()
         labelChildren(false).none { it is InheritedSlotNode }.mustBeTrue("hidden by default")
         val shown = labelChildren(true)
         shown.filterIsInstance<InheritedSlotNode>().map { it.name }.containsAll(listOf("Shape::name", "Rect::perim"))
             .mustBeTrue("shown: ${shown.map { it.name }}")
-        // By slot among the class's own virtual functions, after its vtables and typeinfo.
+        // By slot among the class's own virtual functions.
         val names = shown.map { it.name }
         val order = listOf("area", "Shape::name", "Rect::perim").map(names::indexOf)
         (order.all { it >= 0 } && order == order.sorted()).mustBeTrue("by slot: $names")
-        val lastAbi = shown.indexOfLast { it is MemberNode && it.member.kind < MemberKind.FUNCTION }
-        (lastAbi < order.first()).mustBeTrue("after the vtables: $names")
         // Go to Base Method: the slot's function among its own class's members.
         val name = shown.filterIsInstance<InheritedSlotNode>().first { it.name == "Shape::name" }
         val base = ClassTreeRoot(program.name, hierarchy, showInherited = true).nodeAt(listOf(name.inherited.address))
-        ((base as? MemberNode)?.parent as? ClassNode)?.info?.qualifiedName mustBe "Shape"
+        val owner = generateSequence(base?.parent) { it.parent }.firstNotNullOfOrNull { it as? ClassNode }
+        (base is MemberNode).mustBeTrue("$base")
+        owner?.info?.qualifiedName mustBe "Shape"
     }
 
     @ParameterizedTest
@@ -610,8 +615,8 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         load(fixture)
         val hierarchy = ClassHierarchy.of(program)
         fun names(nodes: List<GTreeNode>) = nodes.map { it.name }
-        fun classNode(name: String, group: Boolean = true) =
-            ClassTreeRoot(program.name, hierarchy, showInherited = true, groupSlots = group)
+        fun classNode(name: String, inherited: Boolean = true) =
+            ClassTreeRoot(program.name, hierarchy, showInherited = inherited)
                 .children.single { it.name == name } as ClassNode
 
         // Label : Rect : Shape. Its primary table holds Shape's slots, its override of area among them,
@@ -631,18 +636,19 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
             n is InheritedSlotNode || (n is MemberNode && n !is VftableNode && n.member.slot != null)
         }
         loose mustBe emptyList()
-        val flat = classNode("Label", group = false).memberNodes().map { it.member }.toSet()
-        val grouped = label.memberNodes().map { it.member }.toSet()
-        ((grouped - flat) + (flat - grouped)).mustBeEmpty("the same members, grouped or not")
+        label.memberNodes().map { it.member }.toSet() mustBe hierarchy.cls("Label").members.toSet()
+        // Several tables: none opens by itself. Rect's one does.
+        label.loneVftable() mustBe null
 
         // Rect's own perim is new: straight under its table, after Shape's.
         val rect = classNode("Rect").children.filterIsInstance<VftableNode>()
             .single { t -> t.children.any { it.name == "perim" } }
         names(rect.children).let { (it.indexOf("Shape") in 0 until it.indexOf("perim")).mustBeTrue("$it") }
+        classNode("Rect").loneVftable()?.children?.any { it.name == "perim" } mustBe true
 
         // Found again under the grouping, and the class still lists it.
         val perim = hierarchy.cls("Rect").members.first { it.name == "perim" }
-        val root = ClassTreeRoot(program.name, hierarchy, groupSlots = true)
+        val root = ClassTreeRoot(program.name, hierarchy)
         (root.nodeAt(listOf(perim.address)) as? MemberNode)?.member mustBe perim
     }
 

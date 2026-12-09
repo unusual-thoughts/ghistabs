@@ -31,9 +31,9 @@ private val ROOT_ICON: Icon = GIcon("icon.plugin.symboltree.node.category.classe
 
 /**
  * The program's classes, filed by namespace, with their members of the [memberKinds] shown, and with
- * [showInherited] the slots their vftables fill with a base's function among them. With [groupSlots], a
- * class's virtual functions go under the vftable that holds them, by the base that first declares each
- * slot ([VftableNode], [BaseSlotsNode]). [inverted],
+ * [showInherited] the slots their vftables fill with a base's function among them. A class's virtual
+ * functions go under the vftable that holds them, by the base that first declares each slot
+ * ([VftableNode], [BaseSlotsNode]). [inverted],
  * files only the basal classes, each expanding into the classes derived from it: a class with several
  * bases shows under each, and a virtual derivation is marked on the derived class.
  */
@@ -44,7 +44,6 @@ class ClassTreeRoot(
     val inverted: Boolean = false,
     val showEmpty: Boolean = false,
     val showInherited: Boolean = false,
-    val groupSlots: Boolean = false,
 ) : GTreeNode() {
     init {
         val filed = (if (inverted) hierarchy.classes.filter(hierarchy::isBasal) else hierarchy.classes)
@@ -53,7 +52,6 @@ class ClassTreeRoot(
             it.path to ClassNode(hierarchy, it, inverted).also { n ->
                 n.memberKinds = memberKinds
                 n.showInherited = showInherited
-                n.groupSlots = groupSlots
             }
         }
         val folders = mutableMapOf<List<String>, NamespaceNode>()
@@ -151,7 +149,6 @@ class ClassNode private constructor(
             ClassNode(hierarchy, it.cls, it.clause, true).also { n ->
                 n.memberKinds = memberKinds
                 n.showInherited = showInherited
-                n.groupSlots = groupSlots
             }
         }
     } else {
@@ -164,9 +161,6 @@ class ClassNode private constructor(
     /** Whether it lists the slots a base's function fills, as its root shows them. */
     internal var showInherited = false
 
-    /** Whether its virtual functions go under their vftables, by the base declaring each slot. */
-    internal var groupSlots = false
-
     /** Its members' nodes, under its vftables' too: its bases and nested classes left out. */
     fun memberNodes(): List<MemberNode> {
         fun under(n: GTreeNode): List<MemberNode> = when (n) {
@@ -178,6 +172,9 @@ class ClassNode private constructor(
         return children.flatMap(::under)
     }
 
+    /** Its vftable, when it lists exactly one. */
+    fun loneVftable(): VftableNode? = children.filterIsInstance<VftableNode>().singleOrNull()
+
     // Normally only the class filed under its namespace lists its members: under a base, they'd repeat.
     // Inverted, only the basal classes are filed, so every class lists them.
     private fun membersOf() = info?.members?.takeIf { edge == null || inverted }.orEmpty().filter {
@@ -188,7 +185,7 @@ class ClassNode private constructor(
     private fun inheritedOf() = info?.inherited?.takeIf { showInherited && (edge == null || inverted) }.orEmpty()
 
     override fun generateChildren(): List<GTreeNode> = linked() +
-        (if (groupSlots) bySlotTable(info, membersOf(), inheritedOf()) else withInherited(membersOf(), inheritedOf())) +
+        bySlotTable(info, membersOf(), inheritedOf()) +
         nested
 
     private val qualifiers get() = edge?.let { e ->
@@ -325,20 +322,6 @@ class InheritedSlotNode(val inherited: InheritedSlot) : GTreeNode() {
 }
 
 /**
- * [members] with [inherited] among them by slot: each before the first function that has no slot or a
- * later one, so the virtual functions read as the vftable lays them.
- */
-private fun withInherited(members: List<Member>, inherited: List<InheritedSlot>): List<GTreeNode> {
-    val nodes = members.map(::MemberNode)
-    if (inherited.isEmpty()) return nodes
-    fun before(s: InheritedSlot) = members.indexOfFirst {
-        it.kind >= MemberKind.FUNCTION && (it.slot == null || it.slot > s.slot)
-    }.let { if (it < 0) members.size else it }
-    val placed = nodes.mapIndexed { i, n -> i * 2 + 1 to n } + inherited.map { before(it) * 2 to InheritedSlotNode(it) }
-    return placed.sortedBy { it.first }.map { it.second }
-}
-
-/**
  * A vftable of the class above it, its label's [member] (one made up of the slot's label when the class
  * has none at the table), holding the class's virtual functions and inherited slots in it, by slot. A
  * slot a base first declares goes under that base's [BaseSlotsNode], however far up; the class's own
@@ -379,13 +362,13 @@ private fun slotCount(nodes: List<GTreeNode>): Int = nodes.sumOf {
 /**
  * [members] and [inherited] with every slotted function under its vftable's [VftableNode], in the place
  * of the table's label among the members (after the last vtable or ABI object, for a table with no
- * label), and by the base declaring each slot within it. The rest as [withInherited] lays them.
+ * label), and by the base declaring each slot within it. The rest keep their order.
  */
 private fun bySlotTable(cls: ClassView?, members: List<Member>, inherited: List<InheritedSlot>): List<GTreeNode> {
     val slotted = members.filter { it.slot != null && it.kind >= MemberKind.FUNCTION }.toSet()
     val entries = slotted.map { SlotKey(it.slot!!, it.introducedBy) to MemberNode(it) } +
         inherited.map { SlotKey(it.slot, it.introducedBy) to InheritedSlotNode(it) }
-    if (entries.isEmpty()) return withInherited(members, inherited)
+    if (entries.isEmpty()) return members.map(::MemberNode)
     val labels = members.filter { it.kind == MemberKind.VTABLE }
     val groups = entries.groupBy { it.first.slot.table }.values.sortedBy { e -> e.minOf { it.first.slot } }
         .associate { inTable ->
@@ -641,31 +624,6 @@ private val FOLDED_ICON: Icon by lazy {
 
 /** A base's slots: the class icon, as the base it names. */
 private val BASE_SLOTS_ICON: Icon get() = CLASS_ICON
-
-/** The vtable icon with a small class icon over its bottom-right corner: the grouping toggle's. */
-internal val GROUP_SLOTS_ICON: Icon by lazy {
-    val table = MEMBER_ICONS.getValue(MemberKind.VTABLE).first.centered()
-    val image = BufferedImage(table.iconWidth, table.iconHeight, BufferedImage.TYPE_INT_ARGB)
-    val g = image.createGraphics()
-    try {
-        table.paintIcon(null, g, 0, 0)
-        val small = CLASS_ICON.scaledTo(GROUP_BADGE_SIZE)
-        small.paintIcon(null, g, table.iconWidth - GROUP_BADGE_SIZE, table.iconHeight - GROUP_BADGE_SIZE)
-    } finally {
-        g.dispose()
-    }
-    ImageIcon(image)
-}
-
-private const val GROUP_BADGE_SIZE = 10
-
-private fun Icon.scaledTo(size: Int): Icon {
-    val w = iconWidth.coerceAtLeast(1)
-    val h = iconHeight.coerceAtLeast(1)
-    val image = BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB)
-    image.createGraphics().also { paintIcon(null, it, 0, 0) }.dispose()
-    return ImageIcon(image.getScaledInstance(size, size, Image.SCALE_SMOOTH))
-}
 
 /** [this] colour moved [amount] of the way to [other]. */
 private fun Color.mix(other: Color, amount: Double): Color {

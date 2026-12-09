@@ -38,6 +38,8 @@ import javax.swing.JComponent
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.SwingUtilities
+import javax.swing.event.TreeExpansionEvent
+import javax.swing.event.TreeExpansionListener
 import javax.swing.tree.TreePath
 
 /**
@@ -83,6 +85,14 @@ class ClassTree(plugin: Plugin) :
                 }
             }
         })
+        // A class with one vftable opens onto its slots.
+        addTreeExpansionListener(object : TreeExpansionListener {
+            override fun treeExpanded(e: TreeExpansionEvent) {
+                (e.path.lastPathComponent as? ClassNode)?.loneVftable()?.let(::expandPath)
+            }
+
+            override fun treeCollapsed(e: TreeExpansionEvent) = Unit
+        })
         addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
                 if (e.keyCode == KeyEvent.VK_ENTER) openSelected()
@@ -107,7 +117,6 @@ class ClassTree(plugin: Plugin) :
     internal var expandAll = false
     internal var showEmpty = false
     internal var showInherited = false
-    internal var groupSlots = false
     internal lateinit var navigateIncoming: ToggleDockingAction
     internal lateinit var navigateOutgoing: ToggleDockingAction
     internal var lastLocation: ProgramLocation? = null
@@ -192,7 +201,7 @@ class ClassTree(plugin: Plugin) :
     internal fun reshow() {
         val p = program ?: return
         val h = shown ?: return
-        val root = ClassTreeRoot(p.name, h, memberKinds, inverted, showEmpty, showInherited, groupSlots)
+        val root = ClassTreeRoot(p.name, h, memberKinds, inverted, showEmpty, showInherited)
         tree.replaceRoot(root)
         if (expandAll) tree.expandAll()
         reveal?.let { (steps, names) ->
