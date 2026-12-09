@@ -222,7 +222,7 @@ internal class BaseCandidates(
         past.forEach { (cls, introducer), shared -> cls.logSlotDropped(introducer, shared) }
     }
 
-    /** Adds [introducer] as a base of [cls], which shares functions with it, unless one shared where the linker folds. */
+    /** Makes [introducer] a base of [cls], off the functions they share, unless only one where the linker folds. */
     private fun addShared(cls: ClassDecl, introducer: ClassDecl, hows: List<String>) = when {
         linkerFolds && hows.size < 2 ->
             debug("base-slot-doubted", "${cls.name} : ${introducer.name} only as it ${hows.single()}", cls.at)
