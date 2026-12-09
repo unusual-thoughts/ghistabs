@@ -6,6 +6,7 @@ import ghicpp.recover.GenericVftableFinder
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.Address
+import ghidra.program.model.address.AddressSet
 import ghidra.program.model.data.Array
 import ghidra.program.model.data.ArrayDataType
 import ghidra.program.model.data.DataType
@@ -138,9 +139,13 @@ class DeclaredStartupArrayIntegrationTest : AbstractGhidraHeadlessIntegrationTes
     }
 
     @Test
-    fun `a list laid again finds its own array and reports nothing declared`() {
+    fun `a pass over addresses away from the list leaves it alone`() {
         val sink = CapturingSink()
-        program.runTransaction("lay twice") { repeat(2) { StartupArrays(program, sink).lay() } }
-        sink.lines.filter { it.tag == "startup-array-declared" }.mustBeEmpty()
+        val elsewhere = program.addressFactory.defaultAddressSpace.getAddress(0x401000)
+        program.runTransaction("lay twice") {
+            StartupArrays(program, sink).lay()
+            StartupArrays(program, sink).lay(within = AddressSet(elsewhere))
+        }
+        sink.lines.filter { it.tag.startsWith("startup-array") }.size mustBe 1
     }
 }

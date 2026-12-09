@@ -39,7 +39,7 @@ class StartupArrayAnalyzer :
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
         val sink = AnalysisProbe.sinkFor(program, MessageLogSink(log, originator = NAME))
-        val laid = StartupArrays(program, sink).lay(monitor)
+        val laid = StartupArrays(program, sink).lay(set, monitor)
         if (laid > 0) report("laid $laid init or term array(s)")
         return true
     }
