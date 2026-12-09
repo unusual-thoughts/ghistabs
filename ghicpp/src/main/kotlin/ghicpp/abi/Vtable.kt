@@ -300,14 +300,16 @@ fun Collection<List<Function?>>.unnamedPureStubs(): Set<Function> =
     slotsHeld().filter { (f, held) -> held.flatten().toSet().size > 1 && f.neverReturns() }.keys
 
 /**
- * Of the functions these tables hold, those two tables hold in slots that don't overlap. A class's table keeps its
- * base's functions in the slots the base's table has them in, so only the linker folding functions alike puts one
- * function in different slots. Two slots of one table don't count: a table misread from an array of function
- * pointers may repeat a function anywhere. An unnamed pure virtual stub doesn't count either ([unnamedPureStubs]).
- * The tables are primary ones.
+ * Of the functions these tables hold, those the linker folded alike. A class's table keeps its base's functions in
+ * the slots the base's table has them in, so a function was folded when two tables hold it in slots that don't
+ * overlap. It was also folded when two tables each hold it in more than one slot, as two virtuals of one class can
+ * be folded into each other. A function only one table repeats doesn't count, as a table misread from an array of
+ * function pointers may repeat a function anywhere. An unnamed pure virtual stub doesn't count either
+ * ([unnamedPureStubs]). The tables are primary ones.
  */
-fun Collection<List<Function?>>.foldedAcrossSlots(): Set<Function> = slotsHeld()
-    .filter { (f, held) -> held.any { a -> held.any { b -> a.none(b::contains) } } && !f.neverReturns() }.keys
+fun Collection<List<Function?>>.foldedAcrossSlots(): Set<Function> = slotsHeld().filter { (f, held) ->
+    (held.any { a -> held.any { b -> a.none(b::contains) } } || held.count { it.size > 1 } > 1) && !f.neverReturns()
+}.keys
 
 /** Each function these tables hold, with the slots each table holds it in. */
 private fun Collection<List<Function?>>.slotsHeld(): Map<Function, List<Set<Int>>> = flatMap { fs ->

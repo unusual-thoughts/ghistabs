@@ -107,6 +107,20 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `a function two tables each hold in two slots is folded`() {
+        // A: own, kept, kept. B: own, kept, kept, shared: two virtuals folded into each other.
+        build(
+            tableA = "00 11 40 00 60 11 40 00 60 11 40 00",
+            tableB = "10 11 40 00 60 11 40 00 60 11 40 00 50 11 40 00",
+        )
+        val hierarchy = ClassHierarchy.of(program, hasStabs = false)
+        for (table in listOf(TABLE_A, TABLE_B)) {
+            val cls = hierarchy.classes.single { it.vftable == builder.addr(table) }
+            cls.inherited.single { it.address == builder.addr(KEPT) }.folded mustBe true
+        }
+    }
+
+    @Test
     fun `an unnamed pure virtual stub in different slots is no folded function, nor any class's`() {
         build(tableA = "00 11 40 00 70 11 40 00", tableB = "10 11 40 00 50 11 40 00 70 11 40 00")
         val hierarchy = ClassHierarchy.of(program, hasStabs = false)
