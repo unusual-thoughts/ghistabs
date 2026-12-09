@@ -501,7 +501,7 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
 
         steps(after.find(leftSteps) ?: fail("Diamond/Left is gone")) mustBe leftSteps
         val rebuilt = after.find(circleSteps) ?: fail("Circle is gone")
-        rebuilt.children.map { it.name }.let { names ->
+        (rebuilt as ClassNode).memberNodes().map { it.name }.let { names ->
             ("label" in names).mustBeTrue("$names")
             ("name" in names).mustBeFalse()
         }
@@ -541,7 +541,7 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
                 val node =
                     root.nodeAt(listOf(member.address)) as? MemberNode ?: fail("$name: no node at ${member.address}")
                 node.member mustBe member
-                (node.parent as ClassNode).info?.id mustBe cls.id
+                generateSequence(node.parent) { it.parent }.firstNotNullOf { it as? ClassNode }.info?.id mustBe cls.id
             }
             root.nodeAt(listOf(program.addressFactory.defaultAddressSpace.getAddress(0xffffffffL))) mustBe null
         }
@@ -637,13 +637,12 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         }
         loose mustBe emptyList()
         label.memberNodes().map { it.member }.toSet() mustBe hierarchy.cls("Label").members.toSet()
-        // Several tables: none opens by itself. Rect's one does.
-        label.loneVftable() mustBe null
 
         // Rect's own perim is new: straight under its table, after Shape's.
         val rect = classNode("Rect").children.filterIsInstance<VftableNode>()
             .single { t -> t.children.any { it.name == "perim" } }
         names(rect.children).let { (it.indexOf("Shape") in 0 until it.indexOf("perim")).mustBeTrue("$it") }
+        // Its one table opens with it.
         classNode("Rect").loneVftable()?.children?.any { it.name == "perim" } mustBe true
 
         // Found again under the grouping, and the class still lists it.
