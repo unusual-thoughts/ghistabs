@@ -9,7 +9,9 @@ import ghicpp.StructorRole.DESTRUCTOR
 import ghicpp.abi.generic.PlainClass
 import ghicpp.abi.generic.PlainVtables
 import ghicpp.dissect.*
+import ghicpp.eh.localDestructors
 import ghicpp.recover.MemberObjectPass.Companion.MAX_DEPTH
+import ghidra.program.model.address.Address
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
@@ -32,6 +34,9 @@ import ghidrakt.diagnose.DiagnosticSink
  *
  * So does an object `operator new` allocates whose constructor stores no vptr: the first function called on what
  * it returns, where that's no structor the class pass found, builds a class at least as large as allocated.
+ * And so does an object built on the stack that exception handling destroys, MSVC's unwind funclets or gcc's
+ * cleanup pads ([localDestructors]): the destructor it calls there is its class's, and the first function
+ * called on the same local its constructor.
  *
  * A call at `this` + 0 builds a base, which the class pass reads. So does one a constructor of a class with no
  * vtable makes to another's constructor, or a destructor's last to another's destructor: that class is its base
@@ -47,6 +52,8 @@ class MemberObjectPass(
     private val fillArrays: Boolean = true,
     /** Whether the objects `operator new` allocates get classes too, where their constructors store no vptr. */
     private val allocations: Boolean = true,
+    /** Whether the objects built on the stack get classes too, where exception handling destroys them. */
+    private val locals: Boolean = true,
     /** Whose structors these are, which says whether a constructor returns `this`. */
     private val abi: StructorConvention = PlainVtables,
 ) : DiagnosticSink by sink {
@@ -217,8 +224,12 @@ class MemberObjectPass(
             // Before anything is decompiled: it gives the empty functions a `this`, which their callers' code shows.
             emptyBases = emptyBases()
             for (m in emptyBases.values.flatten()) m.ctors.forEach { drafted.putIfAbsent(it, m) }
-            val heap = if (allocations) allocated else emptyList()
-            for (m in heap) m.ctors.forEach { drafted[it] = m }
+            // One class for the allocated and stack objects that share a structor.
+            val loose = (if (allocations) allocated else emptyList()) + (if (locals) onStack else emptyList())
+            val byStructor = mutableMapOf<Function, NonPolymorphicClass>()
+            for (m in loose) for (f in m.functions) byStructor.getOrPut(f) { m }.merged.absorb(m.merged)
+            val standalone = loose.map { it.merged }.distinct()
+            for (m in standalone) m.functions.forEach { drafted[it] = m }
             // A base's before its deriving classes', so that a class's own fields run follows its bases' grown
             // already. The constructors inlined after `operator new` are their classes' constructors too, with no
             // function.
@@ -227,8 +238,10 @@ class MemberObjectPass(
             } + found.inlined.flatMap { built ->
                 built.parts.map { Structor(null, ContainingClass.Existing(it.cls), CONSTRUCTOR, it.calls) }
             }
-            val ofHeap = heap.flatMap { m -> m.ctors.map { Structor(it, m, CONSTRUCTOR) } }
-            var structors = ofFound.sortedBy { it.container.decl?.ancestors?.size } + withCalls(ofHeap, monitor)
+            val ofStandalone = standalone.flatMap { m ->
+                m.ctors.map { Structor(it, m, CONSTRUCTOR) } + m.dtors.map { Structor(it, m, DESTRUCTOR) }
+            }
+            var structors = ofFound.sortedBy { it.container.decl?.ancestors?.size } + withCalls(ofStandalone, monitor)
             while (structors.isNotEmpty() && levels.size < MAX_DEPTH && !monitor.isCancelled) {
                 levels += linkedMapOf()
                 structors = withCalls(structors.flatMap(::members), monitor)
@@ -515,6 +528,95 @@ class MemberObjectPass(
                     }
                 }
             }
+
+        /**
+         * The classes of the objects built on the stack whose destructors exception handling calls
+         * ([localDestructors]): one for each such destructor [found] doesn't know, its constructors the first
+         * function each caller of it, or of a thunk to it, calls on the same local, where that is no known structor
+         * either. Not for one in a class a class pass recorded, nor one that destroys a polymorphic base last: MSVC
+         * leaves a polymorphic class's destructor storing no vptr where its own body is empty.
+         */
+        private val onStack: List<NonPolymorphicClass> get() {
+            // A function of a class a class pass recorded is that class's, which its record describes already.
+            val recorded = program.readClassRecord().orEmpty().keys
+            val candidates = program.localDestructors(monitor).filter {
+                it.couldBeStructor() && it.parentNamespace.id !in recorded
+            }
+            if (candidates.isEmpty()) return emptyList()
+            // One that takes a table's address is a polymorphic class's, storing its vptr, though no vtable may be
+            // known yet. So is one whose last call on `this` itself is one, as a destructor with an empty body
+            // stores no vptr and destroys its base last, or a polymorphic class's destructor already found.
+            val unwound = candidates.filterNot { f -> f.isPolymorphicDestructor(POLYMORPHIC_DEPTH) }.toSet()
+            if (unwound.isEmpty()) return emptyList()
+            // Through the thunks to each too, as calls go to what a thunk ends at ([CalledObject]).
+            val functions = program.functionManager
+            val callers = unwound.flatMap { f ->
+                listOf(f) + f.getFunctionThunkAddresses(true).orEmpty().mapNotNull(functions::getFunctionAt)
+            }.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.getCallingFunctions(monitor) }
+            val calls = dissector.readCalls(callers, monitor, "Decompiling what builds objects on the stack")
+            // Each destructor, with the first function called on each local it destroys. A local that a function
+            // returning by value fills through its hidden pointer has no constructor among those calls.
+            val firsts = calls.objectCalls.values.flatMap { inCaller ->
+                inCaller.filter { it.obj is CalledObject.Local }.groupBy { it.obj to it.offset }.values.mapNotNull {
+                    val dtor = it.lastOrNull { call -> call.callee in unwound }?.callee ?: return@mapNotNull null
+                    dtor to it.minBy { call -> call.at }.takeUnless { call -> call.slot }?.callee
+                }
+            }.groupBy({ it.first }, { it.second })
+            // A local built by a polymorphic class's constructor is that class's, though its destructor shows no
+            // vptr, as clang leaves none stored in a destructor with an empty body.
+            val polymorphic = firsts.filterValues { built -> built.any { it?.isPolymorphicConstructor() == true } }.keys
+            polymorphic.forEach { debug("member-on-stack-polymorphic", "${it.name} destroys what a vptr is stored in") }
+            // A method of a recorded class is no constructor of another class, though it may return a local by
+            // value in a convention that hides its return pointer, as a virtual function given `__thiscall` does.
+            val built = firsts.mapValues { (dtor, ctors) ->
+                ctors.filterNotNull().filter { it != dtor && it.couldBeStructor() }
+                    .filter { it.parentNamespace.id !in recorded }
+            }
+            // One no function is seen calling on a local is left out: what it destroys, and so its class, is
+            // unknown, as where the frame holds the object at an offset from another register than its base.
+            return (unwound - polymorphic).filter { it in firsts }.map { dtor ->
+                NonPolymorphicClass().apply {
+                    dtors += dtor
+                    ctors += built[dtor].orEmpty()
+                    debug("member-on-stack", "${dtor.name} unwinds what ${ctors.map { it.name }} build on the stack")
+                }
+            }
+        }
+
+        /**
+         * Whether [this] destroys a polymorphic object: it takes a table's address ([takesTableAddress]), or is a
+         * found destructor of a class with vftables, or, [depth] calls down at most, its last call on `this` itself
+         * is such a one.
+         */
+        private fun Function.isPolymorphicDestructor(depth: Int): Boolean {
+            if (takesTableAddress()) {
+                debug("member-on-stack-polymorphic", "$name takes a table's address")
+                return true
+            }
+            found.roles[this]?.let { (cls, role) -> return role == DESTRUCTOR && cls.vftables.isNotEmpty() }
+            if (depth == 0) return false
+            val last = dissector.readCalls(listOf(this), monitor).subobjectCalls[this].orEmpty()[0L]?.lastOrNull()
+            return last != null && last != this && last.isPolymorphicDestructor(depth - 1).also {
+                if (it) debug("member-on-stack-polymorphic", "$name destroys ${last.name} last")
+            }
+        }
+
+        /** Whether [this] builds a polymorphic object: found building one, or taking a table's address. */
+        private fun Function.isPolymorphicConstructor() =
+            found.roles[this]?.let { (cls, role) -> role == CONSTRUCTOR && cls.vftables.isNotEmpty() }
+                ?: takesTableAddress()
+
+        /**
+         * Whether [this] takes the address of what looks like a vtable: a word, outside code, that points into code.
+         * A polymorphic class's structors take their tables' to store them.
+         */
+        private fun Function.takesTableAddress() = program.listing.getInstructions(body, true).any { insn ->
+            insn.referencesFrom.any { it.referenceType.isData && program.pointsIntoCode(it.toAddress) }
+        }
+
+        /** Whether [this] may be a structor of a class no structor of which is known: no library function. */
+        private fun Function.couldBeStructor() = this !in found.roles && !isExternal && takesThis() &&
+            (symbol.source == SourceType.DEFAULT || parentNamespace is GhidraClass)
     }
 
     /**
@@ -643,7 +745,19 @@ class MemberObjectPass(
         /** How deep members of members go. */
         private const val MAX_DEPTH = 4
 
+        /** How many calls down a stack local's destructor is followed to one that shows its class polymorphic. */
+        private const val POLYMORPHIC_DEPTH = 3
+
         /** The prefix of a non-polymorphic class this pass names after its first constructor's address. */
         const val NON_POLYMORPHIC_PREFIX = "NPKlass_"
     }
+}
+
+/** Whether the pointer at [at], in memory that is not code, points into code. */
+private fun Program.pointsIntoCode(at: Address): Boolean {
+    if (!at.isMemoryAddress || memory.getBlock(at)?.isExecute != false) return false
+    val offset = runCatching {
+        if (defaultPointerSize == 8) memory.getLong(at) else memory.getInt(at).toLong() and 0xffffffffL
+    }.getOrNull() ?: return false
+    return runCatching { at.addressSpace.getAddress(offset) }.getOrNull()?.let(memory.executeSet::contains) == true
 }
