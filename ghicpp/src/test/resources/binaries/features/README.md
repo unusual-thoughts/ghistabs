@@ -16,9 +16,20 @@ The C++ tests run on these; the stabs tests in the root project read them here t
 | `hello_elf64_gcc13_nortti_stripped` | gcc 13.3.0, x86-64 PIE, no RTTI, no symbols | Ubuntu 24.04 `g++ -O0 -fno-rtti hello.cc`, then `strip --strip-all -R .comment` | `GenericVftableFixtureIntegrationTest` |
 | `hello_gcc345.exe`, `hello_gcc421.exe` | MinGW gcc 3.4.5 / 4.2.1, PE32 | `debian/eol:etch` / `lenny`, package `mingw32`, `-static`; 4.2.1 then `objcopy --remove-section='.debug_*'` | — |
 | `hello_gcc421_stripped.exe` | MinGW gcc 4.2.1, PE32, no stabs, no symbols | `hello_gcc421.exe` through `strip --strip-all -R .stab -R .stabstr -R .comment` | `MingwClassStructsIntegrationTest` |
-| `hello_gcc323_fullstabs.exe` | MinGW gcc 3.2.3, PE32, SJLJ | the MinGW-3.1.0-1 bundle rebuilt from its own sources in a sarge i386 chroot, every target library with stabs: `build_mingw323.sh`, then `mingw32-g++ -gstabs+ -O0 -static` | — |
+| `hello_gcc323_fullstabs.exe` | MinGW gcc 3.2.3, PE32, SJLJ | the MinGW-3.1.0-1 bundle rebuilt from its own sources in a sarge i386 chroot, every target library with stabs: `build_mingw323.sh`, then `mingw32-g++ -gstabs+ -O0 -static` (`build_fixture.sh mingw323`) | — |
 | `hello_msvc.exe` | MSVC 19.44 (Visual Studio 2022 17.14), x86, `/Od`, `/MD`, stripped | `cl /c /Od /MD /EHsc /GR /Brepro`, then `link /subsystem:console /Brepro`, both run under Wine; the toolchain is the one [msvc-wine](https://github.com/mstorsjo/msvc-wine)'s `vsdownload.py --major 17` fetches, its CRT, SDK and libraries those `xwin splat --arch x86` fetched | `MsvcClassStructsIntegrationTest` |
 | `hello_msvc_clang.exe` | clang 18, i686-pc-windows-msvc, `-O0`, `/MD`, stripped | `clang-cl --target=i686-pc-windows-msvc /c /Od /MD /EHsc /GR -Wno-c++11-narrowing -Wno-deprecated-register` with `-imsvc` the CRT and SDK headers `xwin splat --arch x86` fetched, then `lld-link /subsystem:console /brepro` against its libraries | `MsvcClassStructsIntegrationTest` |
+
+`build_fixture.sh` holds the gcc and MinGW recipes for any source here, and the Feature fixtures workflow
+(`.github/workflows/fixtures-cc.yml`) runs it, one job per toolchain, with cl and clang-cl on a Windows runner. Its
+inputs are the source, the toolchains (the named recipes in this table, or versions: `gcc-4.2`, `gcc-3.4@sarge`,
+`mingw-4.6`, `clang-cl-17`, `cl-14.38`, which `.github/scripts/plan_fixtures.py` resolves to a Debian i386 release, an
+LLVM or an MSVC toolset), and `opt`, `rtti`, `stabs` and `fullstabs` (MinGW 3.2.3's libraries rebuilt with
+stabs); every gcc and MinGW build comes with a stripped twin, `<fixture>_stripped`. `debian/eol:sarge` has no i386
+image, so sarge's toolchains start from `debian/eol:woody` and dist-upgrade it to sarge. The summary says which builds
+match the committed fixtures. Run it by hand, or call it from another workflow, as `fixtures-hello.yml` does for
+`hello.cc`. `factory.cc` (a factory whose branches build two classes, one constructor inlined) builds at `-O2` in
+`fixtures-factory.yml`; its fixtures aren't committed yet.
 
 The `hello_*` set is one source, `hello.cc`, built with `g++ -gstabs+ -O0 hello.cc -o <fixture>` across every
 gcc generation that still emits stabs, all i386 so only the compiler varies. It packs most stab forms into one
