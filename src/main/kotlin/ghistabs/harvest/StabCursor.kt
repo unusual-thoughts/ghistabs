@@ -23,8 +23,8 @@ class StabCursor(private val resolver: AddressResolver, sink: DiagnosticSink) :
     Globalizer {
 
     /**
-     * One per named N_SO, keyed by its record index: two CUs can share a [SourceFile.CUSource]
-     * (libgcc2.c, once per `L_` object).
+     * One per named N_SO, keyed by its record index: two CUs can share a filename (libgcc2.c, once per
+     * `L_` object), and [SourceFile.CUSource.index] tells them apart.
      */
     private val cuContexts = mutableMapOf<Int, CuContext>()
 
@@ -90,7 +90,7 @@ class StabCursor(private val resolver: AddressResolver, sink: DiagnosticSink) :
                 StabType.N_SO if rec.name.isDirectory -> pendingDirectory = rec.name
 
                 StabType.N_SO if rec.name.isNotEmpty() -> {
-                    val cu = SourceFile.CUSource(rec.name, pendingDirectory)
+                    val cu = SourceFile.CUSource(rec.name, pendingDirectory, rec.index)
                     cuContexts[rec.index] = CuContext(cu, this, sharedHeaderRegistry, rec.language, rec.boundaryAddress)
                     cuIndex = rec.index
                     pendingDirectory = null

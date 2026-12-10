@@ -101,20 +101,20 @@
             "max": 507
         },
         "harvest-collisions-divergent": {
-            "min": 1,
-            "max": 1
+            "min": 0,
+            "max": 0
         },
         "harvest-collisions-divergent-total": {
-            "min": 2,
-            "max": 2
+            "min": 0,
+            "max": 0
         },
         "harvest-collisions-raw": {
-            "min": 51,
-            "max": 51
+            "min": 50,
+            "max": 50
         },
         "harvest-collisions-raw-total": {
-            "min": 148,
-            "max": 148
+            "min": 146,
+            "max": 146
         },
         "harvest-constants": {
             "min": 0,
@@ -157,36 +157,36 @@
             "max": 665
         },
         "harvest-typeAsts": {
-            "min": 31432,
-            "max": 31432
+            "min": 31503,
+            "max": 31503
         },
         "harvest-typeAsts-Aggregate": {
-            "min": 4340,
-            "max": 4340
+            "min": 4343,
+            "max": 4343
         },
         "harvest-typeAsts-Array": {
-            "min": 641,
-            "max": 641
+            "min": 642,
+            "max": 642
         },
         "harvest-typeAsts-Builtin": {
-            "min": 57,
-            "max": 57
+            "min": 60,
+            "max": 60
         },
         "harvest-typeAsts-Complex": {
-            "min": 171,
-            "max": 171
+            "min": 180,
+            "max": 180
         },
         "harvest-typeAsts-Const": {
-            "min": 863,
-            "max": 863
+            "min": 864,
+            "max": 864
         },
         "harvest-typeAsts-Enum": {
             "min": 304,
             "max": 304
         },
         "harvest-typeAsts-Float": {
-            "min": 171,
-            "max": 171
+            "min": 180,
+            "max": 180
         },
         "harvest-typeAsts-FreeFunction": {
             "min": 2663,
@@ -201,12 +201,12 @@
             "max": 2168
         },
         "harvest-typeAsts-Pointer": {
-            "min": 7193,
-            "max": 7193
+            "min": 7196,
+            "max": 7196
         },
         "harvest-typeAsts-Range": {
-            "min": 806,
-            "max": 806
+            "min": 845,
+            "max": 845
         },
         "harvest-typeAsts-Ref": {
             "min": 6731,
@@ -217,8 +217,8 @@
             "max": 851
         },
         "harvest-typeAsts-Void": {
-            "min": 61,
-            "max": 61
+            "min": 64,
+            "max": 64
         },
         "harvest-typeAsts-Volatile": {
             "min": 12,
@@ -233,8 +233,8 @@
             "max": 0
         },
         "harvest-typeAsts-unique-by-id": {
-            "min": 31432,
-            "max": 31432
+            "min": 31503,
+            "max": 31503
         },
         "import": {
             "min": 1,
@@ -388,8 +388,8 @@
             ]
         },
         "placeholder-created": {
-            "min": 16803,
-            "max": 16803
+            "min": 16805,
+            "max": 16805
         },
         "pointee-typed": {
             "min": 17,
@@ -456,6 +456,10 @@
             "max": 13541
         },
         "startup-array": {
+            "min": 0,
+            "max": 4
+        },
+        "startup-array-declared": {
             "min": 0,
             "max": 4
         },

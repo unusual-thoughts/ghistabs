@@ -4,14 +4,22 @@ import ghicpp.fixup.StartupKind.INIT
 import ghicpp.fixup.StartupKind.TERM
 import ghicpp.recover.GenericVftableFinder
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
+import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.Address
+import ghidra.program.model.address.AddressSet
 import ghidra.program.model.data.Array
+import ghidra.program.model.data.ArrayDataType
+import ghidra.program.model.data.DataType
+import ghidra.program.model.data.FunctionDefinitionDataType
 import ghidra.program.model.data.Pointer
+import ghidra.program.model.data.PointerDataType
+import ghidra.program.model.data.TypedefDataType
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType.DEFAULT
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.diagnose.CapturingSink
 import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeEmpty
@@ -94,4 +102,50 @@ class ElfCtorsStartupArraysIntegrationTest : StartupArraysIntegrationTest("hello
 /** `.init_array` and `.fini_array` of a PIE, which Ghidra loads at an image base. */
 class ElfInitArrayStartupArraysIntegrationTest : StartupArraysIntegrationTest("hello_elf_gcc12_stripped", "gcc") {
     override fun Program.expected() = listOf(Triple(imageBase + 0x5b74, 2, INIT), Triple(imageBase + 0x5b7c, 1, TERM))
+}
+
+/**
+ * gbl-ctors.h declares `func_ptr __CTOR_LIST__[2]`, and stabs lay that array before or after this analyzer runs,
+ * depending on the import mode. A declared type at the list stays, and a pointer Ghidra discovered there does not.
+ */
+@Tag("integration")
+class DeclaredStartupArrayIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+    private val builder = ProgramBuilder("ctors", ProgramBuilder._X86, "windows", this).apply {
+        setExecute(createMemory(".text", "0x401000", 0x100), true)
+        setBytes("0x401080", "ff ff ff ff 00 10 40 00 10 10 40 00 00 00 00 00")
+        createLabel("0x401080", "__CTOR_LIST__")
+    }
+    private val program get() = builder.program
+    private val start get() = program.addressFactory.defaultAddressSpace.getAddress(0x401080)
+
+    @AfterEach
+    fun tearDown() = builder.dispose()
+
+    private fun layOver(found: DataType): Int = program.runTransaction("lay") {
+        program.listing.createData(start, found)
+        StartupArrays(program).lay()
+        (program.listing.getDataAt(start).dataType as Array).numElements
+    }
+
+    @Test
+    fun `a declared array at the list start keeps its length`() {
+        val funcPtr = TypedefDataType("func_ptr", PointerDataType(FunctionDefinitionDataType("ctor")))
+        layOver(ArrayDataType(funcPtr, 2)) mustBe 2
+    }
+
+    @Test
+    fun `a discovered pointer at the list start is replaced by the whole list`() {
+        layOver(PointerDataType()) mustBe 4
+    }
+
+    @Test
+    fun `a pass over addresses away from the list leaves it alone`() {
+        val sink = CapturingSink()
+        val elsewhere = program.addressFactory.defaultAddressSpace.getAddress(0x401000)
+        program.runTransaction("lay twice") {
+            StartupArrays(program, sink).lay()
+            StartupArrays(program, sink).lay(within = AddressSet(elsewhere))
+        }
+        sink.lines.filter { it.tag.startsWith("startup-array") }.size mustBe 1
+    }
 }

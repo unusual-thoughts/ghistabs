@@ -2,7 +2,9 @@ package ghicpp.fixup
 
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressRange
+import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.data.ArrayDataType
+import ghidra.program.model.data.DataUtilities.ClearDataMode
 import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Instruction
@@ -45,20 +47,29 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
         (ofSections() + ofLabels() + ofCtorLists() + ofInitterm()).distinctBy { it.start }
     }
 
-    /** Lays each of [arrays] and defines and names the functions it points at. Returns how many it laid. */
-    fun lay(monitor: TaskMonitor = TaskMonitor.DUMMY): Int {
-        monitor.initialize(arrays.size.toLong(), "Laying init and term arrays")
+    /**
+     * Lays each of [arrays] that overlaps [within], and defines and names the functions it points at. Returns how
+     * many it laid.
+     */
+    fun lay(within: AddressSetView = program.memory, monitor: TaskMonitor = TaskMonitor.DUMMY): Int {
+        val touched = arrays.filter { within.intersects(it.start, it.start + (it.count * ptr - 1)) }
+        monitor.initialize(touched.size.toLong(), "Laying init and term arrays")
         val pointer = PointerDataType(program.dataTypeManager)
-        for (array in arrays) {
+        for (array in touched) {
             monitor.increment()
-            val laid = listing.getDataAt(array.start)
-            if (laid?.isArray != true || laid.length != array.count * ptr) {
-                program.forceCreateData(array.start, ArrayDataType(pointer, array.count, ptr))
-            }
+            // Default data is Ghidra's own guess: undefined bytes or an untyped pointer. Any other type at a list
+            // was declared there, by debug info or by hand, and stays.
+            runCatching {
+                program.forceCreateData(
+                    array.start,
+                    ArrayDataType(pointer, array.count, ptr),
+                    mode = ClearDataMode.CLEAR_ALL_DEFAULT_CONFLICT_DATA,
+                )
+            }.onFailure { debug("startup-array-declared", "${array.kind}: ${it.message}", array.start) }
             for (target in slotsAt(array.start, array.count).filter(::isCodePointer)) define(target, array.kind)
             debug("startup-array", "${array.kind}, ${array.count} word(s)", array.start)
         }
-        return arrays.size
+        return touched.size
     }
 
     private fun define(target: Address, kind: StartupKind) {
