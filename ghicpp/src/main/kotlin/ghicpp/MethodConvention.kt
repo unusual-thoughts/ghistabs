@@ -262,3 +262,17 @@ private const val STDCALL = CompilerSpec.CALLING_CONVENTION_stdcall
 private const val THISCALL = CompilerSpec.CALLING_CONVENTION_thiscall
 private const val CDECL = CompilerSpec.CALLING_CONVENTION_cdecl
 private const val MSVC = "windows"
+
+/**
+ * Whether this function is one the linker may fold alike across classes ([footprint]): it calls nothing and stores
+ * nothing, as `ret`, `xor eax, eax; ret 4` or `mov eax, [ecx+0x10]; ret`.
+ *
+ * Identical code folding is for optimised builds, and it folds functions of any size: MSVC's `/OPT:ICF`, gold's and
+ * lld's `--icf`, and gcc's `-fipa-icf` from gcc 5 at `-O2`. A function compiled without optimisation pushes its frame
+ * pointer, so it stores into its frame and is never taken for a stub. There the same small function in several
+ * vtables is one a base introduced.
+ */
+fun Function.isTrivialStub() = footprint()?.run { !calls && !storesOutside && !storesInside } == true
+
+/** Whether this function never returns: Ghidra says so, or no path through it exits ([Footprint.exits]). */
+fun Function.neverReturns() = hasNoReturn() || footprint()?.exits == false

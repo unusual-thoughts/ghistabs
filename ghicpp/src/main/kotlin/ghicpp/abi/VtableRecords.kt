@@ -1,0 +1,93 @@
+package ghicpp.abi
+
+import ghicpp.CxxAbi
+import ghicpp.VtableRecord
+import ghidra.program.model.address.Address
+import ghidra.program.model.listing.Function
+import ghidra.program.model.listing.Program
+import ghidra.program.model.symbol.SourceType
+import ghidrakt.*
+
+// Vtable records in memory, read alike for every ABI: where one is defined, and what its slots point at.
+
+/** The functions the slots point at, in order ([functionSlots]). */
+fun VtableRecord.slots(program: Program): List<Address> = program.functionSlots(addressPoint, abi).toList()
+
+/** gcc's two destructor entries, complete and deleting: the only slots it leaves null. */
+const val DESTRUCTOR_SLOTS = 2
+
+/**
+ * The functions the slots of the [abi]'s vtable whose address point is [at] point at, in order. Nothing
+ * records how many there are, so they end at the first entry that isn't code ([isSlotCode]) or an imported
+ * function [imported] takes, or where another table starts ([startsTable]). Up to two null slots are kept when a
+ * function follows them, because gcc 12 leaves an abstract class's destructor slots null.
+ */
+internal fun Program.functionSlots(at: Address, abi: CxxAbi, imported: (Function) -> Boolean = { true }) = sequence {
+    val nulls = mutableListOf<Address>()
+    for (pfn in abi.slotOffsets(defaultPointerSize).map(at::add)) {
+        if (pfn != at && startsTable(pfn)) break
+        val target = pointerAt(pfn) ?: break
+        when {
+            target.offset == 0L && nulls.size < DESTRUCTOR_SLOTS -> nulls += target
+
+            isSlotCode(pfn, target) || importedFunction(pfn, target)?.let(imported) == true -> {
+                yieldAll(nulls)
+                yield(target)
+                nulls.clear()
+            }
+
+            else -> break
+        }
+    }
+}
+
+/**
+ * Whether another table starts at [pfn]: a symbol names it, or code takes its address, as a constructor takes
+ * its vtable's address point. Without RTTI, an Itanium vtable's `offset_to_top` and typeinfo words are both 0,
+ * so the next table in `.data.rel.ro` looks like two null slots followed by its functions.
+ */
+private fun Program.startsTable(pfn: Address): Boolean =
+    symbolTable.getPrimarySymbol(pfn)?.source?.let { it != SourceType.DEFAULT } == true ||
+        isTakenByCode(pfn)
+
+/**
+ * Whether the slot at [pfn] points at code: executable memory, and not back into the read-only block the
+ * slot itself is in. gcc 3.3–4.9 link `.rodata` into the R-X text segment, so the vtables, VTTs and
+ * typeinfos there are executable too: past a table's last slot, the next record's `offset_to_top` 0 reads
+ * as a null slot, and its typeinfo pointer, or a VTT's pointers at other tables, as functions. An a.out
+ * object loads its text and data as one writable block, where a slot does point into its own block.
+ */
+internal fun Program.isSlotCode(pfn: Address, target: Address): Boolean =
+    isCode(target) && memory.getBlock(pfn).let { it == null || it.isWrite || it != memory.getBlock(target) }
+
+/**
+ * The program's own function the slot pointing at [at] holds, past a jump stub, and made where code has
+ * none ([functionAtOrCreate]); not an import nor [abi]'s pure virtual stub ([CxxAbi.isPureVirtualStub]).
+ */
+fun Program.slotFunction(at: Address, abi: CxxAbi): Function? =
+    functionAtOrCreate(at)?.orThunked?.takeUnless { it.isExternal || abi.isPureVirtualStub(it.name) }
+
+/**
+ * Whether [at] holds a pure virtual stub, as [isStub] tells one by name ([CxxAbi.isPureVirtualStub]): its function's
+ * name, past a thunk to an import, else its label's.
+ */
+fun Program.holdsPureVirtualStub(at: Address, isStub: (String) -> Boolean): Boolean {
+    val name = functionManager.getFunctionAt(at)?.orThunked?.name ?: symbolTable.getPrimarySymbol(at)?.name
+    return name != null && isStub(name)
+}
+
+/**
+ * The imported function whose thunk is at [target], if [pfn] is relocated against it. Data imports share
+ * the EXTERNAL block, so the thunk alone doesn't say: a typeinfo's vptr can land on one.
+ */
+fun Program.importedFunction(pfn: Address, target: Address): Function? =
+    functionManager.getFunctionAt(target)?.takeIf { it.isThunk }?.takeIf { thunk ->
+        relocationTable.getRelocations(pfn).any { it.symbolName == thunk.name }
+    }
+
+/**
+ * The record at [at] as [abi] reads it; null where memory holds no bytes, as at the EXTERNAL label of a
+ * vtable another object defines.
+ */
+fun Program.definedVtableRecord(at: Address, abi: CxxAbi): VtableRecord? =
+    at.takeIf(::isInitialized)?.let { abi.recordAt(this, it) }

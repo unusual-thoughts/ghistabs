@@ -10,7 +10,9 @@ import ghidrakt.cStringAt
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.findPointers
 import ghidrakt.isData
-import ghidrakt.options.*
+import ghidrakt.options.BoolOption
+import ghidrakt.options.get
+import ghidrakt.options.set
 import ghidrakt.pointerAt
 import kotlin.ranges.rangeTo
 

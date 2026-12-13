@@ -5,6 +5,7 @@ import ghicpp.CxxAbi
 import ghicpp.abi.*
 import ghicpp.abi.generic.*
 import ghicpp.abi.generic.PlainVtables.MAX_SUBOBJECT_OFFSET
+import ghicpp.abi.itanium.vtableHeader
 import ghicpp.describeVxTable
 import ghicpp.fixup.isTailJumpTarget
 import ghicpp.fixup.splitOffTailJumpTarget
@@ -61,7 +62,7 @@ class GenericVftableFinder(
     val ptr = program.defaultPointerSize.toLong()
     private val listing = program.listing
     private val symtab = program.symbolTable
-    private val builder = VftableBuilder(registry, program, sink)
+    private val builder = VtableBuilder(registry, program, sink)
 
     /**
      * Every run of words pointing at functions ([isSlot]) that no ABI's labels claim ([isClaimed]), whose

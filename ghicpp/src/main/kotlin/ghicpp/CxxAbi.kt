@@ -4,13 +4,11 @@ import ghidra.app.util.demangler.DemangledObject
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.Structure
 import ghidra.program.model.data.StructureDataType
-import ghidra.program.model.listing.Data
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.Symbol
 import ghidra.util.task.TaskMonitor
-import ghidrakt.*
 
 /** `operator new` as Ghidra's demanglers name the function: a symbol name has no space. */
 const val OPERATOR_NEW = "operator_new"
@@ -110,6 +108,9 @@ interface StructorConvention {
     /** `operator delete(void *)`, and its sized form, as this ABI mangles them. */
     val mangledOperatorDelete: Set<String> get() = emptySet()
 
+    /** What the destructor a vftable slot holds is called in [className]. */
+    fun slotDestructorName(className: String) = "~$className"
+
     private companion object {
         // Ghidra names an ELF's imported `operator delete` (`_ZdlPvj@CXXABI_1.3.9`) `operator.delete`.
         val DEMANGLED_OPERATOR_NEW = setOf(OPERATOR_NEW, "operator new", "operator.new")
@@ -187,12 +188,28 @@ interface VtableLayout {
 
     /** Whether [name] is the runtime function this ABI points a pure virtual's slot at. */
     fun isPureVirtualStub(name: String): Boolean
+
+    /** How many slots a virtual destructor takes. */
+    val destructorSlots: Int get() = 1
+
+    /**
+     * The end-of-line comments for what [record] holds in front of its address point, by address: what each word
+     * holds, with [virtualBases] naming the vbase offsets.
+     */
+    fun headerComments(record: VtableRecord, virtualBases: List<String>): Map<Address, String> = emptyMap()
+
+    /** Whether a `_vftable` struct is laid over the slots at the address point. */
+    val laysVftableStruct: Boolean get() = true
+
+    /** Whether a primary's secondary tables follow it in memory with no symbols of their own, as Itanium's do. */
+    val secondariesFollowPrimary: Boolean get() = false
 }
 
 /**
- * A vtable record ([CxxAbi.recordAt]): where it starts, the [header] in front of its address point, and its [abi].
- * Only Itanium's has a header ([ghicpp.abi.itanium.vtableHeaderLayout]). [internal] for a secondary,
- * [construction] for one in a `_ZTC` group, which its labels say as Ghidra's do ([ClassNaming.vftableLabel]).
+ * A vtable record ([CxxAbi.recordAt]): where it starts, and its [abi]. [internal] for a secondary. The [header]
+ * in front of the address point, and [construction] for a record in a `_ZTC` group, are Itanium's alone. The
+ * header is read in `ghicpp.abi.itanium` ([ghicpp.abi.itanium.vtableHeaderLayout]). The labels say both flags,
+ * as Ghidra's do ([ClassNaming.vftableLabel]).
  */
 data class VtableRecord(
     val address: Address,
@@ -201,20 +218,9 @@ data class VtableRecord(
     val internal: Boolean = false,
     val construction: Boolean = false,
 ) {
-    /** The vbase/vcall-offset words in front of `offset_to_top` and the rtti pointer. */
-    val prefixWords get() = header?.let { it.numComponents - 2 } ?: 0
-
     /** What a vptr into this record holds, where its `vftable` label goes. */
     val addressPoint: Address get() = abi.addressPoint(this)
 
     /** Where the vptr into this record sits in the complete object, if the ABI knows ([VtableLayout.vfptrOffsetOf]). */
     fun vfptrOffset(program: Program): Long? = abi.vfptrOffsetOf(this, program)
-
-    /** Where [header]'s field [name] sits in memory. */
-    fun fieldAddress(name: String): Address? = header?.field(name)?.let { address.add(it.offset.toLong()) }
-
-    private fun StructureDataType.field(name: String) = components.firstOrNull { it.fieldName == name }
-
-    /** [header] as memory holds it, read through its layout; null for a gcc 2.x record. */
-    fun readHeader(program: Program): Data? = header?.let { program.dataAt(address, it) }
 }

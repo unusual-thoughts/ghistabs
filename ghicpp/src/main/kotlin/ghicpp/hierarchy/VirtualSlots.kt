@@ -3,34 +3,27 @@
 package ghicpp.hierarchy
 
 import ghicpp.ClassNaming
-import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.ClassRecordSource
 import ghicpp.CxxAbi
-import ghicpp.abi.foldedAcrossSlots
-import ghicpp.abi.functionSlots
+import ghicpp.abi.*
 import ghicpp.abi.gcc2.Gcc2Abi
 import ghicpp.abi.gcc2.Gcc2Plain
-import ghicpp.abi.holdsPureVirtualStub
-import ghicpp.abi.isTrivialStub
+import ghicpp.abi.generic.PlainVtables
 import ghicpp.abi.itanium.Itanium
-import ghicpp.abi.itanium.ItaniumStructor
 import ghicpp.abi.msvc.Msvc
 import ghicpp.abi.msvc.MsvcStructor
-import ghicpp.abi.ofVftable
-import ghicpp.abi.ofVtableSymbol
-import ghicpp.abi.unnamedPureStubs
 import ghicpp.classStruct
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
+import ghicpp.isTrivialStub
+import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
-import ghidra.program.model.listing.Data
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
-import ghidra.program.model.symbol.SymbolType
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
 import kotlinx.serialization.Serializable
@@ -96,7 +89,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     private fun held(slot: VirtualSlot): Function? {
         val at = pointee(slot) ?: return null
         val f = program.functionManager.getFunctionAt(at) ?: return null
-        return f.orThunked.takeUnless { it.isExternal || isPureVirtualStub(it.name) }
+        return f.orThunked.takeUnless { it.isExternal || PlainVtables.isPureVirtualStub(it.name) }
     }
 
     /**
@@ -176,12 +169,10 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     private fun nameSlot(slot: VirtualSlot, name: String, skipped: MutableList<String>): Boolean {
         val (struct, field) = field(slot) ?: return false
         if (field.fieldName == name) return false
-        val used = struct.definedComponents.filter { it.ordinal != field.ordinal }.mapNotNull { it.fieldName }.toSet()
-        val unique = generateSequence(0) { it + 1 }.map { if (it == 0) name else "${name}_$it" }.first { it !in used }
+        val unique = struct.freeFieldName(name, field)
         return field.fieldName != unique && runCatching {
             field.fieldName = unique
-            ((field.dataType as? Pointer)?.dataType as? FunctionDefinition)
-                ?.let { def -> runCatching { def.name = unique } }
+            field.definition?.let { def -> runCatching { def.name = unique } }
         }.onFailure { skipped += "${struct.name}.${field.fieldName}: ${it.message}" }.isSuccess
     }
 
@@ -233,12 +224,13 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         // The stub's own folder when it was laid for this table, so the name is free to take there.
         val category = old.categoryPath.takeIf { again || it.isAncestorOrSelf(struct.categoryPath) }
             ?: struct.categoryPath
-        val used = struct.definedComponents.filter { it.ordinal != field.ordinal }.mapNotNull { it.fieldName }.toSet()
         // A destructor is named after the table's own class, as [renameDestructor] names one.
-        val leaf = owner[slot.table]?.name?.takeIf { isDestructor(overrides[chosen].slot) }?.let(::destructorName)
+        val leaf = owner[slot.table]?.name?.takeIf { isDestructor(overrides[chosen].slot) }
+            ?.let(vtableAbi::slotDestructorName)
             ?: from.name
-        val name = generateSequence(0) { it + 1 }.map { if (it == 0) leaf else "${leaf}_$it" }
-            .first { it !in used && dtm.getDataType(category, it).let { dt -> dt == null || (again && dt == old) } }
+        val name = struct.freeFieldName(leaf, field) {
+            dtm.getDataType(category, it).let { dt -> dt == null || (again && dt == old) }
+        }
         val def = FunctionDefinitionDataType(category, name, typed[chosen], dtm)
         val comment = TYPED_OFF + from.qualifiedName
         if (again) {
@@ -256,13 +248,13 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
 
     /**
      * Whether [slot] holds its ABI's pure virtual stub, typed as the stub is, taking nothing
-     * ([ghicpp.abi.VftableBuilder.addSlot]), or as [typePureSlots] typed it before: the stabs give a pure
+     * ([ghicpp.abi.VtableBuilder.addSlot]), or as [typePureSlots] typed it before: the stabs give a pure
      * virtual they declare its `this`.
      */
     private fun holdsStub(slot: VirtualSlot): Boolean {
         val def = definition(slot) ?: return false
         return !(def.arguments.isNotEmpty() && field(slot)?.second?.let(::isTypedOff) != true) &&
-            pointee(slot)?.let { program.holdsPureVirtualStub(it, ::isPureVirtualStub) } == true
+            pointee(slot)?.let { program.holdsPureVirtualStub(it, PlainVtables::isPureVirtualStub) } == true
     }
 
     private fun isTypedOff(field: DataTypeComponent) = field.comment?.startsWith(TYPED_OFF) == true
@@ -281,8 +273,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         return struct to struct.getComponent(laid.componentIndex)
     }
 
-    private fun definition(slot: VirtualSlot) =
-        (field(slot)?.second?.dataType as? Pointer)?.dataType as? FunctionDefinition
+    private fun definition(slot: VirtualSlot) = field(slot)?.second?.definition
 
     /** Where [slot]'s pointer is. */
     private fun pfn(slot: VirtualSlot): Address? = byAddress[slot.table]?.pfns?.getOrNull(slot.index)
@@ -345,14 +336,14 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
      */
     internal fun renameDestructor(func: Function, slots: List<VirtualSlot>): SlotRenames {
         val abi = destructorAbi()
-        val all = if (abi == Itanium) slots + pairedWith(func) else slots
+        val all = if (abi.destructorSlots > 1) slots + pairedWith(func) else slots
         val skipped = mutableListOf<String>()
         var functions = 0
         var fields = 0
         for (slot in all.distinct()) {
             val f = target(slot)
             val cls = (f?.parentNamespace as? GhidraClass)?.name ?: owner[slot.table]?.name ?: continue
-            val name = destructorName(cls, abi)
+            val name = abi.slotDestructorName(cls)
             if (f != null && f.name != name) {
                 runCatching { f.setName(name, SourceType.USER_DEFINED) }
                     .onSuccess { functions++ }.onFailure { skipped += "${f.qualifiedName}: ${it.message}" }
@@ -362,18 +353,14 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         return SlotRenames(functions, fields, skipped)
     }
 
-    /** [cls]'s destructor as its ABI spells the function a vftable holds ([renameDestructor]). */
-    private fun destructorName(cls: String, abi: CxxAbi = vtableAbi) =
-        if (abi == Msvc) MsvcStructor.SCALAR_DELETING_DESTRUCTOR.displayName(cls) else "~$cls"
-
     private val vtableAbi by lazy { destructorAbi() }
 
     /** Whether [slot] holds a destructor, by its name or its mangled one: `~Foo`, a deleting one, a `D` variant. */
     internal fun isDestructor(slot: VirtualSlot): Boolean {
         val f = target(slot) ?: return false
         return f.program.symbolTable.getSymbols(f.entryPoint).map { it.name }.any { n ->
-            n.startsWith("~") || MsvcStructor.ofName(n, f.parentNamespace.name)?.isDestructor == true ||
-                MsvcStructor.ofMangled(n)?.isDestructor == true || ItaniumStructor.of(n)?.isDestructor == true
+            n.startsWith("~") || CxxAbi.structorOf(n)?.isDestructor == true ||
+                MsvcStructor.ofName(n, f.parentNamespace.name)?.isDestructor == true
         }
     }
 
@@ -387,11 +374,14 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         }
     }
 
-    /** The slots of the other half of the Itanium destructor pair [func] is one of: complete first, deleting next. */
+    /**
+     * The slots of the other half of [func]'s destructor pair, where the ABI has two ([CxxAbi.destructorSlots]):
+     * the complete destructor, then the deleting one.
+     */
     private fun pairedWith(func: Function): List<VirtualSlot> {
         val own = slotsOf(func).firstOrNull() ?: return emptyList()
         val variant = program.symbolTable.getSymbols(func.entryPoint).firstNotNullOfOrNull {
-            ItaniumStructor.of(it.name)
+            CxxAbi.structorOf(it.name)
         }
         val deleting = variant?.isDeleting ?: (own.index % 2 == 1)
         val partner = VirtualSlot(own.table, own.label, if (deleting) own.index - 1 else own.index + 1)
@@ -401,12 +391,8 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     }
 
     private companion object {
-        val PURE_VIRTUAL_ABIS = listOf(Itanium, Msvc, Gcc2Plain)
-
         /** How the comment of a pure virtual slot [typePureSlots] typed begins. */
         const val TYPED_OFF = "pure virtual, typed off "
-
-        fun isPureVirtualStub(name: String) = PURE_VIRTUAL_ABIS.any { it.isPureVirtualStub(name) }
 
         fun forBase(table: SlotTable): String? = table.base
     }
@@ -432,71 +418,77 @@ internal fun Program.slotsOf(ns: Namespace): Map<Address, VirtualSlot> = buildMa
 }
 
 /**
- * A class's vftable: where it is, its [label], and where each of its slots' pointers is ([pfns]), by its
- * ABI's geometry. A gcc 2.x slot is `{delta, index, pfn}`, which gcc 2.7's own stab types as a union a
- * short shows through; only a gcc 2.x table carries its ABI's symbol at the label, and an Itanium
- * `vftable` sits at the address point, past `_ZTV`. [base] is the base it is for, if not its class's primary.
+ * The definitions laid vftables type [func]'s slots with: a slot pointing at it or at a thunk to it. The class
+ * pass gives each function one, shared by every table holding it.
  */
-internal class SlotTable(val address: Address, val label: String, val pfns: List<Address>, val base: String?)
+internal fun Program.slotDefinitionsOf(func: Function): Set<FunctionDefinition> =
+    slotFieldsOf(func).mapNotNull { it.definition }.toSet()
+
+/** The fields of the laid vftables pointing at [func] or at a thunk to it. */
+private fun Program.slotFieldsOf(func: Function): List<DataTypeComponent> =
+    (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).asSequence()
+        .flatMap { referenceManager.getReferencesTo(it).iterator().asSequence() }
+        .mapNotNull { ref ->
+            val table = listing.getDataContaining(ref.fromAddress)?.takeIf { it.dataType is Structure }
+            val slot = table?.getPrimitiveAt(ref.fromAddress.subtract(table.address).toInt())
+            (slot?.parent?.baseDataType as? Structure)?.getComponent(slot.componentIndex)
+        }
+        .distinct().toList()
+
+private val DataTypeComponent.definition get() = (dataType as? Pointer)?.dataType as? FunctionDefinition
 
 /**
- * Each of [ns]'s vftables, at its vftable labels ([vftablesOf]). Its slots run as far as what is laid at
- * its label, which the stabs, the class pass or the user sized, else as far as its ABI reads them off
- * memory ([functionSlots]).
+ * Names and types each slot holding one of [funcs] that is still as it was laid, its comment the address it
+ * points at ([ghicpp.abi.VtableBuilder.addSlot]), after its function as it is now. The field and its definition
+ * take the function's name, and the definition its signature, so a table laid before a pass named the functions
+ * and moved them into their classes reads as the pass left it. A slot typed otherwise, by hand or off an
+ * override, stays. The definitions are renamed together, last. How many fields it changed.
  */
-internal fun Program.slotTablesOf(ns: Namespace): List<SlotTable> =
-    vftablesOf(ns).distinctBy { it.first }.map { (at, label) ->
-        SlotTable(at, label, slotPointers(at), baseOfTable(at, label))
-    }.toList()
-
-/**
- * The base the vftable at [at], labelled [label], is for: by the name of the struct laid there
- * (`D_vftable_for_B`), else by its label (`vftable_for_B`). The no-RTTI pass names both for the base's
- * subobject offset alone (`base_at_16`). Null for a class's own primary.
- */
-private fun Program.baseOfTable(at: Address, label: String): String? =
-    laidAt(at)?.dataType?.name?.substringAfter("_" + ClassNaming.VFTABLE_FOR, "")?.takeIf { it.isNotEmpty() }
-        ?: label.removePrefix(ClassNaming.VFTABLE_FOR).takeIf { it != label && it.isNotEmpty() }
-
-/** Where the pointers of the vftable at [vftable] are ([slotTablesOf]). */
-internal fun Program.slotPointers(vftable: Address): List<Address> {
-    val abi = CxxAbi.ofVftable(this, vftable)
-    val offsets = abi.slotOffsets(defaultPointerSize).map(vftable::add)
-    val laid = laidAt(vftable) ?: return offsets.take(functionSlots(vftable, abi).count()).toList()
-    return offsets.takeWhile { it.add(defaultPointerSize - 1L) <= laid.maxAddress }.toList()
+internal fun Program.syncLaidSlots(funcs: Collection<Function>): Int {
+    val renames = mutableMapOf<FunctionDefinition, String>()
+    val changed = funcs.sumOf { func ->
+        val laid = (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).map { "$it" }
+        slotFieldsOf(func).count { field ->
+            val def = field.definition?.takeIf { field.comment in laid } ?: return@count false
+            val before = field.fieldName to def.getPrototypeString(true)
+            // An overload, or a function in two slots of one table, takes a `_1` suffix, as the table was laid.
+            // The definition, which tables share, takes the function's name alone.
+            val name = (field.parent as Structure).freeFieldName(func.name, field)
+            if (field.fieldName != name) runCatching { field.fieldName = name }
+            val signed = slotDefinition(def.categoryPath, def.name, func.signature, dataTypeManager)
+            if (signed.getPrototypeString(true) != before.second) def.replaceWith(signed)
+            if (def.name != func.name) renames[def] = func.name
+            before != (field.fieldName to def.getPrototypeString(true))
+        }
+    }
+    // Ghidra 12.3 sorts its list of every type by name on each rename once anything asked for that list, as
+    // reading a signature does. Dropping its caches first, once, lets the renames together sort nothing.
+    if (renames.isNotEmpty()) (dataTypeManager as? DataTypeManagerDB)?.invalidateCache()
+    renames.forEach { (def, name) -> runCatching { def.name = name } }
+    return changed
 }
 
 /**
- * What the slots of [ns]'s construction vtables point at. The sweep lays `_ZTC4Both0_2Up` in an `Up-in-Both`
- * namespace beside Both. It holds Up's virtual functions even where the binary has no vtable of Up's own,
- * as when Up is only ever built as a base.
+ * Copies [func]'s signature into each of its [slotDefinitionsOf], as `ApplyClassFunctionSignatureUpdatesScript`
+ * does for a whole class: every vftable holding it then calls it so. A definition keeps its name. How many
+ * it changed.
  */
-internal fun Program.constructionSlotTargets(ns: Namespace): Set<Address> =
-    symbolTable.getChildren(ns.parentNamespace.symbol).iterator().asSequence()
-        .filter { it.symbolType == SymbolType.NAMESPACE && it.name.startsWith("${ns.name}$CONSTRUCTION_INFIX") }
-        .mapNotNull { it.`object` as? Namespace }
-        .flatMap { symbolTable.getSymbols(it).iterator().asSequence() }
-        .filter { ClassNaming.isVftableLabel(it.name) }
-        .flatMapTo(HashSet()) { slotTargets(it.address) }
-
-/** What [vftable]'s slots point at, empty and pure virtual ones among them ([slotPointers]). */
-internal fun Program.slotTargets(vftable: Address): Sequence<Address> =
-    slotPointers(vftable).asSequence().mapNotNull { runCatching { pointerAt(it) }.getOrNull() }
-
-/** Where each of [ns]'s vftables sits: the primary and every `internal_vftable`, or each `vftable_for_<Base>`. */
-internal fun Program.vftablesOf(ns: Namespace): Sequence<Pair<Address, String>> =
-    symbolTable.getSymbols(ns).iterator().asSequence()
-        .filter { ClassNaming.isClassVftableLabel(it.name) }
-        .map { it.address to it.name }
-
-/** The composite laid at [at], within another (an Itanium `_ZTV`) or not. */
-private fun Program.laidAt(at: Address): Data? {
-    var d = listing.getDataContaining(at)
-    while (d != null && d.numComponents > 0) {
-        if (d.address == at) return d
-        d = d.getComponentContaining(at.subtract(d.address).toInt())
+internal fun Program.applySignatureToSlots(func: Function): Int {
+    val defs = slotDefinitionsOf(func)
+    for (def in defs) {
+        def.replaceWith(slotDefinition(def.categoryPath, def.name, func.signature, dataTypeManager))
     }
-    return null
+    return defs.size
+}
+
+/** [name], else the first of `name_1`, `name_2`… that no field of this struct but [field] has and [free] takes. */
+private fun Structure.freeFieldName(
+    name: String,
+    field: DataTypeComponent,
+    free: (String) -> Boolean = { true },
+): String {
+    val used = definedComponents.filter { it.ordinal != field.ordinal }.mapNotNullTo(HashSet()) { it.fieldName }
+    return generateSequence(0) { it + 1 }.map { if (it == 0) name else "${name}_$it" }.first { it !in used && free(it) }
 }
 
 /** What [pickOverride] ranks an override of a pure virtual slot by. */

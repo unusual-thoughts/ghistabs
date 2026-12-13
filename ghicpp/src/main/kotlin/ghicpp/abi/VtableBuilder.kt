@@ -5,11 +5,14 @@ package ghicpp.abi
 import ghicpp.*
 import ghicpp.abi.gcc2.Gcc2
 import ghicpp.abi.itanium.TypeinfoReader
+import ghicpp.abi.itanium.rttiOf
 import ghicpp.abi.itanium.secondaryVtables
+import ghicpp.abi.itanium.vbaseOffset
 import ghidra.app.util.demangler.DemangledDataType
 import ghidra.app.util.demangler.DemangledFunction
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
+import ghidra.program.model.listing.CommentType
 import ghidra.program.model.listing.Data
 import ghidra.program.model.listing.FunctionSignature
 import ghidra.program.model.listing.Program
@@ -27,7 +30,7 @@ import ghidrakt.diagnose.DummySink
  * import made it, before Ghidra's lookup, which misses `std::_Ios_Openmode` filed under no namespace; null
  * for none.
  */
-class VftableBuilder(
+class VtableBuilder(
     internal val registry: DtmRegistry,
     internal val program: Program,
     private val sink: DiagnosticSink = DummySink,
@@ -53,6 +56,37 @@ class VftableBuilder(
                     base to abi.recordAt(program, sym.address).copy(internal = true)
             }
         }.mapValues { (_, tables) -> tables.distinctBy { it.second.address }.sortedBy { it.second.address } }
+    }
+
+    /**
+     * Labels and lays [record] as [ns]'s table serving [base], and returns its address point, where the
+     * [vftable] struct and the `vftable` label go. A record starting before its address point is labelled
+     * `vtable` at its start, and its [VtableRecord.header] is laid there. The ABI comments the header
+     * ([VtableLayout.headerComments]), with [virtualBases] naming its vbase offsets.
+     */
+    fun lay(
+        record: VtableRecord,
+        vftable: Structure?,
+        ns: Namespace,
+        base: String? = null,
+        virtualBases: List<String> = emptyList(),
+        source: SourceType = SourceType.IMPORTED,
+    ): Address {
+        val at = record.addressPoint
+        if (record.address != at) {
+            val label = ClassNaming.vtableLabel(record.internal, record.construction)
+            program.labelVtable(record.address, label, ns, source)
+        }
+        record.header?.let {
+            program.listing.setComment(record.address, CommentType.PLATE, "Vtable header for ${ns.qualifiedName}")
+            program.forceCreateData(record.address, registry.resolveLayout(it))
+        }
+        for ((addr, comment) in record.abi.headerComments(record, virtualBases)) {
+            program.listing.setComment(addr, CommentType.EOL, comment)
+        }
+        if (record.abi.laysVftableStruct) vftable?.let { program.forceCreateData(at, it) }
+        program.labelVtable(at, ClassNaming.vftableLabel(record.internal, record.construction, base), ns, source)
+        return at
     }
 
     /**
@@ -92,7 +126,7 @@ class VftableBuilder(
             val at = path.categoryPath.at(ClassNaming.vftableName(path, index, offsets.size, base))
             val vftable = internalVftable(at, ClassNaming.internalSlotCategory(path, i), sub.targets, abi)
             vftable.describeVxTable(leaf, ClassNaming.vftableLabel(internal = true, construction, base), offsets[index])
-            val laidAt = sub.record.lay(registry, program, vftable, ns, base, source = source)
+            val laidAt = lay(sub.record, vftable, ns, base, source = source)
             debug("vtable-secondary", "class=$leaf index=$index base=$base slots=${sub.targets.size}", address = laidAt)
         }
     }
@@ -144,7 +178,7 @@ class VftableBuilder(
             val vftable = internalVftable(at, ClassNaming.internalSlotCategory(path, i), targets, record.abi)
             val vfptrAt = classStruct?.vfptrOffsetOfBase(base)?.toLong()
             vftable.describeVxTable(leaf, ClassNaming.vftableLabel(internal = true, base = name), vfptrAt)
-            record.lay(registry, program, vftable, ns, name, source = source)
+            lay(record, vftable, ns, name, source = source)
             debug(
                 "vtable-secondary",
                 "class=$className index=$index base=$base slots=${targets.size}",
@@ -285,6 +319,27 @@ class VftableBuilder(
                 )
             }
         }
+}
+
+/** Labels [at], raising an existing label to [SourceType.IMPORTED], which is what [isVtableClaimed] reads. */
+internal fun Program.labelVtable(at: Address, label: String, ns: Namespace, source: SourceType) {
+    val sym = symbolTable.createLabel(at, label, ns, source)
+    if (source == SourceType.IMPORTED && sym.source != source) sym.source = source
+}
+
+/** Renames [ns]'s [from] label at [at] to [to], or drops it for a [to] already there. */
+private fun Program.renameVtableLabel(at: Address, from: String, to: String, ns: Namespace) {
+    if (from == to) return
+    val here = symbolTable.getSymbols(at).filter { it.parentNamespace == ns }
+    val old = here.firstOrNull { it.name == from } ?: return
+    when (val existing = here.firstOrNull { it.name == to }) {
+        null -> old.setName(to, old.source)
+
+        else -> {
+            if (old.source == SourceType.IMPORTED) existing.source = SourceType.IMPORTED
+            old.delete()
+        }
+    }
 }
 
 /**

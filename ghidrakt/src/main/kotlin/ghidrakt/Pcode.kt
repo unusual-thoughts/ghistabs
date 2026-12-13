@@ -71,7 +71,7 @@ fun VarnodeContext.inputValues(insn: Instruction): List<Pair<PcodeOp, List<Varno
     return insn.pcode.map { op ->
         val inputs = op.inputs.map(::value)
         fun both(f: (Varnode, Varnode) -> Varnode?) =
-            inputs.getOrNull(0)?.let { a -> inputs.getOrNull(1)?.let { b -> runCatching { f(a, b) }.getOrNull() } }
+            inputs[0]?.let { a -> inputs[1]?.let { b -> runCatching { f(a, b) }.getOrNull() } }
         op.output?.let { out ->
             written[out] = when (op.opcode) {
                 PcodeOp.COPY -> inputs[0]

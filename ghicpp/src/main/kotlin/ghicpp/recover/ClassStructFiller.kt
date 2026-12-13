@@ -2,7 +2,7 @@ package ghicpp.recover
 
 import ghicpp.*
 import ghicpp.abi.SlotDefinitions
-import ghicpp.abi.VftableBuilder
+import ghicpp.abi.VtableBuilder
 import ghicpp.abi.slots
 import ghicpp.dissect.Stores
 import ghicpp.dissect.fillData
@@ -36,7 +36,7 @@ class ClassStructFiller(
     private val dtm = program.dataTypeManager
     private val registry = DtmRegistry(dtm)
     private val vfptrs = BaseSplitter(registry, sink)
-    private val slots = VftableBuilder(registry, program, sink)
+    private val slots = VtableBuilder(registry, program, sink)
     private val vbases = VirtualBasePass(program, abi, sink)
 
     /**

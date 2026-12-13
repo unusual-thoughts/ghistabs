@@ -1,6 +1,7 @@
 package ghicpp.abi.itanium
 
 import ghicpp.*
+import ghicpp.abi.DESTRUCTOR_SLOTS
 import ghidra.app.util.demangler.DemangledAddressTable
 import ghidra.app.util.demangler.DemangledFunction
 import ghidra.app.util.demangler.DemangledObject
@@ -106,8 +107,16 @@ object Itanium : CxxAbi {
     /** A vtable's fixed header: `offset_to_top` and the rtti pointer. */
     fun vtablePrefixBytes(ptrSize: Int) = 2L * ptrSize.toLong()
 
+    override val secondariesFollowPrimary get() = true
+
+    /** The complete object destructor, then the deleting one (ABI §2.5.2). */
+    override val destructorSlots get() = DESTRUCTOR_SLOTS
+
     /** Found by its rtti word ([itaniumVtableRecord]), which says how long its header is. */
     override fun recordAt(program: Program, at: Address) = program.itaniumVtableRecord(at)
+
+    override fun headerComments(record: VtableRecord, virtualBases: List<String>) =
+        vtableHeaderComments(record, virtualBases)
 
     /** The header in front of the address point, laid just before it and labelled `_ZTV…` or `vtable`. */
     override fun ownsVftable(program: Program, vftable: Address): Boolean {
@@ -140,8 +149,6 @@ object Itanium : CxxAbi {
 
     override fun vfptrOffsetOf(record: VtableRecord, program: Program): Long? =
         record.readHeader(program)?.getScalar(OFFSET_TO_TOP)?.signedValue?.let { -it }
-
-    fun zti(className: String) = "$TYPEINFO_PREFIX${mangleClassName(className)}"
 
     /** A class name as Itanium mangles it: `3Foo`, `N3Foo3BarE`. A template's is returned as is. */
     fun mangleClassName(name: String): String {
