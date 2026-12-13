@@ -16,7 +16,6 @@ import ghicpp.abi.isTrivialStub
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.msvc.Msvc
 import ghicpp.abi.msvc.MsvcStructor
-import ghicpp.abi.ofVftable
 import ghicpp.abi.ofVtableSymbol
 import ghicpp.abi.unnamedPureStubs
 import ghicpp.abi.slotDefinition
@@ -28,13 +27,11 @@ import ghicpp.hierarchy.ClassHierarchy.Origin
 import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
-import ghidra.program.model.listing.Data
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
-import ghidra.program.model.symbol.SymbolType
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
 import kotlinx.serialization.Serializable

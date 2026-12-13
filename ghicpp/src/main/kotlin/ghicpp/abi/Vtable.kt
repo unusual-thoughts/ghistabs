@@ -1,13 +1,10 @@
 package ghicpp.abi
 
-import ghicpp.ClassNaming
 import ghicpp.CxxAbi
 import ghicpp.VtableRecord
 import ghidra.program.model.address.Address
-import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
-import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
 import ghidrakt.*
 
