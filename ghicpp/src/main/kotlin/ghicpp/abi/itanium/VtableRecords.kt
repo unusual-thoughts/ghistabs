@@ -3,7 +3,6 @@ package ghicpp.abi.itanium
 import ghicpp.ClassNaming
 import ghicpp.VtableRecord
 import ghicpp.abi.functionSlots
-import ghicpp.abi.labelVtable
 import ghicpp.abi.slots
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
@@ -11,7 +10,6 @@ import ghidra.program.model.listing.CommentType
 import ghidra.program.model.listing.Data
 import ghidra.program.model.listing.Program
 import ghidra.program.model.scalar.Scalar
-import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
 import ghidrakt.*
 import kotlin.math.abs
@@ -90,18 +88,16 @@ fun VtableRecord.vbaseOffset(program: Program, base: TypeinfoReader.Base) = vtab
 }
 
 /**
- * Lays [record]'s header and labels it `vtable`. Each word is commented with what it holds for [ns], whose
- * [virtualBases] name its vbase offsets.
+ * Lays [record]'s header. Each word is commented with what it holds for [className], whose [virtualBases] name
+ * its vbase offsets.
  */
 internal fun Program.layVtableHeader(
     record: VtableRecord,
     registry: DtmRegistry,
-    ns: Namespace,
+    className: String,
     virtualBases: List<String>,
-    source: SourceType,
 ) {
     val header = record.header ?: return
-    labelVtable(record.address, ClassNaming.vtableLabel(record.internal, record.construction), ns, source)
     forceCreateData(record.address, registry.resolveLayout(header))
     for (i in 0 until header.prefixWords) {
         record.fieldAddress(vtableOffsetField(i))?.let {
@@ -109,7 +105,7 @@ internal fun Program.layVtableHeader(
         }
     }
     record.fieldAddress(Itanium.RTTI)?.let {
-        listing.setComment(it, CommentType.EOL, rttiComment(record, ns.qualifiedName))
+        listing.setComment(it, CommentType.EOL, rttiComment(record, className))
     }
 }
 

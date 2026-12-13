@@ -59,8 +59,9 @@ class VtableBuilder(
 
     /**
      * Labels and lays [record] as [ns]'s table serving [base], and returns its address point, where the
-     * [vftable] struct and the `vftable` label go. The ABI lays what is in front of the address point
-     * ([VtableLayout.layHeader]), commented for [ns], whose [virtualBases] name its vbase offsets.
+     * [vftable] struct and the `vftable` label go. A record starting before its address point is labelled
+     * `vtable` at its start. The ABI lays what is in front of the address point ([VtableLayout.layHeader]),
+     * commented for [ns], whose [virtualBases] name its vbase offsets.
      */
     fun lay(
         record: VtableRecord,
@@ -71,7 +72,11 @@ class VtableBuilder(
         source: SourceType = SourceType.IMPORTED,
     ): Address {
         val at = record.addressPoint
-        with(record.abi) { program.layHeader(record, registry, ns, virtualBases, source) }
+        if (record.address != at) {
+            val label = ClassNaming.vtableLabel(record.internal, record.construction)
+            program.labelVtable(record.address, label, ns, source)
+        }
+        with(record.abi) { program.layHeader(record, registry, ns.qualifiedName, virtualBases) }
         if (record.abi.laysVftableStruct) vftable?.let { program.forceCreateData(at, it) }
         program.labelVtable(at, ClassNaming.vftableLabel(record.internal, record.construction, base), ns, source)
         return at

@@ -12,7 +12,6 @@ import ghidra.program.model.data.LongLongDataType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
-import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.Symbol
 import ghidrakt.*
 
@@ -119,10 +118,9 @@ object Itanium : CxxAbi {
     override fun Program.layHeader(
         record: VtableRecord,
         registry: DtmRegistry,
-        ns: Namespace,
+        className: String,
         virtualBases: List<String>,
-        source: SourceType,
-    ) = layVtableHeader(record, registry, ns, virtualBases, source)
+    ) = layVtableHeader(record, registry, className, virtualBases)
 
     /** The header in front of the address point, laid just before it and labelled `_ZTV…` or `vtable`. */
     override fun ownsVftable(program: Program, vftable: Address): Boolean {

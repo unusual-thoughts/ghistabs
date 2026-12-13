@@ -7,7 +7,6 @@ import ghidra.program.model.data.StructureDataType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
-import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.Symbol
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
@@ -195,16 +194,11 @@ interface VtableLayout {
     val destructorSlots: Int get() = 1
 
     /**
-     * Lays and labels what [record] holds in front of its address point, for [ns], whose [virtualBases]
+     * Lays what [record] holds in front of its address point, commented for [className], whose [virtualBases]
      * name its vbase offsets. Only Itanium's records have a header there.
      */
-    fun Program.layHeader(
-        record: VtableRecord,
-        registry: DtmRegistry,
-        ns: Namespace,
-        virtualBases: List<String>,
-        source: SourceType,
-    ) = Unit
+    fun Program.layHeader(record: VtableRecord, registry: DtmRegistry, className: String, virtualBases: List<String>) =
+        Unit
 
     /** Whether a `_vftable` struct is laid over the slots at the address point. */
     val laysVftableStruct: Boolean get() = true

@@ -16,8 +16,6 @@ import ghidra.program.model.data.ShortDataType
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.CommentType
 import ghidra.program.model.listing.Program
-import ghidra.program.model.symbol.Namespace
-import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.Symbol
 import ghidrakt.*
 
@@ -223,9 +221,8 @@ sealed interface Gcc2Abi : CxxAbi {
     override fun Program.layHeader(
         record: VtableRecord,
         registry: DtmRegistry,
-        ns: Namespace,
+        className: String,
         virtualBases: List<String>,
-        source: SourceType,
     ) = listing.setComment(record.address, CommentType.EOL, "gcc 2.x vtable: reserved entry, then the slots")
 
     /**
