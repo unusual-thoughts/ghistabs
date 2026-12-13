@@ -205,7 +205,7 @@ class SymbolApplier(private val ctx: ImportContext<*>, private val registry: Dat
             for (sym in harvested.cu?.statics.orEmpty()) {
                 ctx.monitor.increment()
                 try {
-                    if (applyStatic(sym)) globals++
+                    if (sym.applyStatic()) globals++
                 } catch (t: Throwable) {
                     err("apply-error", "symbol ${sym.body.name} in $cu: ${t.message}")
                 }
@@ -649,31 +649,30 @@ class SymbolApplier(private val ctx: ImportContext<*>, private val registry: Dat
         }
     }
 
-    private fun applyStatic(sym: StaticSymbol): Boolean {
-        val decl = sym.body
-        val addr = ctx.resolver.forSymbol(sym) ?: run {
-            warn("unresolved-symbol", "static ${decl.name}")
-            debug("static-skipped", "addr=${decl.name} reason=unresolved-symbol")
+    private fun StaticSymbol.applyStatic(): Boolean {
+        val addr = ctx.resolver.forSymbol(this) ?: run {
+            warn("unresolved-symbol", "static ${body.name}")
+            debug("static-skipped", "addr=${body.name} reason=unresolved-symbol")
             return false
         }
 
-        ensureStabLabel(addr, sym.body.name)
+        ensureStabLabel(addr, body.name)
 
-        val dt = registry.resolveRef(decl.type) ?: run {
-            degradation("global-untyped", decl.name, "unresolved ${decl.type}", addr)
+        val dt = registry.resolveRef(body.type) ?: run {
+            degradation("global-untyped", body.name, "unresolved ${body.type}", addr)
             return false
         }
         registry.reasonFor(dt)?.let { reason ->
             degradation(
                 "global-typed-$reason",
-                sym.body.name,
+                body.name,
                 "type=${dt.pathName}",
                 addr,
             )
         }
 
-        val owner = sym.enclosingFunction
-        if (ctx.options.applyPlateComments && decl.scope == StaticScope.FUNCTION && owner != null) {
+        val owner = enclosingFunction
+        if (ctx.options.applyPlateComments && body.scope == StaticScope.FUNCTION && owner != null) {
             listing.setComment(addr, CommentType.PLATE, "static local of ${Demangler.name(owner)}()")
             debug("static-local-plate", address = addr)
         }
@@ -681,7 +680,7 @@ class SymbolApplier(private val ctx: ImportContext<*>, private val registry: Dat
         try {
             // Cygwin PE with no .rdata section puts const data in .text, where it gets disassembled.
             val placed = ctx.program
-                .forceCreateData(addr, dt) { debug("code-cleared-for-data", decl.name, address = addr) }
+                .forceCreateData(addr, dt) { debug("code-cleared-for-data", body.name, address = addr) }
 
             // createData returns the data *covering* addr, which under CLEAR_ALL_CONFLICT_DATA can be
             // a larger item that already holds this type — isExistingNonDynamicType returns it as a
@@ -689,7 +688,7 @@ class SymbolApplier(private val ctx: ImportContext<*>, private val registry: Dat
             if (placed.minAddress != addr) {
                 warn(
                     "global-offcut-in-larger-data",
-                    "${decl.name} at $addr: ${dt.name} lands inside " +
+                    "${body.name} at $addr: ${dt.name} lands inside " +
                         "${placed.dataType.name}@${placed.minAddress}",
                     addr,
                 )
@@ -699,7 +698,7 @@ class SymbolApplier(private val ctx: ImportContext<*>, private val registry: Dat
             }
             debug("global-applied", "dt=${dt.displayName}", address = addr)
         } catch (e: Exception) {
-            err("apply-error", "global ${decl.name} at $addr: ${e.message}", addr)
+            err("apply-error", "global ${body.name} at $addr: ${e.message}", addr)
             return false
         }
         return true

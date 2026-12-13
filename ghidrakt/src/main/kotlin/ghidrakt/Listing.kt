@@ -34,6 +34,9 @@ val CodeUnit.range get() = minAddress..maxAddress
 fun PseudoDisassembler.instructionAt(addr: Address): Instruction? =
     runCatching { disassemble(addr) }.getOrNull()?.takeIf { it.length > 0 }
 
+fun Listing.overlapsInstructions(range: AddressRange): Boolean = range.length != 0L &&
+    (getInstructionContaining(range.minAddress) != null || getInstructions(AddressSet(range), true).any())
+
 /**
  * Clear any instructions covering [range]; true if there were any. An empty [range]
  * (a `Dynamic` type that would not resolve) clears nothing rather than guess a span.
@@ -41,14 +44,8 @@ fun PseudoDisassembler.instructionAt(addr: Address): Instruction? =
  * *Anywhere* in the range, not just at its first byte: `createData` refuses the whole span if one
  * instruction sits anywhere in it.
  */
-fun Listing.clearAnyDisassembly(range: AddressRange): Boolean {
-    val covered = range.length != 0L && (
-        getInstructionContaining(range.minAddress) != null ||
-            getInstructions(AddressSet(range.minAddress, range.maxAddress), true).hasNext()
-        )
-    if (!covered) return false
-    clearCodeUnits(range.minAddress, range.maxAddress, false)
-    return true
+fun Listing.clearAnyDisassembly(range: AddressRange): Boolean = overlapsInstructions(range).also { covered ->
+    if (covered) clearCodeUnits(range.minAddress, range.maxAddress, false)
 }
 
 /**

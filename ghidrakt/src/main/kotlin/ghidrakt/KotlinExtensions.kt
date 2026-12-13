@@ -57,6 +57,10 @@ class MemoNull<T, R>(private val f: (T) -> R?) : (T) -> R? {
     override fun invoke(arg: T): R? = if (arg in cache) cache[arg] else f(arg).also { cache[arg] = it }
 }
 
+/** [this] rounded up to a multiple of [n]; itself where [n] isn't positive. */
+fun Long.alignedTo(n: Long) = if (n <= 0) this else (this + n - 1) / n * n
+fun Int.alignedTo(n: Int) = if (n <= 0) this else (this + n - 1) / n * n
+
 fun Int.withLength(len: Int) = this..<this + len
 
 /** Whether these share an element with [other]; an empty range shares none. */

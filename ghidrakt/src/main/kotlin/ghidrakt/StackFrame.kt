@@ -113,9 +113,8 @@ fun Function.staleFrameShift(offsets: Collection<Int>, span: AddressSetView): In
         // Above that, the saves themselves and the epilogue's `lea -saves(%ebp),%esp`.
         .filterTo(mutableSetOf()) { it < -saves }
     val hfp = 2 * word
-    fun align(n: Int, a: Int) = (n + a - 1) / a * a
     val shifts = (listOf(word) + FRAME_ALIGNMENTS).flatMap { a ->
-        (0..saves step word).map { stale -> align(hfp + saves, a) - align(hfp + stale, a) }
+        (0..saves step word).map { stale -> (hfp + saves).alignedTo(a) - (hfp + stale).alignedTo(a) }
     }.toSortedSet()
     return shifts.maxBy { shift -> offsets.count { it - shift in used } }
 }
