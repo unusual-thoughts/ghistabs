@@ -287,3 +287,31 @@ fun Program.definedVtableRecord(at: Address, abi: CxxAbi): VtableRecord? =
  * vtables is one a base introduced.
  */
 fun Function.isTrivialStub() = footprint()?.run { !calls && !storesOutside && !storesInside } == true
+
+/** Whether this function never returns: Ghidra says so, or no path through it exits ([Footprint.exits]). */
+fun Function.neverReturns() = hasNoReturn() || footprint()?.exits == false
+
+/**
+ * Of the functions these tables hold, the unnamed pure virtual stubs. Such a stub never returns, as it aborts, and
+ * it fills more than one slot. A function the analysis wrongly thinks never returns fills one. The tables are
+ * primary ones.
+ */
+fun Collection<List<Function?>>.unnamedPureStubs(): Set<Function> =
+    slotsHeld().filter { (f, held) -> held.flatten().toSet().size > 1 && f.neverReturns() }.keys
+
+/**
+ * Of the functions these tables hold, those the linker folded alike. A class's table keeps its base's functions in
+ * the slots the base's table has them in, so a function was folded when two tables hold it in slots that don't
+ * overlap. It was also folded when two tables each hold it in more than one slot, as two virtuals of one class can
+ * be folded into each other. A function only one table repeats doesn't count, as a table misread from an array of
+ * function pointers may repeat a function anywhere. An unnamed pure virtual stub doesn't count either
+ * ([unnamedPureStubs]). The tables are primary ones.
+ */
+fun Collection<List<Function?>>.foldedAcrossSlots(): Set<Function> = slotsHeld().filter { (f, held) ->
+    (held.any { a -> held.any { b -> a.none(b::contains) } } || held.count { it.size > 1 } > 1) && !f.neverReturns()
+}.keys
+
+/** Each function these tables hold, with the slots each table holds it in. */
+private fun Collection<List<Function?>>.slotsHeld(): Map<Function, List<Set<Int>>> = flatMap { fs ->
+    fs.mapIndexedNotNull { i, f -> f?.let { it to i } }.groupBy({ it.first }, { it.second }).toList()
+}.groupBy({ it.first }, { it.second.toSet() })

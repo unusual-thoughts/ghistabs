@@ -65,6 +65,14 @@ internal class BaseCandidates(
 
     private fun length(c: ClassDecl) = slots[c]?.size ?: 0
 
+    /** The functions the tables hold in different slots, which the linker folded ([foldedAcrossSlots]). */
+    private val acrossSlots by lazy {
+        slots.map { (c, fs) -> fs.mapIndexed { i, f -> f.takeUnless { i in pure[c].orEmpty() } } }.foldedAcrossSlots()
+    }
+
+    /** Whether the linker folded functions alike, as some are in different slots ([acrossSlots]). */
+    private val linkerFolds get() = acrossSlots.isNotEmpty()
+
     private fun add(derived: ClassDecl, base: ClassDecl, why: String) {
         if (derived == base) return
         byClass.getOrPut(derived) { mutableSetOf() } += base
@@ -169,7 +177,9 @@ internal class BaseCandidates(
      * other is a deleting destructor that calls the destructor of a class other than the ones holding it
      * ([destroyedBy]). Each of those classes has an empty destructor of its own, and derives from that class. The
      * base's destructor need not be seen destroying: a root class's destructor calls no other. Such a destructor
-     * says nothing either about a slot a class inherits past a base ([inheritsPast]).
+     * says nothing either about a slot a class inherits past a base ([inheritsPast]). A function the tables hold in
+     * different slots is folded as well ([foldedAcrossSlots]). Its binary was linked with folding, so there a class
+     * derives from the introducer only when they share two functions.
      */
     fun addSharedSlots(uses: Dissections) {
         val all = slots.flatMap { (c, fs) -> fs.mapIndexedNotNull { i, f -> f?.let { Triple(it, i, c) } } }
@@ -180,6 +190,7 @@ internal class BaseCandidates(
             .groupBy({ it.first to it.second }, { it.third })
         val ties = mutableMapOf<List<ClassDecl>, MutableList<String>>()
         val past = mutableMapOf<Pair<ClassDecl, ClassDecl>, MutableList<String>>()
+        val shared = mutableMapOf<Pair<ClassDecl, ClassDecl>, MutableList<String>>()
         for ((func, at) in held.groupBy { it.first }) {
             if (at.map { it.second }.distinct().size != 1) continue
             val slot = "${func.name} in slot ${at.first().second}"
@@ -202,13 +213,21 @@ internal class BaseCandidates(
                     cls.inheritsPast(introducer, slots, holders, ::length) ->
                         past.getOrPut(cls to introducer) { mutableListOf() } += slot
 
-                    else -> add(cls, introducer, how)
+                    else -> shared.getOrPut(cls to introducer) { mutableListOf() } += how
                 }
             }
         }
-
+        shared.forEach { (cls, introducer), hows -> addShared(cls, introducer, hows) }
         ties.forEach { (classes, shared) -> classes.logTie(shared) }
         past.forEach { (cls, introducer), shared -> cls.logSlotDropped(introducer, shared) }
+    }
+
+    /** Makes [introducer] a base of [cls], off the functions they share, unless only one where the linker folds. */
+    private fun addShared(cls: ClassDecl, introducer: ClassDecl, hows: List<String>) = when {
+        linkerFolds && hows.size < 2 ->
+            debug("base-slot-doubted", "${cls.name} : ${introducer.name} only as it ${hows.single()}", cls.at)
+
+        else -> hows.forEach { add(cls, introducer, it) }
     }
 
     private fun Collection<ClassDecl>.logTie(shared: List<String>) {
@@ -247,8 +266,9 @@ internal class BaseCandidates(
         .onEach { (f, cs) -> debug("base-slot-folded", "${f.name} is folded alike across ${cs.names}", f.entryPoint) }
         .keys
 
-    private fun Function.isFolded(holders: List<ClassDecl>, uses: Dissections) = isTrivialStub() ||
-        uses.destroyedBy(this, anyCallee = true).let { it.isNotEmpty() && it.none { c -> c in holders } }
+    private fun Function.isFolded(holders: List<ClassDecl>, uses: Dissections) =
+        this in acrossSlots || isTrivialStub() ||
+            uses.destroyedBy(this, anyCallee = true).let { it.isNotEmpty() && it.none { c -> c in holders } }
 
     /**
      * Whether this class's table is [pure] where [other]'s holds a function, and [other]'s nowhere this one's isn't:
@@ -431,15 +451,15 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         val own = targets.mapValues { (_, ats) ->
             ats.map { at -> at.takeIf { it.offset != 0L }?.let { program.slotFunction(it, PlainVtables) } }
         }
-        // An unnamed pure virtual stub never returns: it aborts.
-        val slots = own.mapValues { (_, fs) -> fs.map { f -> f?.takeUnless { it.hasNoReturn() } } }
+        val stubs = own.values.unnamedPureStubs()
+        val slots = own.mapValues { (_, fs) -> fs.map { f -> f?.takeUnless { it.hasNoReturn() || it in stubs } } }
         // Read the slots' functions too. addDeletingSlots needs the destructors that deleting destructors call, and
         // the class pass reads the same functions next, through the same cache.
         val held = slots.values.flatMapTo(mutableSetOf()) { it.filterNotNull() }
         val holders = holders(classes)
         uses = ThisFunctionDissector(program, classes, sink, cache).readStorers(monitor, held)
         monitor.message = "Inferring bases from constructors"
-        val candidates = BaseCandidates(slots, pureSlots(targets, own), sink)
+        val candidates = BaseCandidates(slots, pureSlots(targets, own, stubs), sink)
         candidates.inferBases(classes, uses, classes.associateWith { subobjects(it, uses) })
         program.bookmarkTies(candidates.tied)
         for (v in vtt) {
@@ -525,21 +545,16 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
     /**
      * The indices of each class's primary table's pure virtual slots, off what its slots point at ([targets]) and
      * the program's own functions those are ([own]): null, a pure virtual stub [PlainVtables] names
-     * ([holdsPureVirtualStub]), or an unnamed one, which never returns and fills more than one slot. A function the
-     * analysis wrongly thinks never returns fills one.
+     * ([holdsPureVirtualStub]), or one of the unnamed [stubs] ([unnamedPureStubs]).
      */
     private fun pureSlots(
         targets: Map<PlainClass, List<Address>>,
         own: Map<PlainClass, List<Function?>>,
-    ): Map<PlainClass, Set<Int>> {
-        val slotsHeld = own.values.flatMap { fs -> fs.withIndex().mapNotNull { (i, f) -> f?.let { it to i } } }
-            .groupBy({ it.first }, { it.second }).mapValues { it.value.toSet().size }
-        return targets.mapValues { (cls, ats) ->
-            ats.indices.filterTo(mutableSetOf()) { i ->
-                val f = own.getValue(cls)[i]
-                ats[i].offset == 0L || program.holdsPureVirtualStub(ats[i], PlainVtables::isPureVirtualStub) ||
-                    (f != null && f.hasNoReturn() && slotsHeld.getValue(f) > 1)
-            }
+        stubs: Set<Function>,
+    ) = targets.mapValues { (cls, ats) ->
+        ats.indices.filterTo(mutableSetOf()) { i ->
+            ats[i].offset == 0L || program.holdsPureVirtualStub(ats[i], PlainVtables::isPureVirtualStub) ||
+                own.getValue(cls)[i] in stubs
         }
     }
 
