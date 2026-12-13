@@ -102,6 +102,12 @@ interface StructorConvention {
     /** The names of a scalar `operator new(size)`, mangled and demangled. Not `new[]`'s, which adds a cookie. */
     val operatorNewNames: Set<String> get() = mangledOperatorNew + DEMANGLED_OPERATOR_NEW
 
+    /** What the destructor a vftable slot holds is called in [className]. */
+    fun slotDestructorName(className: String) = "~$className"
+
+    /** How many vftable slots a virtual destructor takes. */
+    val destructorSlots: Int get() = 1
+
     /** `operator new(size)` as this ABI mangles it, for each `size_t`. */
     val mangledOperatorNew: Set<String> get() = emptySet()
 

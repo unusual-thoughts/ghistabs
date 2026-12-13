@@ -125,6 +125,9 @@ object Msvc : CxxAbi {
     override fun demangledVtableClass(obj: DemangledObject) =
         obj.namespaces.qualifiedName.takeIf { obj.name.trim('`', '\'') == ClassNaming.VFTABLE && it.isNotEmpty() }
 
+    /** The scalar deleting destructor, which frees the one object it destroys. */
+    override fun slotDestructorName(className: String) = MsvcStructor.SCALAR_DELETING_DESTRUCTOR.displayName(className)
+
     /** By its code (`??0`, `??_G`), whichever class it is in. */
     override fun structorOf(mangled: String, className: String?) = MsvcStructor.entries.firstOrNull {
         mangled.startsWith(it.code)

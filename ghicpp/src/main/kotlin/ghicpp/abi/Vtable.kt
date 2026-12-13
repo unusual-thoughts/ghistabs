@@ -3,14 +3,12 @@ package ghicpp.abi
 import ghicpp.ClassNaming
 import ghicpp.CxxAbi
 import ghicpp.VtableRecord
-import ghicpp.abi.msvc.msvcSubobjectOffset
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
-import ghidra.program.model.symbol.Symbol
 import ghidrakt.*
 
 /** The functions the slots point at, in order ([functionSlots]). */
@@ -107,76 +105,6 @@ fun Program.importedFunction(pfn: Address, target: Address): Function? =
     functionManager.getFunctionAt(target)?.takeIf { it.isThunk }?.takeIf { thunk ->
         relocationTable.getRelocations(pfn).any { it.symbolName == thunk.name }
     }
-
-/** Labels [at], raising an existing label to [SourceType.IMPORTED], which is what [isVtableClaimed] reads. */
-internal fun Program.labelVtable(at: Address, label: String, ns: Namespace, source: SourceType) {
-    val sym = symbolTable.createLabel(at, label, ns, source)
-    if (source == SourceType.IMPORTED && sym.source != source) sym.source = source
-}
-
-/** Renames [ns]'s [from] label at [at] to [to], or drops it for a [to] already there. */
-fun Program.renameVtableLabel(at: Address, from: String, to: String, ns: Namespace) {
-    if (from == to) return
-    val here = symbolTable.getSymbols(at).filter { it.parentNamespace == ns }
-    val old = here.firstOrNull { it.name == from } ?: return
-    when (val existing = here.firstOrNull { it.name == to }) {
-        null -> old.setName(to, old.source)
-
-        else -> {
-            if (old.source == SourceType.IMPORTED) existing.source = SourceType.IMPORTED
-            old.delete()
-        }
-    }
-}
-
-/**
- * Whether [label], one of a class's vftable labels, marks its primary table. Once there are several, the
- * record says: an Itanium primary's header is `vtable`, not `internal_vtable`; a gcc 2.x primary has its
- * class's own `_vt` symbol; an MSVC one's complete object locator gives offset 0.
- */
-fun Program.isPrimaryVftable(label: Symbol): Boolean =
-    msvcSubobjectOffset(label.address)?.let { it == 0 } ?: when (label.name) {
-        ClassNaming.VFTABLE -> true
-
-        ClassNaming.vftableLabel(internal = true) -> false
-
-        else -> listing.getDataBefore(label.address)?.takeIf { it.maxAddress.next() == label.address }
-            ?.let { symbolTable.getSymbols(it.address) }.orEmpty()
-            .any { it.name == ClassNaming.VTABLE && it.parentNamespace == label.parentNamespace } ||
-            symbolTable.getSymbols(label.address).any {
-                CxxAbi.ofVtableSymbol(it.name)?.isPrimaryTableSymbol(it) == true
-            }
-    }
-
-/**
- * The struct of the table [label] marks: the one laid there, or for gcc 2.x, which lays none, the one
- * [ClassNaming.vftableName] names for a primary among as many tables as its class has labels:
- * `<leaf>_vftable_for_<Base>` for `vftable_for_<Base>`, and for `vftable`, `<leaf>_vftable` when it is the
- * class's only table, else Ghidra's numbered fallback.
- */
-fun Program.vftableStructAt(label: Symbol): Structure? {
-    (listing.getDataAt(label.address)?.dataType as? Structure)?.takeIf { "_${ClassNaming.VFTABLE}" in it.name }
-        ?.let { return it }
-    val base = when {
-        label.name.startsWith(ClassNaming.VFTABLE_FOR) -> label.name.removePrefix(ClassNaming.VFTABLE_FOR)
-        label.name == ClassNaming.VFTABLE -> null
-        else -> return null
-    }
-    val ns = label.parentNamespace
-    val count = symbolTable.getSymbols(ns).iterator().asSequence().count { ClassNaming.isClassVftableLabel(it.name) }
-    val category = ClassNaming.vftableCategory(ns)
-    // The leaf may spell the class otherwise than the namespace does, so the name is matched as a suffix.
-    val suffix = ClassNaming.vftableName(category.at("_${ClassNaming.VFTABLE}"), 0, count, base)
-    return dataTypeManager.getCategory(category)?.dataTypes.orEmpty().filterIsInstance<Structure>()
-        .firstOrNull { it.name.endsWith(suffix) }
-}
-
-/**
- * Whether the stabs import already laid [record]: an [SourceType.IMPORTED] vftable label at its address
- * point. A sweep's labels are [SourceType.ANALYSIS], so a later sweep lays the table again.
- */
-fun Program.isVtableClaimed(record: VtableRecord): Boolean = symbolTable.getSymbols(record.addressPoint)
-    .any { it.source == SourceType.IMPORTED && ClassNaming.isClassVftableLabel(it.name) }
 
 /**
  * The record at [at] as [abi] reads it; null where memory holds no bytes, as at the EXTERNAL label of a
