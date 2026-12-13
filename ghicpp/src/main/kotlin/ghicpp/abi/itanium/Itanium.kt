@@ -115,12 +115,8 @@ object Itanium : CxxAbi {
     /** Found by its rtti word ([itaniumVtableRecord]), which says how long its header is. */
     override fun recordAt(program: Program, at: Address) = program.itaniumVtableRecord(at)
 
-    override fun Program.layHeader(
-        record: VtableRecord,
-        registry: DtmRegistry,
-        className: String,
-        virtualBases: List<String>,
-    ) = layVtableHeader(record, registry, className, virtualBases)
+    override fun Program.layHeader(record: VtableRecord, className: String, virtualBases: List<String>) =
+        layVtableHeader(record, className, virtualBases)
 
     /** The header in front of the address point, laid just before it and labelled `_ZTV…` or `vtable`. */
     override fun ownsVftable(program: Program, vftable: Address): Boolean {

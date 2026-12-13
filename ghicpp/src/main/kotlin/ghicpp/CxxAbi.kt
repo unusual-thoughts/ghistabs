@@ -9,7 +9,6 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.Symbol
 import ghidra.util.task.TaskMonitor
-import ghidrakt.*
 
 /** `operator new` as Ghidra's demanglers name the function: a symbol name has no space. */
 const val OPERATOR_NEW = "operator_new"
@@ -197,8 +196,7 @@ interface VtableLayout {
      * Lays what [record] holds in front of its address point, commented for [className], whose [virtualBases]
      * name its vbase offsets. Only Itanium's records have a header there.
      */
-    fun Program.layHeader(record: VtableRecord, registry: DtmRegistry, className: String, virtualBases: List<String>) =
-        Unit
+    fun Program.layHeader(record: VtableRecord, className: String, virtualBases: List<String>) = Unit
 
     /** Whether a `_vftable` struct is laid over the slots at the address point. */
     val laysVftableStruct: Boolean get() = true

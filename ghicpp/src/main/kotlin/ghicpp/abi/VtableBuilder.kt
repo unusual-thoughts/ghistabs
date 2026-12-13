@@ -76,7 +76,11 @@ class VtableBuilder(
             val label = ClassNaming.vtableLabel(record.internal, record.construction)
             program.labelVtable(record.address, label, ns, source)
         }
-        with(record.abi) { program.layHeader(record, registry, ns.qualifiedName, virtualBases) }
+        record.header?.let { header ->
+            program.forceCreateData(record.address, registry.resolveLayout(header))
+        }
+
+        with(record.abi) { program.layHeader(record, ns.qualifiedName, virtualBases) }
         if (record.abi.laysVftableStruct) vftable?.let { program.forceCreateData(at, it) }
         program.labelVtable(at, ClassNaming.vftableLabel(record.internal, record.construction, base), ns, source)
         return at

@@ -7,11 +7,7 @@ import ghicpp.thisIndex
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
-import ghidra.program.model.pcode.HighFunction
-import ghidra.program.model.pcode.HighVariable
-import ghidra.program.model.pcode.PcodeOp
-import ghidra.program.model.pcode.Varnode
-import ghidra.program.model.pcode.VarnodeAST
+import ghidra.program.model.pcode.*
 import ghidrakt.*
 
 /** The object a call is made on, as the calling function has it. */

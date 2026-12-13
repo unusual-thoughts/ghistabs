@@ -91,14 +91,8 @@ fun VtableRecord.vbaseOffset(program: Program, base: TypeinfoReader.Base) = vtab
  * Lays [record]'s header. Each word is commented with what it holds for [className], whose [virtualBases] name
  * its vbase offsets.
  */
-internal fun Program.layVtableHeader(
-    record: VtableRecord,
-    registry: DtmRegistry,
-    className: String,
-    virtualBases: List<String>,
-) {
+internal fun Program.layVtableHeader(record: VtableRecord, className: String, virtualBases: List<String>) {
     val header = record.header ?: return
-    forceCreateData(record.address, registry.resolveLayout(header))
     for (i in 0 until header.prefixWords) {
         record.fieldAddress(vtableOffsetField(i))?.let {
             listing.setComment(it, CommentType.EOL, prefixKind(i, header.prefixWords, virtualBases))

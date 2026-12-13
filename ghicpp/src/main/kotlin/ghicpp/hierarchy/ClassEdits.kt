@@ -6,7 +6,9 @@ import ghicpp.ClassHierarchyRecords.Companion.writeClassEdit
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.dissect.updateFieldTypes
 import ghicpp.hierarchy.ClassHierarchy.*
-import ghidra.program.model.data.*
+import ghidra.program.model.data.Category
+import ghidra.program.model.data.DataTypeComponent
+import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass

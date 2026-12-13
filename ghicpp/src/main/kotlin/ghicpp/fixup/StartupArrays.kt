@@ -6,7 +6,6 @@ import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.data.ArrayDataType
 import ghidra.program.model.data.DataUtilities.ClearDataMode
 import ghidra.program.model.data.PointerDataType
-import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Instruction
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
