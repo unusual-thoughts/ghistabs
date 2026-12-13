@@ -15,28 +15,8 @@ import ghidra.program.model.symbol.Symbol
 import ghidra.program.model.symbol.SymbolType
 import ghidrakt.*
 
-// A class's vftables as laid and labelled: their labels, the struct over each, and where each one's slots are.
-
-/** Labels [at], raising an existing label to [SourceType.IMPORTED], which is what [isVtableClaimed] reads. */
-internal fun Program.labelVtable(at: Address, label: String, ns: Namespace, source: SourceType) {
-    val sym = symbolTable.createLabel(at, label, ns, source)
-    if (source == SourceType.IMPORTED && sym.source != source) sym.source = source
-}
-
-/** Renames [ns]'s [from] label at [at] to [to], or drops it for a [to] already there. */
-fun Program.renameVtableLabel(at: Address, from: String, to: String, ns: Namespace) {
-    if (from == to) return
-    val here = symbolTable.getSymbols(at).filter { it.parentNamespace == ns }
-    val old = here.firstOrNull { it.name == from } ?: return
-    when (val existing = here.firstOrNull { it.name == to }) {
-        null -> old.setName(to, old.source)
-
-        else -> {
-            if (old.source == SourceType.IMPORTED) existing.source = SourceType.IMPORTED
-            old.delete()
-        }
-    }
-}
+// A class's vftables as laid and labelled, read back: which label is the primary, the struct over each, and
+// where each one's slots are. [VftableBuilder] lays and labels them.
 
 /**
  * Whether [label], one of a class's vftable labels, marks its primary table. Once there are several, the

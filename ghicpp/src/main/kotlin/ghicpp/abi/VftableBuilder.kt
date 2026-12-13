@@ -289,6 +289,27 @@ class VftableBuilder(
         }
 }
 
+/** Labels [at], raising an existing label to [SourceType.IMPORTED], which is what [isVtableClaimed] reads. */
+internal fun Program.labelVtable(at: Address, label: String, ns: Namespace, source: SourceType) {
+    val sym = symbolTable.createLabel(at, label, ns, source)
+    if (source == SourceType.IMPORTED && sym.source != source) sym.source = source
+}
+
+/** Renames [ns]'s [from] label at [at] to [to], or drops it for a [to] already there. */
+private fun Program.renameVtableLabel(at: Address, from: String, to: String, ns: Namespace) {
+    if (from == to) return
+    val here = symbolTable.getSymbols(at).filter { it.parentNamespace == ns }
+    val old = here.firstOrNull { it.name == from } ?: return
+    when (val existing = here.firstOrNull { it.name == to }) {
+        null -> old.setName(to, old.source)
+
+        else -> {
+            if (old.source == SourceType.IMPORTED) existing.source = SourceType.IMPORTED
+            old.delete()
+        }
+    }
+}
+
 /**
  * The definition a vftable slot holding a function with [signature] calls through, named [name] in [category]:
  * the signature, but never `noreturn`. A call through a slot reaches whichever override the object's vptr
