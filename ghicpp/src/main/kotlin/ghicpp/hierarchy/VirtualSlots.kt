@@ -97,7 +97,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     private fun held(slot: VirtualSlot): Function? {
         val at = pointee(slot) ?: return null
         val f = program.functionManager.getFunctionAt(at) ?: return null
-        return f.orThunked.takeUnless { it.isExternal || isPureVirtualStub(it.name) }
+        return f.orThunked.takeUnless { it.isExternal || PlainVtables.isPureVirtualStub(it.name) }
     }
 
     /**
@@ -180,8 +180,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val unique = struct.freeFieldName(name, field)
         return field.fieldName != unique && runCatching {
             field.fieldName = unique
-            ((field.dataType as? Pointer)?.dataType as? FunctionDefinition)
-                ?.let { def -> runCatching { def.name = unique } }
+            field.definition?.let { def -> runCatching { def.name = unique } }
         }.onFailure { skipped += "${struct.name}.${field.fieldName}: ${it.message}" }.isSuccess
     }
 
@@ -234,7 +233,8 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val category = old.categoryPath.takeIf { again || it.isAncestorOrSelf(struct.categoryPath) }
             ?: struct.categoryPath
         // A destructor is named after the table's own class, as [renameDestructor] names one.
-        val leaf = owner[slot.table]?.name?.takeIf { isDestructor(overrides[chosen].slot) }?.let(::destructorName)
+        val leaf = owner[slot.table]?.name?.takeIf { isDestructor(overrides[chosen].slot) }
+            ?.let(vtableAbi::slotDestructorName)
             ?: from.name
         val name = struct.freeFieldName(leaf, field) {
             dtm.getDataType(category, it).let { dt -> dt == null || (again && dt == old) }
@@ -262,7 +262,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     private fun holdsStub(slot: VirtualSlot): Boolean {
         val def = definition(slot) ?: return false
         return !(def.arguments.isNotEmpty() && field(slot)?.second?.let(::isTypedOff) != true) &&
-            pointee(slot)?.let { program.holdsPureVirtualStub(it, ::isPureVirtualStub) } == true
+            pointee(slot)?.let { program.holdsPureVirtualStub(it, PlainVtables::isPureVirtualStub) } == true
     }
 
     private fun isTypedOff(field: DataTypeComponent) = field.comment?.startsWith(TYPED_OFF) == true
@@ -281,8 +281,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         return struct to struct.getComponent(laid.componentIndex)
     }
 
-    private fun definition(slot: VirtualSlot) =
-        (field(slot)?.second?.dataType as? Pointer)?.dataType as? FunctionDefinition
+    private fun definition(slot: VirtualSlot) = field(slot)?.second?.definition
 
     /** Where [slot]'s pointer is. */
     private fun pfn(slot: VirtualSlot): Address? = byAddress[slot.table]?.pfns?.getOrNull(slot.index)
@@ -352,7 +351,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         for (slot in all.distinct()) {
             val f = target(slot)
             val cls = (f?.parentNamespace as? GhidraClass)?.name ?: owner[slot.table]?.name ?: continue
-            val name = destructorName(cls, abi)
+            val name = abi.slotDestructorName(cls)
             if (f != null && f.name != name) {
                 runCatching { f.setName(name, SourceType.USER_DEFINED) }
                     .onSuccess { functions++ }.onFailure { skipped += "${f.qualifiedName}: ${it.message}" }
@@ -361,9 +360,6 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         }
         return SlotRenames(functions, fields, skipped)
     }
-
-    /** [cls]'s destructor as its ABI spells the function a vftable holds ([renameDestructor]). */
-    private fun destructorName(cls: String, abi: CxxAbi = vtableAbi) = abi.slotDestructorName(cls)
 
     private val vtableAbi by lazy { destructorAbi() }
 
@@ -386,7 +382,10 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         }
     }
 
-    /** The slots of the other half of the destructor pair [func] is in: Itanium's complete, then deleting one. */
+    /**
+     * The slots of the other half of [func]'s destructor pair, where the ABI has two ([CxxAbi.destructorSlots]):
+     * the complete destructor, then the deleting one.
+     */
     private fun pairedWith(func: Function): List<VirtualSlot> {
         val own = slotsOf(func).firstOrNull() ?: return emptyList()
         val variant = program.symbolTable.getSymbols(func.entryPoint).firstNotNullOfOrNull {
@@ -402,8 +401,6 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     private companion object {
         /** How the comment of a pure virtual slot [typePureSlots] typed begins. */
         const val TYPED_OFF = "pure virtual, typed off "
-
-        fun isPureVirtualStub(name: String) = PlainVtables.isPureVirtualStub(name)
 
         fun forBase(table: SlotTable): String? = table.base
     }

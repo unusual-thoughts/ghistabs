@@ -8,6 +8,8 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
 import ghidrakt.*
 
+// Vtable records in memory, read alike for every ABI: where one is defined, and what its slots point at.
+
 /** The functions the slots point at, in order ([functionSlots]). */
 fun VtableRecord.slots(program: Program): List<Address> = program.functionSlots(addressPoint, abi).toList()
 

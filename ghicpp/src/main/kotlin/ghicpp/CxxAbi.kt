@@ -101,12 +101,6 @@ interface StructorConvention {
     /** The names of a scalar `operator new(size)`, mangled and demangled. Not `new[]`'s, which adds a cookie. */
     val operatorNewNames: Set<String> get() = mangledOperatorNew + DEMANGLED_OPERATOR_NEW
 
-    /** What the destructor a vftable slot holds is called in [className]. */
-    fun slotDestructorName(className: String) = "~$className"
-
-    /** How many vftable slots a virtual destructor takes. */
-    val destructorSlots: Int get() = 1
-
     /** `operator new(size)` as this ABI mangles it, for each `size_t`. */
     val mangledOperatorNew: Set<String> get() = emptySet()
 
@@ -115,6 +109,9 @@ interface StructorConvention {
 
     /** `operator delete(void *)`, and its sized form, as this ABI mangles them. */
     val mangledOperatorDelete: Set<String> get() = emptySet()
+
+    /** What the destructor a vftable slot holds is called in [className]. */
+    fun slotDestructorName(className: String) = "~$className"
 
     private companion object {
         // Ghidra names an ELF's imported `operator delete` (`_ZdlPvj@CXXABI_1.3.9`) `operator.delete`.
@@ -193,6 +190,9 @@ interface VtableLayout {
 
     /** Whether [name] is the runtime function this ABI points a pure virtual's slot at. */
     fun isPureVirtualStub(name: String): Boolean
+
+    /** How many slots a virtual destructor takes. */
+    val destructorSlots: Int get() = 1
 
     /**
      * Lays and labels what [record] holds in front of its address point, for [ns], whose [virtualBases]

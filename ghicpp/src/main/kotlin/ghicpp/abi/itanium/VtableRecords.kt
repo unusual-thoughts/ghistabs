@@ -64,7 +64,9 @@ fun Program.vtableAt(vttWord: Address): Pair<Address, VtableHeader>? =
     pointerAt(vttWord)?.let { table -> vtableHeader(table)?.let { table to it } }
 
 /** The vbase/vcall-offset words in front of `offset_to_top` and the rtti pointer; null with no header. */
-val VtableRecord.prefixWords: Int? get() = header?.let { it.numComponents - 2 }
+val VtableRecord.prefixWords: Int? get() = header?.prefixWords
+
+private val StructureDataType.prefixWords get() = numComponents - 2
 
 /** Where [VtableRecord.header]'s field [name] sits in memory. */
 internal fun VtableRecord.fieldAddress(name: String): Address? =
@@ -101,10 +103,9 @@ internal fun Program.layVtableHeader(
     val header = record.header ?: return
     labelVtable(record.address, ClassNaming.vtableLabel(record.internal, record.construction), ns, source)
     forceCreateData(record.address, registry.resolveLayout(header))
-    val prefixWords = header.numComponents - 2
-    for (i in 0 until prefixWords) {
+    for (i in 0 until header.prefixWords) {
         record.fieldAddress(vtableOffsetField(i))?.let {
-            listing.setComment(it, CommentType.EOL, prefixKind(i, prefixWords, virtualBases))
+            listing.setComment(it, CommentType.EOL, prefixKind(i, header.prefixWords, virtualBases))
         }
     }
     record.fieldAddress(Itanium.RTTI)?.let {

@@ -69,11 +69,12 @@ class VftableBuilder(
         base: String? = null,
         virtualBases: List<String> = emptyList(),
         source: SourceType = SourceType.IMPORTED,
-    ): Address = with(record) {
-        with(abi) { program.layHeader(record, registry, ns, virtualBases, source) }
-        if (abi.laysVftableStruct) vftable?.let { program.forceCreateData(addressPoint, it) }
-        program.labelVtable(addressPoint, ClassNaming.vftableLabel(internal, construction, base), ns, source)
-        addressPoint
+    ): Address {
+        val at = record.addressPoint
+        with(record.abi) { program.layHeader(record, registry, ns, virtualBases, source) }
+        if (record.abi.laysVftableStruct) vftable?.let { program.forceCreateData(at, it) }
+        program.labelVtable(at, ClassNaming.vftableLabel(record.internal, record.construction, base), ns, source)
+        return at
     }
 
     /**
