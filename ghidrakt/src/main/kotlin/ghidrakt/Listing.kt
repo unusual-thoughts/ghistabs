@@ -34,6 +34,7 @@ val CodeUnit.range get() = minAddress..maxAddress
 fun PseudoDisassembler.instructionAt(addr: Address): Instruction? =
     runCatching { disassemble(addr) }.getOrNull()?.takeIf { it.length > 0 }
 
+/** Whether any instruction covers a byte of [range]; an empty [range] overlaps none. */
 fun Listing.overlapsInstructions(range: AddressRange): Boolean = range.length != 0L &&
     (getInstructionContaining(range.minAddress) != null || getInstructions(AddressSet(range), true).any())
 

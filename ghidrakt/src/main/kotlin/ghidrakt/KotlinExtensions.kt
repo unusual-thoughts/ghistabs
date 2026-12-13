@@ -59,6 +59,8 @@ class MemoNull<T, R>(private val f: (T) -> R?) : (T) -> R? {
 
 /** [this] rounded up to a multiple of [n]; itself where [n] isn't positive. */
 fun Long.alignedTo(n: Long) = if (n <= 0) this else (this + n - 1) / n * n
+
+/** [this] rounded up to a multiple of [n]; itself where [n] isn't positive. */
 fun Int.alignedTo(n: Int) = if (n <= 0) this else (this + n - 1) / n * n
 
 fun Int.withLength(len: Int) = this..<this + len
