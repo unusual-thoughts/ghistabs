@@ -193,10 +193,10 @@ interface VtableLayout {
     val destructorSlots: Int get() = 1
 
     /**
-     * Lays what [record] holds in front of its address point, commented for [className], whose [virtualBases]
-     * name its vbase offsets. Only Itanium's records have a header there.
+     * Comments what [record] holds in front of its address point, laid already, with what each word holds for
+     * [className], whose [virtualBases] name its vbase offsets.
      */
-    fun Program.layHeader(record: VtableRecord, className: String, virtualBases: List<String>) = Unit
+    fun Program.commentHeader(record: VtableRecord, className: String, virtualBases: List<String>) = Unit
 
     /** Whether a `_vftable` struct is laid over the slots at the address point. */
     val laysVftableStruct: Boolean get() = true

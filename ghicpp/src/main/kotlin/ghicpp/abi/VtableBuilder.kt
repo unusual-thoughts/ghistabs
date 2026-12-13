@@ -60,8 +60,8 @@ class VtableBuilder(
     /**
      * Labels and lays [record] as [ns]'s table serving [base], and returns its address point, where the
      * [vftable] struct and the `vftable` label go. A record starting before its address point is labelled
-     * `vtable` at its start. The ABI lays what is in front of the address point ([VtableLayout.layHeader]),
-     * commented for [ns], whose [virtualBases] name its vbase offsets.
+     * `vtable` at its start, and its [VtableRecord.header] is laid there. The ABI comments the header
+     * ([VtableLayout.commentHeader]) for [ns], whose [virtualBases] name its vbase offsets.
      */
     fun lay(
         record: VtableRecord,
@@ -76,11 +76,8 @@ class VtableBuilder(
             val label = ClassNaming.vtableLabel(record.internal, record.construction)
             program.labelVtable(record.address, label, ns, source)
         }
-        record.header?.let { header ->
-            program.forceCreateData(record.address, registry.resolveLayout(header))
-        }
-
-        with(record.abi) { program.layHeader(record, ns.qualifiedName, virtualBases) }
+        record.header?.let { program.forceCreateData(record.address, registry.resolveLayout(it)) }
+        with(record.abi) { program.commentHeader(record, ns.qualifiedName, virtualBases) }
         if (record.abi.laysVftableStruct) vftable?.let { program.forceCreateData(at, it) }
         program.labelVtable(at, ClassNaming.vftableLabel(record.internal, record.construction, base), ns, source)
         return at

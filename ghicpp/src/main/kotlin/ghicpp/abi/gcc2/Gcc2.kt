@@ -211,7 +211,7 @@ sealed interface Gcc2Abi : CxxAbi {
     override fun recordAt(program: Program, at: Address) = VtableRecord(at, null, this)
 
     /** Comments the record start, where the vptr points too: the reserved entry is part of the `_vftable` struct. */
-    override fun Program.layHeader(record: VtableRecord, className: String, virtualBases: List<String>) =
+    override fun Program.commentHeader(record: VtableRecord, className: String, virtualBases: List<String>) =
         listing.setComment(record.address, CommentType.EOL, "gcc 2.x vtable: reserved entry, then the slots")
 
     /**
