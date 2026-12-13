@@ -278,13 +278,12 @@ fun Program.definedVtableRecord(at: Address, abi: CxxAbi): VtableRecord? =
     at.takeIf(::isInitialized)?.let { abi.recordAt(this, it) }
 
 /**
- * Whether this function is a stub alike in many classes: at most [TRIVIAL_STUB_INSTRUCTIONS] instructions and no
- * call, as `ret`, `xor eax, eax; ret 4` or `mov eax, [ecx+0x10]; ret`.
+ * Whether this function is one the linker may fold alike across classes ([footprint]): it calls nothing and stores
+ * nothing, as `ret`, `xor eax, eax; ret 4` or `mov eax, [ecx+0x10]; ret`.
+ *
+ * Identical code folding is for optimised builds, and it folds functions of any size: MSVC's `/OPT:ICF`, gold's and
+ * lld's `--icf`, and gcc's `-fipa-icf` from gcc 5 at `-O2`. A function compiled without optimisation pushes its frame
+ * pointer, so it stores into its frame and is never taken for a stub. There the same small function in several
+ * vtables is one a base introduced.
  */
-fun Function.isTrivialStub(): Boolean {
-    val instructions = program.listing.getInstructions(body, true).iterator().asSequence()
-        .take(TRIVIAL_STUB_INSTRUCTIONS + 1).toList()
-    return instructions.size in 1..TRIVIAL_STUB_INSTRUCTIONS && instructions.none { it.flowType.isCall }
-}
-
-private const val TRIVIAL_STUB_INSTRUCTIONS = 2
+fun Function.isTrivialStub() = footprint()?.run { !calls && !storesOutside && !storesInside } == true

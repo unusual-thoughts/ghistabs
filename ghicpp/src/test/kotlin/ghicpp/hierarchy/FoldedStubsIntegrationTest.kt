@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * An x86 program with no RTTI and two unrelated classes, each with a constructor storing its table. Both tables
- * hold a `ret` stub, as the linker folds one alike across classes, and a longer function, in the same slots.
+ * hold a `ret` stub, as the linker folds one alike across classes, and a function that stores, in the same slots.
  */
 @Tag("integration")
 class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
@@ -36,11 +36,13 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         builder.setBytes(CTOR_A, "c7 01 10 20 40 00 8b c1 c3")
         builder.setBytes(CTOR_B, "c7 01 20 20 40 00 8b c1 c3")
         // mov eax, dword ptr [ecx+4]; inc eax; inc eax; ret
-        for (at in listOf(OWN_A, OWN_B, SHARED)) builder.setBytes(at, "8b 41 04 40 40 c3")
+        for (at in listOf(OWN_A, OWN_B)) builder.setBytes(at, "8b 41 04 40 40 c3")
+        // mov dword ptr [ecx+4], 0; ret
+        builder.setBytes(SHARED, "c7 41 04 00 00 00 00 c3")
         builder.setBytes(STUB, "c3")
         builder.setBytes(TABLE_A, "00 11 40 00 40 11 40 00 50 11 40 00")
         builder.setBytes(TABLE_B, "10 11 40 00 40 11 40 00 50 11 40 00")
-        val bodies = listOf(CTOR_A to 9, CTOR_B to 9, OWN_A to 6, OWN_B to 6, STUB to 1, SHARED to 6)
+        val bodies = listOf(CTOR_A to 9, CTOR_B to 9, OWN_A to 6, OWN_B to 6, STUB to 1, SHARED to 8)
         for ((at, length) in bodies) builder.disassemble(at, length)
         builder.createMemoryReference(CTOR_A, TABLE_A, RefType.DATA, SourceType.ANALYSIS, 0)
         builder.createMemoryReference(CTOR_B, TABLE_B, RefType.DATA, SourceType.ANALYSIS, 0)
