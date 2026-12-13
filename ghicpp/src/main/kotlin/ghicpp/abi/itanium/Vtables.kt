@@ -3,18 +3,20 @@ package ghicpp.abi.itanium
 import ghicpp.ClassNaming
 import ghicpp.VtableRecord
 import ghicpp.abi.functionSlots
-import ghicpp.abi.opensGroup
+import ghicpp.abi.labelVtable
 import ghicpp.abi.slots
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
+import ghidra.program.model.listing.CommentType
 import ghidra.program.model.listing.Program
 import ghidra.program.model.scalar.Scalar
+import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
 import ghidrakt.*
 import kotlin.math.abs
 
-// Itanium vtable records in memory (ABI §2.5.2): their headers, their starts, a group's secondaries, and
-// a primary with no symbol left on it.
+// Itanium vtable records in memory (ABI §2.5.2): their headers, how to read and lay them, their starts,
+// a group's secondaries, and a primary with no symbol left on it.
 
 /** How many words to look through for an rtti word before giving up. */
 private const val MAX_VTABLE_PREFIX_WORDS = 64
@@ -39,6 +41,92 @@ fun DataTypeManager.vtableHeaderLayout(prefixWords: Int): StructureDataType {
         add(PointerDataType(this), Itanium.RTTI, null)
         isPackingEnabled = true
     }
+}
+
+/**
+ * The two words in front of a vtable's address point: its [offsetToTop], at [at], then its [rtti] word,
+ * a typeinfo's address, or address 0 with no RTTI.
+ */
+data class VtableHeader(val at: Address, val offsetToTop: Long, val rtti: Address)
+
+/** The header in front of [addressPoint] ([VtableHeader]), or null where the words can't be read. */
+fun Program.vtableHeader(addressPoint: Address): VtableHeader? {
+    val ptr = defaultPointerSize.toLong()
+    val at = runCatching { addressPoint.subtractNoWrap(2 * ptr) }.getOrNull() ?: return null
+    val top = addressPoint.signedWordBefore(this, 2) ?: return null
+    val rtti = pointerAt(at.add(ptr)) ?: return null
+    return VtableHeader(at, top, rtti)
+}
+
+/** The address point a VTT word at [vttWord] points at, with the header in front of it ([vtableHeader]). */
+fun Program.vtableAt(vttWord: Address): Pair<Address, VtableHeader>? =
+    pointerAt(vttWord)?.let { table -> vtableHeader(table)?.let { table to it } }
+
+/** The typeinfo the rtti word points at. */
+fun VtableRecord.rttiOf(program: Program): Address? = readHeader(program)?.valueOf<Address>(Itanium.RTTI)
+
+/**
+ * The vbase offset this record keeps for virtual [base], at the header word [base]'s typeinfo offset
+ * names, which is commented with [base]'s name. Null if that word is not in the header.
+ */
+fun VtableRecord.vbaseOffset(program: Program, base: TypeinfoReader.Base) = vtableOffsetField(
+    ((addressPoint + base.offset - address) / program.defaultPointerSize).toInt(),
+).let { field ->
+    fieldAddress(field)?.let { program.listing.setComment(it, CommentType.EOL, "${base.className} vbase offset") }
+    readHeader(program)?.getScalar(field)?.signedValue
+}
+
+/**
+ * Lays [record]'s header and labels it `vtable`. Each word is commented with what it holds for [ns], whose
+ * [virtualBases] name its vbase offsets.
+ */
+internal fun Program.layVtableHeader(
+    record: VtableRecord,
+    registry: DtmRegistry,
+    ns: Namespace,
+    virtualBases: List<String>,
+    source: SourceType,
+) {
+    val header = record.header ?: return
+    labelVtable(record.address, ClassNaming.vtableLabel(record.internal, record.construction), ns, source)
+    forceCreateData(record.address, registry.resolveLayout(header))
+    for (i in 0 until record.prefixWords) {
+        record.fieldAddress(vtableOffsetField(i))?.let {
+            listing.setComment(it, CommentType.EOL, prefixKind(i, record.prefixWords, virtualBases))
+        }
+    }
+    record.fieldAddress(Itanium.RTTI)?.let {
+        listing.setComment(it, CommentType.EOL, rttiComment(record, ns.qualifiedName))
+    }
+}
+
+/**
+ * What header word [i] of [total] holds: vcall offsets, then one vbase offset per virtual base
+ * (§2.5.2). Unsplit when the class states no virtual bases, or more than the words.
+ */
+private fun prefixKind(i: Int, total: Int, virtualBases: List<String>): String {
+    val vcalls = total - virtualBases.size
+    if (virtualBases.isEmpty() || vcalls < 0) return "vbase/vcall offset"
+    // Naming the word only when there is one virtual base to name. The ABI fixes the order of the
+    // vbase offsets, but nothing here has verified it against a class with several, and a confidently
+    // wrong base name in a comment is worse than none.
+    return when {
+        i < vcalls -> "vcall offset"
+        virtualBases.size == 1 -> "vbase offset: ${virtualBases.single()}"
+        else -> "vbase offset"
+    }
+}
+
+/**
+ * The rtti word's comment: the typeinfo symbol actually there, its linkage name over Ghidra's `typeinfo`
+ * label, and only then [Itanium.zti]'s guess, which misses abbreviations such as `_ZTISi`.
+ */
+private fun Program.rttiComment(record: VtableRecord, className: String): String {
+    val name = record.rttiOf(this)
+        ?.let { symbolTable.getSymbols(it).map { s -> s.name } }
+        ?.let { names -> names.firstOrNull(Itanium::looksLikeZti) ?: names.firstOrNull() }
+        ?: Itanium.zti(className)
+    return "$name typeinfo"
 }
 
 /**
@@ -155,3 +243,9 @@ fun Program.secondaryVtables(afterPrimary: Address, rtti: Address, construction:
     generateSequence(subVtableAt(afterPrimary, rtti, construction)) {
         subVtableAt(it.endOfSlots(defaultPointerSize), rtti, construction)
     }.takeWhile { sub -> !sub.record.opensGroup(this) }.toList()
+
+/** Whether a vtable group's symbol sits on a header word: a walk through secondaries has left its group. */
+private fun VtableRecord.opensGroup(program: Program): Boolean =
+    generateSequence(address) { it.add(program.defaultPointerSize.toLong()) }
+        .takeWhile { it < addressPoint }
+        .any { at -> program.symbolTable.getSymbols(at).any { startsVtableGroup(it.name) } }

@@ -5,6 +5,7 @@ import ghicpp.CxxAbi
 import ghicpp.abi.*
 import ghicpp.abi.generic.*
 import ghicpp.abi.generic.PlainVtables.MAX_SUBOBJECT_OFFSET
+import ghicpp.abi.itanium.vtableHeader
 import ghicpp.describeVxTable
 import ghicpp.fixup.isTailJumpTarget
 import ghicpp.fixup.splitOffTailJumpTarget

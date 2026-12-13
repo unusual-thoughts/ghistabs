@@ -2,8 +2,8 @@ package ghicpp.abi.generic
 
 import ghicpp.ClassDecl
 import ghicpp.abi.functionSlots
-import ghicpp.abi.vtableAt
-import ghicpp.abi.vtableHeader
+import ghicpp.abi.itanium.vtableAt
+import ghicpp.abi.itanium.vtableHeader
 import ghicpp.dissect.Dissections
 import ghicpp.dissect.ThisFunctionDissector
 import ghicpp.dissect.classes

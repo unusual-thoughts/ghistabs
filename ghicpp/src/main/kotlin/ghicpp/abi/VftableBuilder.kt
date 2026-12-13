@@ -5,7 +5,9 @@ package ghicpp.abi
 import ghicpp.*
 import ghicpp.abi.gcc2.Gcc2
 import ghicpp.abi.itanium.TypeinfoReader
+import ghicpp.abi.itanium.rttiOf
 import ghicpp.abi.itanium.secondaryVtables
+import ghicpp.abi.itanium.vbaseOffset
 import ghidra.app.util.demangler.DemangledDataType
 import ghidra.app.util.demangler.DemangledFunction
 import ghidra.program.model.address.Address

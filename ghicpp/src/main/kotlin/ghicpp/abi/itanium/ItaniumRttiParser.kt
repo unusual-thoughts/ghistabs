@@ -2,10 +2,8 @@ package ghicpp.abi.itanium
 
 import ghicpp.*
 import ghicpp.abi.generic.rttiVttStructors
-import ghicpp.abi.rttiOf
 import ghicpp.abi.slotFunction
 import ghicpp.abi.slots
-import ghicpp.abi.vbaseOffset
 import ghicpp.dissect.DissectingParser
 import ghicpp.dissect.DissectionCache
 import ghicpp.dissect.ThisFunctionDissector

@@ -1,7 +1,6 @@
 package ghicpp.abi.itanium
 
 import ghicpp.ClassNaming.CONSTRUCTION_INFIX
-import ghicpp.abi.vtableAt
 import ghicpp.leafName
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Program

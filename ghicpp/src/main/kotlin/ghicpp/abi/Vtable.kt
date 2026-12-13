@@ -3,14 +3,9 @@ package ghicpp.abi
 import ghicpp.ClassNaming
 import ghicpp.CxxAbi
 import ghicpp.VtableRecord
-import ghicpp.abi.itanium.Itanium
-import ghicpp.abi.itanium.TypeinfoReader
-import ghicpp.abi.itanium.startsVtableGroup
-import ghicpp.abi.itanium.vtableOffsetField
 import ghicpp.abi.msvc.msvcSubobjectOffset
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.Structure
-import ghidra.program.model.listing.CommentType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
@@ -18,82 +13,13 @@ import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.Symbol
 import ghidrakt.*
 
-/**
- * The vbase offset this record keeps for virtual [base], at the header word [base]'s typeinfo offset
- * names, which is commented with [base]'s name. Null if that word is not in the header.
- */
-fun VtableRecord.vbaseOffset(program: Program, base: TypeinfoReader.Base) = vtableOffsetField(
-    ((addressPoint + base.offset - address) / program.defaultPointerSize).toInt(),
-).let { field ->
-    fieldAddress(field)?.let { program.listing.setComment(it, CommentType.EOL, "${base.className} vbase offset") }
-    readHeader(program)?.getScalar(field)?.signedValue
-}
-
-/** The typeinfo the rtti word points at. */
-fun VtableRecord.rttiOf(program: Program): Address? = readHeader(program)?.valueOf<Address>(Itanium.RTTI)
-
-/**
- * What header word [i] of [total] holds: vcall offsets, then one vbase offset per virtual base
- * (§2.5.2). Unsplit when the class states no virtual bases, or more than the words.
- */
-private fun prefixKind(i: Int, total: Int, virtualBases: List<String>): String {
-    val vcalls = total - virtualBases.size
-    if (virtualBases.isEmpty() || vcalls < 0) return "vbase/vcall offset"
-    // Naming the word only when there is one virtual base to name. The ABI fixes the order of the
-    // vbase offsets, but nothing here has verified it against a class with several, and a confidently
-    // wrong base name in a comment is worse than none.
-    return when {
-        i < vcalls -> "vcall offset"
-        virtualBases.size == 1 -> "vbase offset: ${virtualBases.single()}"
-        else -> "vbase offset"
-    }
-}
-
-/** Whether a vtable group's symbol sits on a header word: a walk through secondaries has left its group. */
-fun VtableRecord.opensGroup(program: Program): Boolean =
-    generateSequence(address) { it.add(program.defaultPointerSize.toLong()) }
-        .takeWhile { it < addressPoint }
-        .any { at -> program.symbolTable.getSymbols(at).any { startsVtableGroup(it.name) } }
-
-/**
- * The two words in front of an Itanium vtable's address point: its [offsetToTop], at [at], then its [rtti] word,
- * a typeinfo's address, or address 0 with no RTTI.
- */
-data class VtableHeader(val at: Address, val offsetToTop: Long, val rtti: Address)
-
-/** The header in front of [addressPoint] ([VtableHeader]), or null where the words can't be read. */
-fun Program.vtableHeader(addressPoint: Address): VtableHeader? {
-    val ptr = defaultPointerSize.toLong()
-    val at = runCatching { addressPoint.subtractNoWrap(2 * ptr) }.getOrNull() ?: return null
-    val top = addressPoint.signedWordBefore(this, 2) ?: return null
-    val rtti = pointerAt(at.add(ptr)) ?: return null
-    return VtableHeader(at, top, rtti)
-}
-
-/** The address point a VTT word at [vttWord] points at, with the header in front of it ([vtableHeader]). */
-fun Program.vtableAt(vttWord: Address): Pair<Address, VtableHeader>? =
-    pointerAt(vttWord)?.let { table -> vtableHeader(table)?.let { table to it } }
-
 /** The functions the slots point at, in order ([functionSlots]). */
 fun VtableRecord.slots(program: Program): List<Address> = program.functionSlots(addressPoint, abi).toList()
 
 /**
- * The rtti word's comment: the typeinfo symbol actually there, its linkage name over Ghidra's `typeinfo`
- * label, and only then [Itanium.zti]'s guess, which misses abbreviations such as `_ZTISi`.
- */
-private fun VtableRecord.rttiComment(program: Program, className: String): String {
-    val name = rttiOf(program)
-        ?.let { program.symbolTable.getSymbols(it).map { s -> s.name } }
-        ?.let { names -> names.firstOrNull(Itanium::looksLikeZti) ?: names.firstOrNull() }
-        ?: Itanium.zti(className)
-    return "$name typeinfo"
-}
-
-/**
  * Labels and lays this record as [ns]'s table serving [base], and returns its address point, where the
- * [vftable] struct and the `vftable` label go. An Itanium header is laid in front, each word commented
- * with what it holds for [ns], whose [virtualBases] name its vbase offsets. A gcc 2.x record
- * is only labelled.
+ * [vftable] struct and the `vftable` label go. The ABI lays what is in front of the address point
+ * ([VtableLayout.layHeader]), commented for [ns], whose [virtualBases] name its vbase offsets.
  */
 fun VtableRecord.lay(
     registry: DtmRegistry,
@@ -104,27 +30,9 @@ fun VtableRecord.lay(
     virtualBases: List<String> = emptyList(),
     source: SourceType = SourceType.IMPORTED,
 ): Address {
-    val vftableLabel = ClassNaming.vftableLabel(internal, construction, base)
-    // gcc 2.x declares the record itself (`__vtbl_ptr_type __vt_9TiXmlNode[20]`), which knows its length
-    // better than anything here, and a virtual call resolves off the vptr's type, not the data there.
-    if (header == null) {
-        program.listing.setComment(address, CommentType.EOL, "gcc 2.x vtable: reserved entry, then the slots")
-        program.labelVtable(address, vftableLabel, ns, source)
-        return address
-    }
-
-    program.labelVtable(address, ClassNaming.vtableLabel(internal, construction), ns, source)
-    program.forceCreateData(address, registry.resolveLayout(header))
-    for (i in 0 until prefixWords) {
-        fieldAddress(vtableOffsetField(i))?.let {
-            program.listing.setComment(it, CommentType.EOL, prefixKind(i, prefixWords, virtualBases))
-        }
-    }
-    fieldAddress(Itanium.RTTI)?.let {
-        program.listing.setComment(it, CommentType.EOL, rttiComment(program, ns.qualifiedName))
-    }
-    vftable?.let { program.forceCreateData(addressPoint, it) }
-    program.labelVtable(addressPoint, vftableLabel, ns, source)
+    with(abi) { program.layHeader(this@lay, registry, ns, virtualBases, source) }
+    if (abi.laysVftableStruct) vftable?.let { program.forceCreateData(addressPoint, it) }
+    program.labelVtable(addressPoint, ClassNaming.vftableLabel(internal, construction, base), ns, source)
     return addressPoint
 }
 
@@ -201,7 +109,7 @@ fun Program.importedFunction(pfn: Address, target: Address): Function? =
     }
 
 /** Labels [at], raising an existing label to [SourceType.IMPORTED], which is what [isVtableClaimed] reads. */
-private fun Program.labelVtable(at: Address, label: String, ns: Namespace, source: SourceType) {
+internal fun Program.labelVtable(at: Address, label: String, ns: Namespace, source: SourceType) {
     val sym = symbolTable.createLabel(at, label, ns, source)
     if (source == SourceType.IMPORTED && sym.source != source) sym.source = source
 }

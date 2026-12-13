@@ -14,7 +14,10 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.data.IntegerDataType
 import ghidra.program.model.data.ShortDataType
 import ghidra.program.model.data.Structure
+import ghidra.program.model.listing.CommentType
 import ghidra.program.model.listing.Program
+import ghidra.program.model.symbol.Namespace
+import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.Symbol
 import ghidrakt.*
 
@@ -197,6 +200,7 @@ object Gcc2 {
  * A gcc 2.x vtable: a reserved entry of 8 bytes on 32-bit (`cp/class.c:skip_rtti_stuff`), then the slots.
  * The vptr holds the record start, and a call skips the reserved entry itself.
  */
+@Suppress("TooManyFunctions")
 sealed interface Gcc2Abi : CxxAbi {
     /** Pointer-wide words per entry: a bare `pfn`, or `{delta, index}` then `pfn`, which comes last. */
     val entryWords: Int
@@ -214,6 +218,21 @@ sealed interface Gcc2Abi : CxxAbi {
 
     /** A record with no header of its own: the reserved entry is part of the `_vftable` struct. */
     override fun recordAt(program: Program, at: Address) = VtableRecord(at, null, this)
+
+    /** Comments the record start, where the vptr points too: the reserved entry is part of the `_vftable` struct. */
+    override fun Program.layHeader(
+        record: VtableRecord,
+        registry: DtmRegistry,
+        ns: Namespace,
+        virtualBases: List<String>,
+        source: SourceType,
+    ) = listing.setComment(record.address, CommentType.EOL, "gcc 2.x vtable: reserved entry, then the slots")
+
+    /**
+     * gcc 2.x declares the record itself (`__vtbl_ptr_type __vt_9TiXmlNode[20]`), and that knows its length
+     * better than a struct read off memory. A virtual call resolves through the vptr's type, not the data there.
+     */
+    override val laysVftableStruct get() = false
 
     /** Past the reserved entry, each `pfn` last in its entry. */
     override fun slotOffsets(ptrSize: Int) =
