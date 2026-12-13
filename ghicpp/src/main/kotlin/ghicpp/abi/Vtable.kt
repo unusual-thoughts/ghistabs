@@ -14,26 +14,6 @@ import ghidrakt.*
 /** The functions the slots point at, in order ([functionSlots]). */
 fun VtableRecord.slots(program: Program): List<Address> = program.functionSlots(addressPoint, abi).toList()
 
-/**
- * Labels and lays this record as [ns]'s table serving [base], and returns its address point, where the
- * [vftable] struct and the `vftable` label go. The ABI lays what is in front of the address point
- * ([VtableLayout.layHeader]), commented for [ns], whose [virtualBases] name its vbase offsets.
- */
-fun VtableRecord.lay(
-    registry: DtmRegistry,
-    program: Program,
-    vftable: Structure?,
-    ns: Namespace,
-    base: String? = null,
-    virtualBases: List<String> = emptyList(),
-    source: SourceType = SourceType.IMPORTED,
-): Address {
-    with(abi) { program.layHeader(this@lay, registry, ns, virtualBases, source) }
-    if (abi.laysVftableStruct) vftable?.let { program.forceCreateData(addressPoint, it) }
-    program.labelVtable(addressPoint, ClassNaming.vftableLabel(internal, construction, base), ns, source)
-    return addressPoint
-}
-
 /** gcc's two destructor entries, complete and deleting: the only slots it leaves null. */
 const val DESTRUCTOR_SLOTS = 2
 

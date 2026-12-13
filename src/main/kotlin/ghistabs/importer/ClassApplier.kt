@@ -443,7 +443,7 @@ class ClassApplier(
             )
         }
 
-        val addressPoint = record.lay(registry, program, vftable, ns, virtualBases = virtualBases)
+        val addressPoint = vftables.lay(record, vftable, ns, virtualBases = virtualBases)
         debug("vtable-applied", "class=$name abi=$abi", address = addressPoint)
         if (record.abi.secondariesFollowPrimary) vftables.laySecondaries(record, vftable, name, ns)
 

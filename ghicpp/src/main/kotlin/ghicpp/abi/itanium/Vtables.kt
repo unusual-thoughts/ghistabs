@@ -30,7 +30,7 @@ fun vtableOffsetField(i: Int) = "vcall_vbase_offset_$i"
 
 /**
  * A vtable header: [prefixWords] vbase/vcall offsets, `offset_to_top` and the rtti pointer. Unresolved, so
- * reading a record leaves the DTM alone; [ghicpp.abi.VtableRecord.lay] resolves it.
+ * reading a record leaves the DTM alone; [ghicpp.abi.VftableBuilder.lay] resolves it.
  */
 fun DataTypeManager.vtableHeaderLayout(prefixWords: Int): StructureDataType {
     val word = Itanium.offsetToTopType(dataOrganization.pointerSize)

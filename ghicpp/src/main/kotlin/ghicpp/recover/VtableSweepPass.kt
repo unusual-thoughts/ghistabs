@@ -91,7 +91,7 @@ class VtableSweepPass(
                 vftable.describeVxTable(leaf, ClassNaming.VFTABLE, record.abi.primaryVptrOffset)
             }
 
-            val addressPoint = record.lay(registry, program, vftable, ns, source = SWEPT)
+            val addressPoint = builder.lay(record, vftable, ns, source = SWEPT)
             debug("vtable-reconstructed", "${targets.size} slot(s) typed from targets", addressPoint, qualified)
             laid++
             // gcc 2.x's secondaries have symbols of their own, laid below.
@@ -142,7 +142,7 @@ class VtableSweepPass(
                     }
                 }
             }
-            val at = record.lay(registry, program, vftable, ns, source = SWEPT)
+            val at = builder.lay(record, vftable, ns, source = SWEPT)
             debug("vtable-construction", "${ns.qualifiedName}: ${targets.size} slot(s)", at)
             builder.laySecondaries(record, vftable, ns.name, ns, SWEPT)
         }

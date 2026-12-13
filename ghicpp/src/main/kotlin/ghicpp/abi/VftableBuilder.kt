@@ -58,6 +58,25 @@ class VftableBuilder(
     }
 
     /**
+     * Labels and lays [record] as [ns]'s table serving [base], and returns its address point, where the
+     * [vftable] struct and the `vftable` label go. The ABI lays what is in front of the address point
+     * ([VtableLayout.layHeader]), commented for [ns], whose [virtualBases] name its vbase offsets.
+     */
+    fun lay(
+        record: VtableRecord,
+        vftable: Structure?,
+        ns: Namespace,
+        base: String? = null,
+        virtualBases: List<String> = emptyList(),
+        source: SourceType = SourceType.IMPORTED,
+    ): Address = with(record) {
+        with(abi) { program.layHeader(record, registry, ns, virtualBases, source) }
+        if (abi.laysVftableStruct) vftable?.let { program.forceCreateData(addressPoint, it) }
+        program.labelVtable(addressPoint, ClassNaming.vftableLabel(internal, construction, base), ns, source)
+        addressPoint
+    }
+
+    /**
      * Lays the secondary vtables behind [primary], found off memory, as the stabs may declare fewer
      * virtuals than the table holds. Once there are several, each table, [primaryVftable] included, is
      * named after the base whose vptr points into it, as Ghidra's `RTTIGccClassRecoverer` does
@@ -94,7 +113,7 @@ class VftableBuilder(
             val at = path.categoryPath.at(ClassNaming.vftableName(path, index, offsets.size, base))
             val vftable = internalVftable(at, ClassNaming.internalSlotCategory(path, i), sub.targets, abi)
             vftable.describeVxTable(leaf, ClassNaming.vftableLabel(internal = true, construction, base), offsets[index])
-            val laidAt = sub.record.lay(registry, program, vftable, ns, base, source = source)
+            val laidAt = lay(sub.record, vftable, ns, base, source = source)
             debug("vtable-secondary", "class=$leaf index=$index base=$base slots=${sub.targets.size}", address = laidAt)
         }
     }
@@ -146,7 +165,7 @@ class VftableBuilder(
             val vftable = internalVftable(at, ClassNaming.internalSlotCategory(path, i), targets, record.abi)
             val vfptrAt = classStruct?.vfptrOffsetOfBase(base)?.toLong()
             vftable.describeVxTable(leaf, ClassNaming.vftableLabel(internal = true, base = name), vfptrAt)
-            record.lay(registry, program, vftable, ns, name, source = source)
+            lay(record, vftable, ns, name, source = source)
             debug(
                 "vtable-secondary",
                 "class=$className index=$index base=$base slots=${targets.size}",
