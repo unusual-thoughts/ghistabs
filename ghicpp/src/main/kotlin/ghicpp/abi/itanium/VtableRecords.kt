@@ -37,7 +37,7 @@ fun DataTypeManager.vtableHeaderLayout(prefixWords: Int): StructureDataType {
         // A field per word rather than an array, as Ghidra shows no comment on an array element.
         repeat(prefixWords) { add(word, vtableOffsetField(it), null).showDecimal() }
         add(word, Itanium.OFFSET_TO_TOP, "to top of complete object").showDecimal()
-        add(PointerDataType(this), Itanium.RTTI, null)
+        add(PointerDataType(this), Itanium.RTTI, "pointer to typeinfo")
         isPackingEnabled = true
     }
 }
@@ -87,19 +87,13 @@ fun VtableRecord.vbaseOffset(program: Program, base: TypeinfoReader.Base) = vtab
     readHeader(program)?.getScalar(field)?.signedValue
 }
 
-/**
- * Comments each word of [record]'s header with what it holds for [className], whose [virtualBases] name its
- * vbase offsets.
- */
-internal fun Program.commentVtableHeader(record: VtableRecord, className: String, virtualBases: List<String>) {
-    val header = record.header ?: return
+/** Comments each word of [record]'s header with what it holds, whose [virtualBases] name its vbase offsets. */
+internal fun commentVtableHeader(record: VtableRecord, virtualBases: List<String>) = buildMap {
+    val header = record.header ?: return@buildMap
     for (i in 0 until header.prefixWords) {
         record.fieldAddress(vtableOffsetField(i))?.let {
-            listing.setComment(it, CommentType.EOL, prefixKind(i, header.prefixWords, virtualBases))
+            put(it, prefixKind(i, header.prefixWords, virtualBases))
         }
-    }
-    record.fieldAddress(Itanium.RTTI)?.let {
-        listing.setComment(it, CommentType.EOL, rttiComment(record, className))
     }
 }
 
@@ -118,18 +112,6 @@ private fun prefixKind(i: Int, total: Int, virtualBases: List<String>): String {
         virtualBases.size == 1 -> "vbase offset: ${virtualBases.single()}"
         else -> "vbase offset"
     }
-}
-
-/**
- * The rtti word's comment: the typeinfo symbol actually there, its linkage name over Ghidra's `typeinfo`
- * label, and only then [Itanium.zti]'s guess, which misses abbreviations such as `_ZTISi`.
- */
-private fun Program.rttiComment(record: VtableRecord, className: String): String {
-    val name = record.rttiOf(this)
-        ?.let { symbolTable.getSymbols(it).map { s -> s.name } }
-        ?.let { names -> names.firstOrNull(Itanium::looksLikeZti) ?: names.firstOrNull() }
-        ?: Itanium.zti(className)
-    return "$name typeinfo"
 }
 
 /**

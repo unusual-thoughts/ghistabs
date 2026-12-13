@@ -12,6 +12,7 @@ import ghidra.app.util.demangler.DemangledDataType
 import ghidra.app.util.demangler.DemangledFunction
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
+import ghidra.program.model.listing.CommentType
 import ghidra.program.model.listing.Data
 import ghidra.program.model.listing.FunctionSignature
 import ghidra.program.model.listing.Program
@@ -76,8 +77,13 @@ class VtableBuilder(
             val label = ClassNaming.vtableLabel(record.internal, record.construction)
             program.labelVtable(record.address, label, ns, source)
         }
-        record.header?.let { program.forceCreateData(record.address, registry.resolveLayout(it)) }
-        with(record.abi) { program.commentHeader(record, ns.qualifiedName, virtualBases) }
+        record.header?.let {
+            program.listing.setComment(record.address, CommentType.PLATE, "Vtable header for ${ns.qualifiedName}")
+            program.forceCreateData(record.address, registry.resolveLayout(it))
+        }
+        for ((addr, comment) in record.abi.commentHeader(record, virtualBases)) {
+            program.listing.setComment(addr, CommentType.EOL, comment)
+        }
         if (record.abi.laysVftableStruct) vftable?.let { program.forceCreateData(at, it) }
         program.labelVtable(at, ClassNaming.vftableLabel(record.internal, record.construction, base), ns, source)
         return at

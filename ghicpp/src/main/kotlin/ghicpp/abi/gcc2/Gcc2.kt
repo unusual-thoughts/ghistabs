@@ -7,7 +7,6 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.data.IntegerDataType
 import ghidra.program.model.data.ShortDataType
 import ghidra.program.model.data.Structure
-import ghidra.program.model.listing.CommentType
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Symbol
 import ghidrakt.*
@@ -211,8 +210,8 @@ sealed interface Gcc2Abi : CxxAbi {
     override fun recordAt(program: Program, at: Address) = VtableRecord(at, null, this)
 
     /** Comments the record start, where the vptr points too: the reserved entry is part of the `_vftable` struct. */
-    override fun Program.commentHeader(record: VtableRecord, className: String, virtualBases: List<String>) =
-        listing.setComment(record.address, CommentType.EOL, "gcc 2.x vtable: reserved entry, then the slots")
+    override fun commentHeader(record: VtableRecord, virtualBases: List<String>) =
+        mapOf(record.address to "gcc 2.x vtable: reserved entry, then the slots")
 
     /**
      * gcc 2.x declares the record itself (`__vtbl_ptr_type __vt_9TiXmlNode[20]`), and that knows its length

@@ -196,7 +196,7 @@ interface VtableLayout {
      * Comments what [record] holds in front of its address point, laid already, with what each word holds for
      * [className], whose [virtualBases] name its vbase offsets.
      */
-    fun Program.commentHeader(record: VtableRecord, className: String, virtualBases: List<String>) = Unit
+    fun commentHeader(record: VtableRecord, virtualBases: List<String>): Map<Address, String> = emptyMap()
 
     /** Whether a `_vftable` struct is laid over the slots at the address point. */
     val laysVftableStruct: Boolean get() = true
