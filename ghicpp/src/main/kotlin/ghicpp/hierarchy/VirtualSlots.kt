@@ -15,6 +15,7 @@ import ghicpp.abi.msvc.MsvcStructor
 import ghicpp.classStruct
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
+import ghicpp.isTrivialStub
 import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*

@@ -5,9 +5,11 @@ import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.CxxAbi
 import ghicpp.VtableRecord
 import ghicpp.abi.msvc.msvcSubobjectOffset
+import ghicpp.neverReturns
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Data
+import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
@@ -15,8 +17,8 @@ import ghidra.program.model.symbol.Symbol
 import ghidra.program.model.symbol.SymbolType
 import ghidrakt.*
 
-// A class's vftables as laid and labelled, read back: which label is the primary, the struct over each, and
-// where each one's slots are. [VtableBuilder] lays and labels them.
+// A class's vftables as laid and labelled, read back: which label is the primary, the struct over each, where
+// each one's slots are, and which functions the linker folded across them. [VtableBuilder] lays and labels them.
 
 /**
  * Whether [label], one of a class's vftable labels, marks its primary table. Once there are several, the
@@ -134,3 +136,28 @@ private fun Program.laidAt(at: Address): Data? {
     }
     return null
 }
+
+/**
+ * Of the functions these tables hold, the unnamed pure virtual stubs. Such a stub never returns, as it aborts, and
+ * it fills more than one slot. A function the analysis wrongly thinks never returns fills one. The tables are
+ * primary ones.
+ */
+fun Collection<List<Function?>>.unnamedPureStubs(): Set<Function> =
+    slotsHeld().filter { (f, held) -> held.flatten().toSet().size > 1 && f.neverReturns() }.keys
+
+/**
+ * Of the functions these tables hold, those the linker folded alike. A class's table keeps its base's functions in
+ * the slots the base's table has them in, so a function was folded when two tables hold it in slots that don't
+ * overlap. It was also folded when two tables each hold it in more than one slot, as two virtuals of one class can
+ * be folded into each other. A function only one table repeats doesn't count, as a table misread from an array of
+ * function pointers may repeat a function anywhere. An unnamed pure virtual stub doesn't count either
+ * ([unnamedPureStubs]). The tables are primary ones.
+ */
+fun Collection<List<Function?>>.foldedAcrossSlots(): Set<Function> = slotsHeld().filter { (f, held) ->
+    (held.any { a -> held.any { b -> a.none(b::contains) } } || held.count { it.size > 1 } > 1) && !f.neverReturns()
+}.keys
+
+/** Each function these tables hold, with the slots each table holds it in. */
+private fun Collection<List<Function?>>.slotsHeld(): Map<Function, List<Set<Int>>> = flatMap { fs ->
+    fs.mapIndexedNotNull { i, f -> f?.let { it to i } }.groupBy({ it.first }, { it.second }).toList()
+}.groupBy({ it.first }, { it.second.toSet() })
