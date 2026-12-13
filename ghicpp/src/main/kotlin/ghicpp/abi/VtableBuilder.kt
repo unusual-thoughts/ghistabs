@@ -62,7 +62,7 @@ class VtableBuilder(
      * Labels and lays [record] as [ns]'s table serving [base], and returns its address point, where the
      * [vftable] struct and the `vftable` label go. A record starting before its address point is labelled
      * `vtable` at its start, and its [VtableRecord.header] is laid there. The ABI comments the header
-     * ([VtableLayout.commentHeader]) for [ns], whose [virtualBases] name its vbase offsets.
+     * ([VtableLayout.headerComments]), with [virtualBases] naming its vbase offsets.
      */
     fun lay(
         record: VtableRecord,
@@ -81,7 +81,7 @@ class VtableBuilder(
             program.listing.setComment(record.address, CommentType.PLATE, "Vtable header for ${ns.qualifiedName}")
             program.forceCreateData(record.address, registry.resolveLayout(it))
         }
-        for ((addr, comment) in record.abi.commentHeader(record, virtualBases)) {
+        for ((addr, comment) in record.abi.headerComments(record, virtualBases)) {
             program.listing.setComment(addr, CommentType.EOL, comment)
         }
         if (record.abi.laysVftableStruct) vftable?.let { program.forceCreateData(at, it) }

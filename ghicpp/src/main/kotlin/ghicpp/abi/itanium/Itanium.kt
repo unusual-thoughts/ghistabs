@@ -115,8 +115,8 @@ object Itanium : CxxAbi {
     /** Found by its rtti word ([itaniumVtableRecord]), which says how long its header is. */
     override fun recordAt(program: Program, at: Address) = program.itaniumVtableRecord(at)
 
-    override fun commentHeader(record: VtableRecord, virtualBases: List<String>) =
-        commentVtableHeader(record, virtualBases)
+    override fun headerComments(record: VtableRecord, virtualBases: List<String>) =
+        vtableHeaderComments(record, virtualBases)
 
     /** The header in front of the address point, laid just before it and labelled `_ZTV…` or `vtable`. */
     override fun ownsVftable(program: Program, vftable: Address): Boolean {
@@ -149,8 +149,6 @@ object Itanium : CxxAbi {
 
     override fun vfptrOffsetOf(record: VtableRecord, program: Program): Long? =
         record.readHeader(program)?.getScalar(OFFSET_TO_TOP)?.signedValue?.let { -it }
-
-    fun zti(className: String) = "$TYPEINFO_PREFIX${mangleClassName(className)}"
 
     /** A class name as Itanium mangles it: `3Foo`, `N3Foo3BarE`. A template's is returned as is. */
     fun mangleClassName(name: String): String {
