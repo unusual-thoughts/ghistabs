@@ -62,7 +62,7 @@ class GenericVftableFinder(
     val ptr = program.defaultPointerSize.toLong()
     private val listing = program.listing
     private val symtab = program.symbolTable
-    private val builder = VftableBuilder(registry, program, sink)
+    private val builder = VtableBuilder(registry, program, sink)
 
     /**
      * Every run of words pointing at functions ([isSlot]) that no ABI's labels claim ([isClaimed]), whose

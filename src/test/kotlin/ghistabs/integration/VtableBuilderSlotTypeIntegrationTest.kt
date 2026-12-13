@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
  * `/std`, where Ghidra's own lookup goes.
  */
 @Tag("integration")
-class VftableBuilderSlotTypeIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class VtableBuilderSlotTypeIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private val builder = ProgramBuilder("test", ProgramBuilder._X86)
 
     @AfterEach
@@ -38,7 +38,7 @@ class VftableBuilderSlotTypeIntegrationTest : AbstractGhidraHeadlessIntegrationT
             "_ZNSt15basic_streambufIcSt11char_traitsIcEE7seekoffExSt12_Ios_SeekdirSt13_Ios_Openmode",
         ) as DemangledFunction
 
-        val typed = with(ctx.classApplier(registry).vftables) {
+        val typed = with(ctx.classApplier(registry).vtables) {
             seekoff.formals.last().slotParameterType("vftable-demangled-untyped", "seekoff")
         }
 

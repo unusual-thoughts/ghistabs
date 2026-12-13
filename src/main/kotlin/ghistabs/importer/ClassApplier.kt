@@ -59,7 +59,7 @@ class ClassApplier(
     private val replacer by lazy { DemanglerReplacer(program, registry, monitor, sink) }
 
     /** Lays the vtables and slots, typing a slot parameter as the stabs did where they made its type. */
-    internal val vftables = VftableBuilder(registry, program, sink) { replacer.parameterType(it) }
+    internal val vtables = VtableBuilder(registry, program, sink) { replacer.parameterType(it) }
 
     companion object {
         private val source = SourceType.IMPORTED
@@ -143,7 +143,7 @@ class ClassApplier(
     }
 
     private fun DemangledFunction.formalTypes(at: String) =
-        with(vftables) { formals.map { it.slotParameterType("method-stub-param-untyped", at) } }
+        with(vtables) { formals.map { it.slotParameterType("method-stub-param-untyped", at) } }
 
     private inner class ResolvedMember(val mangledName: String, val addr: Address) {
         fun func(): Function? = program.functionManager.getFunctionAt(addr)
@@ -279,7 +279,7 @@ class ClassApplier(
         for (m in body.methods) reparentMethod(m)
         if (isPoly) {
             buildAndApplyVtable()
-            vftables.layGcc2Secondaries(qualifiedClassName, name, ns, structDt)
+            vtables.layGcc2Secondaries(qualifiedClassName, name, ns, structDt)
         }
     }
 
@@ -443,9 +443,9 @@ class ClassApplier(
             )
         }
 
-        val addressPoint = vftables.lay(record, vftable, ns, virtualBases = virtualBases)
+        val addressPoint = vtables.lay(record, vftable, ns, virtualBases = virtualBases)
         debug("vtable-applied", "class=$name abi=$abi", address = addressPoint)
-        if (record.abi.secondariesFollowPrimary) vftables.laySecondaries(record, vftable, name, ns)
+        if (record.abi.secondariesFollowPrimary) vtables.laySecondaries(record, vftable, name, ns)
 
         // Plate-comment each virtual. An unresolved mangled name here is expected for
         // pure virtuals (slot points at __cxa_pure_virtual, no symbol emitted) or
@@ -497,7 +497,7 @@ class ClassApplier(
                 m != null -> slotName(m, used, virtuals.values)
                     .let { vftable.add(buildVirtualSlotType(m, it), it, "virtual ${m.name}") }
 
-                slot < targets.size -> vftables.addSlot(vftable, vftableCategory, targets[slot], abi, used)
+                slot < targets.size -> vtables.addSlot(vftable, vftableCategory, targets[slot], abi, used)
 
                 // Inherited from a base that links without stabs, with no record to read it off
                 // either. Still a pointer to a definition named for its own field: a bare `void*`

@@ -256,7 +256,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
 
     /**
      * Whether [slot] holds its ABI's pure virtual stub, typed as the stub is, taking nothing
-     * ([ghicpp.abi.VftableBuilder.addSlot]), or as [typePureSlots] typed it before: the stabs give a pure
+     * ([ghicpp.abi.VtableBuilder.addSlot]), or as [typePureSlots] typed it before: the stabs give a pure
      * virtual they declare its `this`.
      */
     private fun holdsStub(slot: VirtualSlot): Boolean {
@@ -447,7 +447,7 @@ private val DataTypeComponent.definition get() = (dataType as? Pointer)?.dataTyp
 
 /**
  * Names and types each slot holding one of [funcs] that is still as it was laid, its comment the address it
- * points at ([ghicpp.abi.VftableBuilder.addSlot]), after its function as it is now. The field and its definition
+ * points at ([ghicpp.abi.VtableBuilder.addSlot]), after its function as it is now. The field and its definition
  * take the function's name, and the definition its signature, so a table laid before a pass named the functions
  * and moved them into their classes reads as the pass left it. A slot typed otherwise, by hand or off an
  * override, stays. The definitions are renamed together, last. How many fields it changed.

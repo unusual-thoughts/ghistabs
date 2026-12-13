@@ -16,7 +16,7 @@ import ghidra.program.model.symbol.SymbolType
 import ghidrakt.*
 
 // A class's vftables as laid and labelled, read back: which label is the primary, the struct over each, and
-// where each one's slots are. [VftableBuilder] lays and labels them.
+// where each one's slots are. [VtableBuilder] lays and labels them.
 
 /**
  * Whether [label], one of a class's vftable labels, marks its primary table. Once there are several, the

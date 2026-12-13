@@ -29,7 +29,7 @@ import ghidrakt.diagnose.DummySink
  * import made it, before Ghidra's lookup, which misses `std::_Ios_Openmode` filed under no namespace; null
  * for none.
  */
-class VftableBuilder(
+class VtableBuilder(
     internal val registry: DtmRegistry,
     internal val program: Program,
     private val sink: DiagnosticSink = DummySink,
