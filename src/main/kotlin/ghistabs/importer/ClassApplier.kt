@@ -5,6 +5,7 @@ package ghistabs.importer
 import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
 import ghicpp.abi.*
+import ghicpp.abi.itanium.prefixWords
 import ghicpp.recover.VtableSweepPass
 import ghidra.app.util.NamespaceUtils
 import ghidra.app.util.demangler.DemangledFunction
@@ -434,18 +435,17 @@ class ClassApplier(
         // gcc 2.x puts no vbase/vcall words in front of the record at all, so the prefix is empty by
         // construction there and the comparison would only ever manufacture a mismatch.
         val virtualBases = registry.virtualBaseStructs(body).map { (_, dt) -> dt?.name ?: "<unresolved base>" }
-        if (record.header != null && record.prefixWords < virtualBases.size) {
+        record.prefixWords?.takeIf { it < virtualBases.size }?.let { words ->
             degradation(
                 "vtable-vbase-count-mismatch",
                 name,
-                "${record.prefixWords} prefix word(s) before offset_to_top, " +
-                    "${virtualBases.size} virtual base(s) declared",
+                "$words prefix word(s) before offset_to_top, ${virtualBases.size} virtual base(s) declared",
             )
         }
 
         val addressPoint = record.lay(registry, program, vftable, ns, virtualBases = virtualBases)
         debug("vtable-applied", "class=$name abi=$abi", address = addressPoint)
-        if (record.header != null) vftables.laySecondaries(record, vftable, name, ns)
+        if (record.abi.secondariesFollowPrimary) vftables.laySecondaries(record, vftable, name, ns)
 
         // Plate-comment each virtual. An unresolved mangled name here is expected for
         // pure virtuals (slot points at __cxa_pure_virtual, no symbol emitted) or

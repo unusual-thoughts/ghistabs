@@ -3,6 +3,7 @@ package ghicpp.abi
 import ghicpp.ClassNaming
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.itanium.Typeinfo
+import ghicpp.abi.itanium.prefixWords
 import ghicpp.abi.itanium.rttiOf
 import ghicpp.abi.itanium.vtableOffsetField
 import ghidra.program.model.address.Address

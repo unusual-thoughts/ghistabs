@@ -108,6 +108,8 @@ object Itanium : CxxAbi {
     /** A vtable's fixed header: `offset_to_top` and the rtti pointer. */
     fun vtablePrefixBytes(ptrSize: Int) = 2L * ptrSize.toLong()
 
+    override val secondariesFollowPrimary get() = true
+
     /** The complete object destructor, then the deleting one (ABI §2.5.2). */
     override val destructorSlots get() = DESTRUCTOR_SLOTS
 

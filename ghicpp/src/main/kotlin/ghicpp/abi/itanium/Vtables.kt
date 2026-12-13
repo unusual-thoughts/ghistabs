@@ -8,6 +8,7 @@ import ghicpp.abi.slots
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
 import ghidra.program.model.listing.CommentType
+import ghidra.program.model.listing.Data
 import ghidra.program.model.listing.Program
 import ghidra.program.model.scalar.Scalar
 import ghidra.program.model.symbol.Namespace
@@ -62,6 +63,16 @@ fun Program.vtableHeader(addressPoint: Address): VtableHeader? {
 fun Program.vtableAt(vttWord: Address): Pair<Address, VtableHeader>? =
     pointerAt(vttWord)?.let { table -> vtableHeader(table)?.let { table to it } }
 
+/** The vbase/vcall-offset words in front of `offset_to_top` and the rtti pointer; null with no header. */
+val VtableRecord.prefixWords: Int? get() = header?.let { it.numComponents - 2 }
+
+/** Where [VtableRecord.header]'s field [name] sits in memory. */
+internal fun VtableRecord.fieldAddress(name: String): Address? =
+    header?.components?.firstOrNull { it.fieldName == name }?.let { address.add(it.offset.toLong()) }
+
+/** [VtableRecord.header] as memory holds it, read through its layout. */
+internal fun VtableRecord.readHeader(program: Program): Data? = header?.let { program.dataAt(address, it) }
+
 /** The typeinfo the rtti word points at. */
 fun VtableRecord.rttiOf(program: Program): Address? = readHeader(program)?.valueOf<Address>(Itanium.RTTI)
 
@@ -90,9 +101,10 @@ internal fun Program.layVtableHeader(
     val header = record.header ?: return
     labelVtable(record.address, ClassNaming.vtableLabel(record.internal, record.construction), ns, source)
     forceCreateData(record.address, registry.resolveLayout(header))
-    for (i in 0 until record.prefixWords) {
+    val prefixWords = header.numComponents - 2
+    for (i in 0 until prefixWords) {
         record.fieldAddress(vtableOffsetField(i))?.let {
-            listing.setComment(it, CommentType.EOL, prefixKind(i, record.prefixWords, virtualBases))
+            listing.setComment(it, CommentType.EOL, prefixKind(i, prefixWords, virtualBases))
         }
     }
     record.fieldAddress(Itanium.RTTI)?.let {

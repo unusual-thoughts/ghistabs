@@ -94,8 +94,8 @@ class VtableSweepPass(
             val addressPoint = record.lay(registry, program, vftable, ns, source = SWEPT)
             debug("vtable-reconstructed", "${targets.size} slot(s) typed from targets", addressPoint, qualified)
             laid++
-            // Itanium's secondaries follow the primary; gcc 2.x's have symbols of their own, laid below.
-            if (record.header != null) builder.laySecondaries(record, vftable, leaf, ns, SWEPT)
+            // gcc 2.x's secondaries have symbols of their own, laid below.
+            if (record.abi.secondariesFollowPrimary) builder.laySecondaries(record, vftable, leaf, ns, SWEPT)
         }
         monitor.message = "Laying secondary and construction vtables, and VTTs"
         // gcc 2.x secondaries of classes without stabs, untagged: there is no class struct to find a vptr in.
