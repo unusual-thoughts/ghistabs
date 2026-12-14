@@ -2,6 +2,7 @@ package ghicpp.dwarf
 
 import ghicpp.Access
 import ghicpp.ClassHierarchyRecords
+import ghicpp.ClassHierarchyRecords.Companion.areClassesRecorded
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
 import ghicpp.ClassNaming
@@ -35,18 +36,23 @@ import ghidrakt.options.get
 import ghidrakt.options.set
 import ghidrakt.toClass
 
-/** How many classes and member functions [recordDwarfClasses] recorded. */
-data class DwarfClassCount(val classes: Int, val members: Int)
+/**
+ * How many classes and member functions [recordDwarfClasses] recorded, and whether it wrote the class record
+ * ([first]) or only added to one another source, the stabs import, had written.
+ */
+data class DwarfClassCount(val classes: Int, val members: Int, val first: Boolean = true)
 
 /**
- * The DWARF import of class records. A program with DWARF sections counts as described by it until
- * [recordDwarfClasses] has run, and afterwards only if that found a class: the DWARF of a static C++ binary can be
- * the C library's alone.
+ * The DWARF import of class records. Until [recordDwarfClasses] has run, a program with DWARF sections counts as
+ * described by it unless another source wrote a class record. Afterwards it counts only if that wrote the record and
+ * found a class. The DWARF of a
+ * static C++ binary can be the C library's alone, and a stabs build can carry the DWARF of its startup code.
  */
 class DwarfClassRecordSource : ClassRecordSource {
     override val name = "DWARF"
 
-    override fun describes(program: Program) = program.dwarfClassesRecorded?.let { it > 0 } ?: program.hasDwarfSections
+    override fun describes(program: Program) =
+        program.dwarfClassesRecorded?.let { it > 0 } ?: (!program.areClassesRecorded() && program.hasDwarfSections)
 
     /**
      * Whether the program holds DWARF sections itself. [DWARFProgram.isDWARF] also says yes for a stripped ELF
@@ -72,7 +78,7 @@ private val RECORDED = IntOption(
     -1,
 )
 
-/** How many classes [recordDwarfClasses] recorded, or null if it hasn't run. */
+/** How many classes [recordDwarfClasses] recorded when it wrote the record, 0 when it didn't; null if it hasn't run. */
 val Program.dwarfClassesRecorded: Int?
     get() = getOptions(ClassHierarchyRecords.CATEGORY)[RECORDED].takeIf { it >= 0 }
 
@@ -95,10 +101,10 @@ fun Program.recordDwarfClasses(monitor: TaskMonitor): DwarfClassCount {
             val old = readClassRecord().orEmpty()
             val entries = classEntries().filterKeys { it !in old }
             if (entries.isNotEmpty()) writeClassRecord(old + entries)
-            DwarfClassCount(entries.size, recordMembers())
+            DwarfClassCount(entries.size, recordMembers(), first = old.isEmpty())
         }
     } ?: DwarfClassCount(0, 0)
-    getOptions(ClassHierarchyRecords.CATEGORY)[RECORDED] = count.classes
+    getOptions(ClassHierarchyRecords.CATEGORY)[RECORDED] = if (count.first) count.classes else 0
     return count
 }
 
