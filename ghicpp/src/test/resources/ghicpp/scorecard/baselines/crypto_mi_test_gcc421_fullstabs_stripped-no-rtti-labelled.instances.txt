@@ -462,9 +462,17 @@ base-access-fn `SecBlock<unsigned_int,CryptoPP::FixedSizeAllocatorWithCleanup<un
 base-access-fn `SecBlock<unsigned_int,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,60u,CryptoPP::NullAllocator<unsigned_int>,true>>` of `CryptoPP::FixedSizeSecBlock<unsigned_int,60u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,60u,CryptoPP::NullAllocator<unsigned_int>,true>>`: none, is public
 base-access-fn `_Deque_base<unsigned_int,std::allocator<unsigned_int>>` of `std::deque<unsigned_int,std::allocator<unsigned_int>>`: none, is public
 base-access-fn `_Deque_base<unsigned_long_long,std::allocator<unsigned_long_long>>` of `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>`: none, is public
+base-access-fn `_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>` of `std::vector<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>`: none, is public
+base-access-fn `_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>` of `std::vector<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>`: none, is public
+base-access-fn `_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>` of `std::vector<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>`: none, is public
 base-access-fn `_Vector_base<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>` of `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>`: none, is public
 base-access-fn `_Vector_base<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>` of `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>`: none, is public
 base-access-fn `_Vector_base<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>` of `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>`: none, is public
+base-access-fn `_Vector_base<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>` of `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>`: none, is public
+base-access-fn `_Vector_base<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>,std::allocator<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>>>` of `std::vector<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>,std::allocator<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>>>`: none, is public
+base-access-fn `_Vector_base<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>,std::allocator<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>>>` of `std::vector<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>,std::allocator<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>>>`: none, is public
+base-access-fn `_Vector_base<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>,std::allocator<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>>>` of `std::vector<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>,std::allocator<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>>>`: none, is public
+base-access-fn `_Vector_base<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>,std::allocator<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>>>` of `std::vector<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>,std::allocator<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>>>`: none, is public
 base-access-fn `_Vector_base<unsigned_int,std::allocator<unsigned_int>>` of `std::vector<unsigned_int,std::allocator<unsigned_int>>`: none, is public
 base-access-fn `__cxxabiv1::__class_type_info` of `__cxxabiv1::__si_class_type_info`: none, is public
 base-access-fn `__cxxabiv1::__class_type_info` of `__cxxabiv1::__vmi_class_type_info`: none, is public
@@ -475,7 +483,6 @@ base-access-fn `codecvt_base` of `std::__codecvt_abstract_base<wchar_t,char,int>
 base-access-fn `ctype_base` of `std::__ctype_abstract_base<wchar_t>`: none, is public
 base-access-fn `ctype_base` of `std::ctype<char>`: none, is public
 base-access-fn `member_ptr<CryptoPP::ECP>` of `CryptoPP::value_ptr<CryptoPP::ECP>`: none, is public
-base-access-fn `member_ptr<CryptoPP::GF2NP>` of `CryptoPP::clonable_ptr<CryptoPP::GF2NP>`: none, is public
 base-access-fn `member_ptr<CryptoPP::ModularArithmetic>` of `CryptoPP::clonable_ptr<CryptoPP::ModularArithmetic>`: none, is public
 base-access-fn `messages_base` of `std::messages<char>`: none, is public
 base-access-fn `messages_base` of `std::messages<wchar_t>`: none, is public
@@ -614,15 +621,19 @@ bases-fn `CryptoPP::PublicKey` of `CryptoPP::ASN1CryptoMaterial<CryptoPP::Public
 bases-fn `CryptoPP::RawDES` of `CryptoPP::DES::Base`
 bases-fn `CryptoPP::Rijndael_Info` of `CryptoPP::TwoBases<CryptoPP::BlockCipher,CryptoPP::Rijndael_Info>`
 bases-fn `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>>` of `CryptoPP::FixedSizeSecBlock<unsigned_char,16u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>>`
+bases-fn `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>>` of `CryptoPP::FixedSizeSecBlock<unsigned_char,256u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>>`
 bases-fn `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>>` of `CryptoPP::FixedSizeSecBlock<unsigned_char,32u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>>`
 bases-fn `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,8u,CryptoPP::NullAllocator<unsigned_char>,false>>` of `CryptoPP::FixedSizeSecBlock<unsigned_char,8u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,8u,CryptoPP::NullAllocator<unsigned_char>,false>>`
 bases-fn `CryptoPP::member_ptr<CryptoPP::BlockCipherFinal<(CryptoPP::CipherDir)0,CryptoPP::DES::Base>>` of `CryptoPP::value_ptr<CryptoPP::BlockCipherFinal<(CryptoPP::CipherDir)0,CryptoPP::DES::Base>>`
+bases-fn `CryptoPP::member_ptr<CryptoPP::GF2NP>` of `CryptoPP::clonable_ptr<CryptoPP::GF2NP>`
 bases-fn `CryptoPP::member_ptr<CryptoPP::MontgomeryRepresentation>` of `CryptoPP::value_ptr<CryptoPP::MontgomeryRepresentation>`
 bases-fn `std::_Deque_base<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>` of `std::deque<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`
 bases-fn `std::_Vector_base<unsigned_short,std::allocator<unsigned_short>>` of `std::vector<unsigned_short,std::allocator<unsigned_short>>`
 bases-fn `std::ctype_base` of `std::__ctype_abstract_base<char>`
+bases-fp `?NPKlass_00492c50` of `CryptoPP::clonable_ptr<CryptoPP::GF2NP>`
 bases-fp `?NPKlass_004b89f0` of `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,16u,false>`
 bases-fp `?NPKlass_004b9b44` of `CryptoPP::HMAC_Base`
+bases-fp `?NPKlass_0054680c` of `std::wstring`
 bases-fp `?NPKlass_005517b4` of `std::string`
 bases-fp `CryptoPP::CryptoMaterial` (virtual) of `CryptoPP::ASN1CryptoMaterial<CryptoPP::DL_GroupParameters<CryptoPP::Integer>>`
 bases-fp `CryptoPP::CryptoMaterial` (virtual) of `CryptoPP::ASN1CryptoMaterial<CryptoPP::PrivateKey>`
@@ -636,6 +647,7 @@ bases-fp `CryptoPP::DL_GroupParameters<CryptoPP::Integer>` (virtual) of `CryptoP
 bases-fp `CryptoPP::DL_GroupParameters_IntegerBasedImpl<CryptoPP::ModExpPrecomputation,CryptoPP::DL_FixedBasePrecomputationImpl<CryptoPP::Integer>>` of `CryptoPP::DL_GroupParameters_DSA`
 bases-fp `CryptoPP::DL_GroupParameters_IntegerBasedImpl<CryptoPP::ModExpPrecomputation,CryptoPP::DL_FixedBasePrecomputationImpl<CryptoPP::Integer>>` of `CryptoPP::DL_GroupParameters_GFP_DefaultSafePrime`
 bases-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>` of `CryptoPP::FixedSizeSecBlock<unsigned_char,16u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>>`
+bases-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>` of `CryptoPP::FixedSizeSecBlock<unsigned_char,256u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>>`
 bases-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>` of `CryptoPP::FixedSizeSecBlock<unsigned_char,32u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>>`
 bases-fp `CryptoPP::PrivateKey` (virtual) of `CryptoPP::ASN1CryptoMaterial<CryptoPP::PrivateKey>`
 bases-fp `CryptoPP::PublicKey` (virtual) of `CryptoPP::ASN1CryptoMaterial<CryptoPP::PublicKey>`
@@ -645,6 +657,7 @@ bases-fp `std::wios` (virtual) of `std::wifstream`
 bases-fp `std::wios` (virtual) of `std::wofstream`
 class-splits-fp `NPKlass_004b89f0` (inferred) of `CryptoPP::FixedSizeSecBlock<unsigned_int,16u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,16u,CryptoPP::NullAllocator<unsigned_int>,false>>`
 class-splits-fp `NPKlass_0052545c` (inferred) of `CryptoPP::Integer`
+class-splits-fp `NPKlass_0054680c` (inferred) of `std::wstring`
 class-splits-fp `NPKlass_005517b4` (inferred) of `std::string`
 class-splits-fp `NPKlass_0055c054` (inferred) of `std::__basic_file<char>`
 classes-fn `CryptoPP::AllocatorWithCleanup<char,false>` (stabs)
@@ -656,13 +669,11 @@ classes-fn `CryptoPP::AllocatorWithCleanup<unsigned_long_long,false>` (stabs)
 classes-fn `CryptoPP::AllocatorWithCleanup<unsigned_short,false>` (stabs)
 classes-fn `CryptoPP::DES_Info` (stabs)
 classes-fn `CryptoPP::EncodedObjectFilter` (stabs)
-classes-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>` (stabs)
 classes-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,8u,CryptoPP::NullAllocator<unsigned_char>,false>` (stabs)
 classes-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,16u,CryptoPP::NullAllocator<unsigned_int>,false>` (stabs)
 classes-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,16u,CryptoPP::NullAllocator<unsigned_int>,true>` (stabs)
 classes-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,32u,CryptoPP::NullAllocator<unsigned_int>,false>` (stabs)
 classes-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,60u,CryptoPP::NullAllocator<unsigned_int>,true>` (stabs)
-classes-fn `CryptoPP::FixedSizeSecBlock<unsigned_char,256u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>>` (stabs)
 classes-fn `CryptoPP::NullAllocator<unsigned_char>` (stabs)
 classes-fn `CryptoPP::NullAllocator<unsigned_int>` (stabs)
 classes-fn `CryptoPP::Rijndael_Info` (stabs)
@@ -679,7 +690,6 @@ classes-fn `__gnu_cxx::__normal_iterator<char_const*,std::string>` (stabs)
 classes-fn `__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>` (stabs)
 classes-fn `__gnu_cxx::__normal_iterator<wchar_t_const*,std::wstring>` (stabs)
 classes-fn `__gnu_cxx::__recursive_mutex` (stabs)
-classes-fn `__gnu_cxx::__scoped_lock` (stabs)
 classes-fn `__gnu_cxx::new_allocator<char>` (stabs)
 classes-fn `__gnu_cxx::new_allocator<wchar_t>` (stabs)
 classes-fn `__gnu_cxx::rope<char,std::allocator<char>>` (stabs)
@@ -767,7 +777,6 @@ classes-fn `std::numeric_limits<unsigned_int>` (stabs)
 classes-fn `std::numeric_limits<unsigned_long>` (stabs)
 classes-fn `std::numeric_limits<unsigned_long_long>` (stabs)
 classes-fn `std::numeric_limits<unsigned_short>` (stabs)
-classes-fn `std::ostream::sentry` (stabs)
 classes-fn `std::ostreambuf_iterator<char,std::char_traits<char>>` (stabs)
 classes-fn `std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>` (stabs)
 classes-fn `std::random_access_iterator_tag` (stabs)
@@ -777,24 +786,14 @@ classes-fn `std::reverse_iterator<__gnu_cxx::__normal_iterator<wchar_t*,std::wst
 classes-fn `std::reverse_iterator<__gnu_cxx::__normal_iterator<wchar_t_const*,std::wstring>>` (stabs)
 classes-fn `std::string::_Alloc_hider` (stabs)
 classes-fn `std::string::_Rep` (stabs)
-classes-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>` (stabs)
-classes-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>` (stabs)
-classes-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>` (stabs)
-classes-fn `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>` (stabs)
 classes-fn `std::vector<CryptoPP::ProjectivePoint,std::allocator<CryptoPP::ProjectivePoint>>` (stabs)
 classes-fn `std::vector<CryptoPP::WindowSlider,std::allocator<CryptoPP::WindowSlider>>` (stabs)
 classes-fn `std::vector<bool,std::allocator<bool>>` (stabs)
-classes-fn `std::vector<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>,std::allocator<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>>>` (stabs)
-classes-fn `std::vector<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>,std::allocator<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>>>` (stabs)
-classes-fn `std::vector<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>,std::allocator<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>>>` (stabs)
-classes-fn `std::vector<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>,std::allocator<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>>>` (stabs)
 classes-fn `std::vector<std::vector<bool,std::allocator<bool>>,std::allocator<std::vector<bool,std::allocator<bool>>>>` (stabs)
 classes-fn `std::vector<std::vector<unsigned_int,std::allocator<unsigned_int>>,std::allocator<std::vector<unsigned_int,std::allocator<unsigned_int>>>>` (stabs)
 classes-fn `std::wistream::sentry` (stabs)
-classes-fn `std::wostream::sentry` (stabs)
 classes-fn `std::wstring::_Alloc_hider` (stabs)
 classes-fn `std::wstring::_Rep` (stabs)
-classes-fn `std::wstring` (stabs)
 classes-fp invented `Klass_005bcc10` (inferred, vftable 005bcc10)
 classes-fp invented `Klass_005c50cc` (inferred, vftable 005c50cc)
 classes-fp invented `Klass_005c5600` (inferred, vftable 005c5600)
@@ -3066,8 +3065,10 @@ fields-fn `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,16u,false>`+0:64
 fields-fn `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,16u,true>`+0:64
 fields-fn `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,60u,true>`+0:240
 fields-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>`+0:16
+fields-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>`+0:256
 fields-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>`+0:32
 fields-fn `CryptoPP::FixedSizeSecBlock<unsigned_char,16u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>>`+0:16
+fields-fn `CryptoPP::FixedSizeSecBlock<unsigned_char,256u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>>`+0:256
 fields-fn `CryptoPP::FixedSizeSecBlock<unsigned_char,32u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>>`+0:32
 fields-fn `CryptoPP::FixedSizeSecBlock<unsigned_char,8u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,8u,CryptoPP::NullAllocator<unsigned_char>,false>>`+0:8
 fields-fn `CryptoPP::FixedSizeSecBlock<unsigned_char,8u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,8u,CryptoPP::NullAllocator<unsigned_char>,false>>`+16:4
@@ -3792,6 +3793,8 @@ fields-fp `CryptoPP::ArrayXorSink`+28:4
 fields-fp `CryptoPP::ByteQueue::Walker`+28:4
 fields-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>`+24:4
 fields-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>`+28:4
+fields-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>`+264:4
+fields-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>`+268:4
 fields-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>`+40:4
 fields-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>`+44:4
 fields-fp `CryptoPP::IteratedHashBase<unsigned_long_long,CryptoPP::HashTransformation>`+12:4
@@ -4120,6 +4123,7 @@ methods-fn `CryptoPP::Filter::OutputModifiable` 409532
 methods-fn `CryptoPP::Filter::Output` 4095ae
 methods-fn `CryptoPP::FilterWithBufferedInput::NextPutMaybeModifiable` 4d6748
 methods-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>::GetAlignedArray` 4ddbfc
+methods-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>::GetAlignedArray` 4ddd0c
 methods-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>::GetAlignedArray` 4dde20
 methods-fn `CryptoPP::GF2NP::BERDecodeElement` 468f50
 methods-fn `CryptoPP::GF2NP::DEREncodeElement` 469062
@@ -4137,14 +4141,17 @@ methods-fn `CryptoPP::HexDecoder::GetDefaultDecodingLookupArray` 418cb8
 methods-fn `CryptoPP::Integer::AbsoluteValue` 44eee8
 methods-fn `CryptoPP::Integer::BERDecodeAsOctetString` 4559a0
 methods-fn `CryptoPP::Integer::BERDecode` 454ea0
+methods-fn `CryptoPP::Integer::BitCount` 44dde4
 methods-fn `CryptoPP::Integer::ByteCount` 44dfb2
 methods-fn `CryptoPP::Integer::Compare` 44dd72
 methods-fn `CryptoPP::Integer::ConvertToLong` 44f5c2
 methods-fn `CryptoPP::Integer::DEREncodeAsOctetString` 45651e
+methods-fn `CryptoPP::Integer::Decode` 451ecc
 methods-fn `CryptoPP::Integer::Divide` 456e3e
 methods-fn `CryptoPP::Integer::DividedBy` 457196
 methods-fn `CryptoPP::Integer::DividedBy` 459204
 methods-fn `CryptoPP::Integer::Doubled` 5254b8
+methods-fn `CryptoPP::Integer::Encode` 454a7c
 methods-fn `CryptoPP::Integer::Gcd` 451b3a
 methods-fn `CryptoPP::Integer::GenerateRandomNoThrow` 45a0c2
 methods-fn `CryptoPP::Integer::GetBit` 44deb8
@@ -4173,14 +4180,18 @@ methods-fn `CryptoPP::Integer::PositiveCompare` 44dcf2
 methods-fn `CryptoPP::Integer::Power2` 454298
 methods-fn `CryptoPP::Integer::SetByte` 4540e6
 methods-fn `CryptoPP::Integer::SquareRoot` 459ba4
+methods-fn `CryptoPP::Integer::Squared` 5254fc
 methods-fn `CryptoPP::Integer::Times` 451e06
 methods-fn `CryptoPP::Integer::Two` 4568a2
 methods-fn `CryptoPP::Integer::WordCount` 44dc7e
 methods-fn `CryptoPP::Integer::Zero` 456abe
+methods-fn `CryptoPP::Integer::operator!` 44df28
 methods-fn `CryptoPP::Integer::operator%=` 4ef518
 methods-fn `CryptoPP::Integer::operator--` 4568f2
 methods-fn `CryptoPP::Integer::operator-` 44ef16
 methods-fn `CryptoPP::Integer::operator<<` 525520
+methods-fn `CryptoPP::Integer::operator=` 44ebc4
+methods-fn `CryptoPP::Integer::operator>>=` 456b2a
 methods-fn `CryptoPP::Integer::operator>>` 525614
 methods-fn `CryptoPP::MaurerRandomnessTest::BytesNeeded` 516ca0
 methods-fn `CryptoPP::MaurerRandomnessTest::GetTestValue` 479e64
@@ -4347,7 +4358,6 @@ methods-fn `CryptoPP::X509PublicKey::operator=` 49e2c4
 methods-fn `CryptoPP::clonable_ptr<CryptoPP::GF2NP>::operator=` 498f98
 methods-fn `CryptoPP::clonable_ptr<CryptoPP::ModularArithmetic>::operator=` 498ed8
 methods-fn `CryptoPP::value_ptr<CryptoPP::ECP>::operator=` 4f4ac4
-methods-fn `CryptoPP::value_ptr<CryptoPP::ECP>::value_ptr` 4f49e4
 methods-fn `CryptoPP::value_ptr<CryptoPP::MontgomeryRepresentation>::operator=` 4f48c4
 methods-fn `__cxxabiv1::__class_type_info::__find_public_src` 4f8db0
 methods-fn `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>::fd` 4f6238
@@ -4751,6 +4761,8 @@ methods-fn `std::ostream::ostream` 551164
 methods-fn `std::ostream::put` 54ef74
 methods-fn `std::ostream::seekp` 54f2f0
 methods-fn `std::ostream::seekp` 54f4dc
+methods-fn `std::ostream::sentry::sentry` 54fa50
+methods-fn `std::ostream::sentry::~sentry` 54fc20
 methods-fn `std::ostream::tellp` 54f6ac
 methods-fn `std::ostream::write` 54f808
 methods-fn `std::streambuf::eback` 52c740
@@ -4806,16 +4818,12 @@ methods-fn `std::string::_S_empty_rep` 551d44
 methods-fn `std::string::append<char_const*>` 552d10
 methods-fn `std::string::append` 55294c
 methods-fn `std::string::append` 552b40
-methods-fn `std::string::append` 552c38
 methods-fn `std::string::assign` 552d50
-methods-fn `std::string::assign` 552d78
 methods-fn `std::string::assign` 552e88
 methods-fn `std::string::assign` 553008
-methods-fn `std::string::assign` 553060
 methods-fn `std::string::at` 5291bc
 methods-fn `std::string::at` 551f48
 methods-fn `std::string::begin` 5294a8
-methods-fn `std::string::begin` 552780
 methods-fn `std::string::capacity` 529b28
 methods-fn `std::string::clear` 5527b8
 methods-fn `std::string::compare` 529748
@@ -4825,17 +4833,13 @@ methods-fn `std::string::compare` 5298cc
 methods-fn `std::string::compare` 529950
 methods-fn `std::string::compare` 5299f4
 methods-fn `std::string::copy` 529264
-methods-fn `std::string::data` 5292c4
-methods-fn `std::string::empty` 5294e4
 methods-fn `std::string::end` 5291fc
 methods-fn `std::string::end` 551f94
 methods-fn `std::string::erase` 5527dc
 methods-fn `std::string::erase` 552854
-methods-fn `std::string::erase` 5528dc
 methods-fn `std::string::find_first_not_of` 52909c
 methods-fn `std::string::find_first_not_of` 5290c4
 methods-fn `std::string::find_first_not_of` 529128
-methods-fn `std::string::find_first_not_of` 52915c
 methods-fn `std::string::find_first_of` 528de8
 methods-fn `std::string::find_first_of` 528e10
 methods-fn `std::string::find_first_of` 528e84
@@ -4853,23 +4857,13 @@ methods-fn `std::string::find` 5292fc
 methods-fn `std::string::find` 5293c0
 methods-fn `std::string::find` 5293f4
 methods-fn `std::string::get_allocator` 528edc
-methods-fn `std::string::insert` 553098
 methods-fn `std::string::insert` 553120
 methods-fn `std::string::insert` 55314c
 methods-fn `std::string::insert` 553174
 methods-fn `std::string::insert` 5532f4
 methods-fn `std::string::insert` 553320
-methods-fn `std::string::insert` 553378
-methods-fn `std::string::length` 529684
 methods-fn `std::string::max_size` 529b3c
-methods-fn `std::string::operator+=` 554d78
-methods-fn `std::string::operator+=` 554d94
-methods-fn `std::string::operator+=` 554db0
-methods-fn `std::string::operator=` 554cec
-methods-fn `std::string::operator=` 554d08
-methods-fn `std::string::operator=` 554d24
 methods-fn `std::string::operator[]` 529b74
-methods-fn `std::string::operator[]` 554d4c
 methods-fn `std::string::push_back` 554020
 methods-fn `std::string::rbegin` 529698
 methods-fn `std::string::rbegin` 5533bc
@@ -4888,27 +4882,19 @@ methods-fn `std::string::replace` 553828
 methods-fn `std::string::replace` 553b1c
 methods-fn `std::string::replace` 553b58
 methods-fn `std::string::replace` 553bb4
-methods-fn `std::string::reserve` 553c0c
 methods-fn `std::string::resize` 5533e8
 methods-fn `std::string::resize` 553404
 methods-fn `std::string::rfind` 529500
 methods-fn `std::string::rfind` 529528
 methods-fn `std::string::rfind` 5295bc
 methods-fn `std::string::rfind` 5295f0
-methods-fn `std::string::size` 529494
-methods-fn `std::string::string<__gnu_cxx::__normal_iterator<char*,std::string>>` 554548
 methods-fn `std::string::string<__gnu_cxx::__normal_iterator<char*,std::string>>` 554a54
 methods-fn `std::string::string<char*>` 5545a8
 methods-fn `std::string::string<char*>` 554ab4
-methods-fn `std::string::string<char_const*>` 554578
 methods-fn `std::string::string<char_const*>` 554a84
-methods-fn `std::string::string` 5540cc
-methods-fn `std::string::string` 554120
 methods-fn `std::string::string` 554154
 methods-fn `std::string::string` 5542e4
 methods-fn `std::string::string` 554448
-methods-fn `std::string::string` 5544c4
-methods-fn `std::string::string` 5544fc
 methods-fn `std::string::string` 5545d8
 methods-fn `std::string::string` 55462c
 methods-fn `std::string::string` 554660
@@ -4941,6 +4927,27 @@ methods-fn `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_tra
 methods-fn `std::type_info::before` 545d70
 methods-fn `std::type_info::name` 545d64
 methods-fn `std::type_info::operator!=` 545df4
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>::_M_allocate_and_copy<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>*>` 585ae8
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>::_M_insert_aux` 585548
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>::capacity` 52e35c
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>::max_size` 52e39c
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>::push_back` 585e30
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>::size` 52e31c
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>::_M_allocate_and_copy<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>*>` 585018
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>::_M_erase_at_end` 584f44
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>::_M_fill_insert` 58470c
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>::_M_insert_aux` 584190
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>::capacity` 52e2e4
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>::insert` 585194
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>::max_size` 52e300
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>::push_back` 5853bc
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>::size` 52e2c8
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>::_M_allocate_and_copy<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>*>` 583ccc
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>::_M_insert_aux` 583768
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>::capacity` 52e26c
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>::max_size` 52e2ac
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>::push_back` 584018
+methods-fn `std::vector<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>::size` 52e22c
 methods-fn `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>::_M_allocate_and_copy<__gnu_cxx::__normal_iterator<CryptoPP::EC2NPoint_const*,std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>>>` 58a774
 methods-fn `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>::_M_erase_at_end` 58a6a0
 methods-fn `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>::_M_fill_insert` 589e08
@@ -4953,10 +4960,8 @@ methods-fn `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>
 methods-fn `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>::insert` 58a90c
 methods-fn `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>::max_size` 52e790
 methods-fn `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>::operator=` 58ad7c
-methods-fn `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>::operator[]` 58b164
 methods-fn `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>::push_back` 58a9a4
 methods-fn `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>::vector` 58aa18
-methods-fn `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>::vector` 58ab54
 methods-fn `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::_M_allocate_and_copy<__gnu_cxx::__normal_iterator<CryptoPP::ECPPoint_const*,std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>>>` 588ea8
 methods-fn `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::_M_erase_at_end` 588dd4
 methods-fn `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::_M_fill_insert` 5884f8
@@ -4969,34 +4974,36 @@ methods-fn `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::
 methods-fn `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::insert` 589040
 methods-fn `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::max_size` 52e650
 methods-fn `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::operator=` 5894ac
-methods-fn `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::operator[]` 589894
 methods-fn `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::push_back` 5890d8
 methods-fn `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::vector` 58914c
-methods-fn `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::vector` 589288
 methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::_M_allocate_and_copy<__gnu_cxx::__normal_iterator<CryptoPP::Integer_const*,std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>>>` 5875a0
 methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::_M_erase_at_end` 5874cc
 methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::_M_fill_insert` 586c64
 methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::_M_insert_aux` 586718
 methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::begin` 52e46c
-methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::begin` 587700
 methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::capacity` 52e4cc
 methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::end` 52e408
-methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::end` 5876e0
 methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::insert` 587738
 methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::max_size` 52e50c
 methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::operator=` 587b9c
-methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::operator[]` 587f70
 methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::push_back` 5877cc
-methods-fn `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::vector` 58797c
+methods-fn `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>::_M_erase_at_end` 583254
+methods-fn `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>::_M_fill_insert` 582a0c
+methods-fn `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>::begin` 52e1ec
+methods-fn `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>::end` 52e188
+methods-fn `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>::end` 583328
+methods-fn `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>::insert` 583348
+methods-fn `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>::max_size` 52e210
+methods-fn `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>::resize` 583364
+methods-fn `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>::size` 52e1ac
+methods-fn `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>::vector` 5833f0
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::_M_allocate_and_copy<__gnu_cxx::__normal_iterator<unsigned_int_const*,std::vector<unsigned_int,std::allocator<unsigned_int>>>>` 58cc18
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::_M_erase_at_end` 58cbcc
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::_M_fill_insert` 58c7bc
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::_M_insert_aux` 58c568
-methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::begin` 52e8cc
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::begin` 58cc94
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::capacity` 52e92c
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::empty` 52e8f0
-methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::end` 52e88c
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::end` 58cc74
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::insert` 58ccb0
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::max_size` 52e948
@@ -5005,8 +5012,6 @@ methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::operator[]` 
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::operator[]` 58d12c
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::push_back` 58cd3c
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::resize` 58cccc
-methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::size` 52e8b0
-methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::vector` 58cdac
 methods-fn `std::vector<unsigned_int,std::allocator<unsigned_int>>::vector` 58ce40
 methods-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>::_M_allocate_and_copy<unsigned_short*>` 58d398
 methods-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>::_M_insert_aux` 58d140
@@ -5148,6 +5153,8 @@ methods-fn `std::wostream::operator<<` 56a3a4
 methods-fn `std::wostream::put` 567b58
 methods-fn `std::wostream::seekp` 567edc
 methods-fn `std::wostream::seekp` 5680c8
+methods-fn `std::wostream::sentry::sentry` 56863c
+methods-fn `std::wostream::sentry::~sentry` 56880c
 methods-fn `std::wostream::tellp` 568298
 methods-fn `std::wostream::wostream` 569d7c
 methods-fn `std::wostream::write` 5683f4
@@ -5171,6 +5178,137 @@ methods-fn `std::wstreambuf::sputbackc` 571248
 methods-fn `std::wstreambuf::sputc` 570b5c
 methods-fn `std::wstreambuf::sputn` 570c00
 methods-fn `std::wstreambuf::sungetc` 571028
+methods-fn `std::wstring::_M_assign` 548e3c
+methods-fn `std::wstring::_M_check_length` 527f58
+methods-fn `std::wstring::_M_check` 528b48
+methods-fn `std::wstring::_M_copy` 548510
+methods-fn `std::wstring::_M_data` 548544
+methods-fn `std::wstring::_M_disjunct` 527c98
+methods-fn `std::wstring::_M_ibegin` 528bd8
+methods-fn `std::wstring::_M_iend` 528790
+methods-fn `std::wstring::_M_leak_hard` 54686c
+methods-fn `std::wstring::_M_leak` 548558
+methods-fn `std::wstring::_M_limit` 528b74
+methods-fn `std::wstring::_M_move` 54858c
+methods-fn `std::wstring::_M_mutate` 548e7c
+methods-fn `std::wstring::_M_replace_aux` 546e70
+methods-fn `std::wstring::_M_replace_safe` 546ee8
+methods-fn `std::wstring::_S_construct<__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>>` 5469b8
+methods-fn `std::wstring::_S_construct<__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>>` 5469d8
+methods-fn `std::wstring::_S_construct<wchar_t*>` 546c60
+methods-fn `std::wstring::_S_construct<wchar_t*>` 546c80
+methods-fn `std::wstring::_S_construct<wchar_t_const*>` 546b1c
+methods-fn `std::wstring::_S_construct<wchar_t_const*>` 546b3c
+methods-fn `std::wstring::_S_construct_aux<__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>>` 546f34
+methods-fn `std::wstring::_S_construct_aux<wchar_t*>` 546f8c
+methods-fn `std::wstring::_S_construct_aux<wchar_t_const*>` 546f60
+methods-fn `std::wstring::_S_construct` 5468d0
+methods-fn `std::wstring::_S_copy_chars` 546db0
+methods-fn `std::wstring::_S_copy_chars` 546de8
+methods-fn `std::wstring::_S_copy_chars` 546e20
+methods-fn `std::wstring::_S_copy_chars` 546e48
+methods-fn `std::wstring::_S_empty_rep` 546da4
+methods-fn `std::wstring::append` 5479a8
+methods-fn `std::wstring::append` 5479d0
+methods-fn `std::wstring::append` 547bd0
+methods-fn `std::wstring::assign` 547db0
+methods-fn `std::wstring::assign` 547eec
+methods-fn `std::wstring::assign` 54806c
+methods-fn `std::wstring::at` 528224
+methods-fn `std::wstring::at` 546fb8
+methods-fn `std::wstring::begin` 528528
+methods-fn `std::wstring::begin` 5477fc
+methods-fn `std::wstring::capacity` 528bb8
+methods-fn `std::wstring::clear` 547834
+methods-fn `std::wstring::compare` 5287d0
+methods-fn `std::wstring::compare` 528840
+methods-fn `std::wstring::compare` 5288bc
+methods-fn `std::wstring::compare` 528954
+methods-fn `std::wstring::compare` 5289dc
+methods-fn `std::wstring::compare` 528a80
+methods-fn `std::wstring::copy` 5282cc
+methods-fn `std::wstring::empty` 528564
+methods-fn `std::wstring::end` 528264
+methods-fn `std::wstring::end` 547008
+methods-fn `std::wstring::erase` 547858
+methods-fn `std::wstring::erase` 5478d4
+methods-fn `std::wstring::find_first_not_of` 528100
+methods-fn `std::wstring::find_first_not_of` 528128
+methods-fn `std::wstring::find_first_not_of` 52818c
+methods-fn `std::wstring::find_first_not_of` 5281c0
+methods-fn `std::wstring::find_first_of` 527e38
+methods-fn `std::wstring::find_first_of` 527e60
+methods-fn `std::wstring::find_first_of` 527ed8
+methods-fn `std::wstring::find_first_of` 527f0c
+methods-fn `std::wstring::find_last_not_of` 527f9c
+methods-fn `std::wstring::find_last_not_of` 527fc4
+methods-fn `std::wstring::find_last_not_of` 528048
+methods-fn `std::wstring::find_last_not_of` 52807c
+methods-fn `std::wstring::find_last_of` 527d2c
+methods-fn `std::wstring::find_last_of` 527d54
+methods-fn `std::wstring::find_last_of` 527ddc
+methods-fn `std::wstring::find_last_of` 527e10
+methods-fn `std::wstring::find` 528340
+methods-fn `std::wstring::find` 528368
+methods-fn `std::wstring::find` 528438
+methods-fn `std::wstring::find` 52846c
+methods-fn `std::wstring::get_allocator` 527f38
+methods-fn `std::wstring::insert` 548104
+methods-fn `std::wstring::insert` 548134
+methods-fn `std::wstring::insert` 5481c4
+methods-fn `std::wstring::insert` 5481ec
+methods-fn `std::wstring::insert` 54837c
+methods-fn `std::wstring::insert` 5483a8
+methods-fn `std::wstring::max_size` 528bcc
+methods-fn `std::wstring::operator+=` 549e7c
+methods-fn `std::wstring::operator=` 549dec
+methods-fn `std::wstring::operator=` 549e08
+methods-fn `std::wstring::operator=` 549e24
+methods-fn `std::wstring::operator[]` 528c04
+methods-fn `std::wstring::push_back` 5490e4
+methods-fn `std::wstring::rbegin` 528720
+methods-fn `std::wstring::rbegin` 54844c
+methods-fn `std::wstring::rend` 5284ec
+methods-fn `std::wstring::rend` 5474b4
+methods-fn `std::wstring::replace` 5485c0
+methods-fn `std::wstring::replace` 548634
+methods-fn `std::wstring::replace` 548664
+methods-fn `std::wstring::replace` 5486c8
+methods-fn `std::wstring::replace` 54871c
+methods-fn `std::wstring::replace` 548758
+methods-fn `std::wstring::replace` 5487bc
+methods-fn `std::wstring::replace` 548830
+methods-fn `std::wstring::replace` 548898
+methods-fn `std::wstring::replace` 5488c8
+methods-fn `std::wstring::replace` 548bc8
+methods-fn `std::wstring::replace` 548c04
+methods-fn `std::wstring::replace` 548c64
+methods-fn `std::wstring::resize` 548478
+methods-fn `std::wstring::resize` 548494
+methods-fn `std::wstring::rfind` 528580
+methods-fn `std::wstring::rfind` 5285a8
+methods-fn `std::wstring::rfind` 528640
+methods-fn `std::wstring::rfind` 528674
+methods-fn `std::wstring::substr` 528748
+methods-fn `std::wstring::swap` 5474e0
+methods-fn `std::wstring::wstring<__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>>` 549b54
+methods-fn `std::wstring::wstring<wchar_t*>` 54968c
+methods-fn `std::wstring::wstring<wchar_t*>` 549bb4
+methods-fn `std::wstring::wstring<wchar_t_const*>` 549b84
+methods-fn `std::wstring::wstring` 549194
+methods-fn `std::wstring::wstring` 549224
+methods-fn `std::wstring::wstring` 549254
+methods-fn `std::wstring::wstring` 5493b4
+methods-fn `std::wstring::wstring` 549520
+methods-fn `std::wstring::wstring` 5496bc
+methods-fn `std::wstring::wstring` 549714
+methods-fn `std::wstring::wstring` 54974c
+methods-fn `std::wstring::wstring` 54977c
+methods-fn `std::wstring::wstring` 5498dc
+methods-fn `std::wstring::wstring` 549a48
+methods-fn `std::wstring::wstring` 549acc
+methods-fn `std::wstring::wstring` 549b08
+methods-fn `std::wstring::~wstring` 549ce8
 methods-fp 402f64 of `CryptoPP::HashFilter`: is `CryptoPP::BufferedTransformation`'s
 methods-fp 4030ce of `CryptoPP::StringStore`: is `CryptoPP::BufferedTransformation`'s
 methods-fp 403280 of `CryptoPP::StringStore`: is `CryptoPP::BufferedTransformation`'s
@@ -5182,13 +5320,9 @@ methods-fp 4325cc of `CryptoPP::ByteQueue::Walker`: is `CryptoPP`'s
 methods-fp 4327f8 of `CryptoPP::BERGeneralDecoder`: is `CryptoPP`'s
 methods-fp 432a9a of `CryptoPP::ByteQueue`: is `CryptoPP::OID`'s
 methods-fp 433738 of `CryptoPP::BERGeneralDecoder`: is `CryptoPP`'s
-methods-fp 44edda of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 44f89e of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 451dba of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 4523dc of `CryptoPP::Integer`: is `CryptoPP`'s
-methods-fp 46a6ee of `CryptoPP::Integer`: is `CryptoPP`'s
-methods-fp 46aed4 of `CryptoPP::Integer`: is `CryptoPP`'s
-methods-fp 46b8e2 of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 4728a8 of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 474d9c of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 478b18 of `CryptoPP::Integer`: is `CryptoPP`'s
@@ -5264,6 +5398,9 @@ methods-fp 4f11a4 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,
 methods-fp 4f11e0 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>`: is `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>>`'s
 methods-fp 4f1208 of `CryptoPP::FixedSizeSecBlock<unsigned_char,16u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>>`: is `CryptoPP::SecBlock`'s
 methods-fp 4f1214 of `CryptoPP::FixedSizeSecBlock<unsigned_char,16u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>>`: is `CryptoPP::SecBlock`'s
+methods-fp 4f1220 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>`: is `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>>`'s
+methods-fp 4f1260 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>`: is `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>>`'s
+methods-fp 4f128c of `CryptoPP::FixedSizeSecBlock<unsigned_char,256u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>>`: is `CryptoPP::SecBlock`'s
 methods-fp 4f129c of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>`: is `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>>`'s
 methods-fp 4f12d8 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>`: is `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>>`'s
 methods-fp 4f1300 of `CryptoPP::FixedSizeSecBlock<unsigned_char,32u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>>`: is `CryptoPP::SecBlock`'s
@@ -5273,13 +5410,8 @@ methods-fp 4f1a18 of `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,16u,true>`
 methods-fp 4f1b30 of `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,60u,true>`: is `CryptoPP::SecBlock<unsigned_int,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,60u,CryptoPP::NullAllocator<unsigned_int>,true>>`'s
 methods-fp 4f1b78 of `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,60u,true>`: is `CryptoPP::SecBlock<unsigned_int,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,60u,CryptoPP::NullAllocator<unsigned_int>,true>>`'s
 methods-fp 4f1c94 of `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,60u,true>`: is `CryptoPP::SecBlock`'s
-methods-fp 4f4c78 of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 4f4c9c of `CryptoPP::Integer`: is `CryptoPP`'s
-methods-fp 4f4d5c of `CryptoPP::Integer`: is `CryptoPP`'s
-methods-fp 4f4d9c of `CryptoPP::Integer`: is `CryptoPP`'s
-methods-fp 4f4de4 of `CryptoPP::Integer`: is `CryptoPP`'s
-methods-fp 4f4e24 of `CryptoPP::Integer`: is `CryptoPP`'s
-methods-fp 4f4f50 of `CryptoPP::Integer`: is `CryptoPP`'s
+methods-fp 4f4e08 of `std::vector<unsigned_int,std::allocator<unsigned_int>>`: is `CryptoPP`'s
 methods-fp 4f4f98 of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 4f4fbc of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 4fa344 of `CryptoPP::value_ptr<CryptoPP::MontgomeryRepresentation>`: is `CryptoPP::member_ptr<CryptoPP::MontgomeryRepresentation>`'s
@@ -5303,26 +5435,34 @@ methods-fp 51b774 of `CryptoPP::DL_SignerBase<CryptoPP::EC2NPoint>`: is `CryptoP
 methods-fp 51ba58 of `CryptoPP::TF_VerifierBase`: is `CryptoPP::TF_SignatureSchemeBase<CryptoPP::PK_Verifier,CryptoPP::TF_Base<CryptoPP::TrapdoorFunction,CryptoPP::PK_SignatureMessageEncodingMethod>>`'s
 methods-fp 51bdf0 of `CryptoPP::TF_SignerBase`: is `CryptoPP::TF_SignatureSchemeBase<CryptoPP::PK_Signer,CryptoPP::TF_Base<CryptoPP::RandomizedTrapdoorFunctionInverse,CryptoPP::PK_SignatureMessageEncodingMethod>>`'s
 methods-fp 5259d4 of `CryptoPP::FixedSizeSecBlock<unsigned_char,16u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>>`: is `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>>`'s
+methods-fp 5259e0 of `CryptoPP::FixedSizeSecBlock<unsigned_char,256u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>>`: is `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>>`'s
 methods-fp 5259f0 of `CryptoPP::FixedSizeSecBlock<unsigned_char,32u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>>`: is `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>>`'s
 methods-fp 525a48 of `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,60u,true>`: is `CryptoPP::SecBlock`'s
+methods-fp 52c160 of `std::vector<unsigned_int,std::allocator<unsigned_int>>`: is `std::_Vector_base<unsigned_int,std::allocator<unsigned_int>>`'s
 methods-fp 52c740 of `std::filebuf`: is `std::streambuf`'s
 methods-fp 52c764 of `std::filebuf`: is `std::streambuf`'s
 methods-fp 52c7ac of `std::wfilebuf`: is `std::wstreambuf`'s
 methods-fp 52c7d0 of `std::wfilebuf`: is `std::wstreambuf`'s
-methods-fp 5479d0 of `std::collate<wchar_t>`: is `std::wstring`'s
+methods-fp 54680c of `std::wstring`: is `std::wstring::_Alloc_hider`'s
 methods-fp 5490e4 of `std::collate<wchar_t>`: is `std::wstring`'s
 methods-fp 549254 of `std::messages<wchar_t>`: is `std::wstring`'s
-methods-fp 5495e0 of `std::collate<wchar_t>`: is `std::wstring`'s
 methods-fp 5517b4 of `std::string`: is `std::string::_Alloc_hider`'s
-methods-fp 55294c of `std::collate<char>`: is `std::string`'s
 methods-fp 554020 of `std::collate<char>`: is `std::string`'s
 methods-fp 557600 of `std::deque<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`: is `std::_Deque_base<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`'s
 methods-fp 557608 of `std::deque<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`: is `std::_Deque_base<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`'s
 methods-fp 557b0c of `std::deque<unsigned_int,std::allocator<unsigned_int>>`: is `std::_Deque_base<unsigned_int,std::allocator<unsigned_int>>`'s
 methods-fp 5580c4 of `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>`: is `std::_Deque_base<unsigned_long_long,std::allocator<unsigned_long_long>>`'s
+methods-fp 55a5e0 of `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>`: is `std::_Vector_base<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>`'s
+methods-fp 55a7c0 of `std::vector<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>`: is `std::_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>`'s
+methods-fp 55a8c8 of `std::vector<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>`: is `std::_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>`'s
+methods-fp 55a9b0 of `std::vector<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>`: is `std::_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>`'s
 methods-fp 55abb8 of `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>`: is `std::_Vector_base<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>`'s
 methods-fp 55ad9c of `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>`: is `std::_Vector_base<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>`'s
 methods-fp 55af88 of `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>`: is `std::_Vector_base<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>`'s
+methods-fp 55b170 of `std::vector<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>,std::allocator<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>>>`: is `std::_Vector_base<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>,std::allocator<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>>>`'s
+methods-fp 55b33c of `std::vector<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>,std::allocator<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>>>`: is `std::_Vector_base<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>,std::allocator<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>>>`'s
+methods-fp 55b508 of `std::vector<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>,std::allocator<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>>>`: is `std::_Vector_base<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>,std::allocator<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>>>`'s
+methods-fp 55b6d4 of `std::vector<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>,std::allocator<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>>>`: is `std::_Vector_base<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>,std::allocator<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>>>`'s
 methods-fp 55bc3c of `std::vector<unsigned_int,std::allocator<unsigned_int>>`: is `std::_Vector_base<unsigned_int,std::allocator<unsigned_int>>`'s
 methods-fp 55be00 of `std::vector<unsigned_short,std::allocator<unsigned_short>>`: is `std::_Vector_base<unsigned_short,std::allocator<unsigned_short>>`'s
 methods-fp 55d754 of `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>`: is `std::filebuf`'s
@@ -5336,6 +5476,8 @@ methods-fp 57d144 of unmatched `Klass_005c5600`
 methods-fp 5a0150 of `CryptoPP::Integer`: no method
 methods-fp 5a24dc of unmatched `NPKlass_005a24dc`
 methods-fp 5a25bc of unmatched `NPKlass_005a25bc`
+methods-fp 5a55f4 of `std::string`: no method
+methods-fp 5a56bc of `std::string`: no method
 polymorphic-classes-fn `CryptoPP::ThreadUserTimer` (stabs, vftable 005e8808)
 polymorphic-classes-fp invented `Klass_005bcc10` (inferred, vftable 005bcc10)
 polymorphic-classes-fp invented `Klass_005c50cc` (inferred, vftable 005c50cc)
@@ -5376,6 +5518,7 @@ sizes-fp `CryptoPP::ECB_OneWay`: 24, is 36
 sizes-fp `CryptoPP::EqualityComparisonFilter`: 176, is 308
 sizes-fp `CryptoPP::FilterWithBufferedInput`: 52, is 68
 sizes-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>`: 32, is 24
+sizes-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>`: 272, is 264
 sizes-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>`: 48, is 40
 sizes-fp `CryptoPP::MaurerRandomnessTest`: 28, is 1056
 sizes-fp `CryptoPP::MeterFilter`: 60, is 112
@@ -5439,23 +5582,37 @@ structors-fn 4d30f0 of `CryptoPP::DL_GroupParametersImpl<CryptoPP::ModExpPrecomp
 structors-fn 4d7d34 of `CryptoPP::GeneratableCryptoMaterial`
 structors-fn 4d7d60 of `CryptoPP::GeneratableCryptoMaterial`
 structors-fn 4ddc58 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>`
+structors-fn 4ddd74 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>`
 structors-fn 4dde7c of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>`
 structors-fn 4e1284 of `CryptoPP::DL_GroupParameters_IntegerBased`
 structors-fn 4e1380 of `CryptoPP::DL_GroupParameters_IntegerBased`
 structors-fn 4e2318 of `CryptoPP::DL_GroupParameters_IntegerBasedImpl<CryptoPP::ModExpPrecomputation,CryptoPP::DL_FixedBasePrecomputationImpl<CryptoPP::Integer>>`
 structors-fn 4f4170 of `CryptoPP::PublicKey`
-structors-fn 4f49e4 of `CryptoPP::value_ptr<CryptoPP::ECP>`
+structors-fn 549194 of `std::wstring`
+structors-fn 549224 of `std::wstring`
+structors-fn 549254 of `std::wstring`
+structors-fn 5493b4 of `std::wstring`
+structors-fn 549520 of `std::wstring`
+structors-fn 54968c of `std::wstring`
+structors-fn 5496bc of `std::wstring`
+structors-fn 549714 of `std::wstring`
+structors-fn 54974c of `std::wstring`
+structors-fn 54977c of `std::wstring`
+structors-fn 5498dc of `std::wstring`
+structors-fn 549a48 of `std::wstring`
+structors-fn 549acc of `std::wstring`
+structors-fn 549b08 of `std::wstring`
+structors-fn 549b54 of `std::wstring`
+structors-fn 549b84 of `std::wstring`
+structors-fn 549bb4 of `std::wstring`
+structors-fn 549ce8 of `std::wstring`
 structors-fn 54e910 of `std::istream`
+structors-fn 54fa50 of `std::ostream::sentry`
+structors-fn 54fc20 of `std::ostream::sentry`
 structors-fn 551164 of `std::ostream`
-structors-fn 5540cc of `std::string`
-structors-fn 554120 of `std::string`
 structors-fn 554154 of `std::string`
 structors-fn 5542e4 of `std::string`
 structors-fn 554448 of `std::string`
-structors-fn 5544c4 of `std::string`
-structors-fn 5544fc of `std::string`
-structors-fn 554548 of `std::string`
-structors-fn 554578 of `std::string`
 structors-fn 5545a8 of `std::string`
 structors-fn 5545d8 of `std::string`
 structors-fn 55462c of `std::string`
@@ -5478,6 +5635,8 @@ structors-fn 562d40 of `std::wfstream`
 structors-fn 562eb0 of `std::wfstream`
 structors-fn 563378 of `std::wfstream`
 structors-fn 5674f4 of `std::wistream`
+structors-fn 56863c of `std::wostream::sentry`
+structors-fn 56880c of `std::wostream::sentry`
 structors-fn 569d7c of `std::wostream`
 structors-fn 56acf8 of `std::ifstream`
 structors-fn 56ae54 of `std::ifstream`
@@ -5496,18 +5655,20 @@ structors-fn 581e10 of `std::locale`
 structors-fn 581e20 of `std::locale`
 structors-fn 581e44 of `std::locale`
 structors-fn 581f3c of `std::locale`
-structors-fn 58797c of `std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>`
+structors-fn 5833f0 of `std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>`
 structors-fn 58914c of `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>`
-structors-fn 589288 of `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>`
 structors-fn 58aa18 of `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>`
-structors-fn 58ab54 of `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>`
-structors-fn 58cdac of `std::vector<unsigned_int,std::allocator<unsigned_int>>`
 structors-fn 58ce40 of `std::vector<unsigned_int,std::allocator<unsigned_int>>`
 structors-fn 58d588 of `std::vector<unsigned_short,std::allocator<unsigned_short>>`
 structors-fp 4f11a4 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>`
 structors-fp 4f11e0 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>`
+structors-fp 4f1220 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>`
+structors-fp 4f1260 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>`
 structors-fp 4f129c of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>`
 structors-fp 4f12d8 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>`
+structors-fp 4f4e08 of `std::vector<unsigned_int,std::allocator<unsigned_int>>`
+structors-fp 52e8b0 of `std::vector<unsigned_int,std::allocator<unsigned_int>>`
+structors-fp 5a55f4 of `std::string`
 virtual-methods-fp 417ba3 of unmatched `Klass_005bcc10`
 virtual-methods-fp 48b4ea of unmatched `Klass_005c50cc`
 virtual-methods-fp 48b4fb of unmatched `Klass_005c50cc`
