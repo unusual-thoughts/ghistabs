@@ -11,6 +11,7 @@ import ghicpp.VirtKind
 import ghicpp.gui.Hues.*
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
+import ghicpp.hierarchy.VirtualSlot
 import ghicpp.hierarchy.basesStated
 import ghidra.program.model.address.Address
 import ghidra.program.model.symbol.SourceType
@@ -28,7 +29,9 @@ private val ROOT_ICON: Icon = GIcon("icon.plugin.symboltree.node.category.classe
 
 /**
  * The program's classes, filed by namespace, with their members of the [memberKinds] shown, and with
- * [showInherited] the slots their vftables fill with a base's function among them. [inverted],
+ * [showInherited] the slots their vftables fill with a base's function among them. A class's virtual
+ * functions go under the vftable that holds them, by the base that first declares each slot
+ * ([VftableNode], [BaseSlotsNode]). [inverted],
  * files only the basal classes, each expanding into the classes derived from it: a class with several
  * bases shows under each, and a virtual derivation is marked on the derived class.
  */
@@ -88,7 +91,7 @@ class ClassTreeRoot(
     fun nodeAt(addresses: List<Address>): GTreeNode? = addresses.firstNotNullOfOrNull { a ->
         hierarchy.classes.firstNotNullOfOrNull { c ->
             c.members.firstOrNull { it.address == a }?.let { m ->
-                nodeOf(c)?.children?.firstOrNull { it is MemberNode && it.member == m }
+                nodeOf(c)?.memberNodes()?.firstOrNull { it.member == m }
             }
         } ?: hierarchy.classes.firstOrNull { it.address == a }?.let(::nodeOf)
     }
@@ -156,6 +159,20 @@ class ClassNode private constructor(
     /** Whether it lists the slots a base's function fills, as its root shows them. */
     internal var showInherited = false
 
+    /** Its members' nodes, under its vftables' too: its bases and nested classes left out. */
+    fun memberNodes(): List<MemberNode> {
+        fun under(n: GTreeNode): List<MemberNode> = when (n) {
+            is VftableNode -> listOf(n) + n.children.flatMap(::under)
+            is BaseSlotsNode -> n.children.flatMap(::under)
+            is MemberNode -> listOf(n)
+            else -> emptyList()
+        }
+        return children.flatMap(::under)
+    }
+
+    /** Its vftable, when it lists exactly one. */
+    fun loneVftable(): VftableNode? = children.filterIsInstance<VftableNode>().singleOrNull()
+
     // Normally only the class filed under its namespace lists its members: under a base, they'd repeat.
     // Inverted, only the basal classes are filed, so every class lists them.
     private fun membersOf() = info?.members?.takeIf { edge == null || inverted }.orEmpty().filter {
@@ -165,7 +182,7 @@ class ClassNode private constructor(
 
     private fun inheritedOf() = info?.inherited?.takeIf { showInherited && (edge == null || inverted) }.orEmpty()
 
-    override fun generateChildren(): List<GTreeNode> = linked() + withInherited(membersOf(), inheritedOf()) + nested
+    override fun generateChildren(): List<GTreeNode> = linked() + bySlotTable(info, membersOf(), inheritedOf()) + nested
 
     private val qualifiers get() = edge?.let { e ->
         listOfNotNull("virtual".takeIf { e.isVirtual }, e.access?.takeIf { it != Access.PUBLIC }?.name?.lowercase())
@@ -241,7 +258,7 @@ class ClassNode private constructor(
  * A function or label of the class above it. Its icon's colour, and its text's ([color]), say its access
  * and virtuality, or that it is imported, and a `c`/`v` badge on the icon its cv-qualifiers ([memberIcon]).
  */
-class MemberNode(val member: Member) : GTreeNode() {
+open class MemberNode(val member: Member) : GTreeNode() {
     override fun getName() = member.label
     override fun getIcon(expanded: Boolean): Icon = memberIcon(member.kind, member.attrs, member.library != null)
     override fun getToolTip(): String = buildString {
@@ -304,18 +321,82 @@ class InheritedSlotNode(val inherited: InheritedSlot) : GTreeNode() {
 }
 
 /**
- * [members] with [inherited] among them by slot: each before the first function that has no slot or a
- * later one, so the virtual functions read as the vftable lays them.
+ * A vftable of the class above it, its label's [member] (one made up from the slots when the class has no
+ * label at the table), holding the class's virtual functions and inherited slots in slot order. A slot
+ * that a base first declares goes under that base's [BaseSlotsNode], however far up the base is. The
+ * class's own new slots stay directly under the table.
  */
-private fun withInherited(members: List<Member>, inherited: List<InheritedSlot>): List<GTreeNode> {
-    val nodes = members.map(::MemberNode)
-    if (inherited.isEmpty()) return nodes
-    fun before(s: InheritedSlot) = members.indexOfFirst {
-        it.kind >= MemberKind.FUNCTION && (it.slot == null || it.slot > s.slot)
-    }.let { if (it < 0) members.size else it }
-    val placed = nodes.mapIndexed { i, n -> i * 2 + 1 to n } + inherited.map { before(it) * 2 to InheritedSlotNode(it) }
-    return placed.sortedBy { it.first }.map { it.second }
+class VftableNode(member: Member, slots: List<GTreeNode>) : MemberNode(member) {
+    init {
+        setChildren(slots)
+    }
+
+    override fun isLeaf() = false
 }
+
+/** The slots of a vftable that the base at [path] first declares, the class's overrides among them. */
+class BaseSlotsNode(val path: List<String>, slots: List<GTreeNode>) : GTreeNode() {
+    init {
+        setChildren(slots)
+    }
+
+    override fun getName() = path.joinToString("::")
+    override fun getIcon(expanded: Boolean): Icon = CLASS_ICON
+    override fun getToolTip() = "<html>slots first declared by " + escape(name)
+    override fun isLeaf() = false
+
+    private val identity = Any()
+    override fun equals(other: Any?) = other is BaseSlotsNode && other.identity === identity
+    override fun hashCode() = identity.hashCode()
+}
+
+/** A slot's node, with the slot and the class that first declares it. */
+private class Slotted(val node: GTreeNode, val slot: VirtualSlot, val base: List<String>?)
+
+/**
+ * [members], with each slotted function and each of [inherited] under the [VftableNode] of its table.
+ * A labelled table takes the place of its label among the members. A table with no label comes after
+ * the vtables and ABI objects.
+ */
+private fun bySlotTable(cls: ClassView?, members: List<Member>, inherited: List<InheritedSlot>): List<GTreeNode> {
+    val slotted = members.filter { it.slot != null && it.kind >= MemberKind.FUNCTION }
+    val entries = slotted.mapNotNull { m -> m.slot?.let { Slotted(MemberNode(m), it, m.introducedBy) } } +
+        inherited.map { Slotted(InheritedSlotNode(it), it.slot, it.introducedBy) }
+    val labels = members.filter { it.kind == MemberKind.VTABLE }
+    val tables = entries.groupBy { it.slot.table }.values.sortedBy { e -> e.minOf { it.slot } }.associate { inTable ->
+        val slot = inTable.first().slot
+        val label = labels.firstOrNull { it.address == slot.table } ?: labels.firstOrNull { it.name == slot.label }
+        (label ?: Member(slot.label, slot.table, MemberKind.VTABLE)) to
+            byBase(cls?.path, inTable.sortedBy { it.slot.index })
+    }
+    val unlabelled = tables.filterKeys { it !in labels }.map { (m, slots) -> VftableNode(m, slots) }
+    val lastAbi = members.indexOfLast { it.kind < MemberKind.FUNCTION }
+    return buildList {
+        if (lastAbi < 0) addAll(unlabelled)
+        for ((i, m) in members.withIndex()) {
+            if (m in slotted) continue
+            add(tables[m]?.let { VftableNode(m, it) } ?: MemberNode(m))
+            if (i == lastAbi) addAll(unlabelled)
+        }
+    }
+}
+
+/**
+ * [entries] in slot order, those a base first declares gathered under its [BaseSlotsNode] where the
+ * first of them is. The slots that the class at [own] adds, and those of an unknown base, stay as they are.
+ */
+private fun byBase(own: List<String>?, entries: List<Slotted>): List<GTreeNode> {
+    fun Slotted.inherited() = base?.takeIf { it != own }
+    val byBase = entries.filter { it.inherited() != null }.groupBy({ it.inherited() }, { it.node })
+    return entries.distinctBy { it.inherited() ?: it }.map { e ->
+        e.inherited()?.let { BaseSlotsNode(it, byBase.getValue(it)) }
+            ?: e.node
+    }
+}
+
+/** The class whose members [this] is among, above any vftable and base grouping it. */
+val GTreeNode.listingClass: ClassNode? get() =
+    generateSequence(parent) { it.parent }.firstNotNullOfOrNull { it as? ClassNode }
 
 /** Where going to [node] goes. */
 internal val GTreeNode.address: Address? get() = when (this) {

@@ -38,6 +38,8 @@ import javax.swing.JComponent
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.SwingUtilities
+import javax.swing.event.TreeExpansionEvent
+import javax.swing.event.TreeExpansionListener
 
 /** The window's help, a topic of the help this extension ships. */
 internal val CLASS_HIERARCHY_HELP = HelpLocation("GhiCpp", "GhiCpp_Class_Hierarchy")
@@ -84,6 +86,16 @@ class ClassTree(plugin: Plugin) :
                     openSelected()
                 }
             }
+        })
+        // A class with one vftable opens onto its slots, its bases' groups open too.
+        addTreeExpansionListener(object : TreeExpansionListener {
+            override fun treeExpanded(e: TreeExpansionEvent) {
+                val table = (e.path.lastPathComponent as? ClassNode)?.loneVftable() ?: return
+                expandPath(table)
+                table.children.filterIsInstance<BaseSlotsNode>().forEach(::expandPath)
+            }
+
+            override fun treeCollapsed(e: TreeExpansionEvent) = Unit
         })
         addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
@@ -242,16 +254,13 @@ class ClassTree(plugin: Plugin) :
     /** The selected members, each with the class listing it. */
     internal val selectedMembers: List<Pair<Member, ClassView>> get() =
         tree.selectionPaths.orEmpty().mapNotNull { path ->
-            val member = (path.lastPathComponent as? MemberNode)?.member ?: return@mapNotNull null
-            (path.parentPath?.lastPathComponent as? ClassNode)?.info?.let { member to it }
+            (path.lastPathComponent as? MemberNode)?.let { node -> node.listingClass?.info?.let { node.member to it } }
         }
 
     /** The base function the selected member overrides, under the class listing it. */
     internal val selectedOverridden: Member? get() {
-        val path = tree.selectionPath ?: return null
-        val member = (path.lastPathComponent as? MemberNode)?.member ?: return null
-        val cls = (path.parentPath?.lastPathComponent as? ClassNode)?.info ?: return null
-        return shown?.overridden(cls, member)
+        val node = tree.selectionPath?.lastPathComponent as? MemberNode ?: return null
+        return node.listingClass?.info?.let { shown?.overridden(it, node.member) }
     }
 
     /** The node of the method the selected inherited slot holds, among the members of the class defining it. */
