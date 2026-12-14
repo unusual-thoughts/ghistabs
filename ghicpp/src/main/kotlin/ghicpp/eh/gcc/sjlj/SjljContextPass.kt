@@ -1,4 +1,4 @@
-package ghicpp.eh
+package ghicpp.eh.gcc.sjlj
 
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressSetView

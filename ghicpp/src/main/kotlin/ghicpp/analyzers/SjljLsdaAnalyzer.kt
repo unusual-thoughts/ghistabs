@@ -1,8 +1,8 @@
 package ghicpp.analyzers
 
-import ghicpp.eh.SjljLsda
-import ghicpp.eh.SjljLsdaPass
-import ghicpp.eh.SjljRegistrationFinder
+import ghicpp.eh.gcc.sjlj.SjljLsda
+import ghicpp.eh.gcc.sjlj.SjljLsdaPass
+import ghicpp.eh.gcc.sjlj.SjljRegistrationFinder
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
 import ghidra.app.services.AnalyzerType

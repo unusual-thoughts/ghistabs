@@ -2,9 +2,7 @@
 
 package ghicpp.hierarchy
 
-import ghicpp.ClassNaming
-import ghicpp.ClassRecordSource
-import ghicpp.CxxAbi
+import ghicpp.*
 import ghicpp.abi.*
 import ghicpp.abi.gcc2.Gcc2Abi
 import ghicpp.abi.gcc2.Gcc2Plain
@@ -12,10 +10,8 @@ import ghicpp.abi.generic.PlainVtables
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.msvc.Msvc
 import ghicpp.abi.msvc.MsvcStructor
-import ghicpp.classStruct
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
-import ghicpp.isTrivialStub
 import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*

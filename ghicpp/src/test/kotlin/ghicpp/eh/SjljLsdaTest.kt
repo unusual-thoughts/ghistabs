@@ -1,6 +1,7 @@
 package ghicpp.eh
 
-import ghicpp.eh.SjljLsda.Kind
+import ghicpp.eh.gcc.sjlj.SjljLsda
+import ghicpp.eh.gcc.sjlj.SjljLsda.Kind
 import ghidra.program.database.ProgramBuilder
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*

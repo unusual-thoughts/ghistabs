@@ -1,6 +1,6 @@
 @file:UsesShims
 
-package ghicpp.eh
+package ghicpp.eh.gcc.sjlj
 
 import ghidra.program.model.data.*
 import ghidrakt.compat.*

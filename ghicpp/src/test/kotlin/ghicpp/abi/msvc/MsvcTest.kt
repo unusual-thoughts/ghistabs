@@ -1,12 +1,8 @@
 package ghicpp.abi.msvc
 
-import ghicpp.Access
-import ghicpp.CxxAbi
-import ghicpp.TestClass
-import ghicpp.VtableRecord
+import ghicpp.*
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.prevailing
-import ghicpp.introducingClass
 import ghidra.program.model.address.AddressSpace
 import ghidra.program.model.address.GenericAddressSpace
 import ghidrakt.test.mustBe

@@ -1,4 +1,4 @@
-package ghicpp.eh
+package ghicpp.eh.gcc.sjlj
 
 import ghidra.app.util.PseudoDisassembler
 import ghidra.app.util.demangler.gnu.GnuDemangler

@@ -1,4 +1,4 @@
-package ghicpp.eh
+package ghicpp.eh.gcc.sjlj
 
 import ghidra.app.cmd.disassemble.DisassembleCommand
 import ghidra.app.cmd.function.CreateFunctionCmd

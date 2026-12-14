@@ -11,9 +11,9 @@ import ghicpp.abi.itanium.isTypeinfo
 import ghicpp.abi.prevailingAbi
 import ghicpp.abi.vftableStructAt
 import ghicpp.abi.vtableCandidates
-import ghicpp.eh.SjljLsda
-import ghicpp.eh.SjljLsdaPass
-import ghicpp.eh.SjljRegistrationFinder
+import ghicpp.eh.gcc.sjlj.SjljLsda
+import ghicpp.eh.gcc.sjlj.SjljLsdaPass
+import ghicpp.eh.gcc.sjlj.SjljRegistrationFinder
 import ghicpp.fixup.isAllPadding
 import ghicpp.fixup.tiles
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
