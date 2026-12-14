@@ -35,9 +35,9 @@ abstract class FeatureFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
         /** [name] in [FEATURES], or in ghicpp's when it is a build of `hello.cc`. */
         fun feature(name: String) = TestBinaries.file("features/$name")
 
-        /** The builds of `features/hello.cc` that carry stabs: all but the MSVC, the stripped and the no-RTTI ones. */
+        /** The builds of `features/hello.cc` that carry stabs: all but the MSVC, stripped, no-RTTI and DWARF ones. */
         fun stabsHellos() = TestBinaries.HELLOS.list().orEmpty()
-            .filter { it.startsWith("hello_") && "_msvc" !in it && "_stripped" !in it && "_nortti" !in it }
+            .filter { it.startsWith("hello_") && listOf("_msvc", "_stripped", "_nortti", "_dwarf").none(it::contains) }
             .sorted()
     }
 }
