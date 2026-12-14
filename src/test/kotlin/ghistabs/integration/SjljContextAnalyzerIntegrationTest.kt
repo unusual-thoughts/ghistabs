@@ -68,12 +68,17 @@ class SjljContextAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     /**
      * `push %ebp; mov %esp,%ebp; sub $0x40,%esp`, the context at -0x40(%ebp): its personality and LSDA,
      * [setjmp], `lea -0x40(%ebp),%eax; push %eax; call register`, a `jmp` past the receiver to `leave; ret`,
-     * after [stores] as gcc's `movl $index, -0x3c(%ebp)` into `fc.call_site`.
+     * after [stores] into `fc.call_site`, each as [store] encodes it: gcc's `movl $index, -0x3c(%ebp)` by default.
      */
-    private fun function(setjmp: ByteArray, vararg stores: Int) {
+    private fun storeImmediate(index: Int) = code(0xc7, 0x45, 0xc4) + le(index)
+
+    /** `mov $index, %ecx; lea -0x3c(%ebp), %edx; mov %ecx, (%edx)`: the index and the slot each in a register. */
+    private fun storeThroughRegisters(index: Int) = code(0xb9) + le(index) + code(0x8d, 0x55, 0xc4, 0x89, 0x0a)
+
+    private fun function(setjmp: ByteArray, vararg stores: Int, store: (Int) -> ByteArray = ::storeImmediate) {
         val head = code(0x55, 0x89, 0xe5, 0x83, 0xec, 0x40) +
             code(0xc7, 0x45, 0xd8) + le(personality) + code(0xc7, 0x45, 0xdc) + le(lsda) + setjmp +
-            stores.fold(byteArrayOf()) { acc, i -> acc + code(0xc7, 0x45, 0xc4) + le(i) } +
+            stores.fold(byteArrayOf()) { acc, i -> acc + store(i) } +
             code(0x8d, 0x45, 0xc0, 0x50, 0xe8)
         val call = fn + head.size + 4
         // Then `jmp` over the receiver to the epilogue, as gcc lays the dispatch inside the function.
@@ -363,6 +368,19 @@ class SjljContextAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
         )
         listing.getComment(CommentType.PRE, addr(receiver))!!.lines().drop(1)
             .mustBe(listOf("landing pad 0: cleanup", "landing pad 1: catch (Foo)"))
+    }
+
+    /** The index stored through registers is read the same as one stored straight to the slot. */
+    @Test
+    fun commentsACallSiteStoredThroughRegisters() {
+        function(setjmpThroughRegister, 2, store = ::storeThroughRegisters)
+        runAnalyzers()
+
+        val listing = program.listing
+        val stores = listing.getInstructions(program.functionManager.getFunctionAt(addr(fn)).body, true)
+            .filter { it.mnemonicString == "MOV" && it.toString().endsWith("],ECX") }
+        stores.map { listing.getComment(CommentType.PRE, it.address) }
+            .mustBe(listOf("SJLJ call site 2, landing pad 1: catch (Foo)"))
     }
 
     /** Run again, on the program or on the code a later analyzer changed, it finds nothing left to type. */
