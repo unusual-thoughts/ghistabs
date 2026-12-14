@@ -163,7 +163,8 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
         val unCat = prog.uncategorizedRootDNI.organizationalCategoryPath
         val moved = DWARFSourceInfo.create(cls)?.filename()?.takeIf { unCat.isAncestorOrSelf(path.categoryPath) }?.let {
             val rest = path.categoryPath.pathElements.drop(unCat.pathElements.size)
-            DataTypePath(CategoryPath(CategoryPath(prog.rootDNI.asCategoryPath(), it), rest), path.dataTypeName)
+            val file = CategoryPath(prog.rootDNI.asCategoryPath(), it)
+            DataTypePath(if (rest.isEmpty()) file else CategoryPath(file, rest), path.dataTypeName)
         }
         return listOfNotNull(moved, path).firstNotNullOfOrNull { dtm.getDataType(it) as? Structure }
     }
