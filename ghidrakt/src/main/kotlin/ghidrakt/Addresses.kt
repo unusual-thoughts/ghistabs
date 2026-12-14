@@ -52,12 +52,17 @@ operator fun AddressSetView.plus(addr: Address): AddressSet = union(AddressSet(a
 fun Iterable<AddressRange>.gapsIn(range: AddressRange, action: (AddressRange) -> Unit = { }) = sequence {
     var start = range.minAddress
     for (r in this@gapsIn) {
-        action(r)
+        action(start..r.maxAddress)
         (start..<r.minAddress).takeIf { it.length > 0 }?.let { yield((it)) }
         if (r.maxAddress >= range.maxAddress) return@sequence
         start = r.maxAddress.next()
     }
     (start..range.maxAddress).takeIf { it.length > 0 }?.let { yield((it)) }
+}
+
+fun Iterable<AddressRange>.monitoredGapsIn(range: AddressRange, monitor: TaskMonitor? = null) = gapsIn(range) {
+    monitor?.checkCancelled()
+    monitor?.progress += it.length
 }
 
 /**

@@ -29,22 +29,15 @@ fun Data.flag(name: String) = getScalar(name)?.unsignedValue == 1L
  * [monitor] is checked for cancellation and stepped by how far through [set] the walk is, out of
  * `set.numAddresses`.
  */
-fun Listing.undefinedRangesIn(set: AddressSetView, monitor: TaskMonitor? = null) = sequence {
-    var before = 0L
-    for (range in set.addressRanges) {
-        val defined = getCodeUnits(AddressSet(range), true).iterator().asSequence()
-            .filter { (it as? Data)?.isDefined != false } // instructions + defined data
-            .map { it.range }
-            .asIterable()
-        yieldAll(
-            defined.gapsIn(range) {
-                monitor?.checkCancelled()
-                monitor?.progress = before + (it.minAddress - range.minAddress).coerceAtLeast(0)
-            },
-        )
-        before += range.length
+fun Listing.undefinedRangesIn(set: AddressSetView, monitor: TaskMonitor? = null) =
+    monitor?.apply { maximum = set.numAddresses }.let {
+        set.addressRanges.iterator().asSequence().flatMap { range ->
+            getCodeUnits(AddressSet(range), true).asIterable()
+                .filter { (it as? Data)?.isDefined != false } // instructions + defined data
+                .map { it.range }
+                .monitoredGapsIn(range, monitor)
+        }
     }
-}
 
 val CodeUnit.range get() = minAddress..maxAddress
 
