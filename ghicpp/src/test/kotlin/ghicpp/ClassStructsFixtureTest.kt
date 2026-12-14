@@ -11,6 +11,7 @@ import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.options.analyzerOptions
 import ghidrakt.options.set
+import ghidrakt.options.setAnalyzerEnabled
 import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.*
@@ -26,6 +27,8 @@ abstract class ClassStructsFixtureTest(
     private val fixture: String,
     private val compiler: String,
     private val vfptrModel: VfptrModel = VfptrModel.OPTION.default,
+    /** Analyzers turned off, by name. */
+    private val disabled: List<String> = emptyList(),
 ) : AbstractGhidraHeadlessIntegrationTest() {
     private lateinit var loaded: LoadedProgram
     protected val program: Program get() = loaded.program
@@ -37,6 +40,7 @@ abstract class ClassStructsFixtureTest(
             for (analyzer in listOf(ItaniumClassAnalyzer.NAME, MsvcClassAnalyzer.NAME)) {
                 program.analyzerOptions(analyzer)[VfptrModel.OPTION] = vfptrModel
             }
+            disabled.forEach { program.setAnalyzerEnabled(it, false) }
         }
         analyzeAll()
     }
