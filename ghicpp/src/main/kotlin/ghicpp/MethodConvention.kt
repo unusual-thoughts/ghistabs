@@ -256,7 +256,7 @@ fun Function.hasEmptyBody() = footprint()?.run { !calls && !storesOutside && !se
 
 private const val FASTCALL = CompilerSpec.CALLING_CONVENTION_fastcall
 private const val STDCALL = CompilerSpec.CALLING_CONVENTION_stdcall
-private const val THISCALL = CompilerSpec.CALLING_CONVENTION_thiscall
+internal const val THISCALL = CompilerSpec.CALLING_CONVENTION_thiscall
 private const val CDECL = CompilerSpec.CALLING_CONVENTION_cdecl
 private const val MSVC = "windows"
 

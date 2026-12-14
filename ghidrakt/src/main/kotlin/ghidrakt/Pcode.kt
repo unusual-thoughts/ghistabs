@@ -1,5 +1,10 @@
+@file:UsesShims
+
 package ghidrakt
 
+import ghidra.program.model.address.Address
+import ghidra.program.model.address.AddressSetView
+import ghidra.program.model.lang.Register
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Instruction
 import ghidra.program.model.listing.Program
@@ -10,6 +15,7 @@ import ghidra.program.util.ContextEvaluatorAdapter
 import ghidra.program.util.SymbolicPropogator
 import ghidra.program.util.VarnodeContext
 import ghidra.util.task.TaskMonitor
+import ghidrakt.compat.*
 
 /** Input [i], or null past the last input. */
 operator fun PcodeOp.get(i: Int): Varnode? = getInput(i)
@@ -33,26 +39,43 @@ val Varnode.signedConstant get() = asConstant()?.let { Scalar(size * Byte.SIZE_B
  * in the stack's symbolic space ([VarnodeContext.isStackSymbolicSpace]), and so does every address derived from it.
  * An instruction where paths merge may be visited more than once.
  */
-fun Function.propagate(monitor: TaskMonitor = TaskMonitor.DUMMY, visit: VarnodeContext.(Instruction) -> Unit) {
+fun Function.propagate(monitor: TaskMonitor = TaskMonitor.DUMMY, visit: VarnodeContext.(Instruction) -> Unit) =
+    program.propagate(entryPoint, body, emptySet(), monitor, visit)
+
+/**
+ * Runs [visit] on each instruction of [body] that [SymbolicPropogator] reaches from [start], as [Function.propagate]
+ * does from a function's entry. The stack pointer and each of [seeds] start as a symbol of their own, which code no
+ * flow reaches from its function's entry needs, as where an unwinder enters it: the propagator gives a register its
+ * symbol only once an instruction moves it.
+ */
+fun Program.propagate(
+    start: Address,
+    body: AddressSetView,
+    seeds: Set<Register>,
+    monitor: TaskMonitor = TaskMonitor.DUMMY,
+    visit: VarnodeContext.(Instruction) -> Unit,
+) {
     val evaluator = object : ContextEvaluatorAdapter() {
         override fun evaluateContextBefore(context: VarnodeContext, instr: Instruction): Boolean {
-            // The propagator gives the stack pointer its symbol only once an instruction moves it.
-            if (instr.address == entryPoint) context.seedStackPointer()
+            if (instr.address == start) context.seed(seeds + context.stackRegister)
             context.visit(instr)
             return false
         }
     }
-    SymbolicPropogator(program).flowConstants(entryPoint, body, evaluator, false, monitor)
+    SymbolicPropogator(this).flowConstants(start, body, evaluator, false, monitor)
 }
 
-private fun VarnodeContext.seedStackPointer() {
-    val sp = stackRegister
-    if (getRegisterVarnodeValue(sp)?.let(::isSymbol) == true) return
-    putValue(
-        getRegisterVarnode(sp),
-        createVarnode(0, getAddressSpace(sp.name, sp.bitLength), sp.minimumByteSize),
-        false,
-    )
+private fun VarnodeContext.seed(registers: Set<Register>) = registers
+    .filterNot { getRegisterVarnodeValue(it)?.let(::isSymbol) == true }
+    .forEach { r ->
+        val symbol = createVarnode(0, getAddressSpace(r.name, r.bitLength), r.minimumByteSize)
+        putValue(getRegisterVarnode(r), symbol, false)
+    }
+
+/** What the [size] bytes at [at] hold, where the context knows it: memory it doesn't track reads back as itself. */
+fun VarnodeContext.load(at: Varnode, size: Int): Varnode? {
+    val location = Varnode(at.address, size)
+    return runCatching { getValue(location, null) }.getOrNull()?.takeIf { it != location }
 }
 
 /**
@@ -75,16 +98,9 @@ fun VarnodeContext.inputValues(insn: Instruction): List<Pair<PcodeOp, List<Varno
         op.output?.let { out ->
             written[out] = when (op.opcode) {
                 PcodeOp.COPY -> inputs[0]
-
                 PcodeOp.INT_ADD -> both { a, b -> add(a, b, null) }
-
                 PcodeOp.INT_SUB -> both { a, b -> subtract(a, b, null) }
-
-                PcodeOp.LOAD -> inputs[1]?.takeIf { isSymbol(it) }?.let { at ->
-                    val location = Varnode(at.address, out.size)
-                    runCatching { getValue(location, null) }.getOrNull()?.takeIf { it != location }
-                }
-
+                PcodeOp.LOAD -> inputs[1]?.takeIf { isSymbol(it) }?.let { load(it, out.size) }
                 else -> null
             }
         }
