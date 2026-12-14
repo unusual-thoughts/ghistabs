@@ -185,6 +185,11 @@ fun Varnode.pointerInto(): PointerInto? = offsetFrom().let { (base, offset) ->
     }
 }
 
+/** The variable `this` comes in as, at [thisAt]. Null when nothing reads it. */
+internal fun HighFunction.thisVariable(thisAt: Address?): HighVariable? = pcodeOps.asSequence()
+    .flatMap { it.inputs.asSequence() }
+    .firstOrNull { it.isInput && it.address == thisAt }?.high
+
 /** The class a function storing [classes]' vtables builds or destroys: the one the others are bases of, or null. */
 fun storedClass(classes: Set<ClassDecl>): ClassDecl? =
     classes.singleOrNull { c -> classes.all { it == c || c.derivesFrom(it) } }
