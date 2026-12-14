@@ -19,9 +19,6 @@ inline fun <reified T> Data.valueOf(i: Int): T? = getComponent(i)?.value as? T
 inline fun <reified T> Data.valueOf(name: String): T? = get(name)?.value as? T
 fun Data.getScalar(name: String): Scalar? = valueOf(name)
 
-/** Whether the one-bit field [name] is set. */
-fun Data.flag(name: String) = getScalar(name)?.unsignedValue == 1L
-
 /** Undefined runs in [range]: the gaps between instructions and defined data, as `getUndefinedRanges` walks them. */
 fun Listing.undefinedRangesIn(range: AddressRange, monitor: TaskMonitor? = null) = getCodeUnits(AddressSet(range), true)
     .filter { (it as? Data)?.isDefined != false } // instructions + defined data

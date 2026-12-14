@@ -47,7 +47,7 @@ class TypeinfoReader(val program: Program) {
         when (kindOf(zti)) {
             Kind.CLASS -> emptyList()
 
-            Kind.SI -> program.dataAt(zti, layouts.siClassTi)?.get(BASE_TYPE)
+            Kind.SI -> program.decodeAt<SiTypeInfo>(zti, layouts.siClassTi)?.base
                 ?.let { classAt(it.address) }
                 ?.let { (name, at) -> listOf(Base(name, at, isVirtual = false, access = Access.PUBLIC)) }
 
@@ -82,6 +82,10 @@ class TypeinfoReader(val program: Program) {
         @SerialName(IS_PUBLIC) val isPublic: Boolean,
         @SerialName(BASE_OFFSET) val offset: Long,
     )
+
+    /** `__si_class_type_info`'s one base. [base] stays a field, as [BaseInfo.type] does. */
+    @Serializable
+    private data class SiTypeInfo(@SerialName(BASE_TYPE) val base: SerialData)
 
     /** `__vmi_class_type_info`'s base count and, laid by `vmiClassTypeInfo` at that count, its bases. */
     @Serializable
