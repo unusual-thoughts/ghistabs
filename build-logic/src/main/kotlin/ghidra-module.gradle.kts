@@ -23,12 +23,9 @@ repositories {
 configure<KotlinJvmProjectExtension> {
     jvmToolchain(ghidraJavaVersion)
     // Ghidra shares one classpath across installed extensions, so the oldest kotlin-stdlib wins —
-    // GhidraJupyterKotlin pins 1.9.23. Binding above it fails at runtime in the GUI only.
-    // That pin is deliberate, so the compiler's "API version 1.9 is deprecated" warning is silenced.
-    compilerOptions {
-        apiVersion.set(KotlinVersion.KOTLIN_1_9)
-        freeCompilerArgs.add("-Xsuppress-version-warnings")
-    }
+    // GhidraJupyterKotlin pins 1.9.23. Binding above it fails at runtime in the GUI only. Kotlin 2.5
+    // dropped API versions below 2.2, so 2.2 is now the lowest we can bind to.
+    compilerOptions { apiVersion.set(KotlinVersion.KOTLIN_2_2) }
 }
 
 ktlint {
