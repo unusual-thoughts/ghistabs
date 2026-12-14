@@ -1,18 +1,24 @@
 package ghistabs.test
 
+import ghicpp.analyzers.VtableSweepAnalyzer
 import ghidra.app.services.Analyzer
 import ghidrakt.test.mustBeEmpty
 import ghistabs.entrypoints.StabsAnalyzer
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.util.jar.JarFile
 
 /** What [AnalysisCache]'s key covers: the analysis pass AFTER mode snapshots, and not the import that follows it. */
 class AnalysisCacheTest {
-    /** Every analyzer the project builds, as ClassSearcher finds them, without starting Ghidra. */
-    private val analyzers = File(StabsAnalyzer::class.java.protectionDomain.codeSource.location.toURI()).let { root ->
-        root.walk()
-            .filter { it.name.endsWith("Analyzer.class") }
-            .map { it.relativeTo(root).path.removeSuffix(".class").replace(File.separatorChar, '.') }
+    /** Every analyzer ghistabs and ghicpp build, as ClassSearcher finds them, without starting Ghidra. */
+    private val analyzers = listOf(StabsAnalyzer::class.java, VtableSweepAnalyzer::class.java).flatMap { analyzer ->
+        val root = File(analyzer.protectionDomain.codeSource.location.toURI())
+        val paths = when {
+            root.isDirectory -> root.walk().map { it.relativeTo(root).invariantSeparatorsPath }.toList()
+            else -> JarFile(root).use { jar -> jar.entries().toList().map { it.name } }
+        }
+        paths.filter { it.endsWith("Analyzer.class") }
+            .map { it.removeSuffix(".class").replace('/', '.') }
             .map { Class.forName(it, false, javaClass.classLoader) }
             .filter { Analyzer::class.java.isAssignableFrom(it) && !it.isInterface }
             .toList()

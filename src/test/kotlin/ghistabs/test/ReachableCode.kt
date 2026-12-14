@@ -13,11 +13,13 @@ import org.objectweb.asm.tree.MethodNode
 import org.objectweb.asm.tree.TypeInsnNode
 import org.objectweb.asm.util.Textifier
 import org.objectweb.asm.util.TraceMethodVisitor
+import java.io.File
+import java.net.URL
 
 /**
  * The bytecode a call graph can execute, method by method, read with Ghidra's own copy of ASM. Only
- * classes loaded from a directory are walked, which is this project's output: Ghidra's jars and the JDK
- * are pinned by version elsewhere.
+ * the classes this build compiled are walked, loaded from a directory or from a jar under the project, as
+ * ghicpp and ghidrakt are: Ghidra's jars and the JDK are pinned by version elsewhere.
  *
  * It is a rapid type analysis. A static or special call reaches the method it names; a virtual one also
  * reaches each override in a class the graph instantiates, so a call to an interface reaches the
@@ -69,10 +71,13 @@ internal class ReachableCode(private val loader: ClassLoader, private val exclud
 
     private fun node(name: String): ClassNode? = nodes.getOrPut(name) {
         // SKIP_DEBUG: line numbers and local names would make a moved comment a different method.
-        loader.getResource("$name.class")?.takeIf { it.protocol == "file" }?.openStream()?.use { input ->
+        loader.getResource("$name.class")?.takeIf { it.isProjectOutput() }?.openStream()?.use { input ->
             ClassNode().also { ClassReader(readable(input.readBytes())).accept(it, ClassReader.SKIP_DEBUG) }
         }
     }
+
+    private fun URL.isProjectOutput() =
+        protocol == "file" || (protocol == "jar" && path.startsWith(File("").absoluteFile.toURI().toString()))
 
     /**
      * [bytes] relabelled as the newest class file version Ghidra's ASM reads, which can trail the JDK
