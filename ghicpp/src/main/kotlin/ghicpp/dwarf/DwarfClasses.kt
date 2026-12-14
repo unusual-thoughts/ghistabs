@@ -18,6 +18,10 @@ import ghidra.app.util.bin.format.dwarf.DWARFTag
 import ghidra.app.util.bin.format.dwarf.DWARFTag.*
 import ghidra.app.util.bin.format.dwarf.DWARFUtil
 import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.*
+import ghidra.app.util.bin.format.dwarf.sectionprovider.BaseSectionProvider
+import ghidra.app.util.bin.format.dwarf.sectionprovider.CompressedSectionProvider
+import ghidra.app.util.bin.format.dwarf.sectionprovider.DWARFSectionId
+import ghidra.app.util.bin.format.dwarf.sectionprovider.DWARFSectionProviderFactory
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypePath
 import ghidra.program.model.data.Structure
@@ -35,14 +39,23 @@ import ghidrakt.toClass
 data class DwarfClassCount(val classes: Int, val members: Int)
 
 /**
- * The DWARF import of class records. A program with DWARF counts as described by it until [recordDwarfClasses]
- * has run, and afterwards only if that found a class: the DWARF of a static C++ binary can be the C library's alone.
+ * The DWARF import of class records. A program with DWARF sections counts as described by it until
+ * [recordDwarfClasses] has run, and afterwards only if that found a class: the DWARF of a static C++ binary can be
+ * the C library's alone.
  */
 class DwarfClassRecordSource : ClassRecordSource {
     override val name = "DWARF"
 
-    override fun describes(program: Program) =
-        program.dwarfClassesRecorded?.let { it > 0 } ?: DWARFProgram.isDWARF(program)
+    override fun describes(program: Program) = program.dwarfClassesRecorded?.let { it > 0 } ?: program.hasDwarfSections
+
+    /**
+     * Whether the program holds DWARF sections itself. [DWARFProgram.isDWARF] also says yes for a stripped ELF
+     * whose build id could name a separate debug file, which is seldom at hand.
+     */
+    private val Program.hasDwarfSections
+        get() = CompressedSectionProvider(BaseSectionProvider(this)).use {
+            it.hasSection(*DWARFSectionId.MINIMAL_DWARF_SECTIONS)
+        }
 
     override fun missingRecordHint(program: Program) =
         "no DWARF class record: the $ANALYZER analyzer has not run".takeIf { DWARFProgram.isDWARF(program) }
@@ -73,17 +86,21 @@ val Program.dwarfClassesRecorded: Int?
  * access, drops a virtual base because its location is an expression that reads the vptr, and drops an empty base
  * whose field clashes with the first member.
  */
-fun Program.recordDwarfClasses(monitor: TaskMonitor): DwarfClassCount =
-    DWARFProgram(this, DWARFImportOptions(), monitor).use { prog ->
+fun Program.recordDwarfClasses(monitor: TaskMonitor): DwarfClassCount {
+    // Null when the DWARF a stripped binary's build id or debug link names is nowhere to be found.
+    val sections = DWARFSectionProviderFactory.createSectionProviderFor(this, monitor)
+    val count = sections?.let { DWARFProgram(this, DWARFImportOptions(), it) }?.use { prog ->
         prog.init(monitor)
         DwarfClassReader(prog).run {
             val old = readClassRecord().orEmpty()
             val entries = classEntries().filterKeys { it !in old }
             if (entries.isNotEmpty()) writeClassRecord(old + entries)
-            getOptions(ClassHierarchyRecords.CATEGORY)[RECORDED] = entries.size
             DwarfClassCount(entries.size, recordMembers())
         }
-    }
+    } ?: DwarfClassCount(0, 0)
+    getOptions(ClassHierarchyRecords.CATEGORY)[RECORDED] = count.classes
+    return count
+}
 
 private class DwarfClassReader(private val prog: DWARFProgram) {
     private val target = prog.ghidraProgram
