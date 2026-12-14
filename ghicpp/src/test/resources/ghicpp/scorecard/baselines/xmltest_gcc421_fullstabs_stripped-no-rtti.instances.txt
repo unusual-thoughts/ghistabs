@@ -126,11 +126,13 @@ base-access-fn `std::wstreambuf` of `std::wfilebuf`: none, is public
 base-access-fn `time_base` of `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>`: none, is public
 base-access-fn `time_base` of `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`: none, is public
 bases-fn `std::ctype_base` of `std::__ctype_abstract_base<char>`
+bases-fp `?NPKlass_0043e3c4` of `std::wstring`
 bases-fp `?NPKlass_0044936c` of `std::string`
 bases-fp `std::ios` (virtual) of `std::ifstream`
 bases-fp `std::ios` (virtual) of `std::ofstream`
 bases-fp `std::wios` (virtual) of `std::wifstream`
 bases-fp `std::wios` (virtual) of `std::wofstream`
+class-splits-fp `NPKlass_0043e3c4` (inferred) of `std::wstring`
 class-splits-fp `NPKlass_0044c864` (inferred) of `std::string`
 class-splits-fp `NPKlass_0045142c` (inferred) of `std::__basic_file<char>`
 classes-fn `__cxa_call_unexpected::end_catch_protect` (stabs)
@@ -145,7 +147,6 @@ classes-fn `__gnu_cxx::__normal_iterator<char_const*,std::string>` (stabs)
 classes-fn `__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>` (stabs)
 classes-fn `__gnu_cxx::__normal_iterator<wchar_t_const*,std::wstring>` (stabs)
 classes-fn `__gnu_cxx::__recursive_mutex` (stabs)
-classes-fn `__gnu_cxx::__scoped_lock` (stabs)
 classes-fn `__gnu_cxx::new_allocator<char>` (stabs)
 classes-fn `__gnu_cxx::new_allocator<wchar_t>` (stabs)
 classes-fn `__gnu_cxx::rope<char,std::allocator<char>>` (stabs)
@@ -184,7 +185,6 @@ classes-fn `std::numeric_limits<unsigned_int>` (stabs)
 classes-fn `std::numeric_limits<unsigned_long>` (stabs)
 classes-fn `std::numeric_limits<unsigned_long_long>` (stabs)
 classes-fn `std::numeric_limits<unsigned_short>` (stabs)
-classes-fn `std::ostream::sentry` (stabs)
 classes-fn `std::ostreambuf_iterator<char,std::char_traits<char>>` (stabs)
 classes-fn `std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>` (stabs)
 classes-fn `std::random_access_iterator_tag` (stabs)
@@ -195,10 +195,8 @@ classes-fn `std::reverse_iterator<__gnu_cxx::__normal_iterator<wchar_t_const*,st
 classes-fn `std::string::_Alloc_hider` (stabs)
 classes-fn `std::string::_Rep` (stabs)
 classes-fn `std::wistream::sentry` (stabs)
-classes-fn `std::wostream::sentry` (stabs)
 classes-fn `std::wstring::_Alloc_hider` (stabs)
 classes-fn `std::wstring::_Rep` (stabs)
-classes-fn `std::wstring` (stabs)
 classes-fp invented `NPKlass_0044936c` (inferred)
 classes-fp invented `NPKlass_0047f880` (inferred)
 classes-fp invented `NPKlass_0047f960` (inferred)
@@ -707,6 +705,8 @@ methods-fn `std::ostream::ostream` 448d1c
 methods-fn `std::ostream::put` 446b2c
 methods-fn `std::ostream::seekp` 446ea8
 methods-fn `std::ostream::seekp` 447094
+methods-fn `std::ostream::sentry::sentry` 447608
+methods-fn `std::ostream::sentry::~sentry` 4477d8
 methods-fn `std::ostream::tellp` 447264
 methods-fn `std::ostream::write` 4473c0
 methods-fn `std::streambuf::eback` 425750
@@ -833,17 +833,13 @@ methods-fn `std::string::rfind` 42285c
 methods-fn `std::string::rfind` 422884
 methods-fn `std::string::rfind` 422918
 methods-fn `std::string::rfind` 42294c
-methods-fn `std::string::string<__gnu_cxx::__normal_iterator<char*,std::string>>` 44c0c0
 methods-fn `std::string::string<__gnu_cxx::__normal_iterator<char*,std::string>>` 44c5cc
 methods-fn `std::string::string<char*>` 44c120
 methods-fn `std::string::string<char*>` 44c62c
-methods-fn `std::string::string<char_const*>` 44c0f0
 methods-fn `std::string::string<char_const*>` 44c5fc
-methods-fn `std::string::string` 44bc98
 methods-fn `std::string::string` 44bccc
 methods-fn `std::string::string` 44be5c
 methods-fn `std::string::string` 44bfc0
-methods-fn `std::string::string` 44c03c
 methods-fn `std::string::string` 44c150
 methods-fn `std::string::string` 44c1a4
 methods-fn `std::string::string` 44c1d8
@@ -1003,6 +999,8 @@ methods-fn `std::wostream::operator<<` 45f21c
 methods-fn `std::wostream::put` 45c9d0
 methods-fn `std::wostream::seekp` 45cd54
 methods-fn `std::wostream::seekp` 45cf40
+methods-fn `std::wostream::sentry::sentry` 45d4b4
+methods-fn `std::wostream::sentry::~sentry` 45d684
 methods-fn `std::wostream::tellp` 45d110
 methods-fn `std::wostream::wostream` 45ebf4
 methods-fn `std::wostream::write` 45d26c
@@ -1026,6 +1024,137 @@ methods-fn `std::wstreambuf::sputbackc` 465150
 methods-fn `std::wstreambuf::sputc` 464a64
 methods-fn `std::wstreambuf::sputn` 464b08
 methods-fn `std::wstreambuf::sungetc` 464f30
+methods-fn `std::wstring::_M_assign` 4409f4
+methods-fn `std::wstring::_M_check_length` 4212b4
+methods-fn `std::wstring::_M_check` 421ea4
+methods-fn `std::wstring::_M_copy` 4400c8
+methods-fn `std::wstring::_M_data` 4400fc
+methods-fn `std::wstring::_M_disjunct` 420ff4
+methods-fn `std::wstring::_M_ibegin` 421f34
+methods-fn `std::wstring::_M_iend` 421aec
+methods-fn `std::wstring::_M_leak_hard` 43e424
+methods-fn `std::wstring::_M_leak` 440110
+methods-fn `std::wstring::_M_limit` 421ed0
+methods-fn `std::wstring::_M_move` 440144
+methods-fn `std::wstring::_M_mutate` 440a34
+methods-fn `std::wstring::_M_replace_aux` 43ea28
+methods-fn `std::wstring::_M_replace_safe` 43eaa0
+methods-fn `std::wstring::_S_construct<__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>>` 43e570
+methods-fn `std::wstring::_S_construct<__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>>` 43e590
+methods-fn `std::wstring::_S_construct<wchar_t*>` 43e818
+methods-fn `std::wstring::_S_construct<wchar_t*>` 43e838
+methods-fn `std::wstring::_S_construct<wchar_t_const*>` 43e6d4
+methods-fn `std::wstring::_S_construct<wchar_t_const*>` 43e6f4
+methods-fn `std::wstring::_S_construct_aux<__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>>` 43eaec
+methods-fn `std::wstring::_S_construct_aux<wchar_t*>` 43eb44
+methods-fn `std::wstring::_S_construct_aux<wchar_t_const*>` 43eb18
+methods-fn `std::wstring::_S_construct` 43e488
+methods-fn `std::wstring::_S_copy_chars` 43e968
+methods-fn `std::wstring::_S_copy_chars` 43e9a0
+methods-fn `std::wstring::_S_copy_chars` 43e9d8
+methods-fn `std::wstring::_S_copy_chars` 43ea00
+methods-fn `std::wstring::_S_empty_rep` 43e95c
+methods-fn `std::wstring::append` 43f560
+methods-fn `std::wstring::append` 43f588
+methods-fn `std::wstring::append` 43f788
+methods-fn `std::wstring::assign` 43f968
+methods-fn `std::wstring::assign` 43faa4
+methods-fn `std::wstring::assign` 43fc24
+methods-fn `std::wstring::at` 421580
+methods-fn `std::wstring::at` 43eb70
+methods-fn `std::wstring::begin` 421884
+methods-fn `std::wstring::begin` 43f3b4
+methods-fn `std::wstring::capacity` 421f14
+methods-fn `std::wstring::clear` 43f3ec
+methods-fn `std::wstring::compare` 421b2c
+methods-fn `std::wstring::compare` 421b9c
+methods-fn `std::wstring::compare` 421c18
+methods-fn `std::wstring::compare` 421cb0
+methods-fn `std::wstring::compare` 421d38
+methods-fn `std::wstring::compare` 421ddc
+methods-fn `std::wstring::copy` 421628
+methods-fn `std::wstring::empty` 4218c0
+methods-fn `std::wstring::end` 4215c0
+methods-fn `std::wstring::end` 43ebc0
+methods-fn `std::wstring::erase` 43f410
+methods-fn `std::wstring::erase` 43f48c
+methods-fn `std::wstring::find_first_not_of` 42145c
+methods-fn `std::wstring::find_first_not_of` 421484
+methods-fn `std::wstring::find_first_not_of` 4214e8
+methods-fn `std::wstring::find_first_not_of` 42151c
+methods-fn `std::wstring::find_first_of` 421194
+methods-fn `std::wstring::find_first_of` 4211bc
+methods-fn `std::wstring::find_first_of` 421234
+methods-fn `std::wstring::find_first_of` 421268
+methods-fn `std::wstring::find_last_not_of` 4212f8
+methods-fn `std::wstring::find_last_not_of` 421320
+methods-fn `std::wstring::find_last_not_of` 4213a4
+methods-fn `std::wstring::find_last_not_of` 4213d8
+methods-fn `std::wstring::find_last_of` 421088
+methods-fn `std::wstring::find_last_of` 4210b0
+methods-fn `std::wstring::find_last_of` 421138
+methods-fn `std::wstring::find_last_of` 42116c
+methods-fn `std::wstring::find` 42169c
+methods-fn `std::wstring::find` 4216c4
+methods-fn `std::wstring::find` 421794
+methods-fn `std::wstring::find` 4217c8
+methods-fn `std::wstring::get_allocator` 421294
+methods-fn `std::wstring::insert` 43fcbc
+methods-fn `std::wstring::insert` 43fcec
+methods-fn `std::wstring::insert` 43fd7c
+methods-fn `std::wstring::insert` 43fda4
+methods-fn `std::wstring::insert` 43ff34
+methods-fn `std::wstring::insert` 43ff60
+methods-fn `std::wstring::max_size` 421f28
+methods-fn `std::wstring::operator+=` 441a34
+methods-fn `std::wstring::operator=` 4419a4
+methods-fn `std::wstring::operator=` 4419c0
+methods-fn `std::wstring::operator=` 4419dc
+methods-fn `std::wstring::operator[]` 421f60
+methods-fn `std::wstring::push_back` 440c9c
+methods-fn `std::wstring::rbegin` 421a7c
+methods-fn `std::wstring::rbegin` 440004
+methods-fn `std::wstring::rend` 421848
+methods-fn `std::wstring::rend` 43f06c
+methods-fn `std::wstring::replace` 440178
+methods-fn `std::wstring::replace` 4401ec
+methods-fn `std::wstring::replace` 44021c
+methods-fn `std::wstring::replace` 440280
+methods-fn `std::wstring::replace` 4402d4
+methods-fn `std::wstring::replace` 440310
+methods-fn `std::wstring::replace` 440374
+methods-fn `std::wstring::replace` 4403e8
+methods-fn `std::wstring::replace` 440450
+methods-fn `std::wstring::replace` 440480
+methods-fn `std::wstring::replace` 440780
+methods-fn `std::wstring::replace` 4407bc
+methods-fn `std::wstring::replace` 44081c
+methods-fn `std::wstring::resize` 440030
+methods-fn `std::wstring::resize` 44004c
+methods-fn `std::wstring::rfind` 4218dc
+methods-fn `std::wstring::rfind` 421904
+methods-fn `std::wstring::rfind` 42199c
+methods-fn `std::wstring::rfind` 4219d0
+methods-fn `std::wstring::substr` 421aa4
+methods-fn `std::wstring::swap` 43f098
+methods-fn `std::wstring::wstring<__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>>` 44170c
+methods-fn `std::wstring::wstring<wchar_t*>` 441244
+methods-fn `std::wstring::wstring<wchar_t*>` 44176c
+methods-fn `std::wstring::wstring<wchar_t_const*>` 44173c
+methods-fn `std::wstring::wstring` 440d4c
+methods-fn `std::wstring::wstring` 440ddc
+methods-fn `std::wstring::wstring` 440e0c
+methods-fn `std::wstring::wstring` 440f6c
+methods-fn `std::wstring::wstring` 4410d8
+methods-fn `std::wstring::wstring` 441274
+methods-fn `std::wstring::wstring` 4412cc
+methods-fn `std::wstring::wstring` 441304
+methods-fn `std::wstring::wstring` 441334
+methods-fn `std::wstring::wstring` 441494
+methods-fn `std::wstring::wstring` 441600
+methods-fn `std::wstring::wstring` 441684
+methods-fn `std::wstring::wstring` 4416c0
+methods-fn `std::wstring::~wstring` 4418a0
 methods-fp 405cea of `std::string`: is `TiXmlBase`'s
 methods-fp 406eb8 of `TiXmlDocument`: is `TiXmlNode`'s
 methods-fp 41da74 of `TiXmlText`: is `TiXmlNode`'s
@@ -1035,10 +1164,9 @@ methods-fp 425750 of `std::filebuf`: is `std::streambuf`'s
 methods-fp 425774 of `std::filebuf`: is `std::streambuf`'s
 methods-fp 4257bc of `std::wfilebuf`: is `std::wstreambuf`'s
 methods-fp 4257e0 of `std::wfilebuf`: is `std::wstreambuf`'s
-methods-fp 43f588 of `std::collate<wchar_t>`: is `std::wstring`'s
+methods-fp 43e3c4 of `std::wstring`: is `std::wstring::_Alloc_hider`'s
 methods-fp 440c9c of `std::collate<wchar_t>`: is `std::wstring`'s
 methods-fp 440e0c of `std::messages<wchar_t>`: is `std::wstring`'s
-methods-fp 441198 of `std::collate<wchar_t>`: is `std::wstring`'s
 methods-fp 44936c of unmatched `NPKlass_0044936c`: is `std::string::_Alloc_hider`'s
 methods-fp 44bb98 of `std::collate<char>`: is `std::string`'s
 methods-fp 4525cc of `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>`: is `std::filebuf`'s
@@ -1056,15 +1184,31 @@ sizes-fp `std::messages<wchar_t>`: 12, is 16
 sizes-fp `std::messages_byname<char>`: 12, is 16
 sizes-fp `std::messages_byname<wchar_t>`: 12, is 16
 sizes-fp `std::type_info`: 4, is 8
+structors-fn 440d4c of `std::wstring`
+structors-fn 440ddc of `std::wstring`
+structors-fn 440e0c of `std::wstring`
+structors-fn 440f6c of `std::wstring`
+structors-fn 4410d8 of `std::wstring`
+structors-fn 441244 of `std::wstring`
+structors-fn 441274 of `std::wstring`
+structors-fn 4412cc of `std::wstring`
+structors-fn 441304 of `std::wstring`
+structors-fn 441334 of `std::wstring`
+structors-fn 441494 of `std::wstring`
+structors-fn 441600 of `std::wstring`
+structors-fn 441684 of `std::wstring`
+structors-fn 4416c0 of `std::wstring`
+structors-fn 44170c of `std::wstring`
+structors-fn 44173c of `std::wstring`
+structors-fn 44176c of `std::wstring`
+structors-fn 4418a0 of `std::wstring`
 structors-fn 4464c8 of `std::istream`
+structors-fn 447608 of `std::ostream::sentry`
+structors-fn 4477d8 of `std::ostream::sentry`
 structors-fn 448d1c of `std::ostream`
-structors-fn 44bc98 of `std::string`
 structors-fn 44bccc of `std::string`
 structors-fn 44be5c of `std::string`
 structors-fn 44bfc0 of `std::string`
-structors-fn 44c03c of `std::string`
-structors-fn 44c0c0 of `std::string`
-structors-fn 44c0f0 of `std::string`
 structors-fn 44c120 of `std::string`
 structors-fn 44c150 of `std::string`
 structors-fn 44c1a4 of `std::string`
@@ -1087,6 +1231,8 @@ structors-fn 457bb8 of `std::wfstream`
 structors-fn 457d28 of `std::wfstream`
 structors-fn 4581f0 of `std::wfstream`
 structors-fn 45c36c of `std::wistream`
+structors-fn 45d4b4 of `std::wostream::sentry`
+structors-fn 45d684 of `std::wostream::sentry`
 structors-fn 45ebf4 of `std::wostream`
 structors-fn 45faec of `std::ifstream`
 structors-fn 45fc48 of `std::ifstream`
