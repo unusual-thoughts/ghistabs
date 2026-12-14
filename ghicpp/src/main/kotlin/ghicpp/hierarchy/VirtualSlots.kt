@@ -58,7 +58,7 @@ data class SlotRenames(val functions: Int, val fields: Int, val skipped: List<St
  * Where a slot is, and what it holds, is read off memory by the ABI's geometry, laid or not; its name and
  * type are its field's ([field]), in whatever struct is laid over it, edited or not.
  */
-// One query or edit per slot question the class tree and the decompiler ask: 14, past the stock 11.
+// One public query or edit per slot question the class tree and the decompiler ask.
 @Suppress("TooManyFunctions")
 class VirtualSlots(private val program: Program, private val hierarchy: ClassHierarchy) {
     /** Each class's vftables, by its id. */
@@ -187,7 +187,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val dtm = program.dataTypeManager
         val id = dtm.getID(struct)
         val ordinal = struct.getComponentContaining(offset)?.ordinal ?: return emptyList()
-        return hierarchy.classes.flatMap(::slotsOf).filter { slot ->
+        return allSlots.filter { slot ->
             field(slot)?.let { (laid, f) -> f.ordinal == ordinal && dtm.getID(laid) == id } == true
         }
     }
@@ -199,11 +199,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
      */
     fun targetsAt(struct: Structure, offset: Int): List<Function> {
         val at = slotsAt(struct, offset)
-        val own = at.mapNotNull(::target)
-        if (own.isNotEmpty()) return own.distinctBy { it.entryPoint }
-        val roots = at.map(::root).toSet()
-        return hierarchy.classes.flatMap(::slotsOf).filter { root(it) in roots }.mapNotNull(::target)
-            .distinctBy { it.entryPoint }
+        return at.mapNotNull(::target).ifEmpty { sameAs(at).mapNotNull(::target) }.distinctBy { it.entryPoint }
     }
 
     /**
@@ -214,8 +210,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     fun renameField(struct: Structure, offset: Int, newName: String): SlotRenames {
         val at = slotsAt(struct, offset)
         require(at.isNotEmpty()) { "No vftable of a known class is laid with ${struct.name} there" }
-        val roots = at.map(::root).toSet()
-        val same = hierarchy.classes.flatMap(::slotsOf).filter { root(it) in roots }
+        val same = sameAs(at)
         // The clicked table's own function first: a slot it fills is the one meant, whatever else shares it.
         (at + same).firstNotNullOfOrNull(::target)?.let { return rename(it, newName) }
         val skipped = mutableListOf<String>()
