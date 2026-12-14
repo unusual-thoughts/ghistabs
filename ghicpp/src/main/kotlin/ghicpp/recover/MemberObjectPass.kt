@@ -554,14 +554,15 @@ class MemberObjectPass(
             }.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.getCallingFunctions(monitor) }
             val calls = dissector.readCalls(callers, monitor, "Decompiling what builds objects on the stack")
             // Each destructor, with the first function called on each local it destroys. A local that a function
-            // returning by value fills through its hidden pointer has no constructor among those calls.
-            val firsts = calls.objectCalls.values.flatten()
-                .filter { it.obj is CalledObject.Local }
-                .groupBy { it.obj to it.offset }.values.mapNotNull { calls ->
-                    calls.lastOrNull { it.callee in unwound }?.callee?.to(
-                        calls.minBy { it.at }.takeUnless { it.slot }?.callee,
-                    )
-                }.groupBy({ it.first }, { it.second })
+            // returning by value fills through its hidden pointer has no constructor among those calls. A local's id
+            // names it within its caller only, so each caller's locals are grouped apart.
+            val firsts = calls.objectCalls.values.flatMap { inCaller ->
+                inCaller.filter { it.obj is CalledObject.Local }.groupBy { it.obj to it.offset }.values
+            }.mapNotNull { calls ->
+                calls.lastOrNull { it.callee in unwound }?.callee?.to(
+                    calls.minBy { it.at }.takeUnless { it.slot }?.callee,
+                )
+            }.groupBy({ it.first }, { it.second })
             // A local built by a polymorphic class's constructor is that class's, though its destructor shows no
             // vptr, as clang leaves none stored in a destructor with an empty body.
             val polymorphic = firsts.filterValues { built -> built.any { it?.isPolymorphicConstructor() == true } }.keys
