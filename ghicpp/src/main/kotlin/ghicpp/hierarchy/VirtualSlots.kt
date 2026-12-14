@@ -41,6 +41,9 @@ data class VirtualSlot(val table: Address, val label: String, val index: Int) : 
     override fun toString() = "slot $index" + name?.let { " of $it" }.orEmpty()
 }
 
+/** The class that first declares [slot]: a base, or the slot's own class for a slot it adds. */
+fun VirtualSlots.introducedBy(slot: VirtualSlot): List<String>? = owner[root(slot).table]?.path
+
 /** How many functions and slot fields a rename changed, and what kept its old name, and why. */
 data class SlotRenames(val functions: Int, val fields: Int, val skipped: List<String>)
 
@@ -56,7 +59,7 @@ data class SlotRenames(val functions: Int, val fields: Int, val skipped: List<St
 class VirtualSlots(private val program: Program, private val hierarchy: ClassHierarchy) {
     private val tables: Map<Long, List<SlotTable>> =
         hierarchy.classes.associate { c -> c.id to program.resolve(c)?.let(program::slotTablesOf).orEmpty() }
-    private val owner: Map<Address, ClassView> =
+    internal val owner: Map<Address, ClassView> =
         hierarchy.classes.flatMap { c -> tables[c.id].orEmpty().map { it.address to c } }.toMap()
     private val byAddress: Map<Address, SlotTable> = tables.values.flatten().associateBy { it.address }
 
@@ -104,6 +107,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
                     slot,
                     getPrototypeString(false, false),
                     folded = owner.isEmpty() && (this in acrossSlots || isTrivialStub()),
+                    introducedBy = introducedBy(slot),
                 )
             }
         }

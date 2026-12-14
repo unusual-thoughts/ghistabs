@@ -134,6 +134,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val aliases: List<String> = emptyList(),
         /** For a virtual function the class's own vftables hold, its first slot there: the table and the index. */
         val slot: VirtualSlot? = null,
+        /** The class that first declares [slot] ([VirtualSlots.introducedBy]). */
+        val introducedBy: List<String>? = null,
     ) {
         val label: String get() = (if (isOverloaded && parameters != null) name + parameters else name) +
             (variants.map { it.label } + listOfNotNull(msvcStructor?.label))
@@ -159,6 +161,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val slot: VirtualSlot,
         val signature: String? = null,
         val folded: Boolean = false,
+        /** The class that first declares [slot] ([VirtualSlots.introducedBy]). */
+        val introducedBy: List<String>? = null,
     ) {
         /** `Base::f`, by the class's own name: the tooltip has the rest. */
         val label: String get() = (ownerPath.lastOrNull()?.let { "$it::" }.orEmpty()) + name
@@ -362,7 +366,15 @@ data class ClassHierarchy(val classes: List<ClassView>) {
             }
             val built = ClassHierarchy(classes.sortedBy { it.qualifiedName })
             val slots = VirtualSlots(program, built)
-            return ClassHierarchy(built.classes.map { it.copy(inherited = slots.inheritedOf(it)) })
+            return ClassHierarchy(
+                built.classes.map { c ->
+                    val members = c.members.map { m ->
+                        m.slot?.let { m.copy(introducedBy = slots.introducedBy(it)) }
+                            ?: m
+                    }
+                    c.copy(members = members, inherited = slots.inheritedOf(c))
+                },
+            )
         }
 
         fun basesOf(ns: GhidraClass, typeinfo: Address?, classIds: Map<Long, Long>, idOf: (List<String>) -> Long?) =
