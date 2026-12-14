@@ -8,6 +8,8 @@ import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.VirtKind
 import ghicpp.hierarchy.ClassHierarchy
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
+import ghidra.program.model.data.Structure
+import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
@@ -95,6 +97,19 @@ abstract class DwarfClassesIntegrationTest(private val fixture: String) : Abstra
         val diamond = ClassHierarchy.of(program).classes.single { it.qualifiedName == "Diamond" }
         diamond.origin mustBe ClassHierarchy.Origin.DEBUG_INFO
         diamond.bases.map { it.name } mustBe listOf("Left", "Right", "Named")
+    }
+
+    @Test
+    fun `a class struct's base and vptr fields take the class passes' names`() {
+        fun fields(cls: String): Map<Int, String> {
+            val id = program.readClassRecord().orEmpty().entries.single { nameOf(it.key) == cls }.value.structId
+            val struct = id?.let(program.dataTypeManager::getDataType) as Structure
+            return struct.definedComponents.associate { it.offset to it.fieldName.orEmpty() }
+        }
+        fields("Diamond").filterKeys { it in setOf(0, 16, 32) } mustBe
+            mapOf(0 to "_base_Left", 16 to "_base_Right", 32 to "_base_Named")
+        fields("Shape")[0] mustBe ClassUtils.VFPTR
+        fields("Circle")[0] mustBe "_base_"
     }
 
     companion object {
