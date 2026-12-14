@@ -19,7 +19,11 @@ import ghidrakt.diagnose.report
  * after the stabs import, whose record wins where both describe a class.
  */
 class DwarfClassAnalyzer :
-    AbstractAnalyzer(NAME, "Record the bases and member attributes of the classes the DWARF describes", AnalyzerType.BYTE_ANALYZER) {
+    AbstractAnalyzer(
+        NAME,
+        "Record the bases and member attributes of the classes the DWARF describes",
+        AnalyzerType.BYTE_ANALYZER,
+    ) {
     init {
         priority = AnalysisPriority.LOW_PRIORITY.after()
         setDefaultEnablement(true)

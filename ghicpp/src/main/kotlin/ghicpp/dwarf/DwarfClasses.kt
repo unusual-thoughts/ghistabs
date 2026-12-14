@@ -2,10 +2,10 @@ package ghicpp.dwarf
 
 import ghicpp.Access
 import ghicpp.ClassHierarchyRecords
-import ghicpp.ClassNaming
-import ghicpp.ClassRecordSource
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
+import ghicpp.ClassNaming
+import ghicpp.ClassRecordSource
 import ghicpp.MemberAttrs
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.writeMember
@@ -18,10 +18,10 @@ import ghidra.app.util.bin.format.dwarf.DWARFTag
 import ghidra.app.util.bin.format.dwarf.DWARFTag.*
 import ghidra.app.util.bin.format.dwarf.DWARFUtil
 import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.*
-import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypePath
 import ghidra.program.model.data.Structure
+import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
@@ -111,7 +111,9 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
         .distinctBy { it.first }
         .count { (at, attrs) ->
             val old = target.memberAttrs(at)?.source
-            (old != SourceType.IMPORTED && old != SourceType.USER_DEFINED).also { if (it) target.writeMember(at, attrs) }
+            (old != SourceType.IMPORTED && old != SourceType.USER_DEFINED).also {
+                if (it) target.writeMember(at, attrs)
+            }
         }
 
     private fun DIEAggregate.hasChildren(tag: DWARFTag) = getChildren(tag).isNotEmpty()
@@ -136,7 +138,13 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
             if (ns == null) type?.name ?: typeRef?.name ?: "?" else null,
             isVirtual,
             access(derived),
-            if (isVirtual) null else runCatching { parseDataMemberOffset(DW_AT_data_member_location, 0).toLong() }.getOrNull(),
+            if (isVirtual) {
+                null
+            } else {
+                runCatching {
+                    parseDataMemberOffset(DW_AT_data_member_location, 0).toLong()
+                }.getOrNull()
+            },
         )
     }
 
@@ -174,15 +182,16 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
             val name = when {
                 c.fieldName.orEmpty().startsWith(GHIDRA_BASE_PREFIX) && placed.any { it.offset == c.offset.toLong() } ->
                     ClassNaming.baseFieldName(false, c.dataType.name, placed.size)
+
                 VPTR.matches(c.fieldName.orEmpty()) -> ClassUtils.VFPTR
+
                 else -> continue
             }
             runCatching { c.fieldName = name }
         }
     }
 
-    private fun DIEAggregate.entry() =
-        pcRange.takeUnless { it.isEmpty }?.let { prog.getCodeAddress(it.from) }
+    private fun DIEAggregate.entry() = pcRange.takeUnless { it.isEmpty }?.let { prog.getCodeAddress(it.from) }
 
     /** A member function's attributes. Its `this` parameter points at a cv-qualified class when the method is. */
     private fun DIEAggregate.memberAttrs(): MemberAttrs {
