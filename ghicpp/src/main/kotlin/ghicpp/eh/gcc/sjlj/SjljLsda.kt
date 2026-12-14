@@ -1,4 +1,4 @@
-package ghicpp.eh
+package ghicpp.eh.gcc.sjlj
 
 import ghicpp.ClassNaming.TYPEINFO
 import ghidra.program.model.address.Address

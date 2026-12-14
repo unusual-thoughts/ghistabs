@@ -2,8 +2,8 @@ package ghistabs.integration
 
 import ghicpp.analyzers.SjljContextAnalyzer
 import ghicpp.analyzers.SjljLsdaAnalyzer
-import ghicpp.eh.SjljContextPass
-import ghicpp.eh.SjljTypes
+import ghicpp.eh.gcc.sjlj.SjljContextPass
+import ghicpp.eh.gcc.sjlj.SjljTypes
 import ghicpp.fixup.HullDisassemblyAnalyzer
 import ghidra.app.cmd.function.CreateFunctionCmd
 import ghidra.app.decompiler.DecompInterface

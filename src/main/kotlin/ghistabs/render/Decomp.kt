@@ -1,6 +1,6 @@
 package ghistabs.render
 
-import ghicpp.eh.SjljTypes
+import ghicpp.eh.gcc.sjlj.SjljTypes
 import ghicpp.templateLeaf
 import ghidra.app.decompiler.*
 import ghidra.app.decompiler.component.DecompilerUtils

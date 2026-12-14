@@ -6,12 +6,8 @@ import ghidra.app.cmd.function.CreateFunctionCmd
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressSet
-import ghidra.program.model.data.ArrayDataType
-import ghidra.program.model.data.ByteDataType
-import ghidra.program.model.data.DWordDataType
-import ghidra.program.model.data.FunctionDefinition
+import ghidra.program.model.data.*
 import ghidra.program.model.data.Pointer
-import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.RefType
 import ghidra.program.model.symbol.SourceType

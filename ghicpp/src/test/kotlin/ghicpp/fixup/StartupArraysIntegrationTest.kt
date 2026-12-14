@@ -7,13 +7,8 @@ import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressSet
+import ghidra.program.model.data.*
 import ghidra.program.model.data.Array
-import ghidra.program.model.data.ArrayDataType
-import ghidra.program.model.data.DataType
-import ghidra.program.model.data.FunctionDefinitionDataType
-import ghidra.program.model.data.Pointer
-import ghidra.program.model.data.PointerDataType
-import ghidra.program.model.data.TypedefDataType
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType.DEFAULT
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
@@ -130,7 +125,7 @@ class DeclaredStartupArrayIntegrationTest : AbstractGhidraHeadlessIntegrationTes
     @Test
     fun `a declared array at the list start keeps its length`() {
         val funcPtr = TypedefDataType("func_ptr", PointerDataType(FunctionDefinitionDataType("ctor")))
-        layOver(ArrayDataType(funcPtr, 2)) mustBe 2
+        layOver(ArrayDataType(funcPtr, 2, funcPtr.length)) mustBe 2
     }
 
     @Test
