@@ -1,6 +1,7 @@
 package ghicpp.gui
 
 import docking.ActionContext
+import docking.ComponentProvider
 import docking.action.DockingAction
 import docking.action.MenuData
 import docking.action.ToggleDockingAction
@@ -317,9 +318,7 @@ private fun ClassTree.applySlotNames(of: (VirtualSlots) -> List<VirtualSlot>) {
     val h = shown ?: return
     val done = p.runTransaction("Apply slot names to vftables") { VirtualSlots(p, h).run { applyNames(of(this)) } }
     tool.statusInfo = "Named ${done.fields} vftable slot(s)"
-    if (done.skipped.isNotEmpty()) {
-        Msg.showWarn(this, component, "Apply Slot Names", "Kept their old names:\n" + done.skipped.joinToString("\n"))
-    }
+    warnKept("Apply Slot Names", done.skipped)
 }
 
 /** Ask for [func]'s slot's new name, then rename the slot, and every function that implements it. */
@@ -334,14 +333,7 @@ private fun ClassTree.renameSlot(func: Function) {
     }
         .getOrElse { return Msg.showError(this, component, "Rename Virtual Slot", it.message) }
     tool.statusInfo = "Renamed ${done.functions} function(s) and ${done.fields} vftable slot(s)"
-    if (done.skipped.isNotEmpty()) {
-        Msg.showWarn(
-            this,
-            component,
-            "Rename Virtual Slot",
-            "Kept their old names:\n" + done.skipped.joinToString("\n"),
-        )
-    }
+    warnKept("Rename Virtual Slot", done.skipped)
 }
 
 /** A struct for [cls], which has none, where Ghidra files a class's; its datatype id. */
@@ -365,9 +357,7 @@ private fun ClassTree.renameNamespace(node: NamespaceNode) {
     val skipped = runCatching {
         p.runTransaction("Rename namespace ${ns.name}") { p.relocateNamespace(ns, ns.parentNamespace, name) }
     }.onFailure { Msg.showError(this, component, "Rename Namespace", it.message, it) }.getOrNull()
-    if (!skipped.isNullOrEmpty()) {
-        Msg.showWarn(this, component, "Rename Namespace", "Kept their old place:\n" + skipped.joinToString("\n"))
-    }
+    warnKept("Rename Namespace", skipped.orEmpty(), what = "place")
 }
 
 private fun ClassTree.renameSelected(cls: ClassView) {
@@ -378,8 +368,18 @@ private fun ClassTree.renameSelected(cls: ClassView) {
     val name = dialog.value?.trim()?.takeUnless { dialog.isCanceled || it.isEmpty() || it == cls.name } ?: return
     val skipped = runCatching { p.runTransaction("Rename class ${cls.name}") { p.renameClass(h, cls, name) } }
         .getOrElse { return Msg.showError(this, component, "Rename Class", it.message) }
+    warnKept("Rename Class", skipped)
+}
+
+/** Warns, in a dialog titled [title], of the [skipped] that kept their old [what], if any. */
+internal fun ComponentProvider.warnKept(title: String, skipped: List<String>, what: String = "names") {
     if (skipped.isNotEmpty()) {
-        Msg.showWarn(this, component, "Rename Class", "Kept their old names:\n" + skipped.joinToString("\n"))
+        Msg.showWarn(
+            this,
+            component,
+            title,
+            "Kept their old $what:\n" + skipped.joinToString("\n"),
+        )
     }
 }
 

@@ -53,7 +53,7 @@ data class SlotRenames(val functions: Int, val fields: Int, val skipped: List<St
  * Where a slot is, and what it holds, is read off memory by the ABI's geometry, laid or not; its name and
  * type are its field's ([field]), in whatever struct is laid over it, edited or not.
  */
-// One query or edit per slot question the class tree and the decompiler ask: 14, past the stock 11.
+// One public query or edit per slot question the class tree and the decompiler ask.
 @Suppress("TooManyFunctions")
 class VirtualSlots(private val program: Program, private val hierarchy: ClassHierarchy) {
     private val tables: Map<Long, List<SlotTable>> =
@@ -72,13 +72,14 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
 
     private val SlotTable.slots get() = pfns.indices.map { VirtualSlot(address, label, it) }
 
+    /** Every slot of every class's tables. */
+    private val allSlots by lazy { tables.values.flatten().flatMap { it.slots } }
+
     /** Every slot of [cls]'s tables. */
-    fun slotsOf(cls: ClassView): List<VirtualSlot> =
-        tables[cls.id].orEmpty().flatMap { t -> t.pfns.indices.map { VirtualSlot(t.address, t.label, it) } }
+    fun slotsOf(cls: ClassView): List<VirtualSlot> = tables[cls.id].orEmpty().flatMap { it.slots }
 
     /** The slots that hold [func], or a thunk to it. */
-    fun slotsOf(func: Function): List<VirtualSlot> =
-        hierarchy.classes.flatMap(::slotsOf).filter { target(it)?.entryPoint == func.entryPoint }
+    fun slotsOf(func: Function): List<VirtualSlot> = allSlots.filter { target(it)?.entryPoint == func.entryPoint }
 
     /** The function [slot] holds, past a thunk; none for an empty or pure virtual slot, or an import. */
     fun target(slot: VirtualSlot): Function? = held(slot)?.takeUnless { it in unnamedStubs }
@@ -135,9 +136,12 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     }
 
     /** Every slot of the virtual function [func]'s: the slots overriding what its own do, and theirs. */
-    fun implementing(func: Function): List<VirtualSlot> {
-        val roots = slotsOf(func).map(::root).toSet()
-        return hierarchy.classes.flatMap(::slotsOf).filter { root(it) in roots }
+    fun implementing(func: Function): List<VirtualSlot> = sameAs(slotsOf(func))
+
+    /** Every slot overriding the slot one of [slots] overrides, [slots] among them. */
+    private fun sameAs(slots: List<VirtualSlot>): List<VirtualSlot> {
+        val roots = slots.map(::root).toSet()
+        return allSlots.filter { root(it) in roots }
     }
 
     /**
@@ -169,7 +173,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val dtm = program.dataTypeManager
         val id = dtm.getID(struct)
         val ordinal = struct.getComponentContaining(offset)?.ordinal ?: return emptyList()
-        return hierarchy.classes.flatMap(::slotsOf).filter { slot ->
+        return allSlots.filter { slot ->
             field(slot)?.let { (laid, f) -> f.ordinal == ordinal && dtm.getID(laid) == id } == true
         }
     }
@@ -181,11 +185,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
      */
     fun targetsAt(struct: Structure, offset: Int): List<Function> {
         val at = slotsAt(struct, offset)
-        val own = at.mapNotNull(::target)
-        if (own.isNotEmpty()) return own.distinctBy { it.entryPoint }
-        val roots = at.map(::root).toSet()
-        return hierarchy.classes.flatMap(::slotsOf).filter { root(it) in roots }.mapNotNull(::target)
-            .distinctBy { it.entryPoint }
+        return at.mapNotNull(::target).ifEmpty { sameAs(at).mapNotNull(::target) }.distinctBy { it.entryPoint }
     }
 
     /**
@@ -196,8 +196,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     fun renameField(struct: Structure, offset: Int, newName: String): SlotRenames {
         val at = slotsAt(struct, offset)
         require(at.isNotEmpty()) { "No vftable of a known class is laid with ${struct.name} there" }
-        val roots = at.map(::root).toSet()
-        val same = hierarchy.classes.flatMap(::slotsOf).filter { root(it) in roots }
+        val same = sameAs(at)
         // The clicked table's own function first: a slot it fills is the one meant, whatever else shares it.
         (at + same).firstNotNullOfOrNull(::target)?.let { return rename(it, newName) }
         val skipped = mutableListOf<String>()
@@ -235,7 +234,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
      */
     fun typePureSlots(): Int {
         val found = mutableMapOf<VirtualSlot, MutableList<Override>>()
-        for (slot in hierarchy.classes.flatMap(::slotsOf)) {
+        for (slot in allSlots) {
             val func = target(slot) ?: continue
             overridden(slot).forEachIndexed { hops, up ->
                 if (holdsStub(up)) found.getOrPut(up) { mutableListOf() } += Override(slot, func, hops + 1)
@@ -435,8 +434,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val deleting = variant?.isDeleting ?: (own.index % 2 == 1)
         val partner = VirtualSlot(own.table, own.label, if (deleting) own.index - 1 else own.index + 1)
         if (partner.index < 0 || owner[own.table]?.let(::slotsOf)?.contains(partner) != true) return emptyList()
-        val root = root(partner)
-        return hierarchy.classes.flatMap(::slotsOf).filter { root(it) == root }
+        return sameAs(listOf(partner))
     }
 
     private companion object {

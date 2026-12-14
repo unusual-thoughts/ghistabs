@@ -233,54 +233,48 @@ fun Function.returnThis(): Boolean {
 
 /**
  * Makes [this], a function a user moved into a class, a method taking `this`, whatever its signature's source.
- * [fixMethodConvention] where that gives it a convention with `this`. Else, where the program has a `__thiscall`,
- * that: its first parameter dropped where it comes in where `this` does (a gcc x86 `__cdecl`'s first stack
- * argument) or is named `this`, the others kept, so Ghidra derives `this` from the class. Else, where no
- * convention takes `this` (x86-64, most other targets), its first parameter becomes `this`, a pointer to the
- * class's struct, or a `this` is added. Whether it changed anything; throws where Ghidra refuses the signature.
+ * Returns whether anything changed, and throws when Ghidra refuses the new signature.
+ *
+ * [fixMethodConvention] is tried first. When it gives no `this`, a program with a `__thiscall` gets that, keeping
+ * every parameter except one that already arrives where `this` does, such as a gcc x86 `__cdecl`'s first stack
+ * argument. Where no convention takes `this` (x86-64, most other targets), the first pointer-sized parameter
+ * becomes `this`, typed as a pointer to the class's struct. When there is no such parameter, a `this` is added.
  */
 fun Function.makeMethod(): Boolean {
     val fixed = fixMethodConvention(takesThis = true)
     if (callingConvention?.hasThisPointer() == true && !hasCustomVariableStorage()) return fixed
-    val thiscall = program.functionManager.getCallingConvention(THISCALL)
-    val source = signatureSource.takeUnless { it == SourceType.DEFAULT } ?: SourceType.ANALYSIS
     val params = parameters.filterNot { it.isAutoParameter }
+    val first = params.firstOrNull()
+    fun update(convention: String, ret: Parameter, kept: List<Parameter>, source: SourceType) = updateFunction(
+        convention,
+        ret,
+        kept.map { ParameterImpl(it.name, it.dataType, program, it.source) },
+        Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS,
+        true,
+        source,
+    )
+    val thiscall = program.functionManager.getCallingConvention(THISCALL)
     if (thiscall != null) {
         val thisAt = program.storageFor(thiscall, PointerDataType(program.dataTypeManager)).args.firstOrNull()
-        val first = params.firstOrNull()
-        val rest = params.filterNot {
-            it.name == Function.THIS_PARAM_NAME || (it === first && it.variableStorage == thisAt)
-        }
-        updateFunction(
+        update(
             THISCALL,
             ReturnParameterImpl(returnTypeUnder(thiscall) ?: `return`.dataType, program),
-            rest.map { ParameterImpl(it.name, it.dataType, program, it.source) },
-            Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS,
-            true,
-            source,
+            params.filterNot { it.name == Function.THIS_PARAM_NAME || (it === first && it.variableStorage == thisAt) },
+            signatureSource.takeUnless { it == SourceType.DEFAULT } ?: SourceType.ANALYSIS,
         )
         return true
     }
     val cls = parentNamespace as? GhidraClass ?: return fixed
     val dtm = program.dataTypeManager
     val thisType = PointerDataType(VariableUtilities.findOrCreateClassStruct(cls, dtm), dtm)
-    val first = params.firstOrNull()
-    if (first != null && first.length == program.defaultPointerSize) {
-        if (first.name == Function.THIS_PARAM_NAME && first.dataType.isEquivalent(thisType)) return fixed
-        first.setName(Function.THIS_PARAM_NAME, SourceType.USER_DEFINED)
-        first.setDataType(thisType, SourceType.USER_DEFINED)
-    } else {
-        // A `this` ahead of the others, their storage derived again from the convention.
-        updateFunction(
-            callingConventionName,
-            `return`,
-            listOf(ParameterImpl(Function.THIS_PARAM_NAME, thisType, program, SourceType.USER_DEFINED)) +
-                params.map { ParameterImpl(it.name, it.dataType, program, it.source) },
-            Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS,
-            true,
-            SourceType.USER_DEFINED,
-        )
+    if (first == null || first.length != program.defaultPointerSize) {
+        val self = ParameterImpl(Function.THIS_PARAM_NAME, thisType, program, SourceType.USER_DEFINED)
+        update(callingConventionName, `return`, listOf(self) + params, SourceType.USER_DEFINED)
+        return true
     }
+    if (first.name == Function.THIS_PARAM_NAME && first.dataType.isEquivalent(thisType)) return fixed
+    first.setName(Function.THIS_PARAM_NAME, SourceType.USER_DEFINED)
+    first.setDataType(thisType, SourceType.USER_DEFINED)
     return true
 }
 
