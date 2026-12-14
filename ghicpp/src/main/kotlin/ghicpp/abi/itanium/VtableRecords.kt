@@ -12,6 +12,8 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.scalar.Scalar
 import ghidra.program.model.symbol.SourceType
 import ghidrakt.*
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlin.math.abs
 
 // Itanium vtable records in memory (ABI §2.5.2): their headers, how to read and lay them, their starts,
@@ -41,6 +43,13 @@ fun DataTypeManager.vtableHeaderLayout(prefixWords: Int): StructureDataType {
         isPackingEnabled = true
     }
 }
+
+/** What every [vtableHeaderLayout] ends with, as its data decodes; the offset words before them go unread. */
+@Serializable
+internal data class HeaderWords(
+    @SerialName(Itanium.OFFSET_TO_TOP) val offsetToTop: Long,
+    @SerialName(Itanium.RTTI) val rtti: SerialAddress?,
+)
 
 /**
  * The two words in front of a vtable's address point: its [offsetToTop], at [at], then its [rtti] word,
@@ -74,7 +83,7 @@ internal fun VtableRecord.fieldAddress(name: String): Address? =
 internal fun VtableRecord.readHeader(program: Program): Data? = header?.let { program.dataAt(address, it) }
 
 /** The typeinfo the rtti word points at. */
-fun VtableRecord.rttiOf(program: Program): Address? = readHeader(program)?.valueOf<Address>(Itanium.RTTI)
+fun VtableRecord.rttiOf(program: Program): Address? = readHeader(program)?.decode<HeaderWords>()?.rtti
 
 /**
  * The vbase offset this record keeps for virtual [base], at the header word [base]'s typeinfo offset
@@ -127,7 +136,7 @@ private fun prefixKind(i: Int, total: Int, virtualBases: List<String>): String {
  */
 fun Program.isPrimaryRecordAt(addr: Address, header: Structure): Boolean {
     val record = addr.takeIf(::isData)?.let { dataAt(it, header) } ?: return false
-    return record.valueOf<Scalar>(Itanium.OFFSET_TO_TOP)?.value == 0L &&
+    return record.decode<HeaderWords>().offsetToTop == 0L &&
         runCatching { addr.addNoWrap(record.length.toLong()) }.getOrNull()?.let(::startsSlots) == true
 }
 

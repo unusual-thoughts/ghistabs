@@ -148,7 +148,7 @@ object Itanium : CxxAbi {
         if (ptrSize == 8) LongLongDataType.dataType else IntegerDataType.dataType
 
     override fun vfptrOffsetOf(record: VtableRecord, program: Program): Long? =
-        record.readHeader(program)?.getScalar(OFFSET_TO_TOP)?.signedValue?.let { -it }
+        record.readHeader(program)?.decode<HeaderWords>()?.offsetToTop?.let { -it }
 
     /** A class name as Itanium mangles it: `3Foo`, `N3Foo3BarE`. A template's is returned as is. */
     fun mangleClassName(name: String): String {
