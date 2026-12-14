@@ -139,22 +139,32 @@ data class PointerInto(val root: HighVariable, val offset: Long) {
     fun isThis(thisStorage: Address?) = root.instances.any { it.isInput && it.address == thisStorage }
 }
 
-/** Traces a decompiled pointer back through casts and constant adds to the variable it points into. */
-fun Varnode.pointerInto(offset: Long = 0, depth: Int = 0): PointerInto? = when (
+/** [this] traced back through copies, casts and constant adds: the varnode it is offset from, and by how much. */
+fun Varnode.offsetFrom(offset: Long = 0, depth: Int = 0): Pair<Varnode, Long> = when (
     (def?.opcode)?.takeIf { depth < MAX_TRACE }
 ) {
-    PcodeOp.CAST -> def[0]?.pointerInto(offset, depth + 1)
+    PcodeOp.COPY, PcodeOp.CAST -> def[0]?.offsetFrom(offset, depth + 1)
 
-    PcodeOp.INT_ADD, PcodeOp.PTRSUB -> def[1]?.asConstant()?.let { def[0]?.pointerInto(offset + it, depth + 1) }
+    PcodeOp.INT_ADD, PcodeOp.PTRSUB -> def[1]?.asConstant()?.let { def[0]?.offsetFrom(offset + it, depth + 1) }
+
+    PcodeOp.INT_SUB -> def[1]?.asConstant()?.let { def[0]?.offsetFrom(offset - it, depth + 1) }
 
     PcodeOp.PTRADD -> def[1]?.asConstant()?.let { index ->
-        def[2]?.asConstant()?.let { size -> def[0]?.pointerInto(offset + index * size, depth + 1) }
+        def[2]?.asConstant()?.let { size -> def[0]?.offsetFrom(offset + index * size, depth + 1) }
     }
 
     else -> null
-} ?: high?.let { PointerInto(it, offset) }
+} ?: (this to offset)
 
 private const val MAX_TRACE = 16
+
+/** The variable [this] points into, and where; null for a constant, which points into no object. */
+fun Varnode.pointerInto(): PointerInto? = offsetFrom().let { (base, offset) ->
+    when {
+        base.isConstant -> null
+        else -> base.high?.let { PointerInto(it, offset) }
+    }
+}
 
 /** The class a function storing [classes]' vtables builds or destroys: the one the others are bases of, or null. */
 fun storedClass(classes: Set<ClassDecl>): ClassDecl? =
