@@ -2,7 +2,8 @@
 
 package ghicpp.hierarchy
 
-import ghicpp.*
+import ghicpp.ClassNaming
+import ghicpp.CxxAbi
 import ghicpp.abi.*
 import ghicpp.abi.gcc2.Gcc2Abi
 import ghicpp.abi.gcc2.Gcc2Plain

@@ -314,7 +314,7 @@ abstract class ScorecardFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
 
 /** This program's [Snapshot]: its class view, each class's struct's leaf fields, its vtables' extents. */
 fun Program.snapshot(fixture: String): Snapshot {
-    val hierarchy = ClassHierarchy.of(this, ClassRecordSource.describedElsewhere(this))
+    val hierarchy = ClassHierarchy.of(this)
     val fields = hierarchy.classes.mapNotNull { cls ->
         val struct = cls.structId?.let(dataTypeManager::getDataType) as? Structure ?: return@mapNotNull null
         struct.takeUnless { it.isZeroLength }?.let { cls.id to leafFields(it) }

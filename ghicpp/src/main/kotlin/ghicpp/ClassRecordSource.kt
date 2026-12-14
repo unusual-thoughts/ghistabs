@@ -18,10 +18,14 @@ interface ClassRecordSource : ExtensionPoint {
     fun missingRecordHint(program: Program): String?
 
     companion object {
+        const val STABS = "ghistabs.entrypoints.StabsClassRecordSource"
+
         private val all: List<ClassRecordSource> get() = ClassSearcher.getInstances(ClassRecordSource::class.java)
 
         /** Whether some installed source, not the RTTI, describes [program]'s classes. */
         fun describedElsewhere(program: Program) = all.any { it.describes(program) }
+
+        fun describingSources(program: Program) = all.filter { it.describes(program) }
 
         /** The first installed source's [missingRecordHint] for [program]. */
         fun hintFor(program: Program) = all.firstNotNullOfOrNull { it.missingRecordHint(program) }

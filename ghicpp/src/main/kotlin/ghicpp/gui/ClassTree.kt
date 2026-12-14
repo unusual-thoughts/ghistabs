@@ -167,7 +167,7 @@ class ClassTree(plugin: Plugin) :
         program?.takeIf { isVisible }?.let { p ->
             status.text = "Reading classes…"
             builder.execute {
-                val result = runCatching { ClassHierarchy.of(p, ClassRecordSource.describedElsewhere(p)) }
+                val result = runCatching { ClassHierarchy.of(p) }
                 SwingUtilities.invokeLater {
                     if (gen != generation.get() || p !== program) return@invokeLater
                     result.onSuccess { show(p, it) }.onFailure {

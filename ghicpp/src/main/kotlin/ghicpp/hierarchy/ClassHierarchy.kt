@@ -262,13 +262,12 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
     companion object {
         /**
-         * [program]'s classes. [hasStabs] tells the stabs import's class record from the class pass's,
-         * which records classes too on a binary with none; the stabs stages know, this layer doesn't.
+         * [program]'s classes.
          */
-        fun of(program: Program, hasStabs: Boolean): ClassHierarchy = Builder(program, hasStabs).build()
+        fun of(program: Program): ClassHierarchy = Builder(program).build()
     }
 
-    private class Builder(val program: Program, val hasStabs: Boolean) {
+    private class Builder(val program: Program) {
         val symtab: SymbolTable = program.symbolTable
         val record = program.readClassRecord().orEmpty()
         val rtti = TypeinfoReader(program)
@@ -295,6 +294,10 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         }
 
         fun build(): ClassHierarchy {
+            val hasStabs = ClassRecordSource.describingSources(program).any {
+                it::class.java.canonicalName == ClassRecordSource.STABS
+            }
+
             // A class the program imports from has its namespace under the library too, by the same path
             // less the library's name: one class, its imports folded into the one the program defines.
             val twins = classNamespaces().groupBy { it.path }

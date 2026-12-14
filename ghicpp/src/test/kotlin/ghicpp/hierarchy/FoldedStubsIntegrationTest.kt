@@ -81,7 +81,7 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
     @Test
     fun `a stub no class has is folded in each class holding it, and no unattached virtual`() {
-        val hierarchy = ClassHierarchy.of(program, hasStabs = false)
+        val hierarchy = ClassHierarchy.of(program)
         for (table in listOf(TABLE_A, TABLE_B)) {
             val cls = hierarchy.classes.single { it.vftable == builder.addr(table) }
             cls.inherited.associate { it.address to it.folded } mustBe
@@ -97,7 +97,7 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             tableA = "00 11 40 00 50 11 40 00 60 11 40 00",
             tableB = "10 11 40 00 40 11 40 00 60 11 40 00 50 11 40 00",
         )
-        val hierarchy = ClassHierarchy.of(program, hasStabs = false)
+        val hierarchy = ClassHierarchy.of(program)
         for (table in listOf(TABLE_A, TABLE_B)) {
             val cls = hierarchy.classes.single { it.vftable == builder.addr(table) }
             cls.bases mustBe emptyList()
@@ -113,7 +113,7 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             tableA = "00 11 40 00 60 11 40 00 60 11 40 00",
             tableB = "10 11 40 00 60 11 40 00 60 11 40 00 50 11 40 00",
         )
-        val hierarchy = ClassHierarchy.of(program, hasStabs = false)
+        val hierarchy = ClassHierarchy.of(program)
         for (table in listOf(TABLE_A, TABLE_B)) {
             val cls = hierarchy.classes.single { it.vftable == builder.addr(table) }
             cls.inherited.single { it.address == builder.addr(KEPT) }.folded mustBe true
@@ -123,7 +123,7 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     @Test
     fun `an unnamed pure virtual stub in different slots is no folded function, nor any class's`() {
         build(tableA = "00 11 40 00 70 11 40 00", tableB = "10 11 40 00 50 11 40 00 70 11 40 00")
-        val hierarchy = ClassHierarchy.of(program, hasStabs = false)
+        val hierarchy = ClassHierarchy.of(program)
         hierarchy.classes.flatMap { it.inherited }.filter { it.address == builder.addr(PURE) } mustBe emptyList()
     }
 
@@ -131,7 +131,7 @@ class FoldedStubsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     fun `a folded stub named by default is named STUB_ and its address, and a name of the reverser's stays`() {
         val stub = program.functionManager.getFunctionAt(builder.addr(STUB))
         fun named() = program.runTransaction("name") {
-            ClassHierarchy.of(program, hasStabs = false).nameFoldedStubs(program)
+            ClassHierarchy.of(program).nameFoldedStubs(program)
         }
         named() mustBe 1
         stub.name mustBe "STUB_00401140"
