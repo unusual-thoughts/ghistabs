@@ -19,7 +19,8 @@ const val DECOMPILE_TIMEOUT_SECONDS = 30
  * Decompiles each of [funcs] in turn, under one decompiler, and hands [block] what it made of each, until [monitor]
  * is cancelled, reporting progress under [message]. A function that doesn't decompile goes to [undecompiled].
  */
-fun Program.decompileEach(
+fun DecompInterface.decompileEach(
+    program: Program,
     funcs: Collection<Function>,
     monitor: TaskMonitor,
     message: String,
@@ -27,7 +28,7 @@ fun Program.decompileEach(
     block: (Function, HighFunction) -> Unit,
 ) {
     monitor.initialize(funcs.size.toLong(), message)
-    DecompInterface().useWith(this) { decomp ->
+    useWith(program) { decomp ->
         for (func in funcs) {
             if (monitor.isCancelled) break
             monitor.incrementProgress()
@@ -36,6 +37,14 @@ fun Program.decompileEach(
         }
     }
 }
+
+fun Program.decompileEach(
+    funcs: Collection<Function>,
+    monitor: TaskMonitor,
+    message: String,
+    undecompiled: (Function) -> Unit = {},
+    block: (Function, HighFunction) -> Unit,
+) = DecompInterface().decompileEach(this, funcs, monitor, message, undecompiled, block)
 
 /** Each of these classes' vtables, by its address point: the class it serves and where its vptr sits in it. */
 fun Collection<ClassDecl>.vptrTables(program: Program): Map<Address, Pair<ClassDecl, Long>> = flatMap { cls ->
@@ -165,6 +174,11 @@ fun Varnode.pointerInto(): PointerInto? = offsetFrom().let { (base, offset) ->
         else -> base.high?.let { PointerInto(it, offset) }
     }
 }
+
+/** The variable `this` comes in as, at [thisAt]. Null when nothing reads it. */
+internal fun HighFunction.thisVariable(thisAt: Address?): HighVariable? = pcodeOps.asSequence()
+    .flatMap { it.inputs.asSequence() }
+    .firstOrNull { it.isInput && it.address == thisAt }?.high
 
 /** The class a function storing [classes]' vtables builds or destroys: the one the others are bases of, or null. */
 fun storedClass(classes: Set<ClassDecl>): ClassDecl? =
