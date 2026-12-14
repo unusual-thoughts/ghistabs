@@ -2,9 +2,10 @@ package ghicpp.dwarf
 
 import ghicpp.Access
 import ghicpp.ClassHierarchyRecords
-import ghicpp.ClassRecordSource
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
+import ghicpp.ClassNaming
+import ghicpp.ClassRecordSource
 import ghicpp.MemberAttrs
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.writeMember
@@ -20,6 +21,7 @@ import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.*
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypePath
 import ghidra.program.model.data.Structure
+import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
@@ -65,7 +67,7 @@ val Program.dwarfClassesRecorded: Int?
  * Records the classes [this] program's DWARF describes, as the stabs import records its own: each class's direct
  * bases in [ClassHierarchyRecords], and each member function's access, virtuality and cv-qualifiers in
  * [MemberAttrs]. A class that a record already describes, and a member whose attributes were stated already, keep
- * what they have.
+ * what they have. The base and vptr fields of each recorded class's struct take the names the class passes use.
  *
  * Ghidra's DWARF import keeps none of this. It lays each base as a `super_<Base>` field with no virtuality nor
  * access, drops a virtual base because its location is an expression that reads the vptr, and drops an empty base
@@ -107,7 +109,8 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
     fun classEntries(): Map<Long, ClassHierarchyRecords.Entry> = classes.values.mapNotNull { cls ->
         val ns = cls.classNamespace() ?: return@mapNotNull null
         val bases = cls.bases().map { base -> base.baseOf(cls) }
-        ns.id to ClassHierarchyRecords.Entry(structOf(cls)?.let(dtm::getID)?.takeIf { it >= 0 }, bases)
+        val struct = structOf(cls)?.also { it.adoptFieldNames(bases) }
+        ns.id to ClassHierarchyRecords.Entry(struct?.let(dtm::getID)?.takeIf { it >= 0 }, bases)
     }.toMap()
 
     /** Writes the attributes of each member function with code, and returns how many it wrote. */
@@ -117,7 +120,9 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
         .distinctBy { it.first }
         .count { (at, attrs) ->
             val old = target.memberAttrs(at)?.source
-            (old != SourceType.IMPORTED && old != SourceType.USER_DEFINED).also { if (it) target.writeMember(at, attrs) }
+            (old != SourceType.IMPORTED && old != SourceType.USER_DEFINED).also {
+                if (it) target.writeMember(at, attrs)
+            }
         }
 
     private fun DIEAggregate.hasChildren(tag: DWARFTag) = getChildren(tag).isNotEmpty()
@@ -142,7 +147,13 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
             if (ns == null) type?.name ?: typeRef?.name ?: "?" else null,
             isVirtual,
             access(derived),
-            if (isVirtual) null else runCatching { parseDataMemberOffset(DW_AT_data_member_location, 0).toLong() }.getOrNull(),
+            if (isVirtual) {
+                null
+            } else {
+                runCatching {
+                    parseDataMemberOffset(DW_AT_data_member_location, 0).toLong()
+                }.getOrNull()
+            },
         )
     }
 
@@ -169,8 +180,27 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
         return listOfNotNull(moved, path).firstNotNullOfOrNull { dtm.getDataType(it) as? Structure }
     }
 
-    private fun DIEAggregate.entry() =
-        pcRange.takeUnless { it.isEmpty }?.let { prog.getCodeAddress(it.from) }
+    /**
+     * Renames the fields Ghidra's DWARF import gave [this] class's bases and vptr to the names the class passes look
+     * for. A base's `super_<Base>` field becomes `_base_<Base>`, and gcc's `_vptr.<Class>` or clang's
+     * `_vptr$<Class>` becomes `{vfptr}`.
+     */
+    private fun Structure.adoptFieldNames(bases: List<ClassHierarchyRecords.Base>) {
+        val placed = bases.filterNot { it.isVirtual }
+        for (c in definedComponents) {
+            val name = when {
+                c.fieldName.orEmpty().startsWith(GHIDRA_BASE_PREFIX) && placed.any { it.offset == c.offset.toLong() } ->
+                    ClassNaming.baseFieldName(false, c.dataType.name, placed.size)
+
+                VPTR.matches(c.fieldName.orEmpty()) -> ClassUtils.VFPTR
+
+                else -> continue
+            }
+            runCatching { c.fieldName = name }
+        }
+    }
+
+    private fun DIEAggregate.entry() = pcRange.takeUnless { it.isEmpty }?.let { prog.getCodeAddress(it.from) }
 
     /** A member function's attributes. Its `this` parameter points at a cv-qualified class when the method is. */
     private fun DIEAggregate.memberAttrs(): MemberAttrs {
@@ -195,5 +225,9 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
         val CLASS_TAGS = setOf(DW_TAG_class_type, DW_TAG_structure_type, DW_TAG_union_type)
         val CV = setOf(DW_TAG_const_type, DW_TAG_volatile_type)
         val WRAPPERS = CV + DW_TAG_typedef
+
+        /** The field name Ghidra's DWARF import gives a base subobject: `super_<Base>`. */
+        const val GHIDRA_BASE_PREFIX = "super_"
+        val VPTR = Regex("""_vptr[.$].+""")
     }
 }
