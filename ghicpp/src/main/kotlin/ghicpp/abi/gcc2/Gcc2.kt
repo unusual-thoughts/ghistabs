@@ -219,6 +219,9 @@ sealed interface Gcc2Abi : CxxAbi {
      */
     override val laysVftableStruct get() = false
 
+    /** gcc 2.x ends each table in a zeroed entry. */
+    override val endsInNullEntry get() = true
+
     /** Past the reserved entry, each `pfn` last in its entry. */
     override fun slotOffsets(ptrSize: Int) =
         generateSequence(headerBytes(ptrSize) + (entryWords - 1L) * ptrSize) { it + entryWords.toLong() * ptrSize }

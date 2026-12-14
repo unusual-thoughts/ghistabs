@@ -203,6 +203,9 @@ interface VtableLayout {
 
     /** Whether a primary's secondary tables follow it in memory with no symbols of their own, as Itanium's do. */
     val secondariesFollowPrimary: Boolean get() = false
+
+    /** Whether a table ends in a null entry, which its slots are read as far as, and no class overrides. */
+    val endsInNullEntry: Boolean get() = false
 }
 
 /**

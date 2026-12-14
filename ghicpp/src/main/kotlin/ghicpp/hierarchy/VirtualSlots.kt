@@ -119,7 +119,15 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         while (true) {
             val up = byAddress[s.table]?.let(::extended)?.takeIf { seen.add(it.address) } ?: break
             if (s.index >= up.pfns.size) break
-            s = VirtualSlot(up.address, up.label, s.index)
+            val next = VirtualSlot(up.address, up.label, s.index)
+            // A table's null terminator (gcc 2.x's) is read as one more slot: none to override. An Itanium
+            // abstract class's destructor slots hold null too, and are overridden.
+            if (s.index == up.pfns.lastIndex && pointee(next)?.offset == 0L &&
+                CxxAbi.ofVftable(program, up.address).endsInNullEntry
+            ) {
+                break
+            }
+            s = next
             yield(s)
         }
     }
