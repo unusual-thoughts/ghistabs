@@ -5,8 +5,7 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 
-// Javadoc for all of the Ghidra install the build points at, not only the modules Ghidra's own
-// createJavadocs takes in, marked where it goes past them: see GhidraJavadoc.
+// Javadoc for every module of the Ghidra install. Pages that Ghidra's own javadoc lacks are marked, see GhidraJavadoc.
 
 val javadocRoot = layout.buildDirectory.dir("ghidra-javadoc")
 val sources = javadocRoot.map { it.dir("src") }
@@ -32,10 +31,10 @@ val ghidraJavadocSources = tasks.register("ghidraJavadocSources") {
         GhidraJavadoc.extract(ghidraInstallDir, into, modules.get().asFile.toPath())
         val res = resources.get().asFile.toPath().createDirectories()
         for (name in GhidraJavadoc.STYLESHEETS + GhidraJavadoc.SCRIPTS - GhidraJavadoc.PAGES_SCRIPT) {
-            val bytes = GhidraJavadoc::class.java.getResourceAsStream("/ghidra-javadoc/$name")!!.use { it.readBytes() }
-            res.resolve(name).writeBytes(bytes)
+            val url = checkNotNull(GhidraJavadoc::class.java.getResource("/ghidra-javadoc/$name")) { name }
+            res.resolve(name).writeBytes(url.readBytes())
         }
-        // Javadoc copies it as is; the real one is written once the pages exist.
+        // Javadoc copies this stand-in as is. markUnofficial writes the real one once the pages exist.
         res.resolve(GhidraJavadoc.PAGES_SCRIPT).writeText("window.ghidraUnofficial = null;\n")
     }
 }
@@ -48,8 +47,8 @@ val ghidraJavadoc = tasks.register<Javadoc>("ghidraJavadoc") {
     classpath = fileTree(ghidraInstallDir.resolve("Ghidra")) { include("**/*.jar") } + ghidraJavadocClasspath
     setDestinationDir(api.get().asFile)
     maxMemory = "6g"
-    // One emulator class cites a {@snippet} file that only Ghidra's test sources have; every page is
-    // still written.
+    // One emulator class cites a {@snippet} file that only Ghidra's test sources have. Javadoc reports an error
+    // but still writes every page.
     isFailOnError = false
     (options as StandardJavadocDocletOptions).apply {
         quiet()
@@ -60,12 +59,11 @@ val ghidraJavadoc = tasks.register<Javadoc>("ghidraJavadoc") {
         val res = resources.get().asFile
         addMultilineStringsOption("-add-stylesheet").value = GhidraJavadoc.STYLESHEETS.map { res.resolve(it).path }
         addMultilineStringsOption("-add-script").value = GhidraJavadoc.SCRIPTS.map { res.resolve(it).path }
-        tags =
-            listOf(
-                "apiNote:a:API Notes:",
-                "implSpec:a:Implementation Requirements:",
-                "implNote:a:Implementation Notes:",
-            )
+        tags = listOf(
+            "apiNote:a:API Notes:",
+            "implSpec:a:Implementation Requirements:",
+            "implNote:a:Implementation Notes:",
+        )
     }
     doLast {
         GhidraJavadoc.markUnofficial(

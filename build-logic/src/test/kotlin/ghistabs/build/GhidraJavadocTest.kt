@@ -18,22 +18,14 @@ class GhidraJavadocTest {
 
     @Test
     fun `indexes, trees and uses document no source`() {
-        for (page in listOf("index.html", "a/b/package-tree.html", "a/b/package-use.html", "a/b/class-use/Foo.html")) {
-            assertNull(GhidraJavadoc.sourceOf(page), page)
-        }
+        listOf("index.html", "a/b/package-tree.html", "a/b/package-use.html", "a/b/class-use/Foo.html")
+            .forEach { assertNull(GhidraJavadoc.sourceOf(it), it) }
     }
 
     @Test
     fun `pages the official javadoc lacks map to their modules`(@TempDir api: Path) {
-        for (page in listOf(
-            "a/Foo.html",
-            "a/Bar.html",
-            "a/Bar.Inner.html",
-            "a/package-summary.html",
-            "a/class-use/Foo.html",
-        )) {
-            api.resolve(page).also { it.parent.createDirectories() }.createFile()
-        }
+        listOf("a/Foo.html", "a/Bar.html", "a/Bar.Inner.html", "a/package-summary.html", "a/class-use/Foo.html")
+            .forEach { api.resolve(it).also { page -> page.parent.createDirectories() }.createFile() }
         val modules = mapOf("a/Foo.java" to "Features/Base", "a/Bar.java" to "Features/MicrosoftCodeAnalyzer")
         val pages = GhidraJavadoc.unofficialPages(api, setOf("a/Foo.html"), modules)
         assertEquals(
