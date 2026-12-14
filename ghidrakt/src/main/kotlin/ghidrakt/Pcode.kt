@@ -91,3 +91,6 @@ fun VarnodeContext.inputValues(insn: Instruction): List<Pair<PcodeOp, List<Varno
         op to inputs
     }
 }
+
+/** Whether [value] is an address in the stack frame: the stack pointer's symbol plus a constant. */
+fun VarnodeContext.inFrame(value: Varnode?) = value != null && isSymbol(value) && isStackSymbolicSpace(value)

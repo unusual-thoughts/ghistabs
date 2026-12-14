@@ -3,7 +3,10 @@
 package ghicpp
 
 import ghidra.program.model.address.Address
-import ghidra.program.model.data.*
+import ghidra.program.model.data.DataType
+import ghidra.program.model.data.DoubleDataType
+import ghidra.program.model.data.Float10DataType
+import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.lang.CompilerSpec
 import ghidra.program.model.lang.PrototypeModel
 import ghidra.program.model.listing.*
@@ -17,8 +20,7 @@ import ghidrakt.compat.*
 /** Where `this` comes in: ECX under x86 `__thiscall`, the first argument register elsewhere. */
 fun Program.thisStorage(): Address? {
     val model = functionManager.getCallingConvention(THISCALL) ?: compilerSpec.defaultCallingConvention
-    val signature = arrayOf<DataType>(VoidDataType.dataType, PointerDataType(dataTypeManager))
-    return model.getStorageLocations(this, signature, false, false)[1].firstVarnode?.address
+    return storageFor(model, PointerDataType(dataTypeManager)).args.firstOrNull()?.firstVarnode?.address
 }
 
 /**
@@ -26,9 +28,9 @@ fun Program.thisStorage(): Address? {
  * the ones before it taken as pointers too, as a hidden return pointer ahead of `this` is.
  */
 fun Function.argumentAt(i: Int): Address? {
-    val signature = arrayOf<DataType>(VoidDataType.dataType) + Array(i + 1) { PointerDataType(program.dataTypeManager) }
-    return (callingConvention ?: program.compilerSpec.defaultCallingConvention)
-        .getStorageLocations(program, signature, false, false).last().firstVarnode?.address
+    val pointers = Array<DataType>(i + 1) { PointerDataType(program.dataTypeManager) }
+    val model = callingConvention ?: program.compilerSpec.defaultCallingConvention
+    return program.storageFor(model, *pointers).args.lastOrNull()?.firstVarnode?.address
 }
 
 /**
@@ -103,7 +105,7 @@ private fun Function.returnTypeUnder(model: PrototypeModel): DataType? {
         now.dataType
     }
     if (now.variableStorage.isVoidStorage || now.variableStorage.isUnassignedStorage) return type
-    val then = model.getStorageLocations(program, arrayOf(type), false, false)[0]
+    val then = program.storageFor(model, returned = type).ret ?: return null
     val keepsReturn = !then.isForcedIndirect && then.firstVarnode?.address == now.variableStorage.firstVarnode?.address
     return type.takeIf { keepsReturn }
 }
@@ -121,12 +123,9 @@ fun Function.restoreThisParam(): Boolean {
     // So is no parameter at all, where an analysis saw `this` go unread, as in a `what()` returning a literal.
     // Or its first parameter where the convention passes `this`, named as any other: what it commits for a method
     // whose convention alone was set ([thiscallFromDefaultConvention]).
-    val thisAt = callingConvention?.getStorageLocations(
-        program,
-        arrayOf(VoidDataType.dataType, PointerDataType(program.dataTypeManager)),
-        false,
-        false,
-    )?.getOrNull(1)
+    val thisAt = callingConvention?.let {
+        program.storageFor(it, PointerDataType(program.dataTypeManager)).args.firstOrNull()
+    }
     val unnamed = parameters.firstOrNull()
         ?.takeIf { it.name != Function.THIS_PARAM_NAME && it.variableStorage == thisAt }
     val storedThis = unnamed != null || parameters.any { it.name == Function.THIS_PARAM_NAME }
@@ -178,11 +177,10 @@ fun Function.thiscallFromDefaultConvention(): Boolean {
     }
     if (signatureSource.isHigherPriorityThan(SourceType.ANALYSIS)) return false
     val pointer = PointerDataType(program.dataTypeManager)
-    val signature = arrayOf<DataType>(VoidDataType.dataType, pointer)
-    val thisAt = thiscall.getStorageLocations(program, signature, false, false)[1]
+    val thisAt = program.storageFor(thiscall, pointer).args.firstOrNull() ?: return false
     val params = parameters.filterNot { it.isAutoParameter }
     val rest = when {
-        current.getStorageLocations(program, signature, false, false)[1] == thisAt ->
+        program.storageFor(current, pointer).args.firstOrNull() == thisAt ->
             if (params.firstOrNull()?.variableStorage == thisAt) params.drop(1) else params
 
         // An analysis's signature only: a function just made has none yet, and its registers may yet show EDX.
@@ -206,9 +204,8 @@ fun Function.thiscallFromDefaultConvention(): Boolean {
 
 /** Whether these parameters, after a `this`, sit where [model] puts them, as a `__stdcall`'s stack ones do. */
 private fun List<Parameter>.keepStorageUnder(model: PrototypeModel, program: Program): Boolean {
-    val types = arrayOf<DataType>(VoidDataType.dataType, PointerDataType(program.dataTypeManager)) +
-        map { it.dataType }
-    val storage = model.getStorageLocations(program, types, false, false).drop(2)
+    val types = map { it.dataType }.toTypedArray()
+    val storage = program.storageFor(model, PointerDataType(program.dataTypeManager), *types).args.drop(1)
     return zip(storage).all { (param, at) -> param.variableStorage == at }
 }
 

@@ -234,9 +234,10 @@ directory so parallel forks don't collide.
 | `Listing.kt`          | `Data` field access, undefined ranges, laying data over code             |
 | `DataTypes.kt`        | Conflict names, category paths, laying and stretching struct fields      |
 | `DtmRegistry.kt`      | Resolving types into a DTM, and which of them a run registered           |
-| `Functions.kt`        | Function iteration and lookup, thunks, injected parameters               |
+| `Functions.kt`        | Function iteration and lookup, thunks, injected parameters, storage      |
 | `Symbols.kt`          | Qualified names, namespace paths, class namespaces                       |
-| `Pcode.kt`            | P-code indexing and pattern accessors                                    |
+| `Pcode.kt`            | P-code accessors, and the values propagated through a function's p-code  |
+| `Footprint.kt`        | What a function does beyond keeping its own frame                        |
 | `StackFrame.kt`       | Frame-pointer bias between a compiler's frame offsets and Ghidra's       |
 | `Demangler.kt`        | A memoized GNU demangler and helpers over its results                    |
 | `LoadedProgram.kt`    | Headless import and packed-database loading                              |

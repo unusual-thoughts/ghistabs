@@ -1,11 +1,17 @@
+@file:UsesShims
+
 package ghidrakt
 
 import ghidra.app.cmd.disassemble.DisassembleCommand
 import ghidra.app.cmd.function.CreateFunctionCmd
 import ghidra.program.model.address.Address
+import ghidra.program.model.data.DataType
+import ghidra.program.model.data.VoidDataType
+import ghidra.program.model.lang.PrototypeModel
 import ghidra.program.model.listing.*
 import ghidra.program.model.listing.Function
 import ghidra.program.model.symbol.SourceType
+import ghidrakt.compat.*
 
 /** The two [ghidra.program.model.listing.AutoParameterType] display names. */
 private val INJECTED_PARAM_NAMES = setOf(Function.THIS_PARAM_NAME, Function.RETURN_PTR_PARAM_NAME)
@@ -51,3 +57,17 @@ fun Program.functionAtOrCreate(addr: Address): Function? {
     if (!CreateFunctionCmd(null, addr, null, SourceType.ANALYSIS).applyTo(this)) return null
     return functionManager.getFunctionAt(addr)
 }
+
+data class Storages(val ret: VariableStorage? = null, val args: List<VariableStorage> = emptyList())
+
+/**
+ * Where a function under [model] returns [returned], void unless given, and where it takes [params], in order;
+ * no return and no parameters where the model can't place them.
+ */
+fun Program.storageFor(
+    model: PrototypeModel,
+    vararg params: DataType,
+    returned: DataType = VoidDataType.dataType,
+): Storages = runCatching { model.getStorageLocations(this, arrayOf(returned, *params), false, false) }
+    .getOrNull().orEmpty()
+    .let { Storages(it.firstOrNull(), it.drop(1)) }

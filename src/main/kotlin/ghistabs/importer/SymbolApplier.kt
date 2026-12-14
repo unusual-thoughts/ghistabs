@@ -443,7 +443,7 @@ class SymbolApplier(private val ctx: ImportContext<*>, private val registry: Dat
         val callee = flows.firstOrNull()?.let { funMgr.getFunctionAt(it) }
         val storage = callee?.getReturn()?.takeUnless { callee.returnType is VoidDataType }?.variableStorage
             ?: ctx.program.compilerSpec.defaultCallingConvention
-                ?.getStorageLocations(ctx.program, arrayOf(Undefined4DataType.dataType), false, false)?.first()
+                ?.let { ctx.program.storageFor(it, returned = Undefined4DataType.dataType).ret }
         return storage?.registers.orEmpty().any { it.baseRegister == reg.baseRegister }
     }
 
