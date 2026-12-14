@@ -61,20 +61,17 @@ class NotVftableIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     @AfterEach
     fun tearDown() = builder.dispose()
 
-    private fun seeded() = ClassHierarchy.of(program, hasStabs = false).classes.single {
-        it.vftable ==
-            builder.addr(TABLE)
-    }
+    private fun hierarchy() = ClassHierarchy.of(program, hasStabs = false)
+
+    private fun seeded() = hierarchy().classes.single { it.vftable == builder.addr(TABLE) }
 
     @Test
     fun `a dismissed table is laid as pointers, its class gone and its functions global again`() {
         val cls = seeded()
         program.functionManager.getFunctionAt(builder.addr(F1)).parentNamespace.name mustBe cls.name
-        program.runTransaction("dismiss") {
-            program.dismissVftable(ClassHierarchy.of(program, hasStabs = false), cls)
-        }.mustBeNull()
+        program.runTransaction("dismiss") { program.dismissVftable(hierarchy(), cls) }.mustBeNull()
 
-        ClassHierarchy.of(program, hasStabs = false).classes.none { it.id == cls.id } mustBe true
+        hierarchy().classes.none { it.id == cls.id } mustBe true
         program.readClassRecord().orEmpty().containsKey(cls.id) mustBe false
         for (at in listOf(STORER, F1, F2)) {
             val func = program.functionManager.getFunctionAt(builder.addr(at))
@@ -89,9 +86,7 @@ class NotVftableIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
     @Test
     fun `the vftable finder passes over a dismissed table`() {
-        program.runTransaction("dismiss") {
-            program.dismissVftable(ClassHierarchy.of(program, hasStabs = false), seeded())
-        }
+        program.runTransaction("dismiss") { program.dismissVftable(hierarchy(), seeded()) }
         program.runTransaction("seed again") { GenericVftableFinder(program).seed() } mustBe 0
     }
 

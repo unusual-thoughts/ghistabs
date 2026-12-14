@@ -175,6 +175,13 @@ data class ClassHierarchyRecords(var classes: Map<Long, Entry> = emptyMap()) : C
         /** Sets class [id]'s bases by hand, over what the record or its typeinfo says. */
         fun Program.writeClassEdit(id: Long, entry: Entry) =
             getOptions(CATEGORY).setCustomOption(EDITS, ClassHierarchyRecords(readClassEdits() + (id to entry)))
+
+        /** Drops class [id] from the record and from the classes whose bases were set by hand. */
+        fun Program.forgetClass(id: Long) {
+            readClassRecord()?.let { writeClassRecord(it - id) }
+            readClassEdits().takeIf { id in it }
+                ?.let { getOptions(CATEGORY).setCustomOption(EDITS, ClassHierarchyRecords(it - id)) }
+        }
     }
 }
 
