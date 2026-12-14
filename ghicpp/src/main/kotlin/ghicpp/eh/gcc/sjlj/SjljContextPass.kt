@@ -1,14 +1,13 @@
 package ghicpp.eh.gcc.sjlj
 
+import ghicpp.eh.frameStores
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.data.DataType
 import ghidra.program.model.data.Structure
-import ghidra.program.model.lang.Register
 import ghidra.program.model.listing.*
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Function.FunctionUpdateType
-import ghidra.program.model.scalar.Scalar
 import ghidra.program.model.symbol.SourceType
 import ghidra.util.exception.DuplicateNameException
 import ghidra.util.exception.InvalidInputException
@@ -59,24 +58,14 @@ class SjljContextPass(val program: Program, private val sink: DiagnosticSink) : 
     fun SjljRegistration.commentCallSites(lsda: SjljLsda, monitor: TaskMonitor) {
         val fn = fm.getFunctionContaining(store) ?: return
         val slot = lsdaDisplacement - SjljTypes.LSDA_OFFSET + SjljTypes.CALL_SITE_OFFSET
-        for (insn in listing.getInstructions(fn.body, true)) {
-            monitor.checkCancelled()
-            val text = insn.storedImmediate(slot)?.let { callSiteComment(lsda, it) } ?: continue
+        for ((insn, index) in fn.frameStores(program.framePointer ?: return, slot, monitor)) {
+            val text = callSiteComment(lsda, index) ?: continue
             val existing = listing.getComment(CommentType.PRE, insn.address)
             if (existing == null || existing.startsWith(CALL_SITE_PREFIX)) {
                 listing.setComment(insn.address, CommentType.PRE, text)
             }
         }
         resume?.let { commentLandingPads(it, lsda) }
-    }
-
-    /** The immediate this `movl $immediate, displacement(%ebp)` stores, if it is one to [displacement]. */
-    private fun Instruction.storedImmediate(displacement: Long): Long? {
-        if (mnemonicString != "MOV" || numOperands != 2) return null
-        val dest = getOpObjects(0)
-        if (dest.none { it is Register && it.name == "EBP" }) return null
-        if (dest.filterIsInstance<Scalar>().singleOrNull()?.signedValue != displacement) return null
-        return getScalar(1)?.signedValue
     }
 
     /** What call-site [index] selects: below 0 nothing (null), 0 terminate, N the Nth record. */
