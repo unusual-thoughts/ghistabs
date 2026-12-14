@@ -32,8 +32,10 @@ The C++ tests run on these; the stabs tests in the root project read them here t
 (`.github/workflows/fixtures-cc.yml`) runs it, one job per toolchain, with cl and clang-cl on a Windows runner. Its
 inputs are the source, the toolchains (the named recipes in this table, or versions: `gcc-4.2`, `gcc-3.4@sarge`,
 `mingw-4.6`, `clang-cl-17`, `cl-14.38`, which `.github/scripts/plan_fixtures.py` resolves to a Debian i386 release, an
-LLVM or an MSVC toolset), and `opt`, `rtti`, `stabs` and `fullstabs` (MinGW 3.2.3's libraries rebuilt with
-stabs); every gcc and MinGW build comes with a stripped twin, `<fixture>_stripped`. `debian/eol:sarge` has no i386
+LLVM or an MSVC toolset), and `opt`, `rtti`, `stabs`, `fullstabs` (MinGW 3.2.3's libraries rebuilt with
+stabs) and `dwarf` (a DWARF version, built with `-gdwarf-N` instead of stabs, suffix `_dwarfN`); every gcc, MinGW and
+clang build comes with a stripped twin, `<fixture>_stripped`. `clang18` is Ubuntu 24.04's clang 18 for x86-64 ELF,
+which emits no stabs. `debian/eol:sarge` has no i386
 image, so sarge's toolchains start from `debian/eol:woody` and dist-upgrade it to sarge. The summary says which builds
 match the committed fixtures. Run it by hand, or call it from another workflow, as `fixtures-hello.yml` does for
 `hello.cc`. `factory.cc` (a factory whose branches build two classes, one constructor inlined) builds at `-O2` in

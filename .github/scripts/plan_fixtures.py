@@ -10,7 +10,7 @@ A toolchain is either a named recipe from README.md (gcc41, mingw421, mingw323, 
   cl-<14.NN>                   cl from that MSVC toolset (vcvarsall -vcvars_ver), installed into the runner's
                                Visual Studio 2022 when it is missing. cl-14.38, cl-14.29.
 
-  plan_fixtures.py <toolchains...|all>   with SOURCE, OPT, RTTI, STABS, FULLSTABS in the environment;
+  plan_fixtures.py <toolchains...|all>   with SOURCE, OPT, RTTI, STABS, FULLSTABS, DWARF in the environment;
                                          writes name=, linux= and windows= to $GITHUB_OUTPUT (stdout without it).
 """
 import gzip
@@ -56,7 +56,7 @@ NAMED_LINUX = {
     "gcc12": {"image": "debian:bookworm", "platform": I386},
     "gcc13": UBUNTU, "gcc13-aarch64": UBUNTU, "gcc13-arm": UBUNTU,
     "mingw323": eol("woody"), "mingw345": eol("etch"), "mingw421": eol("lenny"),
-    "clang-cl": UBUNTU,
+    "clang18": UBUNTU, "clang-cl": UBUNTU,
 }
 # cl is pinned to the toolset the committed cl fixtures came from.
 NAMED_WINDOWS = {"cl": {"vcvars": "14.44", "tag": ""}}
@@ -183,7 +183,12 @@ def main():
     name = source.rsplit(".", 1)[0]
     name += f"_O{env['OPT']}" if env.get("OPT", "0") != "0" else ""
     name += "_nortti" if env.get("RTTI") == "0" else ""
-    name += "_nostabs" if env.get("STABS") == "0" else ""
+    if env.get("DWARF"):
+        if not re.fullmatch(r"[2-5]", env["DWARF"]):
+            raise SystemExit(f"::error::dwarf must be a DWARF version, 2 to 5, not {env['DWARF']!r}")
+        name += f"_dwarf{env['DWARF']}"
+    elif env.get("STABS") == "0":
+        name += "_nostabs"
     name += "_fullstabs" if env.get("FULLSTABS") == "1" else ""
     linux, windows = plan(" ".join(sys.argv[1:]).split())
     lines = [f"name={name}", "linux=" + json.dumps(linux), "windows=" + json.dumps(windows)]

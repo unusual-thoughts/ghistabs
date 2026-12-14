@@ -10,6 +10,7 @@
 #   OPT=1|2      -O1/-O2 (/O1, /O2) instead of -O0; the fixtures get an _O1/_O2 suffix
 #   RTTI=0       -fno-rtti; the fixtures get a _nortti suffix
 #   STABS=0      no -gstabs+
+#   DWARF=N      -gdwarf-N instead of -gstabs+; the fixtures get a _dwarfN suffix
 #   FULLSTABS=1  mingw323 only: its runtime, libgcc and libstdc++ rebuilt with stabs; suffix _fullstabs
 # Every ELF build also gets a stripped twin, <fixture>_stripped (fixtures-cc.yml strips the MinGW builds).
 #
@@ -27,14 +28,17 @@ OPT=${OPT:-0}
 RTTI=${RTTI:-1}
 STABS=${STABS:-1}
 FULLSTABS=${FULLSTABS:-0}
+DWARF=${DWARF:-}
 mkdir -p /out
 cp "$source" /out/
 cd /out
 
 flags="-O$OPT"
-[ "$STABS" = 1 ] && flags="-gstabs+ $flags"
 suffix=
 [ "$OPT" = 0 ] || suffix=_O$OPT
+if [ -n "$DWARF" ]; then flags="-gdwarf-$DWARF $flags"; suffix=${suffix}_dwarf$DWARF
+elif [ "$STABS" = 1 ]; then flags="-gstabs+ $flags"
+fi
 if [ "$RTTI" = 0 ]; then flags="$flags -fno-rtti"; suffix=${suffix}_nortti; fi
 
 # The apt of every Debian image here, archived or not. Old releases' Release files have expired,
@@ -91,6 +95,12 @@ case $tc in
   gcc10)   apt_install g++;  cc g++ ${s}_elf_gcc10$suffix ;;
   gcc12)   apt_install g++;  cc g++ ${s}_elf_gcc12$suffix ;;
   gcc13)   apt_install g++;  cc g++ ${s}_elf64_gcc13$suffix ;;
+  clang18)
+    # clang emits no stabs: without DWARF it builds with no debug info
+    apt_install clang-18
+    [ -n "$DWARF" ] || flags=$(echo "$flags" | sed 's/-gstabs+ //')
+    cc clang++-18 ${s}_elf64_clang18$suffix -Wno-c++11-narrowing -Wno-register
+    ;;
   gcc13-aarch64)
     apt_install g++-aarch64-linux-gnu
     STRIP=aarch64-linux-gnu-strip cc aarch64-linux-gnu-g++ ${s}_elf_aarch64_gcc13$suffix
@@ -165,6 +175,7 @@ case $tc in
   gcc|mingw) $GXX --version | head -1 ;;
   mingw*) i586-mingw32msvc-g++ --version | head -1 ;;
   clang-cl) /usr/lib/llvm-${TAG:-18}/bin/clang --version | head -1 ;;
+  clang18) clang++-18 --version | head -1 ;;
   gcc13-aarch64) aarch64-linux-gnu-g++ --version | head -1 ;;
   gcc13-arm) arm-linux-gnueabihf-g++ --version | head -1 ;;
   *) g++ --version | head -1 ;;
