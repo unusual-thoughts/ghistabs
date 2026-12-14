@@ -341,7 +341,7 @@ internal class BaseCandidates(
                 )
                 continue
             }
-            cls.bases += ClassBase(base, isVirtual = false, access = null, 0L)
+            cls.bases += ClassBase(base, isVirtual = false, access = null, 0L, source = SourceType.ANALYSIS)
             debug("base-inferred", "${cls.name} : ${base.name}, as ${evidenceOf(cls, base)}", cls.at)
         }
         addSubobjectBases(uses, subobjects, sharing)
@@ -361,7 +361,7 @@ internal class BaseCandidates(
                 val base = subobjectBase(cls, offset, uses) ?: sharing(cls, offset)?.also {
                     debug("base-inferred-sharing", "${cls.name} : ${it.name} at +$offset, off its table there", cls.at)
                 }
-                base?.let { ClassBase(it, isVirtual, access = null, offset) }
+                base?.let { ClassBase(it, isVirtual, access = null, offset, source = SourceType.ANALYSIS) }
             }
             // A virtual base may be one of another base's, which the complete-object constructor builds as well:
             // not while a non-virtual subobject's class is unknown, as it may be the one deriving from it.
