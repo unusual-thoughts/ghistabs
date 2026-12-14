@@ -4,8 +4,7 @@ import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.AddressSet
 import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
-import ghidrakt.Footprint
-import ghidrakt.footprint
+import ghidrakt.*
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test

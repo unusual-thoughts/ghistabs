@@ -25,7 +25,7 @@ val Program.baseStackParamOffset get() = compilerSpec.defaultCallingConvention.r
  * This processor's frame pointer, in Ghidra's spelling: %ebp, %rbp, and SPARC's %i6, which Ghidra names
  * `fp`. Null on a processor not listed here.
  */
-private val Program.framePointer get() = when (language.processor.toString()) {
+val Program.framePointer get() = when (language.processor.toString()) {
     "x86" -> if (defaultPointerSize == 8) "RBP" else "EBP"
     "Sparc" -> "fp"
     else -> null
