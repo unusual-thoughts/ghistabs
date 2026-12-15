@@ -17,14 +17,14 @@ import ghidrakt.diagnose.report
 /**
  * Types gcc's SJLJ exception ABI ([SjljTypes]) where a program uses it, through [SjljContextPass]: the
  * `SjLj_Function_Context` each registering function keeps on its stack, as a local `fc`, with the
- * `__builtin_setjmp` buffer gcc's stabs leave out; a comment on each `fc.call_site` store saying what
+ * `__builtin_setjmp` buffer gcc's debug info leaves out; a comment on each `fc.call_site` store saying what
  * its landing pad catches; and the libgcc and libsupc++ entry points the unwinding goes through, the
  * `_Unwind_SjLj_*` calls, the personality routines and the `__cxa_*` throw and catch calls, wherever
  * nothing more definite than analysis has typed them.
  *
- * The registrations are [SjljLsdaAnalyzer]'s, which runs before the Stabs Importer and lays each
- * function's LSDA and receiver. Its priority puts this after the Stabs Importer, so a type the stabs
- * on libgcc define is the one used, and a signature they give is left as it is.
+ * The registrations are [SjljLsdaAnalyzer]'s, which runs before the debug-info importer and lays
+ * each function's LSDA and receiver. Its priority puts this after the debug-info importer, so a type the
+ * debug info on libgcc defines is the one used, and a signature they give is left as it is.
  */
 class SjljContextAnalyzer :
     AbstractAnalyzer(

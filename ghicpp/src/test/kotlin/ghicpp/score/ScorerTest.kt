@@ -43,7 +43,7 @@ class ScorerTest {
             cls(
                 1,
                 "Shape",
-                Origin.STABS,
+                Origin.described("debug info"),
                 0x100,
                 listOf(fn(0x10, "~Shape", true), fn(0x14, "name", true)),
                 abstract = true,
@@ -52,14 +52,14 @@ class ScorerTest {
             cls(
                 2,
                 "Circle",
-                Origin.STABS,
+                Origin.described("debug info"),
                 0x120,
                 listOf(fn(0x20, "Circle"), fn(0x24, "area", true)),
                 listOf(base("Shape", 1)),
                 size = 20,
             ),
-            cls(3, "Point", Origin.STABS, members = listOf(fn(0x30, "mid"))),
-            cls(4, "Empty", Origin.STABS),
+            cls(3, "Point", Origin.described("debug info"), members = listOf(fn(0x30, "mid"))),
+            cls(4, "Empty", Origin.described("debug info")),
         ),
     )
     private val truthSnapshot = Snapshot(
@@ -143,7 +143,7 @@ class ScorerTest {
         card.tallies["fields"] mustBe Tally(tp = 2)
         card.tallies["field-sizes"] mustBe Tally(tp = 1, fp = 1)
         card.instanceLines() mustBe listOf(
-            "classes-fn `Point` (stabs)",
+            "classes-fn `Point` (debug info)",
             "classes-fp invented `Klass_200` (inferred, vftable 00000200)",
             "field-sizes-fp `Circle`+12: 4, is 8",
             "methods-fn `Circle::Circle` 20",
@@ -187,7 +187,7 @@ class ScorerTest {
                 cls(
                     10,
                     "Shape",
-                    Origin.NAMESPACE,
+                    Origin.NAMESPACE_ALONE,
                     members = listOf(Member("RTTI_Type_Descriptor", DetachedAddresses.at(0x500), MemberKind.ABI)),
                 ),
                 cls(11, "Klass_100", Origin.INFERRED, 0x100, abstract = true),
@@ -327,7 +327,7 @@ class ScorerTest {
     @Test
     fun `a class template's structors go by its name less the template arguments`() {
         // g++'s stabs name a template's constructor and destructor without its arguments.
-        val box = cls(5, "Box<int>", Origin.STABS, 0x140, listOf(fn(0x50, "Box"), fn(0x54, "~Box")))
+        val box = cls(5, "Box<int>", Origin.described("debug info"), 0x140, listOf(fn(0x50, "Box"), fn(0x54, "~Box")))
         val boxTruth = ClassHierarchy(listOf(box))
         val card = Scorer(
             Truth(truthSnapshot.copy(hierarchy = boxTruth), Truth.describedScope(boxTruth), true, true),
@@ -343,8 +343,8 @@ class ScorerTest {
 
     @Test
     fun `a vftable claimed for a polymorphic class the binary has no vtable of is not scored`() {
-        val up = cls(5, "Up", Origin.STABS, members = listOf(fn(0x50, "g", true)))
-        val plain = cls(6, "Plain", Origin.STABS, members = listOf(fn(0x60, "h")))
+        val up = cls(5, "Up", Origin.described("debug info"), members = listOf(fn(0x50, "g", true)))
+        val plain = cls(6, "Plain", Origin.described("debug info"), members = listOf(fn(0x60, "h")))
         val upTruth = ClassHierarchy(listOf(up, plain))
         val card = Scorer(
             Truth(

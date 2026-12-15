@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
- * Classes no stabs describe, swept by [VtableSweepAnalyzer], with hand-built Itanium typeinfo:
+ * Classes no debug info describes, swept by [VtableSweepAnalyzer], with hand-built Itanium typeinfo:
  *
  * ```
  * struct Foo { virtual void f() = 0; };                // __class_type_info
@@ -110,7 +110,7 @@ class SweptClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest
         cls("Qux").origin mustBe Origin.SWEPT
         cls("Qux").bases.mustBeEmpty()
 
-        cls("Plain").origin mustBe Origin.NAMESPACE
+        cls("Plain").origin mustBe Origin.NAMESPACE_ALONE
         hierarchy.isEmpty(cls("Plain")).mustBeTrue("Plain has nothing but its name")
     }
 

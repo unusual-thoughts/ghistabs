@@ -353,7 +353,7 @@ class GenericVftableFinder(
     }
 
     companion object {
-        /** A seeded table's label and class source, an analysis', so a stabs import's or a user's names win. */
+        /** A seeded table's label and class source, an analysis', so an import's or a user's names win. */
         val SEEDED = SourceType.ANALYSIS
 
         const val SEEDED_CLASS_PREFIX = "Klass_"

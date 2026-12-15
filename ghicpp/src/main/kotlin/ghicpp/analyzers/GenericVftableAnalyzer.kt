@@ -1,6 +1,5 @@
 package ghicpp.analyzers
 
-import ghicpp.ClassRecordSource
 import ghicpp.VfptrModel
 import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.hierarchy.ClassHierarchy
@@ -78,7 +77,7 @@ class GenericVftableAnalyzer :
         val pass = ClassPass(program, parser, sink, options)
         val result = pass.run(monitor)
         val members = pass.layMembers(result, monitor)
-        val hierarchy = ClassHierarchy.of(program, ClassRecordSource.describedElsewhere(program))
+        val hierarchy = ClassHierarchy.of(program)
         val unattached = hierarchy.unattachedVirtuals()
         val stubs = hierarchy.nameFoldedStubs(program)
         for (at in unattached) sink.debug(UNATTACHED, "held in a vftable slot, in no class", at)

@@ -340,12 +340,12 @@ internal class BaseCandidates(
                 )
                 continue
             }
-            cls.bases += ClassBase(base, isVirtual = false, access = null, 0L)
+            cls.bases += ClassBase.inferred(base, 0L)
             debug("base-inferred", "${cls.name} : ${base.name}, as ${evidenceOf(cls, base)}", cls.at)
         }
         for ((cls, offsets) in subobjects) {
             val found = offsets.mapNotNull { (offset, isVirtual) ->
-                subobjectBase(cls, offset, uses)?.let { ClassBase(it, isVirtual, access = null, offset) }
+                subobjectBase(cls, offset, uses)?.let { ClassBase.inferred(it, offset, isVirtual) }
             }
             // A virtual base may be one of another base's, which the complete-object constructor builds as well:
             // not while a non-virtual subobject's class is unknown, as it may be the one deriving from it.
@@ -424,7 +424,7 @@ private fun Set<ClassDecl>.mostDerived(candidates: Map<ClassDecl, Set<ClassDecl>
 /**
  * The classes whose `vftable` labels no ABI's records describe, as [ghicpp.recover.GenericVftableFinder] seeds
  * them or a user labels them, for the class pass: each label in a class namespace with no RTTI labels of its own,
- * which isn't an ABI's vtable symbol nor the stabs import's, read as [PlainVtables]. A class with RTTI goes to its
+ * which isn't an ABI's vtable symbol nor the debug-info import's, read as [PlainVtables]. A class with RTTI goes to its
  * ABI's parser, which knows its bases; these get theirs off their structors ([BaseCandidates.inferBases]).
  */
 class PlainVtableParser(private val program: Program, private val sink: DiagnosticSink = DummySink) :
@@ -465,7 +465,7 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         for (v in vtt) {
             if (v.built == v.base || v.built.bases.any { it.cls == v.base } || v.base.derivesFrom(v.built)) continue
             val isVirtual = v.offset in v.built.headerVbaseOffsets
-            v.built.bases += ClassBase(v.base, isVirtual, access = null, v.offset)
+            v.built.bases += ClassBase.inferred(v.base, v.offset, isVirtual)
         }
         program.nestVirtualBases(vtt)
         // A class built only inside others has no table of its own that code stores: its virtual bases are known
@@ -473,7 +473,7 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         for (v in vtt) {
             for (vb in v.virtualBases) {
                 if (v.base.bases.any { it.cls == vb } || vb.derivesFrom(v.base) || v.base.derivesFrom(vb)) continue
-                v.base.bases += ClassBase(vb, isVirtual = true, access = null, offset = null, SourceType.DEFAULT)
+                v.base.bases += ClassBase.inferred(vb, offset = null, isVirtual = true, SourceType.DEFAULT)
                 sink.debug(
                     "base-inferred-vtt",
                     "${v.base.name} : virtual ${vb.name}, off a sub-VTT",

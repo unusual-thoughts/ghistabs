@@ -54,7 +54,7 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         val hierarchy = ClassHierarchy.of(program)
 
         val diamond = hierarchy.cls("Diamond")
-        diamond.origin mustBe Origin.STABS
+        diamond.origin mustBe Origin.described("stabs")
         diamond.baseSpelling() mustBe listOf("public Left", "public Right", "public Named")
         diamond.bases.all { hierarchy[it] != null }.mustBeTrue("Diamond's bases resolve to classes: ${diamond.bases}")
         // Laid one after another from the start; a virtual base has no fixed place.
@@ -201,7 +201,7 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         val after = ClassHierarchy.of(program)
         val figure = after.cls("Figure")
         figure.id mustBe shape.id
-        figure.origin mustBe Origin.STABS
+        figure.origin mustBe Origin.described("stabs")
         figure.members.filter { it.kind == MemberKind.FUNCTION }.map { it.name }.toSet()
             .containsAll(setOf("Figure", "~Figure")).mustBeTrue("${figure.members.map { it.name }}")
         figure.members.none { it.name == "Shape" || it.name == "~Shape" }.mustBeTrue()
@@ -291,7 +291,8 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         }
 
         val after = ClassHierarchy.of(program).cls("Circle")
-        after.origin mustBe Origin.EDITED
+        after.origin mustBe Origin.described("stabs")
+        after.basesEdited.mustBeTrue()
         after.baseSpelling() mustBe listOf("public Shape", "protected Named")
         val field = struct().getComponentContaining(end)
         field.offset mustBe end
@@ -309,7 +310,7 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         val (circle, named) = listOf("Circle", "Named").map { h.cls(it) }
         val area = circle.members.single { it.name == "area" && it.kind == MemberKind.FUNCTION }
 
-        program.memberSource(area) mustBe "the stabs"
+        program.memberSource(area) mustBe "stabs"
         area.isMovable.mustBeTrue()
         // A vtable's or typeinfo's label names its class, so it doesn't drag.
         circle.members.filter { it.kind == MemberKind.VTABLE || it.kind == MemberKind.ABI }.none { it.isMovable }

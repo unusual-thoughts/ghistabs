@@ -183,7 +183,7 @@ class SjljContextPass(val program: Program, private val sink: DiagnosticSink) : 
         ?.key
 
     private fun Function.typeEntryPoint(name: String, sig: SjljTypes.Signature): Boolean {
-        // No stab says a function never returns, so that is the ABI's even where they give the rest.
+        // No debug info says a function never returns, so that is the ABI's even where they give the rest.
         if (sig.noReturn && !hasNoReturn()) setNoReturn(true)
         if (signatureSource == SourceType.IMPORTED || signatureSource == SourceType.USER_DEFINED) return false
         if (has(sig)) return false

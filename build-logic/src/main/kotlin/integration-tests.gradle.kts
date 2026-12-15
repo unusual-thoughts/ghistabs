@@ -33,6 +33,14 @@ registerHeadlessTest(
     tag = "integration",
 ) { filter { includeTestsMatching("ghistabs.integration.NoReturnFixtureIntegrationTest") } }
 
+// The C++ scorecards' truths: ghicpp scores against them, but only this project has the stabs importer to make
+// them. Checks the committed ones still come out the same; -PregenerateTruth=true writes them instead.
+registerHeadlessTest(
+    "scorecardTruth",
+    "Make each C++ scorecard truth again and check it against the committed one (@Tag(\"truth\"))",
+    tag = "truth",
+)
+
 // Diagnostic generators, split out of integrationTest so they don't run in CI.
 registerHeadlessTest(
     "probes",

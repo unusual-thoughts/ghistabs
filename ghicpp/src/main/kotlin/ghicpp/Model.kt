@@ -14,11 +14,11 @@ import ghidrakt.*
 import ghidrakt.options.GPropertiesFormat
 import kotlinx.serialization.Serializable
 
-/** A C++ member's or base's access, as a stab's visibility marker or an RTTI base flag states it. */
+/** A C++ member's or base's access, as debug info's visibility marker or an RTTI base flag states it. */
 enum class Access { PRIVATE, PROTECTED, PUBLIC }
 
 /**
- * A class's direct base, from stabs, Itanium typeinfo, an MSVC Base Class Array or the class record.
+ * A class's direct base, from debug info, Itanium typeinfo, an MSVC Base Class Array or the class record.
  * [offset] is in bytes: a non-virtual base's place in the class, for a virtual one whatever its source
  * keeps instead (Itanium's vbase offset slot, MSVC's offset into the virtual base), or null if unknown.
  */
@@ -31,7 +31,16 @@ interface BaseDecl {
      */
     val access: Access?
     val offset: Long?
+
+    /**
+     * Who stated the base. [SourceType.IMPORTED] is the debug info or RTTI, [SourceType.ANALYSIS] a class pass that
+     * inferred it from the code, and [SourceType.USER_DEFINED] the user.
+     */
+    val source: SourceType get() = SourceType.IMPORTED
 }
+
+/** Whether the binary or the user stated something, so that analysis must not override it. */
+val SourceType.isStated get() = this == SourceType.IMPORTED || this == SourceType.USER_DEFINED
 
 /** A direct base of a class a recovery pass knows: the base's [cls], and how the class holds it. */
 data class ClassBase(
@@ -41,7 +50,18 @@ data class ClassBase(
     override val offset: Long?,
     /** Where a virtual base's [offset] is from: IMPORTED its ABI record, ANALYSIS its vtables, DEFAULT nowhere. */
     val offsetSource: SourceType = SourceType.IMPORTED,
-) : BaseDecl
+    override val source: SourceType = SourceType.IMPORTED,
+) : BaseDecl {
+    companion object {
+        /** A base a class pass inferred from the code, which never shows how the class inherits it. */
+        fun inferred(
+            cls: ClassDecl,
+            offset: Long?,
+            isVirtual: Boolean = false,
+            offsetSource: SourceType = SourceType.IMPORTED,
+        ) = ClassBase(cls, isVirtual, access = null, offset, offsetSource, SourceType.ANALYSIS)
+    }
+}
 
 /**
  * A class as a recovery pass knows it: its name, the namespace built for it if any, and its direct bases.
@@ -94,7 +114,7 @@ interface ClassDecl {
     fun derivesFrom(other: ClassDecl) = other in ancestors
 }
 
-/** Method kind from the stabs method-block trailer: `.` normal, `?` static, `*` virtual. */
+/** A method's kind, as debug info states it: normal, static or virtual. */
 enum class VirtKind { NORMAL, STATIC, VIRTUAL }
 
 /** What a class member's declaration states, which is all [ghicpp.abi.CxxMemberNaming] spells its symbol from. */
@@ -117,7 +137,10 @@ interface MemberDecl {
  */
 @Serializable
 data class ClassHierarchyRecords(var classes: Map<Long, Entry> = emptyMap()) : CustomOption {
-    /** A direct base: its class's [namespaceId], or only [name] if none was built, and its [offset] if known. */
+    /**
+     * A direct base: its class's [namespaceId], or only [name] if none was built, its [offset] if known, and who
+     * stated it. A record written without a [source] is the debug info's or RTTI's.
+     */
     @Serializable
     data class Base(
         val namespaceId: Long?,
@@ -125,6 +148,7 @@ data class ClassHierarchyRecords(var classes: Map<Long, Entry> = emptyMap()) : C
         override val isVirtual: Boolean,
         override val access: Access?,
         override val offset: Long? = null,
+        override val source: SourceType = SourceType.IMPORTED,
     ) : BaseDecl
 
     /** A class's struct by datatype id, and its direct bases in order. */
@@ -146,7 +170,7 @@ data class ClassHierarchyRecords(var classes: Map<Long, Entry> = emptyMap()) : C
         fun Program.writeClassRecord(record: Map<Long, Entry>) =
             getOptions(CATEGORY).setCustomOption(CLASSES, ClassHierarchyRecords(record))
 
-        /** Null when no stabs import wrote a record. */
+        /** Null when no import wrote a record. */
         fun Program.readClassRecord(): Map<Long, Entry>? =
             (getOptions(CATEGORY).getCustomOption(CLASSES, null) as? ClassHierarchyRecords)?.classes
 
@@ -158,7 +182,7 @@ data class ClassHierarchyRecords(var classes: Map<Long, Entry> = emptyMap()) : C
             val ns = cls.ns?.toClass() ?: return null
             val bases = cls.bases.map { b ->
                 val baseNs = b.cls.ns?.toClass()
-                Base(baseNs?.id, if (baseNs == null) b.cls.name else null, b.isVirtual, b.access, b.offset)
+                Base(baseNs?.id, if (baseNs == null) b.cls.name else null, b.isVirtual, b.access, b.offset, b.source)
             }
             return ns.id to Entry(structId, bases)
         }
@@ -180,10 +204,10 @@ data class ClassHierarchyRecords(var classes: Map<Long, Entry> = emptyMap()) : C
 
 /**
  * A member function's or static data member's access, virtuality and cv-qualifiers, who stated them ([source]:
- * [SourceType.IMPORTED] the stabs, [SourceType.ANALYSIS] a class pass, [SourceType.USER_DEFINED] the user,
+ * [SourceType.IMPORTED] the debug info, [SourceType.ANALYSIS] a class pass, [SourceType.USER_DEFINED] the user,
  * [SourceType.DEFAULT] no one, its class a guess off the objects it is called on), and the constructor or destructor it
- * is where a class pass found it one ([structor]). Stabs give all of the first; otherwise cv comes from the mangled
- * name, virtuality from the vtables, and access stays null.
+ * is where a class pass found it one ([structor]). Debug info gives all of the first. Otherwise cv comes from the
+ * mangled name, virtuality from the vtables, and access stays null.
  */
 @Serializable
 data class MemberAttrs(
@@ -221,7 +245,7 @@ data class MemberAttrs(
     override fun isUpgradeable(oldSchemaVersion: Int) = oldSchemaVersion == 1
 
     /**
-     * Version 1 had no [source] nor [structor]. The stabs give a member its access, so one with an access came
+     * Version 1 had no [source] nor [structor]. Debug info gives a member its access, so one with an access came
      * from them; one without may have been a class pass's virtual function, whose class pass tags a rerun of
      * the pass turns into these.
      */
@@ -249,17 +273,17 @@ data class MemberAttrs(
         fun Program.writeMember(at: Address, attrs: MemberAttrs) =
             listing.getCodeUnitAt(at)?.setProperty(MEMBERS, attrs)
 
-        /** The attributes stated for the member at an address, if any: by the stabs, a class pass or the user. */
+        /** The attributes stated for the member at an address, if any: by the debug info, a class pass or the user. */
         fun Program.memberAttrs(at: Address): MemberAttrs? =
             listing.getCodeUnitAt(at)?.getObjectProperty(MEMBERS) as? MemberAttrs
 
         /**
          * Records that a class pass moved [this] into its class, a [structor] where it found it one, and [virtual]
-         * where a vtable holds it, unless the stabs or the user stated its attributes already.
+         * where a vtable holds it, unless the debug info or the user stated its attributes already.
          */
         fun Function.recordPlaced(structor: StructorRole?, virtual: Boolean) {
             val old = program.memberAttrs(entryPoint)
-            if (old?.source == SourceType.IMPORTED || old?.source == SourceType.USER_DEFINED) return
+            if (old?.source?.isStated == true) return
             val virt = VirtKind.VIRTUAL.takeIf { virtual } ?: old?.virt
             program.writeMember(
                 entryPoint,

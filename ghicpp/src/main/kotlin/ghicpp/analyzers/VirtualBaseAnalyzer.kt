@@ -18,7 +18,7 @@ import ghidrakt.diagnose.report
 /**
  * Places the virtual bases a class struct lacks where its Itanium vtable says they are ([VirtualBasePass] over
  * [ItaniumRttiParser.withVtables]), on whatever class structs the program has. After [VtableSweepAnalyzer] and
- * the Demangler analyzer, whose labels it finds classes by, and after the Stabs Importer, whose recorded
+ * the Demangler analyzer, whose labels it finds classes by, and after the debug-info importer, whose recorded
  * class structs it falls back on.
  */
 class VirtualBaseAnalyzer :

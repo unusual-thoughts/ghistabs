@@ -7,6 +7,7 @@ import ghidra.app.util.AddressFactoryService
 import ghidra.app.util.Option
 import ghidra.app.util.OptionException
 import ghidra.app.util.importer.options.BooleanOption
+import ghidra.app.util.importer.options.IntegerOption
 import ghidra.app.util.importer.options.StringOption
 import ghidra.framework.options.OptionType
 import ghidra.framework.options.Options
@@ -103,6 +104,13 @@ class BoolOption(name: String, desc: String, default: Boolean) : OptionDescripto
     override fun set(options: Options, value: Boolean) = options.setBoolean(name, value)
     override fun read(option: Option) = option.value as? Boolean ?: throw invalid(option)
     override fun Boolean.asOption(): Option = BooleanOption(name, this, null, null, null, false, desc)
+}
+
+class IntOption(name: String, desc: String, default: Int) : OptionDescriptor<Int>(name, desc, default) {
+    override fun get(options: Options) = options.getInt(name, default)
+    override fun set(options: Options, value: Int) = options.setInt(name, value)
+    override fun read(option: Option) = option.value as? Int ?: throw invalid(option)
+    override fun Int.asOption(): Option = IntegerOption(name, this, null, null, null, false, desc)
 }
 
 class EnumOption<T : Enum<T>>(name: String, desc: String, default: T) : OptionDescriptor<T>(name, desc, default) {

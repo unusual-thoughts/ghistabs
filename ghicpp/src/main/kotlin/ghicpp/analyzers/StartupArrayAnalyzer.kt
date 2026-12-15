@@ -29,7 +29,7 @@ class StartupArrayAnalyzer :
         AnalyzerType.BYTE_ANALYZER,
     ) {
     init {
-        // After the stabs import, whose names win, and before the analyzers that seed vtables from pointer tables.
+        // After the debug-info import, whose names win, and before the analyzers that seed vtables from pointer tables.
         priority = AnalysisPriority.LOW_PRIORITY.after()
         setDefaultEnablement(true)
         setSupportsOneTimeAnalysis()

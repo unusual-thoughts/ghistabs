@@ -19,7 +19,7 @@ import ghidrakt.diagnose.*
 /**
  * Lays an Itanium typeinfo struct at every `_ZTI` symbol, then fills in the structs of the `__cxxabiv1`
  * typeinfo classes themselves, in place of the empty ones Ghidra made for their methods' `this`. After the
- * Stabs Importer, whose globals give some typeinfos their only `_ZTI` label.
+ * debug-info importer, whose globals give some typeinfos their only `_ZTI` label.
  */
 class TypeinfoLayoutAnalyzer :
     AbstractAnalyzer(NAME, "Lay structs at every gcc Itanium typeinfo `_ZTI` symbol", AnalyzerType.BYTE_ANALYZER) {

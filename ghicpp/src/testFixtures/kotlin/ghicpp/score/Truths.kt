@@ -1,0 +1,172 @@
+package ghicpp.score
+
+import ghicpp.hierarchy.ClassHierarchy
+import ghicpp.hierarchy.ClassHierarchy.MemberKind
+import ghicpp.hierarchy.unattachedVirtuals
+import ghidra.app.plugin.core.analysis.AutoAnalysisManager
+import ghidra.program.model.address.Address
+import ghidra.program.model.data.Array
+import ghidra.program.model.data.DataType
+import ghidra.program.model.data.Structure
+import ghidra.program.model.data.TypeDef
+import ghidra.program.model.listing.Program
+import ghidra.util.task.TaskMonitor
+import ghidrakt.loadProgram
+import ghidrakt.runTransaction
+import ghidrakt.test.TestBinaries
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
+
+/** A truth binary's [snapshot], as committed, with the runtime functions its symbols name, at their offsets. */
+@Serializable
+data class TruthFile(val snapshot: Snapshot, val runtime: Map<String, Long> = emptyMap())
+
+/**
+ * A binary whose class view the scorecards take as known: what the stabs import, or the binary's own symbols,
+ * make of it. [recovered] says the view is instead the binary's own classes recovered off its RTTI, for an MSVC
+ * build, which has nothing else to tell them; its truth is named `<binary>-rtti`.
+ */
+data class TruthSpec(
+    val binary: String,
+    val dir: File = TestBinaries.HELLOS,
+    val compiler: String = "gcc",
+    val recovered: Boolean = false,
+) {
+    val name: String get() = binary.substringBefore('.') + if (recovered) "-rtti" else ""
+
+    override fun toString() = name
+}
+
+/**
+ * Every truth the scorecards score against, committed gzipped under `ghicpp/src/test/resources/ghicpp/scorecard/truth/`.
+ * The root project writes them, since only it has the stabs importer: `./gradlew scorecardTruth -PregenerateTruth=true`.
+ */
+object Truths {
+    val ALL = listOf(
+        TruthSpec("crypto_mi_test_gcc421.exe", TestBinaries.DIR),
+        TruthSpec("crypto_mi_test_gcc421_fullstabs.exe", TestBinaries.DIR),
+        TruthSpec("xmltest_gcc421.exe", TestBinaries.DIR),
+        TruthSpec("xmltest_gcc421_fullstabs.exe", TestBinaries.DIR),
+        TruthSpec("hello_gcc421.exe"),
+        TruthSpec("hello_elf_gcc12"),
+        TruthSpec("hello_elf64_gcc13_nortti"),
+        TruthSpec("hello_msvc.exe", compiler = "windows", recovered = true),
+        TruthSpec("hello_msvc_clang.exe", compiler = "windows", recovered = true),
+        TruthSpec("crypto_elf_gcc12"),
+        TruthSpec("xml_elf_gcc12"),
+        TruthSpec("box2d_elf_gcc12"),
+    )
+
+    val DIR = File(
+        System.getProperty("scorecardTruthDir")?.takeIf { it.isNotEmpty() }
+            ?: "src/test/resources/ghicpp/scorecard/truth",
+    )
+}
+
+private val COMPACT = Json { ignoreUnknownKeys = true }
+
+/** The committed truth named [name]. */
+fun readTruth(name: String): TruthFile {
+    val file = File(Truths.DIR, "$name.json.gz")
+    check(file.isFile) { "no committed truth $name: write it with ./gradlew scorecardTruth -PregenerateTruth=true" }
+    val text = GZIPInputStream(file.inputStream()).bufferedReader().use { it.readText() }
+    return COMPACT.decodeFromString(TruthFile.serializer(), text)
+}
+
+/** This truth as committed, before gzip. */
+val TruthFile.json: String get() = COMPACT.encodeToString(TruthFile.serializer(), this) + "\n"
+
+/** Commits [truth] as [name]'s, gzipped: a Crypto++ build's truth is megabytes of JSON. */
+fun writeTruth(name: String, truth: TruthFile) {
+    Truths.DIR.mkdirs()
+    GZIPOutputStream(File(Truths.DIR, "$name.json.gz").outputStream()).bufferedWriter().use { it.write(truth.json) }
+}
+
+/** The truth [spec]'s binary gives now, with whatever analyzers are installed; [this] holds the program meanwhile. */
+fun Any.truthOf(spec: TruthSpec): TruthFile {
+    var runtime = emptyMap<String, Long>()
+    val snapshot = snapshotOf(File(spec.dir, spec.binary), spec.compiler, { runtime = runtimeFunctions() })
+    return TruthFile(snapshot, runtime)
+}
+
+/** [file] loaded with [compiler]'s spec, [setup], fully analyzed, then [analysed], and its [Snapshot]. */
+fun Any.snapshotOf(
+    file: File,
+    compiler: String,
+    setup: Program.() -> Unit,
+    analysed: Program.() -> Unit = {},
+): Snapshot = loadProgram(file, compiler).use { loaded ->
+    val program = loaded.program
+    program.runTransaction("options") {
+        // Runs a Ghidra script on a PE, which the headless harness has no bundle host for.
+        program.getOptions(Program.ANALYSIS_PROPERTIES).setBoolean("WindowsResourceReference", false)
+    }
+    program.setup()
+    analyzeAll(program)
+    program.analysed()
+    program.snapshot(file.name)
+}
+
+private fun analyzeAll(program: Program) {
+    val mgr = AutoAnalysisManager.getAnalysisManager(program)
+    mgr.initializeOptions()
+    mgr.reAnalyzeAll(null)
+    program.runTransaction("auto-analyze") {
+        mgr.startAnalysis(TaskMonitor.DUMMY)
+        mgr.waitForAnalysis(null, TaskMonitor.DUMMY)
+    }
+}
+
+/** Operator new and delete, scalar and array, 32- and 64-bit; memset; the pure virtual stubs. */
+val RUNTIME_FUNCTIONS = listOf(
+    "_Znwj", "_Znwm", "_Znaj", "_Znam", "_ZdlPv", "_ZdaPv", "_ZdlPvj", "_ZdlPvm",
+    "memset", "__cxa_pure_virtual", "_purecall",
+)
+
+/** Where the runtime functions the heuristics go by name sit, while the loader's symbols still name them. */
+private fun Program.runtimeFunctions(): Map<String, Long> = RUNTIME_FUNCTIONS.mapNotNull { name ->
+    // A PE's COFF symbols keep the leading underscore of the C name.
+    listOf(name, "_$name").firstNotNullOfOrNull { spelled ->
+        symbolTable.getSymbols(spelled).iterator().asSequence()
+            .firstOrNull { !it.isExternal && memory.getBlock(it.address)?.isExecute == true }
+    }?.let { name to it.address.offset }
+}.toMap()
+
+/** This program's [Snapshot]: its class view, each class's struct's leaf fields, its vtables' extents. */
+fun Program.snapshot(fixture: String): Snapshot {
+    val hierarchy = ClassHierarchy.of(this)
+    val fields = hierarchy.classes.mapNotNull { cls ->
+        val struct = cls.structId?.let(dataTypeManager::getDataType) as? Structure ?: return@mapNotNull null
+        struct.takeUnless { it.isZeroLength }?.let { cls.id to leafFields(it) }
+    }.toMap()
+    val vtables = hierarchy.classes.flatMap { cls ->
+        cls.members.filter { it.kind == MemberKind.VTABLE && it.library == null }.map { m ->
+            VtableExtent(m.address.offset, nextSymbolAfter(m.address).offset, cls.id)
+        }
+    }.distinct()
+    return Snapshot(fixture, hierarchy, fields, vtables, hierarchy.unattachedVirtuals().size)
+}
+
+private fun Program.nextSymbolAfter(at: Address): Address {
+    val end = memory.getBlock(at)?.end ?: at
+    return symbolTable.getPrimarySymbolIterator(at.next() ?: at, true).iterator().asSequence()
+        .map { it.address }.firstOrNull { it > at }?.takeIf { it <= end } ?: end.next() ?: end
+}
+
+/** [struct]'s fields, offset to size, every nested struct (a base, a member object) laid out in its place. */
+private fun leafFields(struct: Structure, base: Long = 0, into: MutableMap<Long, Int> = sortedMapOf()): Map<Long, Int> {
+    for (c in struct.definedComponents) {
+        val type = c.dataType.unwrapped()
+        if (type is Structure && !type.isZeroLength) {
+            leafFields(type, base + c.offset, into)
+        } else if (c.length > 0 && !(type is Array && type.numElements == 0)) {
+            into[base + c.offset] = c.length
+        }
+    }
+    return into
+}
+
+private fun DataType.unwrapped(): DataType = (this as? TypeDef)?.baseDataType?.unwrapped() ?: this

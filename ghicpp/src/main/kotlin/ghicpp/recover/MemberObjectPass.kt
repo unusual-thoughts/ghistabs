@@ -649,7 +649,7 @@ class MemberObjectPass(
                 last.filter { f -> byFunction[f]?.dtors?.contains(f) == true }
             val base = structors.map(byFunction::getValue)
                 .firstOrNull { it != m && it.cls?.derivesFrom(cls) == false } ?: continue
-            cls.bases += ClassBase(base.cls!!, isVirtual = false, access = null, 0L)
+            cls.bases += ClassBase.inferred(base.cls!!, 0L)
             debug("base-inferred-structor", "${cls.name} : ${base.cls!!.name}, off the structor it calls on `this`")
             put(m, base)
         }
@@ -660,7 +660,7 @@ class MemberObjectPass(
         val (sub, base) = it
         val cls = sub.container.decl as? PlainClass ?: return@mapNotNull null
         if (base == cls || base.derivesFrom(cls) || cls.bases.any { b -> b.cls == base }) return@mapNotNull null
-        cls.bases += ClassBase(base, isVirtual = false, access = null, sub.offset)
+        cls.bases += ClassBase.inferred(base, sub.offset)
         debug("base-inferred-flag", "${cls.name} : ${base.name} at +${sub.offset}, built with no virtual bases")
         cls
     }.distinct()
@@ -672,7 +672,7 @@ class MemberObjectPass(
             val added = bases.mapNotNull { it.cls }.distinct()
                 .filter { b -> b != cls && own.none { it.cls == b } }
                 .onEach { b ->
-                    own += ClassBase(b, isVirtual = false, access = null, 0L)
+                    own += ClassBase.inferred(b, 0L)
                     debug("base-inferred-empty", "${cls.name} : ${b.name}, off the constructor it calls on `this`")
                 }
             cls.takeIf { added.isNotEmpty() }

@@ -28,8 +28,8 @@ import kotlinx.serialization.UseSerializers
 /**
  * Every class the program knows, with its direct bases, as the Class Hierarchy window shows them.
  *
- * Two sources of bases, never mixed for one class: the stabs import's [ghicpp.ClassHierarchyRecords],
- * exact down to virtuality and access, gcc 2.x included; and, for a class the stabs never described,
+ * Two sources of bases, never mixed for one class: the debug-info import's [ghicpp.ClassHierarchyRecords],
+ * exact down to virtuality and access, gcc 2.x included; and, for a class the debug info never described,
  * its Itanium typeinfo, when the program has one. Bases set by hand in the window
  * ([ghicpp.ClassHierarchyRecords.EDITS]) stand over both. Every other class namespace (the
  * vtable sweep's, the demangler's, DWARF's) is still listed, as a root.
@@ -39,41 +39,59 @@ import kotlinx.serialization.UseSerializers
  */
 @Serializable
 data class ClassHierarchy(val classes: List<ClassView>) {
-    enum class Origin(val desc: String, val baseSource: SourceType) {
-        /** Its bases set by hand, in this window: over whatever else describes it. */
-        EDITED("edited by hand", SourceType.USER_DEFINED),
+    /**
+     * Where a class comes from: what read it ([source]), and who stated its bases ([baseSource]). Each base the
+     * class lists says who stated it ([BaseRef.source]), so [baseSource] matters for a class that lists none: it
+     * says whether it has none.
+     */
+    @Serializable
+    data class Origin(
+        /** What read the class, as a phrase that follows "from": `MSVC RTTI`, `typeinfo`, `a vtable`. */
+        val source: String,
+        val baseSource: SourceType,
+    ) {
+        /** Described by an installed [ghicpp.ClassRecordSource], not found by ghicpp's own passes. */
+        val isDescribed get() = this !in found
 
-        /** Described by the stabs: the import recorded its bases. */
-        STABS("from stabs", SourceType.IMPORTED),
+        companion object {
+            /** Laid by Ghidra's RTTI analyzer, bases off its MSVC Class Hierarchy Descriptor ([MsvcRttiParser]). */
+            val MSVC_RTTI = Origin("MSVC RTTI", SourceType.IMPORTED)
 
-        /** Laid by Ghidra's RTTI analyzer, bases off its MSVC Class Hierarchy Descriptor ([MsvcRttiParser]). */
-        MSVC_RTTI("from MSVC RTTI", SourceType.IMPORTED),
+            /**
+             * Recorded off its Itanium typeinfo by the class pass ([ItaniumRttiParser]), on a binary whose debug
+             * info does not describe its classes.
+             */
+            val ITANIUM_RTTI = Origin("Itanium RTTI", SourceType.IMPORTED)
 
-        /** Recorded off its Itanium typeinfo by the class pass ([ItaniumRttiParser]), on a binary with no stabs. */
-        ITANIUM_RTTI("from Itanium RTTI", SourceType.IMPORTED),
+            /**
+             * Recorded by the class pass with no debug info nor RTTI to go by: its bases are guesses, off what its
+             * constructors call and the slots its vftables share with others'.
+             */
+            val INFERRED = Origin("inference", SourceType.ANALYSIS)
 
-        /**
-         * Recorded by the class pass with no stabs nor RTTI to go by: its bases are guesses, off what its
-         * constructors call and the slots its vftables share with others'.
-         */
-        INFERRED("with inferred bases", SourceType.ANALYSIS),
+            /** Laid by the vtable sweep, bases read off its `_ZTI` typeinfo. */
+            val SWEPT_RTTI = Origin("typeinfo", SourceType.IMPORTED)
 
-        /** Laid by the vtable sweep, bases read off its `_ZTI` typeinfo. */
-        SWEPT_RTTI("from typeinfo", SourceType.IMPORTED),
+            /** Laid by the vtable sweep with no typeinfo to read: bases unknown. */
+            val SWEPT = Origin("a vtable", SourceType.DEFAULT)
 
-        /** Laid by the vtable sweep with no typeinfo to read: bases unknown. */
-        SWEPT("from vtables", SourceType.DEFAULT),
+            /** A class namespace and nothing else (the demangler's, DWARF's): bases unknown. */
+            val NAMESPACE_ALONE = Origin("a namespace alone", SourceType.DEFAULT)
 
-        /** A class namespace and nothing else (the demangler's, DWARF's): bases unknown. */
-        NAMESPACE("from namespaces alone", SourceType.DEFAULT),
+            /** Only a library's: its namespace under an external library, which holds what the program imports. */
+            val LIBRARY = Origin("an imported library", SourceType.DEFAULT)
 
-        /** Only a library's: its namespace under an external library, which holds what the program imports. */
-        LIBRARY("only imported", SourceType.DEFAULT),
+            /** Described by the installed [ghicpp.ClassRecordSource] named [source]. */
+            fun described(source: String) = Origin(source, SourceType.IMPORTED)
+
+            private val found = setOf(MSVC_RTTI, ITANIUM_RTTI, INFERRED, SWEPT_RTTI, SWEPT, NAMESPACE_ALONE, LIBRARY)
+        }
     }
 
     /**
      * A direct base: the class it names ([targetId]), if the program has one for it, else only its [name],
-     * and where it sits in the class ([offset]), for a non-virtual one whose place is known.
+     * where it sits in the class ([offset]), for a non-virtual one whose place is known, and who stated it
+     * ([source]).
      */
     @Serializable
     data class BaseRef(
@@ -82,12 +100,16 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val isVirtual: Boolean,
         val access: Access?,
         val offset: Long? = null,
-    )
+        val source: SourceType = SourceType.IMPORTED,
+    ) {
+        constructor(name: String, targetId: Long?, base: BaseDecl) :
+            this(name, targetId, base.isVirtual, base.access, base.offset.takeUnless { base.isVirtual }, base.source)
+    }
 
     /**
      * A function or label in the class's namespace, as the Symbol Tree lists it. An overloaded function
      * is spelled with its [parameters], `this` and the return type left out so overloads line up. [attrs]
-     * are what the stabs said of it, else what the program shows; none for a vtable or other ABI object.
+     * are what the debug info said of it, else what the program shows; none for a vtable or other ABI object.
      * An imported one, from the class's namespace under the external [library] it comes from, is listed
      * with the class the program defines.
      */
@@ -154,7 +176,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         FUNCTION,
         THUNK,
 
-        /** Any other label: a static data member, by the stabs' word or not. */
+        /** Any other label: a static data member, by the debug info's word or not. */
         LABEL,
     }
 
@@ -173,7 +195,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val vftableStructId: Long?,
         /** Its `_ZTI` typeinfo object or MSVC type descriptor, when the binary has one. */
         val typeinfo: Address?,
-        /** The struct the stabs laid for it, by datatype id, and its name (shorter, once typedef shortening ran). */
+        /** The struct laid for it, by datatype id, and its name (shorter, once typedef shortening ran). */
         val structId: Long?,
         val structName: String?,
         /** A slot of any of its vftables holds `__cxa_pure_virtual` (gcc 2.x: `__pure_virtual`, MSVC: `_purecall`). */
@@ -186,6 +208,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val size: Long? = null,
         /** The slots of its vftables a base's function fills, in slot order, each function once. */
         val inherited: List<InheritedSlot> = emptyList(),
+        /** Its bases are set by hand ([ghicpp.ClassHierarchyRecords.EDITS]), over whatever its origin says. */
+        val basesEdited: Boolean = false,
     ) {
         val name: String get() = path.last()
         val qualifiedName: String get() = path.joinToString("::")
@@ -261,18 +285,18 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         cls.bases.isEmpty() && derivedOf(cls).isEmpty()
 
     companion object {
-        /**
-         * [program]'s classes. [hasStabs] tells the stabs import's class record from the class pass's,
-         * which records classes too on a binary with none; the stabs stages know, this layer doesn't.
-         */
-        fun of(program: Program, hasStabs: Boolean): ClassHierarchy = Builder(program, hasStabs).build()
+        /** [program]'s classes. */
+        fun of(program: Program): ClassHierarchy = Builder(program).build()
     }
 
-    private class Builder(val program: Program, val hasStabs: Boolean) {
+    private class Builder(val program: Program) {
         val symtab: SymbolTable = program.symbolTable
         val record = program.readClassRecord().orEmpty()
         val rtti = TypeinfoReader(program)
         val edits = program.readClassEdits()
+
+        // The installed source other than the RTTI, such as a debug-info import, that wrote the class record.
+        val describer = ClassRecordSource.describing(program)
 
         // `_ZTI` objects by the class they describe, off the mangled label or, once Ghidra's demangler
         // ran, its `typeinfo` label in the class's namespace.
@@ -310,20 +334,20 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 val struct = structOf(ns)
                 val vftableStruct = vftableStructOf(ns, vftableLabel)
                 val rttiAbi = Msvc.takeIf { typeDescriptor != null } ?: Itanium.takeIf { typeinfo != null }
+                val origin = when {
+                    typeDescriptor != null && ns.id in record -> Origin.MSVC_RTTI
+                    ns.id in record && describer != null -> Origin.described(describer.name)
+                    typeinfo != null && ns.id in record -> Origin.ITANIUM_RTTI
+                    ns.id in record -> Origin.INFERRED
+                    typeinfo != null -> Origin.SWEPT_RTTI
+                    vftable != null -> Origin.SWEPT
+                    ns.isExternal -> Origin.LIBRARY
+                    else -> Origin.NAMESPACE_ALONE
+                }
                 ClassView(
                     id = ns.id,
                     path = path,
-                    origin = when {
-                        ns.id in edits -> Origin.EDITED
-                        typeDescriptor != null && ns.id in record -> Origin.MSVC_RTTI
-                        typeinfo != null && ns.id in record && !hasStabs -> Origin.ITANIUM_RTTI
-                        ns.id in record && hasStabs -> Origin.STABS
-                        ns.id in record -> Origin.INFERRED
-                        typeinfo != null -> Origin.SWEPT_RTTI
-                        vftable != null -> Origin.SWEPT
-                        ns.isExternal -> Origin.LIBRARY
-                        else -> Origin.NAMESPACE
-                    },
+                    origin = origin,
                     vftable = vftable,
                     vftableStructId = vftableStruct?.let(program.dataTypeManager::getID)?.takeIf { it >= 0 },
                     typeinfo = typeinfo ?: typeDescriptor,
@@ -333,6 +357,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                     members = membersOf(ns, group - ns),
                     bases = basesOf(ns, typeinfo, idOf) { path -> byPath[path]?.id },
                     size = struct?.takeUnless { it.isZeroLength }?.length?.toLong(),
+                    basesEdited = ns.id in edits,
                 )
             }
             val built = ClassHierarchy(classes.sortedBy { it.qualifiedName })
@@ -342,13 +367,11 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
         fun basesOf(ns: GhidraClass, typeinfo: Address?, classIds: Map<Long, Long>, idOf: (List<String>) -> Long?) =
             (edits[ns.id] ?: record[ns.id])?.bases?.map { base ->
-                val target = base.namespaceId?.let(classIds::get)
                 val name = base.namespaceId?.let { (symtab.getSymbol(it)?.`object` as? Namespace)?.qualifiedName }
                     ?: base.name ?: "?"
-                BaseRef(name, target, base.isVirtual, base.access, base.offset.takeUnless { base.isVirtual })
-            } ?: typeinfo?.let(rtti::basesOf).orEmpty().map { base ->
-                val offset = base.offset.takeUnless { base.isVirtual }
-                BaseRef(base.className, idOf(base.className.nameSegments), base.isVirtual, base.access, offset)
+                BaseRef(name, base.namespaceId?.let(classIds::get), base)
+            } ?: typeinfo?.let(rtti::basesOf).orEmpty().map {
+                BaseRef(it.className, idOf(it.className.nameSegments), it)
             }
 
         fun classNamespaces(): Sequence<GhidraClass> = symtab.classNamespaces.asSequence()
@@ -418,7 +441,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                     else -> null
                 }
             }
-            // gcc >= 3 emits a ctor or dtor once per variant (complete, base, deleting), and the stabs name
+            // gcc >= 3 emits a ctor or dtor once per variant (complete, base, deleting), and the debug info names
             // one; the others are the same member. Only these: `f()` and `f() const` share parameters.
             val structors = setOf(ns.name, "~${ns.name}")
             val stated = members.filter { it.name in structors && it.attrs?.access != null }
@@ -455,7 +478,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         fun Function.isThunkLinkage() = symtab.getSymbols(entryPoint).any { CxxAbi.looksLikeThunk(it.name) }
 
         /**
-         * What the program shows of a member function the stabs don't describe: its cv-qualifiers off its
+         * What the program shows of a member function the debug info doesn't describe: its cv-qualifiers off its
          * mangled name (Itanium `_ZNK…`/`_ZNV…`, gcc 2.x `__C…`), virtual when one of its class's vtables
          * holds it ([virtuals]). Neither says its access, nor static from plain.
          */
@@ -508,7 +531,7 @@ private fun SymbolTable.msvcStructorOf(sym: Symbol, ns: Namespace, isMsvc: Boole
 // mixed, by name, as the Symbol Tree.
 private val MEMBER_ORDER = compareBy<ClassHierarchy.Member>(
     { minOf(it.kind, ClassHierarchy.MemberKind.FUNCTION) },
-    // Virtual by the stabs with no slot found: after those with one.
+    // Virtual by the debug info with no slot found: after those with one.
     { it.slot == null && it.attrs?.virt != VirtKind.VIRTUAL },
 ).thenBy(nullsLast()) { it.slot }
     .thenBy { it.name }

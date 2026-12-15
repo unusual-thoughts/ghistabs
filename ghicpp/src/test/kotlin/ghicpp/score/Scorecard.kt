@@ -44,11 +44,11 @@ data class Truth(
 
     companion object {
         /**
-         * The classes a stabs import described that a recovery could find: those with a vtable or a function
+         * The classes a debug-info import described that a recovery could find: those with a vtable or a function
          * of their own. A plain C struct, or a class whose members were all inlined, leaves nothing to find.
          */
         fun describedScope(h: ClassHierarchy): Set<Long> = h.classes
-            .filter { it.origin == Origin.STABS && (it.vftable != null || it.functions().isNotEmpty()) }
+            .filter { it.origin.isDescribed && (it.vftable != null || it.functions().isNotEmpty()) }
             .mapTo(HashSet()) { it.id }
 
         /** [snapshot]'s own classes, the ones in [scope] described with [source]'s bases, by qualified name. */
@@ -146,7 +146,18 @@ private val Member.at: Long get() = address.offset
 private fun ghicpp.Access.publicness() = if (this == ghicpp.Access.PUBLIC) "public" else "non-public"
 
 /** Where a class's name comes from the binary: its RTTI or a symbol's namespace. */
-private val NAMED = setOf(Origin.MSVC_RTTI, Origin.ITANIUM_RTTI, Origin.SWEPT_RTTI, Origin.NAMESPACE)
+private val NAMED = setOf(Origin.MSVC_RTTI, Origin.ITANIUM_RTTI, Origin.SWEPT_RTTI, Origin.NAMESPACE_ALONE)
+
+/** The baselines' labels for ghicpp's own origins, which predate [Origin.source]. */
+private val LABELS = mapOf(
+    Origin.MSVC_RTTI to "msvc_rtti",
+    Origin.ITANIUM_RTTI to "itanium_rtti",
+    Origin.INFERRED to "inferred",
+    Origin.SWEPT_RTTI to "swept_rtti",
+    Origin.SWEPT to "swept",
+    Origin.NAMESPACE_ALONE to "namespace",
+    Origin.LIBRARY to "library",
+)
 
 /**
  * Scores [subject], what a recovery from a bare binary made of its classes, against [truth].
@@ -257,7 +268,7 @@ class Scorer(
         .filter { it.id in matches && it.id !in truthOf }
         .groupBy { matches.getValue(it.id).first }
 
-    private fun ClassView.describe() = "`$qualifiedName` (${origin.name.lowercase()}${vftable?.let {
+    private fun ClassView.describe() = "`$qualifiedName` (${LABELS[origin] ?: origin.source}${vftable?.let {
         ", vftable $it"
     }.orEmpty()})"
 

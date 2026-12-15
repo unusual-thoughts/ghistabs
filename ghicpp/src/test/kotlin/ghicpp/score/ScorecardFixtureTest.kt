@@ -2,24 +2,15 @@ package ghicpp.score
 
 import ghicpp.ClassRecordSource
 import ghicpp.analyzers.*
-import ghicpp.hierarchy.ClassHierarchy
-import ghicpp.hierarchy.ClassHierarchy.MemberKind
-import ghicpp.hierarchy.unattachedVirtuals
 import ghicpp.score.Truth.Companion.withBasesOf
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.framework.options.OptionType
-import ghidra.program.model.address.Address
-import ghidra.program.model.data.Array
-import ghidra.program.model.data.DataType
-import ghidra.program.model.data.Structure
-import ghidra.program.model.data.TypeDef
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -30,8 +21,6 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.io.File
-import java.util.zip.GZIPInputStream
-import java.util.zip.GZIPOutputStream
 
 /**
  * How a subject binary's classes are recovered: off its RTTI, the default analysis, or as if it had none,
@@ -68,17 +57,14 @@ data class ScorecardCase(
     override fun toString() = id
 }
 
-/** A truth binary's [snapshot], as committed, with the runtime functions its symbols name, at their offsets. */
-@Serializable
-data class TruthFile(val snapshot: Snapshot, val runtime: Map<String, Long> = emptyMap())
-
 /**
  * The C++ class recovery's integration entrypoint: scores what it makes of each of [cases] against ground
  * truth, and holds every score to its baseline.
  *
  * The truth is committed, one gzipped JSON per truth binary under `src/test/resources/ghicpp/scorecard/truth/`: the
  * class view a stabs import, or a binary's own symbols, gives its twin. So scoring needs nothing but the
- * subject binaries and this package; `-PregenerateTruth=true` rebuilds the files from the truth binaries,
+ * subject binaries and this package; the root project's `scorecardTruth -PregenerateTruth=true` rebuilds the files from
+ * the truth binaries ([Truths]),
  * which takes the stabs importer. Review their diff as you would a fixture's.
  *
  * Each score is a counter per attribute (`<attribute>-tp`, `-fp`, `-fn`), checked against
@@ -149,49 +135,10 @@ abstract class ScorecardFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
         }
     }
 
-    /**
-     * The committed truth [binary] gives, or with `-PregenerateTruth=true` (or none committed yet) the one it
-     * gives now, written back. A twin that is the subject's own RTTI recovery is named after that.
-     */
+    /** The committed truth [binary] gives; a twin that is the subject's own RTTI recovery is named after that. */
     private fun truthOf(case: ScorecardCase, binary: String, asSource: Boolean = false): TruthFile {
-        val recovered = case.twinRecovered && !asSource
-        val name = binary.substringBefore('.') + if (recovered) "-rtti" else ""
-        val compiler = if (asSource) "gcc" else case.twinCompiler
-        return truths.getOrPut(name) {
-            // Gzipped: a Crypto++ build's truth is megabytes of JSON.
-            val file = File(TRUTH_DIR, "$name.json.gz")
-            if (file.isFile && System.getProperty("regenerateTruth") != "true") {
-                val text = GZIPInputStream(file.inputStream()).bufferedReader().use { it.readText() }
-                return@getOrPut COMPACT.decodeFromString(TruthFile.serializer(), text)
-            }
-            val bin = File(case.dir, binary)
-            assumeTrue(bin.isFile, "$binary is not on disk, and no truth is committed for it")
-            var runtime = emptyMap<String, Long>()
-            val snapshot = snapshotOf(bin, compiler, { runtime = runtimeFunctions() })
-            TruthFile(snapshot, runtime).also {
-                file.parentFile.mkdirs()
-                GZIPOutputStream(file.outputStream()).bufferedWriter().use { w ->
-                    w.write(COMPACT.encodeToString(TruthFile.serializer(), it) + "\n")
-                }
-            }
-        }
-    }
-
-    private fun snapshotOf(
-        file: File,
-        compiler: String,
-        setup: Program.() -> Unit,
-        analysed: Program.() -> Unit = {},
-    ): Snapshot = loadProgram(file, compiler).use { loaded ->
-        val program = loaded.program
-        program.runTransaction("options") {
-            // Runs a Ghidra script on a PE, which the headless harness has no bundle host for.
-            program.getOptions(Program.ANALYSIS_PROPERTIES).setBoolean("WindowsResourceReference", false)
-        }
-        program.setup()
-        analyzeAll(program)
-        program.analysed()
-        program.snapshot(file.name)
+        val name = binary.substringBefore('.') + if (case.twinRecovered && !asSource) "-rtti" else ""
+        return truths.getOrPut(name) { readTruth(name) }
     }
 
     /** The addresses that the words of the truth's [vtables] hold, read from this program, the binary they describe. */
@@ -232,25 +179,6 @@ abstract class ScorecardFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
         }
     }
 
-    /** Where the runtime functions the heuristics go by name sit, while the loader's symbols still name them. */
-    private fun Program.runtimeFunctions(): Map<String, Long> = RUNTIME_FUNCTIONS.mapNotNull { name ->
-        // A PE's COFF symbols keep the leading underscore of the C name.
-        listOf(name, "_$name").firstNotNullOfOrNull { spelled ->
-            symbolTable.getSymbols(spelled).iterator().asSequence()
-                .firstOrNull { !it.isExternal && memory.getBlock(it.address)?.isExecute == true }
-        }?.let { name to it.address.offset }
-    }.toMap()
-
-    private fun analyzeAll(program: Program) {
-        val mgr = AutoAnalysisManager.getAnalysisManager(program)
-        mgr.initializeOptions()
-        mgr.reAnalyzeAll(null)
-        program.runTransaction("auto-analyze") {
-            mgr.startAnalysis(TaskMonitor.DUMMY)
-            mgr.waitForAnalysis(null, TaskMonitor.DUMMY)
-        }
-    }
-
     private fun checkBaseline(case: ScorecardCase, counters: Map<String, Long>, instances: List<String>) {
         val committed = File(BASELINE_DIR, "${case.id}.json")
         val committedInstances = File(BASELINE_DIR, "${case.id}.instances.txt")
@@ -282,7 +210,6 @@ abstract class ScorecardFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
     companion object {
         val OUTPUT_DIR = File("build/test-output/scorecards")
         private val SHIFTED_DIR = File("build/test-output/shifted-baselines")
-        private val TRUTH_DIR = File("src/test/resources/ghicpp/scorecard/truth")
         private val BASELINE_DIR = File("src/test/resources/ghicpp/scorecard/baselines")
         private val PRETTY = Json { prettyPrint = true }
         private val COMPACT = Json { ignoreUnknownKeys = true }
@@ -303,47 +230,5 @@ abstract class ScorecardFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
             VirtualBaseAnalyzer.NAME,
             VtableSweepAnalyzer.NAME,
         )
-
-        /** Operator new and delete, scalar and array, 32- and 64-bit; memset; the pure virtual stubs. */
-        val RUNTIME_FUNCTIONS = listOf(
-            "_Znwj", "_Znwm", "_Znaj", "_Znam", "_ZdlPv", "_ZdaPv", "_ZdlPvj", "_ZdlPvm",
-            "memset", "__cxa_pure_virtual", "_purecall",
-        )
     }
 }
-
-/** This program's [Snapshot]: its class view, each class's struct's leaf fields, its vtables' extents. */
-fun Program.snapshot(fixture: String): Snapshot {
-    val hierarchy = ClassHierarchy.of(this, ClassRecordSource.describedElsewhere(this))
-    val fields = hierarchy.classes.mapNotNull { cls ->
-        val struct = cls.structId?.let(dataTypeManager::getDataType) as? Structure ?: return@mapNotNull null
-        struct.takeUnless { it.isZeroLength }?.let { cls.id to leafFields(it) }
-    }.toMap()
-    val vtables = hierarchy.classes.flatMap { cls ->
-        cls.members.filter { it.kind == MemberKind.VTABLE && it.library == null }.map { m ->
-            VtableExtent(m.address.offset, nextSymbolAfter(m.address).offset, cls.id)
-        }
-    }.distinct()
-    return Snapshot(fixture, hierarchy, fields, vtables, hierarchy.unattachedVirtuals().size)
-}
-
-private fun Program.nextSymbolAfter(at: Address): Address {
-    val end = memory.getBlock(at)?.end ?: at
-    return symbolTable.getPrimarySymbolIterator(at.next() ?: at, true).iterator().asSequence()
-        .map { it.address }.firstOrNull { it > at }?.takeIf { it <= end } ?: end.next() ?: end
-}
-
-/** [struct]'s fields, offset to size, every nested struct (a base, a member object) laid out in its place. */
-private fun leafFields(struct: Structure, base: Long = 0, into: MutableMap<Long, Int> = sortedMapOf()): Map<Long, Int> {
-    for (c in struct.definedComponents) {
-        val type = c.dataType.unwrapped()
-        if (type is Structure && !type.isZeroLength) {
-            leafFields(type, base + c.offset, into)
-        } else if (c.length > 0 && !(type is Array && type.numElements == 0)) {
-            into[base + c.offset] = c.length
-        }
-    }
-    return into
-}
-
-private fun DataType.unwrapped(): DataType = (this as? TypeDef)?.baseDataType?.unwrapped() ?: this
