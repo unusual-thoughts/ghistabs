@@ -6,6 +6,7 @@ import ghicpp.abi.itanium.ItaniumStructor
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghicpp.nameSegments
+import ghicpp.spelled
 import ghidra.program.model.address.Address
 
 /** True positives, false positives and false negatives of one thing a recovery claims. */
@@ -525,17 +526,3 @@ class Scorer(
         tallies["field-sizes"] = sizes
     }
 }
-
-/**
- * This class name as the scorer compares it, spelled the demangler's way whatever spelled it. DWARF names a template
- * `A<B, 24>`, `A<B,_24>` once a Ghidra name, and a string `basic_string<char, std::char_traits<char>, …>`, where the
- * demangler writes `A<B,24u>` and `string`.
- */
-val String.spelled: String get() =
-    replace(SPACING, "$1").replace(INTEGER_SUFFIX, "$1").replace(STD_STRING, "std::__cxx11::string")
-
-private val SPACING = Regex("([,<>])[ _]+|[ _]+(?=[,>])")
-private val INTEGER_SUFFIX = Regex("""\b(\d+)(?:[uU][lL]{0,2}|[lL]{1,2})\b""")
-private val STD_STRING = Regex.fromLiteral(
-    "std::__cxx11::basic_string<char,std::char_traits<char>,std::allocator<char>>",
-)

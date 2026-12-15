@@ -11,6 +11,8 @@ import ghicpp.MemberAttrs
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.writeMember
 import ghicpp.VirtKind
+import ghicpp.nameSegments
+import ghicpp.spelled
 import ghidra.app.util.bin.format.dwarf.DIEAggregate
 import ghidra.app.util.bin.format.dwarf.DWARFImportOptions
 import ghidra.app.util.bin.format.dwarf.DWARFProgram
@@ -29,7 +31,11 @@ import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
+import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
+import ghidra.program.model.symbol.Symbol
+import ghidra.program.model.symbol.SymbolIterator
+import ghidra.program.model.symbol.SymbolType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.options.IntOption
 import ghidrakt.options.get
@@ -134,8 +140,61 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
 
     private val DIEAggregate.key get() = prog.getName(this).namespacePath.toString()
 
+    /** The program's namespaces that Ghidra's DWARF import didn't make, by [spelled] qualified name. */
+    private val demangled: Map<String, List<Namespace>> by lazy {
+        val dwarf = classes.values.mapTo(HashSet()) { prog.getName(it).asNamespace(target).id }
+        target.symbolTable.getAllSymbols(false).symbols()
+            .filter { !it.isExternal && it.symbolType in NAMESPACE_TYPES && it.id !in dwarf }
+            .map { it.getObject() as Namespace }
+            .groupBy { it.getName(true).spelled }
+    }
+
+    /**
+     * Each class's namespace. Ghidra's DWARF import names a template's namespace as DWARF spells it, `A<B,_24>`,
+     * where the demangler named its vtable and functions' `A<B,24u>`: the DWARF one folds into the demangler's, so
+     * the class stays one class. Nested classes fold first, while their enclosing class still has its DWARF name.
+     */
+    private val namespaces: Map<String, GhidraClass> by lazy {
+        classes.mapValues { (_, cls) -> prog.getName(cls).asNamespace(target) }.entries
+            .sortedByDescending { it.value.getName(true).nameSegments.size }
+            .mapNotNull { (key, ns) ->
+                val into = demangled[ns.getName(true).spelled]?.singleOrNull()
+                (into?.also { ns.foldInto(it) } ?: ns).toClass()?.let { key to it }
+            }.toMap()
+    }
+
+    /** Moves every symbol and nested namespace in [this] namespace into [into], then deletes it. */
+    private fun Namespace.foldInto(into: Namespace) {
+        val table = target.symbolTable
+        for (s in table.getSymbols(this).symbols().toList()) {
+            val isNamespace = s.symbolType in NAMESPACE_TYPES
+            val twin = table.getSymbols(s.name, into).firstOrNull { it.standsFor(s) }
+            when {
+                twin == null -> runCatching { s.setNamespace(into) }
+                isNamespace -> (s.getObject() as Namespace).foldInto(twin.getObject() as Namespace)
+                else -> s.delete()
+            }
+        }
+        if (!table.getSymbols(this).hasNext()) symbol.delete()
+    }
+
+    /** Whether [this] symbol, in the namespace another folds into, is [s]'s: the same namespace, or at its address. */
+    private fun Symbol.standsFor(s: Symbol) = if (s.symbolType in NAMESPACE_TYPES) {
+        symbolType in NAMESPACE_TYPES
+    } else {
+        symbolType == s.symbolType && address == s.address
+    }
+
+    // A SymbolIterator is an Iterator and an Iterable, and `asSequence` is on both.
+    private fun SymbolIterator.symbols(): Sequence<Symbol> = (this as Iterator<Symbol>).asSequence()
+
+    /** The namespace of the class [cls] names, which the record need not describe. */
+    private fun namespaceOf(cls: DIEAggregate): GhidraClass? = namespaces[cls.key]
+        ?: demangled[prog.getName(cls).namespacePath.asFormattedString().spelled]?.singleOrNull()?.toClass()
+        ?: cls.classNamespace()
+
     fun classEntries(): Map<Long, ClassHierarchyRecords.Entry> = classes.values.mapNotNull { cls ->
-        val ns = cls.classNamespace() ?: return@mapNotNull null
+        val ns = namespaces[cls.key] ?: return@mapNotNull null
         val bases = cls.bases().map { base -> base.baseOf(cls) }
         val struct = structOf(cls)?.also { it.adoptFieldNames(bases) }
         ns.id to ClassHierarchyRecords.Entry(struct?.let(dtm::getID)?.takeIf { it >= 0 }, bases)
@@ -168,7 +227,7 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
     /** [this] `DW_TAG_inheritance` as a base of [derived]. A virtual base's offset is an expression, kept as null. */
     private fun DIEAggregate.baseOf(derived: DIEAggregate): ClassHierarchyRecords.Base {
         val type = baseClass()
-        val ns = type?.let { classes[it.key] ?: it }?.classNamespace()
+        val ns = type?.let { namespaceOf(classes[it.key] ?: it) }
         val isVirtual = getUnsignedLong(DW_AT_virtuality, 0) != 0L
         return ClassHierarchyRecords.Base(
             ns?.id,
@@ -262,6 +321,7 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
 
         /** The field name Ghidra's DWARF import gives a base subobject: `super_<Base>`. */
         const val GHIDRA_BASE_PREFIX = "super_"
+        val NAMESPACE_TYPES = setOf(SymbolType.NAMESPACE, SymbolType.CLASS)
         val VPTR = Regex("""_vptr[.$].+""")
     }
 }

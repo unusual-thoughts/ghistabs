@@ -63,3 +63,18 @@ private val TEMPLATE_PUNCT = Regex("""\s*([<>,])\s*""")
  * like `short unsigned int` keep their spaces).
  */
 fun canonTemplateName(name: String): String = TEMPLATE_PUNCT.replace(name.trim()) { it.groupValues[1] }
+
+/**
+ * This qualified name as the demangler spells it, whatever spelled it: no space nor underscore around a template's
+ * `<`, `>` and `,`, no suffix on an integer argument, and a string by its typedef. DWARF names a template `A<B, 24>`,
+ * `A<B,_24>` once a Ghidra name, and a string `basic_string<char, std::char_traits<char>, …>`, where the demangler
+ * writes `A<B,24u>` and `string`. A key to compare names by: it loses what tells `24` from `24u`.
+ */
+val String.spelled: String get() =
+    replace(SPACING, "$1").replace(INTEGER_SUFFIX, "$1").replace(STD_STRING, "std::__cxx11::string")
+
+private val SPACING = Regex("([,<>])[ _]+|[ _]+(?=[,>])")
+private val INTEGER_SUFFIX = Regex("""\b(\d+)(?:[uU][lL]{0,2}|[lL]{1,2})\b""")
+private val STD_STRING = Regex.fromLiteral(
+    "std::__cxx11::basic_string<char,std::char_traits<char>,std::allocator<char>>",
+)
