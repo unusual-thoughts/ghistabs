@@ -57,20 +57,20 @@
             "max": 766
         },
         "demangler-retarget-bound": {
-            "min": 24,
-            "max": 24
+            "min": 15,
+            "max": 15
         },
         "demangler-retargeted-stub-site": {
-            "min": 24,
-            "max": 24
+            "min": 15,
+            "max": 15
         },
         "demangler-reverse-demangle-match": {
             "min": 97,
             "max": 97
         },
         "demangler-shortened-name-match": {
-            "min": 16,
-            "max": 16
+            "min": 41,
+            "max": 41
         },
         "demangler-skip-no-replacement": {
             "min": 78,
@@ -873,14 +873,6 @@
                 "_ZdlPvS_",
                 "_ZnajPv",
                 "_ZnwjPv"
-            ]
-        },
-        "param-unnamed-untyped": {
-            "min": 2,
-            "max": 2,
-            "degrades": [
-                "_ZSt17__is_null_pointerIN9__gnu_cxx17__normal_iteratorIPcSsEEEbT_",
-                "_ZSt17__is_null_pointerIN9__gnu_cxx17__normal_iteratorIPwSbIwSt11char_traitsIwESaIwEEEEEbT_"
             ]
         },
         "placeholder-created": {

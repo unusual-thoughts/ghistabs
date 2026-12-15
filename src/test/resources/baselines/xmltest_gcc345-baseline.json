@@ -56,6 +56,10 @@
             "min": 3,
             "max": 3
         },
+        "demangler-shortened-name-match": {
+            "min": 2,
+            "max": 2
+        },
         "demangler-skip-no-replacement": {
             "min": 11,
             "max": 11

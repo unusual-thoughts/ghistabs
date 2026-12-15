@@ -49,52 +49,32 @@
             "max": 0
         },
         "demangler-retarget-bound": {
-            "min": 24,
-            "max": 24
-        },
-        "demangler-retarget-no-type": {
-            "min": 2,
-            "max": 2
+            "min": 15,
+            "max": 15
         },
         "demangler-retargeted-stub-site": {
-            "min": 24,
-            "max": 24
+            "min": 15,
+            "max": 15
         },
         "demangler-reverse-demangle-match": {
             "min": 61,
             "max": 61
         },
         "demangler-shortened-name-match": {
-            "min": 16,
-            "max": 16
+            "min": 41,
+            "max": 41
         },
         "demangler-skip-no-replacement": {
-            "min": 14,
-            "max": 14
+            "min": 7,
+            "max": 7
         },
         "demangler-sole-instantiation-declined": {
             "min": 24,
             "max": 24
         },
-        "demangler-sole-instantiation-match": {
-            "min": 1,
-            "max": 1
-        },
         "demangler-unbound-stub": {
-            "min": 14,
-            "max": 14
-        },
-        "demangler-unbound-stub-in-signature": {
-            "min": 1,
-            "max": 1
-        },
-        "demangler-unbound-stub-signature-site": {
-            "min": 2,
-            "max": 2
-        },
-        "demangler-unbound-stub-site-origin": {
-            "min": 2,
-            "max": 2
+            "min": 7,
+            "max": 7
         },
         "drop-record-bnsym": {
             "min": 2841,
@@ -891,14 +871,6 @@
                 "_ZnwjPv"
             ]
         },
-        "param-unnamed-untyped": {
-            "min": 2,
-            "max": 2,
-            "degrades": [
-                "_ZSt17__is_null_pointerIN9__gnu_cxx17__normal_iteratorIPcSsEEEbT_",
-                "_ZSt17__is_null_pointerIN9__gnu_cxx17__normal_iteratorIPwSbIwSt11char_traitsIwESaIwEEEEEbT_"
-            ]
-        },
         "placeholder-created": {
             "min": 53744,
             "max": 53744
@@ -916,8 +888,8 @@
             "max": 1
         },
         "replaced-demangler": {
-            "min": 62,
-            "max": 62
+            "min": 61,
+            "max": 61
         },
         "rtti-pseudo-substituted": {
             "min": 37,

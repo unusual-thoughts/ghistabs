@@ -52,18 +52,6 @@
             "min": 728,
             "max": 732
         },
-        "demangler-retarget-bound": {
-            "min": 2,
-            "max": 2
-        },
-        "demangler-retarget-no-type": {
-            "min": 1,
-            "max": 1
-        },
-        "demangler-retargeted-stub-site": {
-            "min": 2,
-            "max": 2
-        },
         "demangler-retyped-from-signature": {
             "min": 24,
             "max": 24
@@ -73,8 +61,8 @@
             "max": 89
         },
         "demangler-shortened-name-match": {
-            "min": 2,
-            "max": 2
+            "min": 22,
+            "max": 22
         },
         "demangler-skip-no-replacement": {
             "min": 63,
@@ -91,18 +79,6 @@
         "demangler-unbound-stub": {
             "min": 63,
             "max": 63
-        },
-        "demangler-unbound-stub-in-signature": {
-            "min": 1,
-            "max": 1
-        },
-        "demangler-unbound-stub-signature-site": {
-            "min": 1,
-            "max": 1
-        },
-        "demangler-unbound-stub-site-origin": {
-            "min": 1,
-            "max": 1
         },
         "drop-record-opt": {
             "min": 90,
@@ -798,13 +774,6 @@
                 "_ZnwjPv"
             ]
         },
-        "param-unnamed-untyped": {
-            "min": 1,
-            "max": 1,
-            "degrades": [
-                "_ZSt17__is_null_pointerIN9__gnu_cxx17__normal_iteratorIPcSsEEEbT_"
-            ]
-        },
         "placeholder-created": {
             "min": 25822,
             "max": 25822
@@ -1429,5 +1398,5 @@
             "max": 67
         }
     },
-    "source": "crypto_mi_test_gcc345_fullstabs.exe - shifted from committed"
+    "source": "crypto_mi_test_gcc345_fullstabs.exe - generated from snapshotCounters()"
 }

@@ -57,8 +57,8 @@
             "max": 713
         },
         "demangler-retarget-bound": {
-            "min": 26,
-            "max": 26
+            "min": 17,
+            "max": 17
         },
         "demangler-retarget-no-mangled-name": {
             "min": 0,
@@ -73,8 +73,8 @@
             "max": 138
         },
         "demangler-retargeted-stub-site": {
-            "min": 26,
-            "max": 26
+            "min": 17,
+            "max": 17
         },
         "demangler-retyped-from-signature": {
             "min": 437,
@@ -89,8 +89,8 @@
             "max": 3
         },
         "demangler-shortened-name-match": {
-            "min": 16,
-            "max": 16
+            "min": 25,
+            "max": 25
         },
         "demangler-skip-no-replacement": {
             "min": 107,
