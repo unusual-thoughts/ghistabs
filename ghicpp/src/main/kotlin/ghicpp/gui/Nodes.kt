@@ -180,18 +180,21 @@ class ClassNode private constructor(
     /** Set on a class filed under the class it's declared in. */
     internal var isNested = false
 
-    // UNSOURCED (grey) marks a class whose bases are guessed or unknown. A base with no class in the program stays a
-    // plain class.
     private val kind get() = when {
         isNested -> Kind.NESTED
         edge?.isVirtual == true -> if (info?.isAbstract == true) Kind.VIRTUAL_ABSTRACT else Kind.VIRTUAL
         info?.isAbstract == true -> Kind.ABSTRACT
-        info?.origin == Origin.LIBRARY -> Kind.LIBRARY
-        info != null && !info.basesStated -> Kind.UNSOURCED
         else -> Kind.NORMAL
     }
 
-    override fun getIcon(expanded: Boolean): Icon = kind.icon
+    // A plain class shows where it comes from instead: orange for a library's, grey when its bases are guessed or
+    // unknown. A base with no class in the program stays a plain class.
+    override fun getIcon(expanded: Boolean): Icon = when {
+        kind != Kind.NORMAL -> kind.icon
+        info?.origin == Origin.LIBRARY -> LIBRARY_ICON
+        info != null && !info.basesStated -> UNSOURCED_ICON
+        else -> kind.icon
+    }
 
     override fun getToolTip(): String = buildString {
         append("<html>")
@@ -211,9 +214,7 @@ class ClassNode private constructor(
         }
         append("<br>").append(origin)
         if (info?.basesEdited == true) append("<br>bases set by hand")
-        if (kind !in setOf(Kind.NORMAL, Kind.UNSOURCED, Kind.LIBRARY)) {
-            append("<br>").append(if (inverted) kind.derivedLabel else kind.label)
-        }
+        if (kind != Kind.NORMAL) append("<br>").append(if (inverted) kind.derivedLabel else kind.label)
         // Inverted, the clause is the derived class's: where that one holds the class above.
         edge?.offset?.let {
             append(if (inverted) "<br>holds it at 0x" else "<br>at offset 0x").append(it.toString(HEX))
@@ -368,23 +369,23 @@ private enum class Kind(
     val label: String,
     /** The same, said of a class derived from the one above it in the inverted tree. */
     val derivedLabel: String,
-    /** The hue, in degrees, the class icon's green turns to; grey when null. */
-    private val hue: Float?,
+    /** The hue, in degrees, the class icon's green turns to. */
+    private val hue: Float,
 ) {
     NORMAL("class", "class", GREEN.hue),
     ABSTRACT("abstract class", "abstract class", RED.hue),
     VIRTUAL("virtual base class", "derives virtually", BLUE.hue),
     VIRTUAL_ABSTRACT("virtual abstract base class", "abstract, derives virtually", MAGENTA.hue),
     NESTED("nested class", "nested class", YELLOW.hue),
-    UNSOURCED("class, bases from analysis or unknown", "class, bases from analysis or unknown", null),
-
-    // As its imported members.
-    LIBRARY("imported class", "imported class", ORANGE.hue),
     ;
 
     // Lazy: painting a themed icon needs the theme up, which a headless test that never draws skips.
     val icon: Icon by lazy { if (this == NORMAL) CLASS_ICON else CLASS_ICON.hueShifted(GREEN.hue, hue) }
 }
+
+// Orange as a library's imported members are.
+private val LIBRARY_ICON: Icon by lazy { CLASS_ICON.hueShifted(GREEN.hue, ORANGE.hue) }
+private val UNSOURCED_ICON: Icon by lazy { CLASS_ICON.hueShifted(GREEN.hue, null) }
 
 /** [this] icon with [recolor] applied to every pixel's colour channels, alpha kept. */
 private fun Icon.recolored(recolor: (Int, Int, Int) -> Triple<Int, Int, Int>): Icon {
