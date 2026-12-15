@@ -9,8 +9,9 @@ import ghidrakt.test.TestBinaries
  */
 class DwarfScorecardIntegrationTest : ScorecardFixtureTest() {
     override fun cases(): List<ScorecardCase> = listOf("crypto", "xml", "box2d").flatMap { s ->
-        TOOLCHAINS.flatMap { t -> (2..5).map { "${s}_${t}_dwarf$it" } }
-            .map { ScorecardCase(it, Recovery.RTTI, source = "${s}_elf_gcc12", described = true, dir = TestBinaries.HELLOS) }
+        TOOLCHAINS.flatMap { t -> (2..5).map { "${s}_${t}_dwarf$it" } }.map {
+            ScorecardCase(it, Recovery.RTTI, source = "${s}_elf_gcc12", described = true, dir = TestBinaries.HELLOS)
+        }
     }
 
     private companion object {
