@@ -40,8 +40,16 @@ object Demangler {
      * The Cygwin PE loader prefixes every symbol with `_`, making that every `__Z…` name — 12208 of 27355
      * on crypto_mi_test_gcc421. Ghidra's own analyzer never trips it because it sets the flag false; we
      * take the same setting rather than work around a check we shouldn't be running.
+     *
+     * Standard replacements are off, so a name keeps the spelling it was compiled with. With them on, Ghidra's
+     * parser writes some fifty standard library typedefs in place of their templates, `std::__cxx11::string`
+     * for `std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >`. The stabs and the
+     * DWARF spell those templates out.
      */
-    val options get() = GnuDemanglerOptions().apply { setDemangleOnlyKnownPatterns(false) }
+    val options get() = GnuDemanglerOptions().apply {
+        setDemangleOnlyKnownPatterns(false)
+        setUseStandardReplacements(false)
+    }
 
     /**
      * gcc 2.x names, which [options]' back end cannot read at all: it answers `unknown demangling
@@ -49,7 +57,10 @@ object Demangler {
      * this is a fallback for what [options] declines and never a replacement.
      */
     internal val v2Options get() =
-        GnuDemanglerOptions(GnuDemanglerFormat.GNU).apply { setDemangleOnlyKnownPatterns(false) }
+        GnuDemanglerOptions(GnuDemanglerFormat.GNU).apply {
+            setDemangleOnlyKnownPatterns(false)
+            setUseStandardReplacements(false)
+        }
 
     /**
      * Capped rather than tied to an import: memoizing a pure function has no correctness lifetime, so the
