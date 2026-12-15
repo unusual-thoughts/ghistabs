@@ -1,5 +1,5 @@
-// TinyXML-2's node and visitor hierarchies, rebuilt from source with a program that parses, walks, edits and prints a document
-// sees them, with a visitor and a printer of its own.
+// TinyXML-2's node and visitor hierarchies, rebuilt from source with a program that parses, walks, edits and
+// prints a document, with a visitor and a printer of its own.
 // project: tinyxml2 https://github.com/leethomason/tinyxml2/archive/refs/tags/10.0.0.tar.gz
 // build: $CXX $CXXFLAGS -c tinyxml2.cpp && ar rcs libtinyxml2.a tinyxml2.o
 // cflags: -I$P
