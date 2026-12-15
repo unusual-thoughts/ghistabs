@@ -457,8 +457,8 @@
             "max": 1
         },
         "replaced-demangler": {
-            "min": 165,
-            "max": 169
+            "min": 168,
+            "max": 172
         },
         "resolve-ambiguous": {
             "min": 1854,
