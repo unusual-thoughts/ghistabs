@@ -7,12 +7,14 @@ import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.itanium.Typeinfo
 import ghicpp.abi.prevailingAbi
 import ghidra.app.util.demangler.DemangledDataType
+import ghidra.app.util.demangler.DemangledFunction
 import ghidra.app.util.demangler.DemanglerUtil
 import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.database.data.replaceDataTypesBatched
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
 import ghidra.program.model.data.Array
+import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
@@ -295,6 +297,7 @@ class DemanglerReplacer(
         if (unbound.isEmpty()) return
 
         for (f in program.functionManager.getFunctions(true)) {
+            retypeFromSignature(f, unbound)
             val hit = (f.parameters.map { it.dataType } + f.returnType)
                 .mapNotNull { undecorate(it) }.filter { it in unbound }.distinct()
             if (hit.isEmpty()) continue
@@ -335,6 +338,27 @@ class DemanglerReplacer(
                 debug("demangler-retargeted-stub-site", at)
             }
         }
+    }
+
+    /**
+     * Retype [f]'s formals and return that reach an [unbound] stub from the types its mangled name
+     * declares. A free function's `std::basic_ostream<char,…>&` has no owning class to retarget onto,
+     * but the declared type itself names the instantiation.
+     */
+    private fun retypeFromSignature(f: Function, unbound: Set<DataType>) {
+        val demangled = mangledFor(f)?.let { Demangler.of(it) as? DemangledFunction } ?: return
+        fun retyped(current: DataType?, declared: DemangledDataType?): DataType? = declared
+            ?.takeIf { undecorate(current) in unbound }
+            ?.let { d -> registeredType(d)?.let { d.decorated(it, dtm) } }
+            ?.takeIf { it.isParameterSized }
+            ?.also { debug("demangler-retyped-from-signature", "${f.name}@${f.entryPoint} :: ${it.pathName}") }
+        val params = f.parameters.filterNot { it.isAutoParameter }
+        demangled.formals.takeIf { it.size == params.size }?.let { formals ->
+            params.zip(formals).forEach { (p, d) ->
+                retyped(p.dataType, d)?.let { p.setDataType(it, SourceType.IMPORTED) }
+            }
+        }
+        retyped(f.returnType, demangled.returnType)?.let { f.setReturnType(it, SourceType.IMPORTED) }
     }
 
     /** Why [ownerSpelling] couldn't name the class owning a site. Each cause is counted separately —
@@ -591,7 +615,10 @@ class DemanglerReplacer(
         // same type in two guises — end up named "string". Drop the target(s) a matching typedef
         // points at and keep the typedef, so the demangler stub is still replaceable (render-backlog §14).
         val typedefTargets = matches.filterIsInstance<TypeDef>().mapTo(mutableSetOf()) { it.baseDataType.pathName }
-        val collapsed = matches.filterNot { it.pathName in typedefTargets }
+        // A class's self-base (`C/!internal/C`) carries the class's own name: the class is the match.
+        val selfBases = matches.filterIsInstance<Composite>()
+            .mapTo(mutableSetOf()) { ClassUtils.getBaseClassDataTypePath(it) }
+        val collapsed = matches.filterNot { it.pathName in typedefTargets || it.dataTypePath in selfBases }
         if (collapsed.size == 1) return collapsed.single()
         // A `/stabs/…` candidate is a ref-stub placeholder (makePlaceholder's home); the same
         // simple name in a CU/include category is the resolved type. When that leaves exactly
