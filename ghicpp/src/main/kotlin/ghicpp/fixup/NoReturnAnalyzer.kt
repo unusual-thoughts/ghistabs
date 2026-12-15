@@ -27,8 +27,8 @@ const val NO_RETURN_ANALYZER_NAME = "Non-returning functions (reachability)"
  * `targetOnlyCallsNoReturn` is this walk. But it is only the *fallback* for a target whose call sites
  * showed damage — garbage decoded after the call — and `error()`'s call sites decode perfectly
  * cleanly, so it is never examined. (It also runs at `DISASSEMBLY.after().after()`, before
- * the Stabs Importer at `LOW_PRIORITY` has created the functions it would examine.) Hence the same walk,
- * ungated, as a FUNCTION_ANALYZER — the trigger wanted is a new function being defined, by stabs or
+ * the debug-info importer at `LOW_PRIORITY` has created the functions it would examine.) Hence the same walk,
+ * ungated, as a FUNCTION_ANALYZER — the trigger wanted is a new function being defined, by debug info or
  * by anything else.
  *
  * **Conservatism is the whole design.** A path may end *only* at a known non-returning call; anything
@@ -51,7 +51,7 @@ const val NO_RETURN_ANALYZER_NAME = "Non-returning functions (reachability)"
  * `std::string::assign`/`replace`, which end `jmp <other overload>` with their only other exit a
  * `__throw_out_of_range` call, read as never returning.
  *
- * Independent of stabs, but scheduled after the importer: on a stripped binary most of these functions
+ * Independent of debug info, but scheduled after the importer: on a stripped binary most of these functions
  * do not exist until it has run.
  */
 class NoReturnAnalyzer :

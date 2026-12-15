@@ -5,7 +5,7 @@ import ghidra.util.classfinder.ClassSearcher
 import ghidra.util.classfinder.ExtensionPoint
 
 /**
- * A source of class records other than the RTTI the class analyzers read: ghistabs' import, from the stabs.
+ * A source of class records other than the RTTI the class analyzers read, such as a debug-info import.
  * Found by Ghidra's [ClassSearcher] like any analyzer or plugin: a class whose name ends in
  * `ClassRecordSource`, the suffix this extension's `data/ExtensionPoint.manifest` registers. So ghicpp asks
  * about a program without knowing which extension can describe it.

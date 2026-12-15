@@ -14,7 +14,7 @@ import ghidrakt.*
 
 /**
  * The Microsoft Visual C++ ABI: its `??` special names, and the labels Ghidra's RTTI analyzer puts on the
- * RTTI, which [ghicpp.abi.msvc.MsvcRttiParser] reads. No compiler that emits stabs uses it.
+ * RTTI, which [ghicpp.abi.msvc.MsvcRttiParser] reads.
  */
 object Msvc : CxxAbi {
     /** `_purecall`, from the CRT. */

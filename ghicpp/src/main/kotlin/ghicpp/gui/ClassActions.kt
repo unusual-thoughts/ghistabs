@@ -214,7 +214,7 @@ private fun ClassTree.addMemberActions() {
 
 /**
  * The Symbol Tree's actions on a member's symbol. Not on a class's: renaming or deleting its namespace
- * would part it from its struct and the stabs record.
+ * would part it from its struct and the class record.
  */
 private fun ClassTree.addSymbolActions() {
     val group = "1"

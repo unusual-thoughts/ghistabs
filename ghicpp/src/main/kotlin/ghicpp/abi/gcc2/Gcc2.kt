@@ -79,7 +79,7 @@ object Gcc2 {
 
     /**
      * A member's symbol up to its parameters, as gdb's `gdb_mangle_name` composes it: `__9TiXmlNode` for a
-     * constructor, `_._9TiXmlNode` for the destructor, `FirstChild__C9TiXmlNode` for the rest. A stab's
+     * constructor, `_._9TiXmlNode` for the destructor, `FirstChild__C9TiXmlNode` for the rest. The debug info's
      * physname field holds only the parameters that follow, if anything.
      */
     fun physnamePrefix(memberName: String, className: String, isConst: Boolean, isVolatile: Boolean): String {
@@ -226,7 +226,7 @@ sealed interface Gcc2Abi : CxxAbi {
     override fun slotOffsets(ptrSize: Int) =
         generateSequence(headerBytes(ptrSize) + (entryWords - 1L) * ptrSize) { it + entryWords.toLong() * ptrSize }
 
-    /** A stab's `*<n>` counts entries from the record start, so the reserved ones come first. */
+    /** A debug-info vtable index counts entries from the record start, so the reserved ones come first. */
     override fun reservedEntries(ptrSize: Int) = (headerBytes(ptrSize) / (entryWords.toLong() * ptrSize)).toInt()
 
     /** `new` calls libgcc's `__builtin_new`; a program's own global `operator new` is `__nw__FUi`. */
@@ -239,7 +239,7 @@ sealed interface Gcc2Abi : CxxAbi {
 
     override fun demangledVtableClass(obj: DemangledObject) = Gcc2.demangledVtableClass(obj)
 
-    /** `__as` is how gcc 2.x spells `operator=` in a stab, and in the symbol it composes from it. */
+    /** `__as` is how gcc 2.x spells `operator=` in debug info, and in the symbol it composes from it. */
     override val assignmentOperatorName get() = "__as"
 
     override fun isProbablyMangled(name: String) = Gcc2.isProbablyMangled(name)

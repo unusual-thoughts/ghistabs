@@ -424,7 +424,7 @@ private fun Set<ClassDecl>.mostDerived(candidates: Map<ClassDecl, Set<ClassDecl>
 /**
  * The classes whose `vftable` labels no ABI's records describe, as [ghicpp.recover.GenericVftableFinder] seeds
  * them or a user labels them, for the class pass: each label in a class namespace with no RTTI labels of its own,
- * which isn't an ABI's vtable symbol nor the stabs import's, read as [PlainVtables]. A class with RTTI goes to its
+ * which isn't an ABI's vtable symbol nor the debug-info import's, read as [PlainVtables]. A class with RTTI goes to its
  * ABI's parser, which knows its bases; these get theirs off their structors ([BaseCandidates.inferBases]).
  */
 class PlainVtableParser(private val program: Program, private val sink: DiagnosticSink = DummySink) :

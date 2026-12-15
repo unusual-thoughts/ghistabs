@@ -51,7 +51,7 @@ internal val CLASS_HIERARCHY_HELP = HelpLocation("GhiCpp", "GhiCpp_Class_Hierarc
  * symbol actions (Edit Function, …) work on them, and the Symbol Tree's own that suit a member are
  * here: Rename, Delete, Show References to, Set Primary, Pin.
  *
- * A [ClassRecordSource] tells another source's class record (the stabs import's) from the class pass's.
+ * A [ClassRecordSource] tells another source's class record (a debug-info import's) from the class pass's.
  *
  * Its toolbar ([addToolbarActions]) and popup actions ([addSelectionActions]) are in ClassActions.kt,
  * drag and drop in [ClassDnDHandler]. Below it here: going to and selecting nodes ([select], [openSelected]),
@@ -117,7 +117,7 @@ class ClassTree(plugin: Plugin) :
     private data class Reveal(val dest: List<Pair<String, Int>>, val names: List<String>)
     private var reveal: Reveal? = null
     private val builder = Executors.newSingleThreadExecutor {
-        Thread(it, "Stabs class hierarchy").apply {
+        Thread(it, "Class hierarchy").apply {
             isDaemon = true
         }
     }
@@ -327,7 +327,7 @@ fun GTreeNode.find(steps: List<Pair<String, Int>>): GTreeNode? =
 internal fun Program.statusLine(hierarchy: ClassHierarchy): String {
     val byOrigin = hierarchy.classes.groupingBy { it.origin }.eachCount()
     return buildString {
-        // By source: the stabs, else what the class's typeinfo, its vtable or, failing both, its
+        // By source: the debug info, else what the class's typeinfo, its vtable or, failing both, its
         // namespace alone shows.
         append(
             Origin.entries.mapNotNull { origin -> byOrigin[origin]?.let { "$it ${origin.desc}" } }
@@ -340,8 +340,8 @@ internal fun Program.statusLine(hierarchy: ClassHierarchy): String {
 }
 
 /**
- * The status line's caveat when [this]'s classes may be under-attributed. Another source but no record (stabs
- * imported before the record existed): its classes count as from typeinfo or vtables until it records them.
+ * The status line's caveat when [this]'s classes may be under-attributed. Another source but no record (debug
+ * info imported before the record existed): its classes count as from typeinfo or vtables until it records them.
  * RTTI but no record: analyzed before its class analyzer.
  */
 private fun Program.staleNote(): String? = if (areClassesRecorded()) {

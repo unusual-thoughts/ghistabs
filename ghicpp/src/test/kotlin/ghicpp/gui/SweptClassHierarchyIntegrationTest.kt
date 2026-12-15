@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
- * Classes no stabs describe, swept by [VtableSweepAnalyzer], with hand-built Itanium typeinfo:
+ * Classes no debug info describes, swept by [VtableSweepAnalyzer], with hand-built Itanium typeinfo:
  *
  * ```
  * struct Foo { virtual void f() = 0; };                // __class_type_info
