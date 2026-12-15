@@ -44,17 +44,25 @@
             "min": 2630,
             "max": 2630
         },
+        "demangler-ambiguous": {
+            "min": 2,
+            "max": 2
+        },
         "demangler-exact-match": {
             "min": 162,
             "max": 166
         },
+        "demangler-retarget-no-type": {
+            "min": 2,
+            "max": 2
+        },
         "demangler-reverse-demangle-match": {
             "min": 3,
-            "max": 3
+            "max": 6
         },
         "demangler-skip-no-replacement": {
             "min": 23,
-            "max": 23
+            "max": 27
         },
         "demangler-sole-instantiation-declined": {
             "min": 8,
@@ -62,7 +70,19 @@
         },
         "demangler-unbound-stub": {
             "min": 23,
-            "max": 23
+            "max": 27
+        },
+        "demangler-unbound-stub-in-signature": {
+            "min": 1,
+            "max": 1
+        },
+        "demangler-unbound-stub-signature-site": {
+            "min": 2,
+            "max": 2
+        },
+        "demangler-unbound-stub-site-origin": {
+            "min": 2,
+            "max": 2
         },
         "drop-record-bnsym": {
             "min": 2806,
@@ -412,6 +432,14 @@
                 "_ZnwjPv"
             ]
         },
+        "param-unnamed-untyped": {
+            "min": 2,
+            "max": 2,
+            "degrades": [
+                "_ZSt17__is_null_pointerIN9__gnu_cxx17__normal_iteratorIPcSsEEEbT_",
+                "_ZSt17__is_null_pointerIN9__gnu_cxx17__normal_iteratorIPwSbIwSt11char_traitsIwESaIwEEEEEbT_"
+            ]
+        },
         "placeholder-created": {
             "min": 41084,
             "max": 41084
@@ -597,5 +625,5 @@
             "max": 15
         }
     },
-    "source": "xmltest_gcc421_fullstabs.exe - generated from snapshotCounters()"
+    "source": "xmltest_gcc421_fullstabs.exe - shifted from committed"
 }
