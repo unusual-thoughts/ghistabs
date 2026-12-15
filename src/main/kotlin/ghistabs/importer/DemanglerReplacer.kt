@@ -500,15 +500,16 @@ class DemanglerReplacer(
      * (`allocator`, never `allocator<CryptoPP::Integer>`) and takes nothing outside the namespace's
      * category, which a class whose stabs state no scope is never in: `std::__true_type` is
      * `/algparam.cpp/multi/__true_type`. Its reference comes back a pointer to an empty `/Demangler` stand-in.
-     * A builtin has neither namespace nor template, and is Ghidra's.
+     * A builtin has neither namespace nor template, and is Ghidra's. Typedef shortening renames our type
+     * off the demangler's full spelling (`__normal_iterator<char*,std::string>`), so a miss retries that.
      */
     fun registeredType(t: DemangledDataType): DataType? = when {
         t.namespace == null && t.template == null -> null
 
-        else -> findByExactName(
-            ourSpelling(t.name + t.template?.toTemplate().orEmpty()),
-            CategoryPath.ROOT.extend(t.namespace?.fullName.orEmpty()),
-        )
+        else -> ourSpelling(t.name + t.template?.toTemplate().orEmpty()).let { spelling ->
+            findByExactName(spelling, CategoryPath.ROOT.extend(t.namespace?.fullName.orEmpty()))
+                ?: findByShortenedName(spelling)
+        }
     }
 
     /** [t] as a parameter's type: [registeredType] behind its pointers if we have it, else Ghidra's [parameterType]. */
