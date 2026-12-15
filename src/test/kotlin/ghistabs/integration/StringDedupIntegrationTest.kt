@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test
  * Guards TODO issue 1: `std::string` must materialize as a single filled struct under `/std`, with no
  * empty shadow beside it. With standard replacements off, Ghidra's GNU demangler expands `Ss` to
  * `std::basic_string<char,…>` and files the `this` type of its methods under the bare template name in
- * `/Demangler`, which the stub replacement retypes; our filled type sits at `/std/basic_string<char,…>`,
- * or at `/std/string` once typedef shortening renames it.
+ * `/Demangler`, which the stub replacement retypes; our filled type sits at `/std/basic_string<char,…>`
+ * in both shortening modes, since shortening leaves a name that is wholly an alias target to its typedef.
  *
  * Runs the analyzer in CONCURRENT mode (scheduled alongside full auto-analysis, incl. the demangler) so
  * the demangler's class-struct creation is exercised the same way the GUI triggers it — an AFTER-mode
@@ -70,7 +70,6 @@ class StringDedupIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             }
 
             val dtm = program.dataTypeManager
-            // Shortening ON renames the body `basic_string<char,…>` → `string` in place.
             val filledName = "basic_string<char,std::char_traits<char>,std::allocator<char>>"
             val structs = dtm.allDataTypes.asSequence().filterIsInstance<Structure>().toList()
 
@@ -91,8 +90,8 @@ class StringDedupIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
                 .map { it.pathName }
             emptyStubs.mustBeEmpty("empty `string` stub(s) survived the fold (shorten=$shorten): $emptyStubs")
 
-            // (3) The filled type is filed under its namespace, by the name the mode gives it.
-            val path = "/std/" + if (shorten) "string" else filledName
+            // (3) The filled type is filed under its namespace.
+            val path = "/std/$filledName"
             val stdString = dtm.getDataType(path)
             stdString.mustBeA<Structure>("`$path` is not a Structure (shorten=$shorten): ${stdString?.pathName}")
             (stdString as Structure).must("`$path` is an empty shadow (shorten=$shorten)") {
