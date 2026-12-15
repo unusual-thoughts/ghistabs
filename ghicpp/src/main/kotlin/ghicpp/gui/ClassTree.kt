@@ -325,14 +325,9 @@ fun GTreeNode.find(steps: List<Pair<String, Int>>): GTreeNode? =
 
 /** The status line under the tree: [hierarchy]'s classes counted by where they came from, then [staleNote]. */
 internal fun Program.statusLine(hierarchy: ClassHierarchy): String {
-    val byOrigin = hierarchy.classes.groupingBy { it.origin }.eachCount()
+    val bySource = hierarchy.classes.groupingBy { it.origin.source }.eachCount().entries.sortedByDescending { it.value }
     return buildString {
-        // By source: the debug info, else what the class's typeinfo, its vtable or, failing both, its
-        // namespace alone shows.
-        append(
-            Origin.entries.mapNotNull { origin -> byOrigin[origin]?.let { "$it ${origin.desc}" } }
-                .ifEmpty { listOf("no classes") }.joinToString(", "),
-        )
+        append(bySource.joinToString(", ") { (source, count) -> "$count from $source" }.ifEmpty { "no classes" })
         val edited = hierarchy.classes.count { it.basesEdited }
         if (edited > 0) append(", $edited edited by hand")
         val empty = hierarchy.classes.count(hierarchy::isEmpty)

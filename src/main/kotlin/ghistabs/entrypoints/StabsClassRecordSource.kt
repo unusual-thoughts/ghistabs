@@ -6,6 +6,8 @@ import ghistabs.parse.StabReader
 
 /** The stabs import records the classes of a program that has stabs: Tools > Stabs > Re-import makes the record. */
 class StabsClassRecordSource : ClassRecordSource {
+    override val name = "stabs"
+
     override fun describes(program: Program) = StabReader.hasStabs(program)
 
     override fun missingRecordHint(program: Program) =

@@ -11,6 +11,9 @@ import ghidra.util.classfinder.ExtensionPoint
  * about a program without knowing which extension can describe it.
  */
 interface ClassRecordSource : ExtensionPoint {
+    /** What the source reads, which names the origin of each class it describes: `from <name>`. */
+    val name: String
+
     /** Whether [program]'s class record, when it has one, is this source's rather than the RTTI's. */
     fun describes(program: Program): Boolean
 
@@ -20,8 +23,11 @@ interface ClassRecordSource : ExtensionPoint {
     companion object {
         private val all: List<ClassRecordSource> get() = ClassSearcher.getInstances(ClassRecordSource::class.java)
 
+        /** The installed source, not the RTTI, that describes [program]'s classes, if any. */
+        fun describing(program: Program) = all.firstOrNull { it.describes(program) }
+
         /** Whether some installed source, not the RTTI, describes [program]'s classes. */
-        fun describedElsewhere(program: Program) = all.any { it.describes(program) }
+        fun describedElsewhere(program: Program) = describing(program) != null
 
         /** The first installed source's [missingRecordHint] for [program]. */
         fun hintFor(program: Program) = all.firstNotNullOfOrNull { it.missingRecordHint(program) }
