@@ -19,14 +19,11 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
- * Guards TODO issue 1: `std::string` must materialize as a single filled struct that Ghidra reuses as
- * the `this` type of every `std::string::*` method. Ghidra's GNU demangler expands the `Ss` abbreviation
- * to a `std::string` class and — running AFTER our whole import — creates an empty `/std/string` class
- * struct unless one already sits there. The fix is two-fold and independent of typedef shortening (a
- * render pref): scope-attribution files our type under its namespace category (`/std`), and the canonical
- * key takes the demangler's own leaf spelling (`string`, not `basic_string<char,…>`) as the DTM slot
- * name, so the filled type materializes at exactly `/std/string`; Ghidra's `isNamespaceCategoryMatch`
- * then finds and reuses it — no empty shadow, in either shortening mode.
+ * Guards TODO issue 1: `std::string` must materialize as a single filled struct under `/std`, with no
+ * empty shadow beside it. With standard replacements off, Ghidra's GNU demangler expands `Ss` to
+ * `std::basic_string<char,…>` and files the `this` type of its methods under the bare template name in
+ * `/Demangler`, which the stub replacement retypes; our filled type sits at `/std/basic_string<char,…>`,
+ * or at `/std/string` once typedef shortening renames it.
  *
  * Runs the analyzer in CONCURRENT mode (scheduled alongside full auto-analysis, incl. the demangler) so
  * the demangler's class-struct creation is exercised the same way the GUI triggers it — an AFTER-mode
@@ -88,23 +85,17 @@ class StringDedupIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
                     bodies.joinToString { "${it.pathName}(nc=${it.numComponents})" },
             )
 
-            // (2) No empty `string`-named stub survives — our `/std/string` (named from the demangler
-            // leaf via the canonical key) pre-occupies the slot Ghidra's `Ss` class-struct would take,
-            // in either shortening mode. Empty structs report length 1 / 0 components.
+            // (2) No empty `string`-named stub survives. Empty structs report length 1 / 0 components.
             val emptyStubs = structs
                 .filter { it.name == "string" && (it.numComponents == 0 || it.isZeroLength) }
                 .map { it.pathName }
             emptyStubs.mustBeEmpty("empty `string` stub(s) survived the fold (shorten=$shorten): $emptyStubs")
 
-            // (3) `/std/string` — the exact slot Ghidra's this-param creator looks up for `Ss` — is a
-            // filled Structure. This is the whole point: our type owns that path so it's reused, not
-            // shadowed. (The former `/stabs/string` typedef is now redundant and correctly dropped —
-            // the struct itself carries the `string` name.)
-            val stdString = dtm.getDataType("/std/string")
-            stdString.mustBeA<Structure>(
-                "`/std/string` is not a Structure (shorten=$shorten): ${stdString?.pathName}",
-            )
-            (stdString as Structure).must("`/std/string` is an empty shadow (shorten=$shorten)") {
+            // (3) The filled type is filed under its namespace, by the name the mode gives it.
+            val path = "/std/" + if (shorten) "string" else filledName
+            val stdString = dtm.getDataType(path)
+            stdString.mustBeA<Structure>("`$path` is not a Structure (shorten=$shorten): ${stdString?.pathName}")
+            (stdString as Structure).must("`$path` is an empty shadow (shorten=$shorten)") {
                 numComponents > 0
             }
         }
