@@ -45,6 +45,8 @@ data class ScorecardCase(
     val twinRecovered: Boolean = false,
     /** The compiler spec the subject loads with: `windows` for an MSVC build, whose class analyzer wants it. */
     val compiler: String = "gcc",
+    /** The subject keeps its debug info, so what is scored is the class record a source such as DWARF reads off it. */
+    val described: Boolean = false,
     val dir: File = TestBinaries.DIR,
 ) {
     /** The twin loads as the subject does when it is the subject; a stabs or symbols build is gcc's. */
@@ -94,7 +96,7 @@ abstract class ScorecardFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
         val runtime = case.twin?.takeIf { case.labelled }?.let { truthOf(case, it).runtime }.orEmpty()
         assumeTrue(!case.labelled || runtime.isNotEmpty(), "the twin names no runtime function to label")
         var slots: Set<Long>? = null
-        val subject = snapshotOf(subjectFile, case.compiler, { prepare(case.recovery, runtime) }) {
+        val subject = snapshotOf(subjectFile, case.compiler, { prepare(case, runtime) }) {
             if (truth.sameBinary) slots = slotTargets(truth.snapshot.vtables)
         }
         val card = Scorer(truth, subject, slots).score()
@@ -149,15 +151,17 @@ abstract class ScorecardFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
         }
     }
 
-    private fun Program.prepare(recovery: Recovery, runtime: Map<String, Long>) {
-        // A subject that still carries stabs (a `_stripped` PE keeps them) is recovered as if it had none.
-        runTransaction("strip") {
-            for (name in listOf(".stab", ".stabstr")) {
-                memory.getBlock(name)?.let { memory.removeBlock(it, TaskMonitor.DUMMY) }
+    private fun Program.prepare(case: ScorecardCase, runtime: Map<String, Long>) {
+        if (!case.described) {
+            // A subject that still carries stabs (a `_stripped` PE keeps them) is recovered as if it had none.
+            runTransaction("strip") {
+                for (name in listOf(".stab", ".stabstr")) {
+                    memory.getBlock(name)?.let { memory.removeBlock(it, TaskMonitor.DUMMY) }
+                }
             }
+            check(!ClassRecordSource.describedElsewhere(this)) { "$name is still described by something else" }
         }
-        check(!ClassRecordSource.describedElsewhere(this)) { "$name is still described by something else" }
-        if (recovery == Recovery.NO_RTTI) {
+        if (case.recovery == Recovery.NO_RTTI) {
             // The analyzers' options are registered only once the manager has been asked for them.
             AutoAnalysisManager.getAnalysisManager(this).initializeOptions()
             val analysis = getOptions(Program.ANALYSIS_PROPERTIES)

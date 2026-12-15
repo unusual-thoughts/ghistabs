@@ -72,6 +72,11 @@ class DwarfClassRecordSource : ClassRecordSource {
     }
 }
 
+/**
+ * Whether [recordDwarfClasses] has run, and whether it wrote the class record: the classes it recorded when it wrote
+ * the record first, 0 when something else had, -1 before it runs. DWARF sections alone don't say whose classes the
+ * record holds: a stabs build's startup code and a static binary's libc carry DWARF of their own.
+ */
 private val RECORDED = IntOption(
     "DWARF classes recorded",
     "How many classes the DWARF classes analyzer wrote to the class record, 0 if another source wrote it first",
