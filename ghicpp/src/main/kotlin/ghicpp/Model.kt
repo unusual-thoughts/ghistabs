@@ -33,12 +33,14 @@ interface BaseDecl {
     val offset: Long?
 
     /**
-     * Who stated the base: [SourceType.IMPORTED] the debug info or RTTI, [SourceType.ANALYSIS] a guess off the code, as
-     * a class pass with neither infers one off constructor calls and shared vftable slots, [SourceType.USER_DEFINED]
-     * the user.
+     * Who stated the base. [SourceType.IMPORTED] is the debug info or RTTI, [SourceType.ANALYSIS] a class pass that
+     * inferred it from the code, and [SourceType.USER_DEFINED] the user.
      */
     val source: SourceType get() = SourceType.IMPORTED
 }
+
+/** Whether the binary or the user stated something, so that analysis must not override it. */
+val SourceType.isStated get() = this == SourceType.IMPORTED || this == SourceType.USER_DEFINED
 
 /** A direct base of a class a recovery pass knows: the base's [cls], and how the class holds it. */
 data class ClassBase(
@@ -49,7 +51,17 @@ data class ClassBase(
     /** Where a virtual base's [offset] is from: IMPORTED its ABI record, ANALYSIS its vtables, DEFAULT nowhere. */
     val offsetSource: SourceType = SourceType.IMPORTED,
     override val source: SourceType = SourceType.IMPORTED,
-) : BaseDecl
+) : BaseDecl {
+    companion object {
+        /** A base a class pass inferred from the code, which never shows how the class inherits it. */
+        fun inferred(
+            cls: ClassDecl,
+            offset: Long?,
+            isVirtual: Boolean = false,
+            offsetSource: SourceType = SourceType.IMPORTED,
+        ) = ClassBase(cls, isVirtual, access = null, offset, offsetSource, SourceType.ANALYSIS)
+    }
+}
 
 /**
  * A class as a recovery pass knows it: its name, the namespace built for it if any, and its direct bases.
@@ -127,7 +139,7 @@ interface MemberDecl {
 data class ClassHierarchyRecords(var classes: Map<Long, Entry> = emptyMap()) : CustomOption {
     /**
      * A direct base: its class's [namespaceId], or only [name] if none was built, its [offset] if known, and who
-     * stated it ([source]); a record written before that was kept goes by the debug info's or RTTI's.
+     * stated it. A record written without a [source] is the debug info's or RTTI's.
      */
     @Serializable
     data class Base(
@@ -271,7 +283,7 @@ data class MemberAttrs(
          */
         fun Function.recordPlaced(structor: StructorRole?, virtual: Boolean) {
             val old = program.memberAttrs(entryPoint)
-            if (old?.source == SourceType.IMPORTED || old?.source == SourceType.USER_DEFINED) return
+            if (old?.source?.isStated == true) return
             val virt = VirtKind.VIRTUAL.takeIf { virtual } ?: old?.virt
             program.writeMember(
                 entryPoint,

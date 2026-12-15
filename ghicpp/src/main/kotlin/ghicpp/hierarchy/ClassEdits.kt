@@ -95,9 +95,21 @@ internal fun ClassHierarchy.derivesFrom(cls: ClassView, ancestor: ClassView): Bo
     return false
 }
 
-/** What a class's bases come from when that is worth a warning before changing them: null if nothing solid. */
-internal fun ClassView.solidSource(): String? =
-    origin.desc.removePrefix("from ").takeIf { origin.baseSource == SourceType.IMPORTED }
+/** Who stated each of a class's bases, or for a class that lists none, who stated that it has none. */
+private val ClassView.baseSources get() = bases.map { it.source }.ifEmpty { listOf(origin.baseSource) }
+
+/**
+ * What a class's bases come from when that is worth a warning before changing them: null if nothing solid. A hand
+ * edit keeps the imported bases it did not change.
+ */
+internal fun ClassView.solidSource(): String? = when {
+    SourceType.IMPORTED !in baseSources -> null
+    origin == Origin.EDITED -> "its debug info or RTTI"
+    else -> origin.desc.removePrefix("from ")
+}
+
+/** Whether the binary or the user stated all of a class's bases, so that none is a guess or unknown. */
+internal val ClassView.basesStated get() = baseSources.all { it.isStated }
 
 /** What ties [member] to its class when that is worth a warning before moving it: null if nothing does. */
 fun Program.memberSource(member: Member): String? = when {
@@ -111,8 +123,7 @@ fun Program.memberSource(member: Member): String? = when {
 
 /**
  * Sets [owner]'s bases to [bases], by hand ([ClassHierarchyRecords.EDITS]): the class then shows these
- * whatever its debug info or typeinfo say. A base it already had keeps who stated it; one added or changed here is the
- * user's.
+ * whatever its debug info or typeinfo say.
  */
 fun Program.setBases(owner: ClassView, bases: List<BaseRef>) {
     val entries = bases.map {
@@ -122,7 +133,7 @@ fun Program.setBases(owner: ClassView, bases: List<BaseRef>) {
             it.isVirtual,
             it.access ?: Access.PUBLIC,
             it.offset,
-            it.source ?: SourceType.USER_DEFINED,
+            it.source,
         )
     }
     writeClassEdit(owner.id, ClassHierarchyRecords.Entry(owner.structId, entries))

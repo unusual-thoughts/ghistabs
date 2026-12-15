@@ -76,6 +76,7 @@ private fun Program.askClause(edit: BaseEdit, tool: PluginTool, component: Compo
                 virtual.isSelected,
                 accessBox.selectedItem as Access,
                 offsetField.value?.toLong()?.takeIf { struct != null },
+                SourceType.USER_DEFINED,
             )
             close()
         }
@@ -145,7 +146,8 @@ fun Program.moveNamespace(h: ClassHierarchy, from: List<String>, to: List<String
     val ns = namespaceAt(from) ?: return
     val parent = namespaceAt(to) ?: return
     val named = h.classes.filter { it.path.startsWith(from) }
-        .mapNotNull { c -> c.solidSource()?.let { "  ${c.qualifiedName}: $it" } }
+        .filter { it.origin.baseSource == SourceType.IMPORTED }
+        .map { "  ${it.qualifiedName}: ${it.origin.desc.removePrefix("from ")}" }
     val what = from.joinToString("::")
     if (named.isNotEmpty() &&
         !component.confirm("Move $what", "These classes' names come from:\n${named.joinToString("\n")}\nMove anyway?")

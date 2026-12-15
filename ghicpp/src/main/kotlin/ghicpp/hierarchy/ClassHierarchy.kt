@@ -39,6 +39,10 @@ import kotlinx.serialization.UseSerializers
  */
 @Serializable
 data class ClassHierarchy(val classes: List<ClassView>) {
+    /**
+     * Where a class comes from, and who stated its bases ([baseSource]). Each base the class lists says who stated
+     * it ([BaseRef.source]), so [baseSource] matters for a class that lists none: it says whether it has none.
+     */
     enum class Origin(val desc: String, val baseSource: SourceType) {
         /** Its bases set by hand, in this window: over whatever else describes it. */
         EDITED("edited by hand", SourceType.USER_DEFINED),
@@ -77,7 +81,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
     /**
      * A direct base: the class it names ([targetId]), if the program has one for it, else only its [name],
      * where it sits in the class ([offset]), for a non-virtual one whose place is known, and who stated it
-     * ([source], [ghicpp.BaseDecl.source]); null for one not stated yet, as one being set by hand.
+     * ([source]).
      */
     @Serializable
     data class BaseRef(
@@ -86,8 +90,11 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val isVirtual: Boolean,
         val access: Access?,
         val offset: Long? = null,
-        val source: SourceType? = null,
-    )
+        val source: SourceType = SourceType.IMPORTED,
+    ) {
+        constructor(name: String, targetId: Long?, base: BaseDecl) :
+            this(name, targetId, base.isVirtual, base.access, base.offset.takeUnless { base.isVirtual }, base.source)
+    }
 
     /**
      * A function or label in the class's namespace, as the Symbol Tree lists it. An overloaded function
@@ -347,15 +354,11 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
         fun basesOf(ns: GhidraClass, typeinfo: Address?, classIds: Map<Long, Long>, idOf: (List<String>) -> Long?) =
             (edits[ns.id] ?: record[ns.id])?.bases?.map { base ->
-                val target = base.namespaceId?.let(classIds::get)
                 val name = base.namespaceId?.let { (symtab.getSymbol(it)?.`object` as? Namespace)?.qualifiedName }
                     ?: base.name ?: "?"
-                val offset = base.offset.takeUnless { base.isVirtual }
-                BaseRef(name, target, base.isVirtual, base.access, offset, base.source)
-            } ?: typeinfo?.let(rtti::basesOf).orEmpty().map { base ->
-                val offset = base.offset.takeUnless { base.isVirtual }
-                val id = idOf(base.className.nameSegments)
-                BaseRef(base.className, id, base.isVirtual, base.access, offset, SourceType.IMPORTED)
+                BaseRef(name, base.namespaceId?.let(classIds::get), base)
+            } ?: typeinfo?.let(rtti::basesOf).orEmpty().map {
+                BaseRef(it.className, idOf(it.className.nameSegments), it)
             }
 
         fun classNamespaces(): Sequence<GhidraClass> = symtab.classNamespaces.asSequence()

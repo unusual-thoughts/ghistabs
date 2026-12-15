@@ -340,14 +340,12 @@ internal class BaseCandidates(
                 )
                 continue
             }
-            cls.bases += ClassBase(base, isVirtual = false, access = null, 0L, source = SourceType.ANALYSIS)
+            cls.bases += ClassBase.inferred(base, 0L)
             debug("base-inferred", "${cls.name} : ${base.name}, as ${evidenceOf(cls, base)}", cls.at)
         }
         for ((cls, offsets) in subobjects) {
             val found = offsets.mapNotNull { (offset, isVirtual) ->
-                subobjectBase(cls, offset, uses)?.let {
-                    ClassBase(it, isVirtual, access = null, offset, source = SourceType.ANALYSIS)
-                }
+                subobjectBase(cls, offset, uses)?.let { ClassBase.inferred(it, offset, isVirtual) }
             }
             // A virtual base may be one of another base's, which the complete-object constructor builds as well:
             // not while a non-virtual subobject's class is unknown, as it may be the one deriving from it.
@@ -467,7 +465,7 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         for (v in vtt) {
             if (v.built == v.base || v.built.bases.any { it.cls == v.base } || v.base.derivesFrom(v.built)) continue
             val isVirtual = v.offset in v.built.headerVbaseOffsets
-            v.built.bases += ClassBase(v.base, isVirtual, access = null, v.offset)
+            v.built.bases += ClassBase.inferred(v.base, v.offset, isVirtual)
         }
         program.nestVirtualBases(vtt)
         // A class built only inside others has no table of its own that code stores: its virtual bases are known
@@ -475,7 +473,7 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         for (v in vtt) {
             for (vb in v.virtualBases) {
                 if (v.base.bases.any { it.cls == vb } || vb.derivesFrom(v.base) || v.base.derivesFrom(vb)) continue
-                v.base.bases += ClassBase(vb, isVirtual = true, access = null, offset = null, SourceType.DEFAULT)
+                v.base.bases += ClassBase.inferred(vb, offset = null, isVirtual = true, SourceType.DEFAULT)
                 sink.debug(
                     "base-inferred-vtt",
                     "${v.base.name} : virtual ${vb.name}, off a sub-VTT",
