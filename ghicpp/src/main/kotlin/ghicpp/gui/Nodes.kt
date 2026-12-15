@@ -11,6 +11,7 @@ import ghicpp.VirtKind
 import ghicpp.gui.Hues.*
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
+import ghicpp.hierarchy.basesStated
 import ghidra.program.model.address.Address
 import ghidra.program.model.symbol.SourceType
 import java.awt.*
@@ -21,9 +22,6 @@ import javax.swing.ImageIcon
 import javax.swing.JTree
 
 internal val CLASS_ICON: Icon = GIcon("icon.plugin.symboltree.node.class")
-
-// Green: bases the binary states (stabs, RTTI) or set by hand. Grey: guessed by analysis, or none known.
-private val SOLID_BASES = setOf(SourceType.IMPORTED, SourceType.USER_DEFINED)
 
 private val NAMESPACE_ICON: Icon = GIcon("icon.plugin.symboltree.node.namespace")
 private val ROOT_ICON: Icon = GIcon("icon.plugin.symboltree.node.category.classes.closed")
@@ -182,13 +180,14 @@ class ClassNode private constructor(
     /** Set on a class filed under the class it's declared in. */
     internal var isNested = false
 
-    // UNSOURCED only for a class the program has: a base with no class at all stays a plain class.
+    // UNSOURCED (grey) marks a class whose bases are guessed or unknown. A base with no class in the program stays a
+    // plain class.
     private val kind get() = when {
         isNested -> Kind.NESTED
         edge?.isVirtual == true -> if (info?.isAbstract == true) Kind.VIRTUAL_ABSTRACT else Kind.VIRTUAL
         info?.isAbstract == true -> Kind.ABSTRACT
         info?.origin == Origin.LIBRARY -> Kind.LIBRARY
-        info != null && info.origin.baseSource !in SOLID_BASES -> Kind.UNSOURCED
+        info != null && !info.basesStated -> Kind.UNSOURCED
         else -> Kind.NORMAL
     }
 
@@ -220,10 +219,10 @@ class ClassNode private constructor(
             append(if (inverted) "<br>holds it at 0x" else "<br>at offset 0x").append(it.toString(HEX))
         }
         when (edge?.source) {
-            SourceType.ANALYSIS -> append("<br>base inferred off the code")
-            SourceType.USER_DEFINED -> append("<br>base set by hand")
-            else -> {}
-        }
+            SourceType.ANALYSIS -> "inferred from the code"
+            SourceType.USER_DEFINED -> "set by hand"
+            else -> null
+        }?.let { append("<br>base ").append(it) }
         info?.size?.let { append("<br>size 0x").append(it.toString(HEX)) }
         info?.vftable?.let { append("<br>vftable at ").append(it) }
         if (info?.vftable == null) info?.typeinfo?.let { append("<br>typeinfo at ").append(it) }
