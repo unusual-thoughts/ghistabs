@@ -273,18 +273,19 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         cls.bases.isEmpty() && derivedOf(cls).isEmpty()
 
     companion object {
-        /**
-         * [program]'s classes. [hasStabs] tells the stabs import's class record from the class pass's,
-         * which records classes too on a binary with none; the stabs stages know, this layer doesn't.
-         */
-        fun of(program: Program, hasStabs: Boolean): ClassHierarchy = Builder(program, hasStabs).build()
+        /** [program]'s classes. */
+        fun of(program: Program): ClassHierarchy = Builder(program).build()
     }
 
-    private class Builder(val program: Program, val hasStabs: Boolean) {
+    private class Builder(val program: Program) {
         val symtab: SymbolTable = program.symbolTable
         val record = program.readClassRecord().orEmpty()
         val rtti = TypeinfoReader(program)
         val edits = program.readClassEdits()
+
+        // Whether an installed source other than the RTTI, such as a debug-info import, wrote the class record: the
+        // class pass records classes too on a binary with none.
+        val described = ClassRecordSource.describedElsewhere(program)
 
         // `_ZTI` objects by the class they describe, off the mangled label or, once Ghidra's demangler
         // ran, its `typeinfo` label in the class's namespace.
@@ -328,8 +329,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                     origin = when {
                         ns.id in edits -> Origin.EDITED
                         typeDescriptor != null && ns.id in record -> Origin.MSVC_RTTI
-                        typeinfo != null && ns.id in record && !hasStabs -> Origin.ITANIUM_RTTI
-                        ns.id in record && hasStabs -> Origin.STABS
+                        typeinfo != null && ns.id in record && !described -> Origin.ITANIUM_RTTI
+                        ns.id in record && described -> Origin.STABS
                         ns.id in record -> Origin.INFERRED
                         typeinfo != null -> Origin.SWEPT_RTTI
                         vftable != null -> Origin.SWEPT

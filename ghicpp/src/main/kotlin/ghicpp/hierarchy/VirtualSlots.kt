@@ -404,7 +404,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
 
 /** Types [this]'s pure virtual slots off their overrides ([VirtualSlots.typePureSlots]), counted to [sink]. */
 fun Program.typePureSlots(sink: DiagnosticSink) {
-    val typed = VirtualSlots(this, ClassHierarchy.of(this, ClassRecordSource.describedElsewhere(this))).typePureSlots()
+    val typed = VirtualSlots(this, ClassHierarchy.of(this)).typePureSlots()
     if (typed > 0) sink.debug("vftable-pure-slot-typed", count = typed.toLong())
 }
 

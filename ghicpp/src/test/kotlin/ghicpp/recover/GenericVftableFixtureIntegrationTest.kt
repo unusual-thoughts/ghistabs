@@ -160,7 +160,7 @@ class GenericVftableFixtureIntegrationTest : AbstractGhidraHeadlessIntegrationTe
      */
     @Test
     fun `a secondary table's slots override those of the base it is for`() {
-        val hierarchy = ClassHierarchy.of(program, hasStabs = false)
+        val hierarchy = ClassHierarchy.of(program)
         val slots = VirtualSlots(program, hierarchy)
         val label = hierarchy.classes.single { it.vftable == addr(0x6bf0L) }
         val forNamed = slots.slotsOf(label).filter { it.table == addr(0x6c28L) }

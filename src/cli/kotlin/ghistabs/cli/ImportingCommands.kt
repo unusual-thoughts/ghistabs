@@ -28,7 +28,6 @@ import ghistabs.importer.ImportOptions.Companion.VFPTR_MODEL
 import ghistabs.importer.ImportOptions.Companion.isStabsDone
 import ghistabs.importer.ImportOptions.Companion.markStabsDone
 import ghistabs.importer.import
-import ghistabs.parse.StabReader
 import java.io.File
 
 /** Runs the whole import, and so is the only thing the import's own options mean anything to. */
@@ -105,7 +104,7 @@ internal abstract class ImportingCommand(name: String) : StabsCommand(name = nam
             shared.dumpRegistry(it)
             shared.dumpDegradations(diagnostics)
             classHierarchyJson?.let { file ->
-                ClassHierarchy.of(program, StabReader.hasStabs(program)).also { hierarchy ->
+                ClassHierarchy.of(program).also { hierarchy ->
                     file.writeDump(hierarchy)
                     log("class-hierarchy", "wrote ${hierarchy.classes.size} classes to $file")
                 }

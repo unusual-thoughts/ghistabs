@@ -218,7 +218,7 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
     @Test
     fun `the window shows which constructor or destructor a member is`() {
         // The class pass names `Circle`'s two constructors; this build's destructors stay `FUN_`s.
-        val circle = ClassHierarchy.of(program, hasStabs = false).classes.single { it.qualifiedName == "Circle" }
+        val circle = ClassHierarchy.of(program).classes.single { it.qualifiedName == "Circle" }
         circle.members.filter { it.msvcStructor != null }.map { it.label } mustBe
             listOf("Circle(int) [constructor]", "Circle(undefined8) [constructor]")
         MsvcStructor.ofName("~Circle", "Circle") mustBe MsvcStructor.DESTRUCTOR
@@ -244,7 +244,7 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
 
     @Test
     fun `renaming a virtual slot renames every override of it and its field in every vftable`() = program.rolledBack {
-        val h = ClassHierarchy.of(program, hasStabs = false)
+        val h = ClassHierarchy.of(program)
         val slots = VirtualSlots(program, h)
         // `Rect::area`, the second slot of `Rect`'s table: `Shape`'s pure `area`, `Circle`'s and `Label`'s too.
         val area = slots.target(slots.slotsOf(h.classes.single { it.qualifiedName == "Rect" })[1])!!
@@ -262,7 +262,7 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
     @Test
     fun `applying slot names names a class's slots, or a method's, after the functions they hold`() =
         program.rolledBack {
-            val h = ClassHierarchy.of(program, hasStabs = false)
+            val h = ClassHierarchy.of(program)
             val slots = VirtualSlots(program, h)
             val rect = h.classes.single { it.qualifiedName == "Rect" }
             // `Rect::perim`, its fourth slot, inherited by `Label`.
@@ -277,14 +277,14 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
 
     @Test
     fun `renaming a class renames its own fields' struct and the field holding it`() = program.rolledBack {
-        val h = ClassHierarchy.of(program, hasStabs = false)
+        val h = ClassHierarchy.of(program)
         program.renameClass(h, h.classes.single { it.qualifiedName == "Label" }, "Tag") mustBe emptyList()
         program.layout("Tag").last() mustBe (36 to "_data: Tag_data")
     }
 
     @Test
     fun `making a split base virtual and back renames its field and keeps the layout`() = program.rolledBack {
-        val h = ClassHierarchy.of(program, hasStabs = false)
+        val h = ClassHierarchy.of(program)
         val (label, rect) = listOf("Label", "Rect").map { n -> h.classes.single { it.qualifiedName == n } }
         val before = program.layout("Label")
         program.respellBase(label, rect, isVirtual = true, baseCount = 2).mustBeTrue()
@@ -295,7 +295,7 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
 
     @Test
     fun `renaming a destructor slot names each class's scalar deleting destructor`() = program.rolledBack {
-        val h = ClassHierarchy.of(program, hasStabs = false)
+        val h = ClassHierarchy.of(program)
         val slots = VirtualSlots(program, h)
         fun cls(name: String) = h.classes.single { it.qualifiedName == name }
         val dtor = slots.target(slots.slotsOf(cls("Rect"))[0])!!
