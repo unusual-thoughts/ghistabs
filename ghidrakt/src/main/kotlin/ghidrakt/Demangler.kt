@@ -102,13 +102,14 @@ object Demangler {
      *
      * Ghidra's `ConversionOperatorHandler` strips the template arguments off the namespace it builds, so
      * `GetValueHelperClass<A,B>::operator bool()` lands in plain `GetValueHelperClass`. Its scope is read
-     * again from the demangled text, as an ordinary member of that scope, by Ghidra's own parser.
+     * again from the demangled text, as an ordinary member of that scope, by Ghidra's own parser, without the
+     * standard replacements that its two-argument `parse` applies.
      */
     fun namespaces(mangled: String): List<String> {
         val obj = of(mangled) ?: return emptyList()
         val scope = obj.originalDemangled.orEmpty().substringBeforeLast("::operator ", "")
         if (!obj.name.startsWith(CONVERSION_OPERATOR) || '<' !in scope) return obj.namespaces
-        return runCatching { GnuDemanglerParser().parse(mangled, "$scope::member()") }
+        return runCatching { GnuDemanglerParser().parse(mangled, "$scope::member()", false) }
             .getOrNull()?.namespaces.orEmpty()
     }
 
