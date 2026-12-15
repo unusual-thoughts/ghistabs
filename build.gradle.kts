@@ -15,6 +15,7 @@ plugins {
 dependencies {
     implementation(project(":ghicpp"))
     testImplementation(testFixtures(project(":ghidrakt")))
+    testImplementation(testFixtures(project(":ghicpp")))
     testImplementation(libs.bundles.junit) // jupiter + junit4, the latter for Ghidra's test harness
     testRuntimeOnly(libs.junit.platform.launcher)
     // Only the CLI and tests serialize, so `-json` isn't shipped. `-core` must be: the plugin caches
@@ -34,7 +35,7 @@ tasks.processTestResources {
 }
 
 tasks.test {
-    useJUnitPlatform { excludeTags("integration", "probe", "audit") }
+    useJUnitPlatform { excludeTags("integration", "probe", "audit", "truth") }
     testLogging {
         events("passed", "skipped", "failed")
     }
