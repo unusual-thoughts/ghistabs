@@ -1,0 +1,21 @@
+{
+    "abstract-fn": 120,
+    "abstract-fp": 0,
+    "abstract-tp": 127,
+    "base-access-fn": 0,
+    "base-access-fp": 0,
+    "base-access-tp": 589,
+    "bases-fn": 21,
+    "bases-fp": 128,
+    "bases-tp": 589,
+    "class-splits-fn": 0,
+    "class-splits-fp": 183,
+    "class-splits-tp": 788,
+    "classes-fn": 94,
+    "classes-fp": 196,
+    "classes-tp": 971,
+    "polymorphic-classes-fn": 9,
+    "polymorphic-classes-fp": 0,
+    "polymorphic-classes-tp": 525,
+    "vfunctions-unattached": 1225
+}
