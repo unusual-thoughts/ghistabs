@@ -82,6 +82,8 @@ class PlaceBaseIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         }
     }
 
-    private fun view(id: Long, name: String, structId: Long) =
-        ClassView(id, listOf(name), Origin.EDITED, null, null, null, structId, name, false, emptyList(), emptyList())
+    private fun view(id: Long, name: String, structId: Long) = ClassView(
+        id, listOf(name), Origin.SWEPT, null, null, null, structId, name, false, emptyList(), emptyList(),
+        basesEdited = true,
+    )
 }

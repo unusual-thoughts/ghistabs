@@ -96,17 +96,12 @@ internal fun ClassHierarchy.derivesFrom(cls: ClassView, ancestor: ClassView): Bo
 }
 
 /** Who stated each of a class's bases, or for a class that lists none, who stated that it has none. */
-private val ClassView.baseSources get() = bases.map { it.source }.ifEmpty { listOf(origin.baseSource) }
+private val ClassView.baseSources
+    get() = bases.map { it.source }.ifEmpty { listOf(if (basesEdited) SourceType.USER_DEFINED else origin.baseSource) }
 
-/**
- * What a class's bases come from when that is worth a warning before changing them: null if nothing solid. A hand
- * edit keeps the imported bases it did not change.
- */
-internal fun ClassView.solidSource(): String? = when {
-    SourceType.IMPORTED !in baseSources -> null
-    origin == Origin.EDITED -> "its debug info or RTTI"
-    else -> origin.desc.removePrefix("from ")
-}
+/** What a class's bases come from when that is worth a warning before changing them: null if nothing solid. */
+internal fun ClassView.solidSource(): String? =
+    origin.desc.removePrefix("from ").takeIf { SourceType.IMPORTED in baseSources }
 
 /** Whether the binary or the user stated all of a class's bases, so that none is a guess or unknown. */
 internal val ClassView.basesStated get() = baseSources.all { it.isStated }

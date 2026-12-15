@@ -333,6 +333,8 @@ internal fun Program.statusLine(hierarchy: ClassHierarchy): String {
             Origin.entries.mapNotNull { origin -> byOrigin[origin]?.let { "$it ${origin.desc}" } }
                 .ifEmpty { listOf("no classes") }.joinToString(", "),
         )
+        val edited = hierarchy.classes.count { it.basesEdited }
+        if (edited > 0) append(", $edited edited by hand")
         val empty = hierarchy.classes.count(hierarchy::isEmpty)
         if (empty > 0) append(", $empty empty")
         staleNote()?.let { append(" ($it)") }

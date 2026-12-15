@@ -44,9 +44,6 @@ data class ClassHierarchy(val classes: List<ClassView>) {
      * it ([BaseRef.source]), so [baseSource] matters for a class that lists none: it says whether it has none.
      */
     enum class Origin(val desc: String, val baseSource: SourceType) {
-        /** Its bases set by hand, in this window: over whatever else describes it. */
-        EDITED("edited by hand", SourceType.USER_DEFINED),
-
         /** Described by the stabs: the import recorded its bases. */
         STABS("from stabs", SourceType.IMPORTED),
 
@@ -198,6 +195,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val size: Long? = null,
         /** The slots of its vftables a base's function fills, in slot order, each function once. */
         val inherited: List<InheritedSlot> = emptyList(),
+        /** Its bases are set by hand ([ghicpp.ClassHierarchyRecords.EDITS]), over whatever its origin says. */
+        val basesEdited: Boolean = false,
     ) {
         val name: String get() = path.last()
         val qualifiedName: String get() = path.joinToString("::")
@@ -327,7 +326,6 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                     id = ns.id,
                     path = path,
                     origin = when {
-                        ns.id in edits -> Origin.EDITED
                         typeDescriptor != null && ns.id in record -> Origin.MSVC_RTTI
                         typeinfo != null && ns.id in record && !described -> Origin.ITANIUM_RTTI
                         ns.id in record && described -> Origin.STABS
@@ -346,6 +344,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                     members = membersOf(ns, group - ns),
                     bases = basesOf(ns, typeinfo, idOf) { path -> byPath[path]?.id },
                     size = struct?.takeUnless { it.isZeroLength }?.length?.toLong(),
+                    basesEdited = ns.id in edits,
                 )
             }
             val built = ClassHierarchy(classes.sortedBy { it.qualifiedName })

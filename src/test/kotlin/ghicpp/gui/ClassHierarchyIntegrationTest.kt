@@ -291,7 +291,8 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         }
 
         val after = ClassHierarchy.of(program).cls("Circle")
-        after.origin mustBe Origin.EDITED
+        after.origin mustBe Origin.STABS
+        after.basesEdited.mustBeTrue()
         after.baseSpelling() mustBe listOf("public Shape", "protected Named")
         val field = struct().getComponentContaining(end)
         field.offset mustBe end
