@@ -185,13 +185,19 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
         )
     }
 
-    /** DWARF leaves out the access a declaration has by default: private in a `class`, public otherwise. */
+    /**
+     * DWARF leaves out the access a declaration has by default: from version 3, private in a `class` and public
+     * otherwise; in version 2, private for a base and public for a member, whatever the class's keyword.
+     */
     private fun DIEAggregate.access(owner: DIEAggregate?) = when (getUnsignedLong(DW_AT_accessibility, 0)) {
         1L -> Access.PUBLIC
         2L -> Access.PROTECTED
         3L -> Access.PRIVATE
-        else -> if (owner?.tag == DW_TAG_class_type) Access.PRIVATE else Access.PUBLIC
+        else -> if (privateByDefault(owner)) Access.PRIVATE else Access.PUBLIC
     }
+
+    private fun DIEAggregate.privateByDefault(owner: DIEAggregate?) =
+        if (compilationUnit.dwarfVersion < 3) tag == DW_TAG_inheritance else owner?.tag == DW_TAG_class_type
 
     /**
      * Where Ghidra's DWARF import filed [cls]'s struct. It names the struct under `/DWARF/_UNCATEGORIZED_`, then
