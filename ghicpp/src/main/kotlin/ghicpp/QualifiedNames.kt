@@ -68,13 +68,17 @@ fun canonTemplateName(name: String): String = TEMPLATE_PUNCT.replace(name.trim()
  * This qualified name as the demangler spells it, whatever spelled it: no space nor underscore around a template's
  * `<`, `>` and `,`, no suffix on an integer argument, and a string by its typedef. DWARF names a template `A<B, 24>`,
  * `A<B,_24>` once a Ghidra name, and a string `basic_string<char, std::char_traits<char>, …>`, where the demangler
- * writes `A<B,24u>` and `string`. A key to compare names by: it loses what tells `24` from `24u`.
+ * writes `A<B,24u>` and `string`. Ghidra names an anonymous namespace from DWARF by its offset,
+ * `anon_unknown.dwarf_1c6448`, which the demangler calls `(anonymous_namespace)`. A key to compare names by: it
+ * loses what tells `24` from `24u`, and one anonymous namespace from another.
  */
 val String.spelled: String get() =
     replace(SPACING, "$1").replace(INTEGER_SUFFIX, "$1").replace(STD_STRING, "std::__cxx11::string")
+        .replace(DWARF_ANONYMOUS, "(anonymous_namespace)")
 
 private val SPACING = Regex("([,<>])[ _]+|[ _]+(?=[,>])")
 private val INTEGER_SUFFIX = Regex("""\b(\d+)(?:[uU][lL]{0,2}|[lL]{1,2})\b""")
+private val DWARF_ANONYMOUS = Regex("""\banon_unknown\.dwarf_\p{XDigit}+\b""")
 private val STD_STRING = Regex.fromLiteral(
     "std::__cxx11::basic_string<char,std::char_traits<char>,std::allocator<char>>",
 )

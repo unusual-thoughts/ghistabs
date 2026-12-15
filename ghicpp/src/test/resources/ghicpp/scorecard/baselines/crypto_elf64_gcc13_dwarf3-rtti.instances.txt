@@ -1,0 +1,396 @@
+bases-fn `CryptoPP::IteratedHashWithStaticTransform<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,64u,CryptoPP::SHA384,48u,true>` of `CryptoPP::SHA384`
+bases-fn `CryptoPP::IteratedHashWithStaticTransform<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,64u,CryptoPP::SHA512,64u,true>` of `CryptoPP::SHA512`
+bases-fn `CryptoPP::SecBlock` of `CryptoPP::FixedSizeSecBlock<unsigned_char,20u,CryptoPP::AllocatorWithCleanup<unsigned_char,false>>`
+bases-fn `CryptoPP::SecBlock` of `CryptoPP::FixedSizeSecBlock<unsigned_char,64u,CryptoPP::AllocatorWithCleanup<unsigned_char,false>>`
+bases-fn `std::allocator<unsigned_long>` of `std::_Bvector_base<std::allocator<bool>>::_Bvector_impl`
+bases-fp `?CryptoPP::IteratedHashWithStaticTransform<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>,_128,_64,_CryptoPP::SHA384,_48,_true>` of `CryptoPP::SHA384`
+bases-fp `?CryptoPP::IteratedHashWithStaticTransform<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>,_128,_64,_CryptoPP::SHA512,_64,_true>` of `CryptoPP::SHA512`
+bases-fp `?std::__allocator_traits_base` of `std::allocator_traits<CryptoPP::AllocatorWithCleanup<CryptoPP::HuffmanDecoder::CodeInfo,false>>`
+bases-fp `?std::__allocator_traits_base` of `std::allocator_traits<CryptoPP::AllocatorWithCleanup<CryptoPP::HuffmanDecoder::LookupEntry,false>>`
+bases-fp `?std::allocator<long_unsigned_int>` of `std::_Bvector_base<std::allocator<bool>>::_Bvector_impl`
+bases-fp `?std::iterator<std::random_access_iterator_tag,_bool,_long_int,_bool*,_bool&>` of `std::_Bit_iterator_base`
+bases-fp `?std::iterator<std::random_access_iterator_tag,_unsigned_int,_long_int,_unsigned_int*,_unsigned_int&>` of `std::reverse_iterator<unsigned_int*>`
+bases-fp `CryptoPP::ASN1Object` of `CryptoPP::Integer`
+bases-fp `CryptoPP::AlgorithmParametersBase` of `CryptoPP::AlgorithmParametersTemplate<CryptoPP::BlockPaddingSchemeDef::BlockPaddingScheme>`
+bases-fp `CryptoPP::AlgorithmParametersBase` of `CryptoPP::AlgorithmParametersTemplate<CryptoPP::ConstByteArrayParameter>`
+bases-fp `CryptoPP::AlgorithmParametersBase` of `CryptoPP::AlgorithmParametersTemplate<CryptoPP::PrimeSelector_const*>`
+bases-fp `CryptoPP::AlgorithmParametersBase` of `CryptoPP::AlgorithmParametersTemplate<bool>`
+bases-fp `CryptoPP::AlgorithmParametersBase` of `CryptoPP::AlgorithmParametersTemplate<int>`
+bases-fp `CryptoPP::AlgorithmParametersBase` of `CryptoPP::AlgorithmParametersTemplate<int_const*>`
+bases-fp `CryptoPP::AlgorithmParametersBase` of `CryptoPP::AlgorithmParametersTemplate<unsigned_char>`
+bases-fp `CryptoPP::AlgorithmParametersBase` of `CryptoPP::AlgorithmParametersTemplate<unsigned_char_const*>`
+bases-fp `CryptoPP::AlgorithmParametersBase` of `CryptoPP::AlgorithmParametersTemplate<unsigned_int>`
+bases-fp `CryptoPP::AllocatorBase<unsigned_int>` of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,318u,CryptoPP::NullAllocator<unsigned_int>,false>`
+bases-fp `CryptoPP::AllocatorBase<unsigned_int>` of `CryptoPP::NullAllocator<unsigned_int>`
+bases-fp `CryptoPP::ArraySink` of `CryptoPP::ArrayXorSink`
+bases-fp `CryptoPP::AsymmetricAlgorithm` of `CryptoPP::KeyAgreementAlgorithm`
+bases-fp `CryptoPP::BERDecodeErr` of `CryptoPP::UnknownOID`
+bases-fp `CryptoPP::BlockCipher` of `CryptoPP::TwoBases<CryptoPP::BlockCipher,CryptoPP::DES_Info>`
+bases-fp `CryptoPP::BlockCipher` of `CryptoPP::TwoBases<CryptoPP::BlockCipher,CryptoPP::MDC_Info<CryptoPP::SHA1>>`
+bases-fp `CryptoPP::BlockCipher` of `CryptoPP::TwoBases<CryptoPP::BlockCipher,CryptoPP::Rijndael_Info>`
+bases-fp `CryptoPP::BlockOrientedCipherModeBase` of `CryptoPP::ECB_OneWay`
+bases-fp `CryptoPP::BufferedTransformation` of `CryptoPP::AutoSignaling<CryptoPP::BufferedTransformation>`
+bases-fp `CryptoPP::BufferedTransformation` of `CryptoPP::Bufferless<CryptoPP::BufferedTransformation>`
+bases-fp `CryptoPP::BufferedTransformation` of `CryptoPP::Sink`
+bases-fp `CryptoPP::Bufferless<CryptoPP::Filter>` of `CryptoPP::HashFilter`
+bases-fp `CryptoPP::Bufferless<CryptoPP::Filter>` of `CryptoPP::MeterFilter`
+bases-fp `CryptoPP::Bufferless<CryptoPP::Sink>` of `CryptoPP::MaurerRandomnessTest`
+bases-fp `CryptoPP::Bufferless<CryptoPP::Sink>` of `CryptoPP::RandomNumberSink`
+bases-fp `CryptoPP::CBC_Decryption` of `CryptoPP::CBC_CTS_Decryption`
+bases-fp `CryptoPP::CBC_Decryption` of `CryptoPP::CipherModeFinalTemplate_ExternalCipher<CryptoPP::CBC_Decryption>`
+bases-fp `CryptoPP::CBC_ModeBase` of `CryptoPP::CBC_Encryption`
+bases-fp `CryptoPP::CFB_ModePolicy` of `CryptoPP::AbstractPolicyHolder<CryptoPP::CFB_CipherAbstractPolicy,CryptoPP::CFB_ModePolicy>`
+bases-fp `CryptoPP::CipherModeBase` of `CryptoPP::ModePolicyCommonTemplate<CryptoPP::AdditiveCipherAbstractPolicy>`
+bases-fp `CryptoPP::CipherModeBase` of `CryptoPP::ModePolicyCommonTemplate<CryptoPP::CFB_CipherAbstractPolicy>`
+bases-fp `CryptoPP::Exception` of `CryptoPP::AlgorithmParametersBase::ParameterNotUsed`
+bases-fp `CryptoPP::Exception` of `CryptoPP::AuthenticatedSymmetricCipher::BadState`
+bases-fp `CryptoPP::Exception` of `CryptoPP::EqualityComparisonFilter::MismatchDetected`
+bases-fp `CryptoPP::Exception` of `CryptoPP::HashVerificationFilter::HashVerificationFailed`
+bases-fp `CryptoPP::Exception` of `CryptoPP::HuffmanDecoder::Err`
+bases-fp `CryptoPP::Exception` of `CryptoPP::Inflator::Err`
+bases-fp `CryptoPP::Exception` of `CryptoPP::Integer::DivideByZero`
+bases-fp `CryptoPP::Exception` of `CryptoPP::Integer::OpenPGPDecodeErr`
+bases-fp `CryptoPP::Exception` of `CryptoPP::Integer::RandomNumberNotFound`
+bases-fp `CryptoPP::Exception` of `CryptoPP::OS_RNG_Err`
+bases-fp `CryptoPP::Exception` of `CryptoPP::PK_SignatureScheme::InvalidKeyLength`
+bases-fp `CryptoPP::Exception` of `CryptoPP::PolynomialMod2::DivideByZero`
+bases-fp `CryptoPP::Exception` of `CryptoPP::SelfTestFailure`
+bases-fp `CryptoPP::Exception` of `CryptoPP::SignatureVerificationFilter::SignatureVerificationFailed`
+bases-fp `CryptoPP::FilterWithBufferedInput` of `CryptoPP::AuthenticatedDecryptionFilter`
+bases-fp `CryptoPP::FilterWithBufferedInput` of `CryptoPP::HashVerificationFilter`
+bases-fp `CryptoPP::FilterWithBufferedInput` of `CryptoPP::SignatureVerificationFilter`
+bases-fp `CryptoPP::FilterWithBufferedInput` of `CryptoPP::StreamTransformationFilter`
+bases-fp `CryptoPP::Filter` of `CryptoPP::AutoSignaling<CryptoPP::Filter>`
+bases-fp `CryptoPP::Filter` of `CryptoPP::CustomFlushPropagation<CryptoPP::Filter>`
+bases-fp `CryptoPP::Filter` of `CryptoPP::InputRejecting<CryptoPP::Filter>`
+bases-fp `CryptoPP::FixedSizeSecBlock<unsigned_char,32u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,true>>` of `CryptoPP::FixedSizeAlignedSecBlock<unsigned_char,32u,true>`
+bases-fp `CryptoPP::GF2NP` of `CryptoPP::GF2NT`
+bases-fp `CryptoPP::GeneratableCryptoMaterial` of `CryptoPP::CryptoParameters`
+bases-fp `CryptoPP::HMAC_Base` of `CryptoPP::SimpleKeyingInterfaceImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA1>>`
+bases-fp `CryptoPP::HMAC_Base` of `CryptoPP::SimpleKeyingInterfaceImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA224>>`
+bases-fp `CryptoPP::HMAC_Base` of `CryptoPP::SimpleKeyingInterfaceImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA256>>`
+bases-fp `CryptoPP::HMAC_Base` of `CryptoPP::SimpleKeyingInterfaceImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA384>>`
+bases-fp `CryptoPP::HMAC_Base` of `CryptoPP::SimpleKeyingInterfaceImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA512>>`
+bases-fp `CryptoPP::HashTransformation` of `CryptoPP::CRC32C`
+bases-fp `CryptoPP::HashTransformation` of `CryptoPP::IteratedHashBase<unsigned_int,CryptoPP::HashTransformation>`
+bases-fp `CryptoPP::HashTransformation` of `CryptoPP::PK_MessageAccumulator`
+bases-fp `CryptoPP::Inflator::Err` of `CryptoPP::Inflator::BadBlockErr`
+bases-fp `CryptoPP::Inflator::Err` of `CryptoPP::Inflator::BadDistanceErr`
+bases-fp `CryptoPP::Inflator::Err` of `CryptoPP::Inflator::UnexpectedEndErr`
+bases-fp `CryptoPP::InputRejecting<CryptoPP::BufferedTransformation>` of `CryptoPP::ByteQueue::Walker`
+bases-fp `CryptoPP::InvalidArgument` of `CryptoPP::BERDecodeErr`
+bases-fp `CryptoPP::InvalidArgument` of `CryptoPP::BufferedTransformation::InvalidChannelName`
+bases-fp `CryptoPP::InvalidArgument` of `CryptoPP::InvalidDerivedKeyLength`
+bases-fp `CryptoPP::InvalidArgument` of `CryptoPP::InvalidKeyLength`
+bases-fp `CryptoPP::InvalidArgument` of `CryptoPP::NameValuePairs::ValueTypeMismatch`
+bases-fp `CryptoPP::InvalidDataFormat` of `CryptoPP::DL_BadElement`
+bases-fp `CryptoPP::InvalidDataFormat` of `CryptoPP::HashInputTooLong`
+bases-fp `CryptoPP::InvalidDataFormat` of `CryptoPP::InvalidCiphertext`
+bases-fp `CryptoPP::MessageAuthenticationCode` of `CryptoPP::IteratedHashBase<unsigned_int,CryptoPP::MessageAuthenticationCode>`
+bases-fp `CryptoPP::MessageAuthenticationCode` of `CryptoPP::SimpleKeyingInterfaceImpl<CryptoPP::MessageAuthenticationCode,CryptoPP::BLAKE2s_Info>`
+bases-fp `CryptoPP::NameValuePairs` of `CryptoPP::CombinedNameValuePairs`
+bases-fp `CryptoPP::NameValuePairs` of `CryptoPP::NullNameValuePairs`
+bases-fp `CryptoPP::NotCopyable` of `CryptoPP::X917RNG`
+bases-fp `CryptoPP::NotImplemented` of `CryptoPP::BufferedTransformation::BlockingInputOnly`
+bases-fp `CryptoPP::NotImplemented` of `CryptoPP::BufferedTransformation::NoChannelSupport`
+bases-fp `CryptoPP::PKCS8PrivateKey` of `CryptoPP::DL_KeyImpl<CryptoPP::PKCS8PrivateKey,CryptoPP::DL_GroupParameters_DSA,CryptoPP::OID>`
+bases-fp `CryptoPP::PKCS8PrivateKey` of `CryptoPP::DL_KeyImpl<CryptoPP::PKCS8PrivateKey,CryptoPP::DL_GroupParameters_EC<CryptoPP::EC2N>,CryptoPP::OID>`
+bases-fp `CryptoPP::PKCS8PrivateKey` of `CryptoPP::DL_KeyImpl<CryptoPP::PKCS8PrivateKey,CryptoPP::DL_GroupParameters_EC<CryptoPP::ECP>,CryptoPP::OID>`
+bases-fp `CryptoPP::PKCS8PrivateKey` of `CryptoPP::InvertibleRSAFunction`
+bases-fp `CryptoPP::PK_EncryptionMessageEncodingMethod` of `CryptoPP::PKCS_EncryptionPaddingScheme`
+bases-fp `CryptoPP::PK_MessageAccumulatorBase` of `CryptoPP::PK_MessageAccumulatorImpl<CryptoPP::SHA1>`
+bases-fp `CryptoPP::PK_SignatureMessageEncodingMethod` of `CryptoPP::PK_DeterministicSignatureMessageEncodingMethod`
+bases-fp `CryptoPP::PK_Signer` of `CryptoPP::DL_SignatureSchemeBase<CryptoPP::PK_Signer,CryptoPP::DL_PrivateKey<CryptoPP::EC2NPoint>>`
+bases-fp `CryptoPP::PK_Signer` of `CryptoPP::DL_SignatureSchemeBase<CryptoPP::PK_Signer,CryptoPP::DL_PrivateKey<CryptoPP::ECPPoint>>`
+bases-fp `CryptoPP::PK_Signer` of `CryptoPP::DL_SignatureSchemeBase<CryptoPP::PK_Signer,CryptoPP::DL_PrivateKey<CryptoPP::Integer>>`
+bases-fp `CryptoPP::PK_Verifier` of `CryptoPP::DL_SignatureSchemeBase<CryptoPP::PK_Verifier,CryptoPP::DL_PublicKey<CryptoPP::EC2NPoint>>`
+bases-fp `CryptoPP::PK_Verifier` of `CryptoPP::DL_SignatureSchemeBase<CryptoPP::PK_Verifier,CryptoPP::DL_PublicKey<CryptoPP::ECPPoint>>`
+bases-fp `CryptoPP::PK_Verifier` of `CryptoPP::DL_SignatureSchemeBase<CryptoPP::PK_Verifier,CryptoPP::DL_PublicKey<CryptoPP::Integer>>`
+bases-fp `CryptoPP::RandomNumberGenerator` of `CryptoPP::BlockingRng`
+bases-fp `CryptoPP::RandomNumberGenerator` of `CryptoPP::ClassNullRNG`
+bases-fp `CryptoPP::RandomNumberGenerator` of `CryptoPP::KDF2_RNG`
+bases-fp `CryptoPP::RandomNumberGenerator` of `CryptoPP::LC_RNG`
+bases-fp `CryptoPP::RandomNumberGenerator` of `CryptoPP::NonblockingRng`
+bases-fp `CryptoPP::RandomNumberGenerator` of `CryptoPP::OldRandomPool`
+bases-fp `CryptoPP::RandomNumberGenerator` of `CryptoPP::X917RNG`
+bases-fp `CryptoPP::SecBlock<unsigned_char,CryptoPP::AllocatorWithCleanup<unsigned_char,false>>` of `CryptoPP::FixedSizeSecBlock<unsigned_char,20u,CryptoPP::AllocatorWithCleanup<unsigned_char,false>>`
+bases-fp `CryptoPP::SecBlock<unsigned_char,CryptoPP::AllocatorWithCleanup<unsigned_char,false>>` of `CryptoPP::FixedSizeSecBlock<unsigned_char,64u,CryptoPP::AllocatorWithCleanup<unsigned_char,false>>`
+bases-fp `CryptoPP::SimpleProxyFilter` of `CryptoPP::Base64URLEncoder`
+bases-fp `CryptoPP::Sink` of `CryptoPP::Bufferless<CryptoPP::Sink>`
+bases-fp `CryptoPP::Sink` of `CryptoPP::CustomFlushPropagation<CryptoPP::Sink>`
+bases-fp `CryptoPP::Store` of `CryptoPP::BERGeneralDecoder`
+bases-fp `CryptoPP::Store` of `CryptoPP::NullStore`
+bases-fp `CryptoPP::Store` of `CryptoPP::RandomNumberStore`
+bases-fp `CryptoPP::Store` of `CryptoPP::StringStore`
+bases-fp `CryptoPP::SymmetricCipher` of `CryptoPP::AbstractPolicyHolder<CryptoPP::AdditiveCipherAbstractPolicy,CryptoPP::SymmetricCipher>`
+bases-fp `CryptoPP::SymmetricCipher` of `CryptoPP::AbstractPolicyHolder<CryptoPP::CFB_CipherAbstractPolicy,CryptoPP::SymmetricCipher>`
+bases-fp `CryptoPP::TF_DecryptorBase` of `CryptoPP::AlgorithmImpl<CryptoPP::TF_DecryptorBase,CryptoPP::TF_ES<CryptoPP::RSA,CryptoPP::OAEP<CryptoPP::SHA1,CryptoPP::P1363_MGF1>,int>>`
+bases-fp `CryptoPP::TF_EncryptorBase` of `CryptoPP::AlgorithmImpl<CryptoPP::TF_EncryptorBase,CryptoPP::TF_ES<CryptoPP::RSA,CryptoPP::OAEP<CryptoPP::SHA1,CryptoPP::P1363_MGF1>,int>>`
+bases-fp `CryptoPP::TF_SignerBase` of `CryptoPP::AlgorithmImpl<CryptoPP::TF_SignerBase,CryptoPP::TF_SS<CryptoPP::RSA,CryptoPP::PKCS1v15,CryptoPP::SHA1,int>>`
+bases-fp `CryptoPP::TF_VerifierBase` of `CryptoPP::AlgorithmImpl<CryptoPP::TF_VerifierBase,CryptoPP::TF_SS<CryptoPP::RSA,CryptoPP::PKCS1v15,CryptoPP::SHA1,int>>`
+bases-fp `CryptoPP::TrapdoorFunctionInverse` of `CryptoPP::InvertibleRSAFunction`
+bases-fp `CryptoPP::TrapdoorFunction` of `CryptoPP::RSAFunction`
+bases-fp `CryptoPP::Unflushable<CryptoPP::Filter>` of `CryptoPP::BaseN_Decoder`
+bases-fp `CryptoPP::Unflushable<CryptoPP::Filter>` of `CryptoPP::PK_DefaultDecryptionFilter`
+bases-fp `CryptoPP::Unflushable<CryptoPP::Filter>` of `CryptoPP::PK_DefaultEncryptionFilter`
+bases-fp `CryptoPP::X509PublicKey` of `CryptoPP::DL_KeyImpl<CryptoPP::X509PublicKey,CryptoPP::DL_GroupParameters_DSA,CryptoPP::OID>`
+bases-fp `CryptoPP::X509PublicKey` of `CryptoPP::DL_KeyImpl<CryptoPP::X509PublicKey,CryptoPP::DL_GroupParameters_EC<CryptoPP::EC2N>,CryptoPP::OID>`
+bases-fp `CryptoPP::X509PublicKey` of `CryptoPP::DL_KeyImpl<CryptoPP::X509PublicKey,CryptoPP::DL_GroupParameters_EC<CryptoPP::ECP>,CryptoPP::OID>`
+bases-fp `CryptoPP::X509PublicKey` of `CryptoPP::RSAFunction`
+classes-fn `(anonymous_namespace)::InitCpu` (stabs)
+classes-fn `(anonymous_namespace)::ProjectivePoint` (stabs)
+classes-fn `CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,CryptoPP::HashTransformation>,CryptoPP::SHA384>` (stabs, vftable 0020488c)
+classes-fn `CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,CryptoPP::HashTransformation>,CryptoPP::SHA512>` (stabs, vftable 001f72a4)
+classes-fn `CryptoPP::AllocatorBase<unsigned_long_long>` (stabs)
+classes-fn `CryptoPP::AllocatorBase<unsigned_short>` (stabs)
+classes-fn `CryptoPP::AllocatorWithCleanup<unsigned_long_long,false>` (stabs)
+classes-fn `CryptoPP::AllocatorWithCleanup<unsigned_short,false>` (stabs)
+classes-fn `CryptoPP::ClonableImpl<CryptoPP::SHA384,CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,CryptoPP::HashTransformation>,CryptoPP::SHA384>>` (stabs, vftable 0020481c)
+classes-fn `CryptoPP::ClonableImpl<CryptoPP::SHA512,CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,CryptoPP::HashTransformation>,CryptoPP::SHA512>>` (stabs, vftable 001f7234)
+classes-fn `CryptoPP::FindIfNot<std::reverse_iterator<unsigned_int*>,int>(std::reverse_iterator<unsigned_int*>,std::reverse_iterator<unsigned_int*>,int_const&)::{lambda(int_const&)#1}` (stabs)
+classes-fn `CryptoPP::FindIfNot<unsigned_char*,unsigned_char>(unsigned_char*,unsigned_char*,unsigned_char_const&)::{lambda(unsigned_char_const&)#1}` (stabs)
+classes-fn `CryptoPP::FixedSizeAlignedSecBlock<unsigned_long_long,12u,true>` (stabs)
+classes-fn `CryptoPP::FixedSizeAlignedSecBlock<unsigned_long_long,16u,true>` (stabs)
+classes-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_long_long,12u,CryptoPP::NullAllocator<unsigned_long_long>,true>` (stabs)
+classes-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_long_long,16u,CryptoPP::NullAllocator<unsigned_long_long>,false>` (stabs)
+classes-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_long_long,16u,CryptoPP::NullAllocator<unsigned_long_long>,true>` (stabs)
+classes-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_long_long,25u,CryptoPP::NullAllocator<unsigned_long_long>,false>` (stabs)
+classes-fn `CryptoPP::FixedSizeSecBlock<unsigned_long_long,12u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_long_long,12u,CryptoPP::NullAllocator<unsigned_long_long>,true>>` (stabs)
+classes-fn `CryptoPP::FixedSizeSecBlock<unsigned_long_long,16u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_long_long,16u,CryptoPP::NullAllocator<unsigned_long_long>,false>>` (stabs)
+classes-fn `CryptoPP::FixedSizeSecBlock<unsigned_long_long,16u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_long_long,16u,CryptoPP::NullAllocator<unsigned_long_long>,true>>` (stabs)
+classes-fn `CryptoPP::FixedSizeSecBlock<unsigned_long_long,25u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_long_long,25u,CryptoPP::NullAllocator<unsigned_long_long>,false>>` (stabs)
+classes-fn `CryptoPP::GetBlock<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,0>,false>` (stabs)
+classes-fn `CryptoPP::GetBlock<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,0>,true>` (stabs)
+classes-fn `CryptoPP::GetBlock<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,false>` (stabs)
+classes-fn `CryptoPP::IteratedHash<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,CryptoPP::HashTransformation>` (stabs, vftable 001f7314)
+classes-fn `CryptoPP::IteratedHashBase<unsigned_long_long,CryptoPP::HashTransformation>` (stabs, vftable 001f7384)
+classes-fn `CryptoPP::IteratedHashBase<unsigned_long_long,CryptoPP::MessageAuthenticationCode>` (stabs, vftable 0020a4ac)
+classes-fn `CryptoPP::IteratedHashWithStaticTransform<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,64u,CryptoPP::SHA384,48u,true>` (stabs, vftable 002047ac)
+classes-fn `CryptoPP::IteratedHashWithStaticTransform<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,64u,CryptoPP::SHA512,64u,true>` (stabs, vftable 001f71c4)
+classes-fn `CryptoPP::NullAllocator<unsigned_long_long>` (stabs)
+classes-fn `CryptoPP::PutBlock<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,0>,true>` (stabs)
+classes-fn `CryptoPP::PutBlock<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,false>` (stabs)
+classes-fn `CryptoPP::PutBlock<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,true>` (stabs)
+classes-fn `CryptoPP::SecBlock<unsigned_int,CryptoPP::AllocatorWithCleanup<unsigned_int,false>>` (stabs)
+classes-fn `CryptoPP::SecBlock<unsigned_long_long,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_long_long,12u,CryptoPP::NullAllocator<unsigned_long_long>,true>>` (stabs)
+classes-fn `CryptoPP::SecBlock<unsigned_long_long,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_long_long,16u,CryptoPP::NullAllocator<unsigned_long_long>,false>>` (stabs)
+classes-fn `CryptoPP::SecBlock<unsigned_long_long,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_long_long,16u,CryptoPP::NullAllocator<unsigned_long_long>,true>>` (stabs)
+classes-fn `CryptoPP::SecBlock<unsigned_long_long,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_long_long,25u,CryptoPP::NullAllocator<unsigned_long_long>,false>>` (stabs)
+classes-fn `CryptoPP::SecBlock<unsigned_short,CryptoPP::AllocatorWithCleanup<unsigned_short,false>>` (stabs)
+classes-fn `__gnu_cxx::__alloc_traits<std::allocator<unsigned_long_long>,unsigned_long_long>` (stabs)
+classes-fn `__gnu_cxx::__normal_iterator<CryptoPP::EC2NPoint_const*,std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>>` (stabs)
+classes-fn `__gnu_cxx::__normal_iterator<CryptoPP::ECPPoint_const*,std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>>` (stabs)
+classes-fn `__gnu_cxx::__normal_iterator<CryptoPP::HuffmanDecoder::CodeInfo_const*,std::vector<CryptoPP::HuffmanDecoder::CodeInfo,CryptoPP::AllocatorWithCleanup<CryptoPP::HuffmanDecoder::CodeInfo,false>>>` (stabs)
+classes-fn `__gnu_cxx::__normal_iterator<CryptoPP::Integer_const*,std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>>` (stabs)
+classes-fn `__gnu_cxx::__ops::_Iter_pred<CryptoPP::FindIfNot<std::reverse_iterator<unsigned_int*>,int>(std::reverse_iterator<unsigned_int*>,std::reverse_iterator<unsigned_int*>,int_const&)::{lambda(int_const&)#1}>` (stabs)
+classes-fn `__gnu_cxx::__ops::_Iter_pred<CryptoPP::FindIfNot<unsigned_char*,unsigned_char>(unsigned_char*,unsigned_char*,unsigned_char_const&)::{lambda(unsigned_char_const&)#1}>` (stabs)
+classes-fn `std::_Deque_base<unsigned_long_long,std::allocator<unsigned_long_long>>::_Deque_impl_data` (stabs)
+classes-fn `std::_Deque_base<unsigned_long_long,std::allocator<unsigned_long_long>>::_Deque_impl` (stabs)
+classes-fn `std::_Deque_base<unsigned_long_long,std::allocator<unsigned_long_long>>` (stabs)
+classes-fn `std::_Deque_iterator<unsigned_long_long,unsigned_long_long&,unsigned_long_long*>` (stabs)
+classes-fn `std::_Deque_iterator<unsigned_long_long,unsigned_long_long_const&,unsigned_long_long_const*>` (stabs)
+classes-fn `std::__cxx11::string::_M_construct<char_const*>(char_const*,char_const*,std::forward_iterator_tag)::_Guard` (stabs)
+classes-fn `std::__new_allocator<unsigned_long>` (stabs)
+classes-fn `std::__new_allocator<unsigned_long_long*>` (stabs)
+classes-fn `std::__new_allocator<unsigned_long_long>` (stabs)
+classes-fn `std::allocator<unsigned_long>` (stabs)
+classes-fn `std::allocator<unsigned_long_long*>` (stabs)
+classes-fn `std::allocator<unsigned_long_long>` (stabs)
+classes-fn `std::allocator_traits<std::allocator<unsigned_long_long>>` (stabs)
+classes-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>` (stabs)
+classes-fn `std::move_iterator<std::_Deque_iterator<unsigned_long_long,unsigned_long_long&,unsigned_long_long*>>` (stabs)
+classes-fp invented `CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>,_128,_CryptoPP::HashTransformation>,_CryptoPP::SHA384>` (DWARF)
+classes-fp invented `CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>,_128,_CryptoPP::HashTransformation>,_CryptoPP::SHA512>` (DWARF)
+classes-fp invented `CryptoPP::AlgorithmParametersTemplate<const_CryptoPP::PrimeSelector*>` (DWARF)
+classes-fp invented `CryptoPP::AllocatorBase<__int128_unsigned>` (DWARF)
+classes-fp invented `CryptoPP::AllocatorBase<long_unsigned_int>` (DWARF)
+classes-fp invented `CryptoPP::AllocatorBase<short_unsigned_int>` (DWARF)
+classes-fp invented `CryptoPP::AllocatorWithCleanup<__int128_unsigned,_true>` (DWARF)
+classes-fp invented `CryptoPP::AllocatorWithCleanup<long_unsigned_int,_false>` (DWARF)
+classes-fp invented `CryptoPP::AllocatorWithCleanup<long_unsigned_int,_true>` (DWARF)
+classes-fp invented `CryptoPP::AllocatorWithCleanup<short_unsigned_int,_false>` (DWARF)
+classes-fp invented `CryptoPP::AuthenticatedSymmetricCipherDocumentation` (DWARF)
+classes-fp invented `CryptoPP::BLAKE2b_Info` (DWARF)
+classes-fp invented `CryptoPP::BLAKE2s_Info` (DWARF)
+classes-fp invented `CryptoPP::BlockCipherDocumentation` (DWARF)
+classes-fp invented `CryptoPP::BlockGetAndPut<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_0>,_false,_false>` (DWARF)
+classes-fp invented `CryptoPP::BlockGetAndPut<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_0>,_true,_true>` (DWARF)
+classes-fp invented `CryptoPP::BlockGetAndPut<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>,_false,_false>` (DWARF)
+classes-fp invented `CryptoPP::CBC_Mode<CryptoPP::DES_EDE3>` (DWARF)
+classes-fp invented `CryptoPP::CBC_Mode<CryptoPP::Rijndael>` (DWARF)
+classes-fp invented `CryptoPP::CFB_Mode<CryptoPP::MDC<CryptoPP::SHA1>_>` (DWARF)
+classes-fp invented `CryptoPP::CFB_Mode<CryptoPP::Rijndael>` (DWARF)
+classes-fp invented `CryptoPP::CTR_Mode<CryptoPP::Rijndael>` (DWARF)
+classes-fp invented `CryptoPP::CipherModeDocumentation` (DWARF)
+classes-fp invented `CryptoPP::ClonableImpl<CryptoPP::SHA384,_CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>,_128,_CryptoPP::HashTransformation>,_CryptoPP::SHA384>_>` (DWARF)
+classes-fp invented `CryptoPP::ClonableImpl<CryptoPP::SHA512,_CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>,_128,_CryptoPP::HashTransformation>,_CryptoPP::SHA512>_>` (DWARF)
+classes-fp invented `CryptoPP::DES_EDE2` (DWARF)
+classes-fp invented `CryptoPP::DES_EDE3` (DWARF)
+classes-fp invented `CryptoPP::DES_XEX3` (DWARF)
+classes-fp invented `CryptoPP::DES` (DWARF)
+classes-fp invented `CryptoPP::DL_KeyedSchemeOptions<CryptoPP::DL_SS<CryptoPP::DL_Keys_ECDSA<CryptoPP::EC2N>,_CryptoPP::DL_Algorithm_ECDSA<CryptoPP::EC2N>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA256,_int>,_CryptoPP::DL_Keys_ECDSA<CryptoPP::EC2N>_>` (DWARF)
+classes-fp invented `CryptoPP::DL_KeyedSchemeOptions<CryptoPP::DL_SS<CryptoPP::DL_Keys_ECDSA<CryptoPP::ECP>,_CryptoPP::DL_Algorithm_ECDSA<CryptoPP::ECP>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA256,_int>,_CryptoPP::DL_Keys_ECDSA<CryptoPP::ECP>_>` (DWARF)
+classes-fp invented `CryptoPP::DL_KeyedSchemeOptions<CryptoPP::DSA2<CryptoPP::SHA1>,_CryptoPP::DL_Keys_DSA>` (DWARF)
+classes-fp invented `CryptoPP::DL_Keys_DSA` (DWARF)
+classes-fp invented `CryptoPP::DL_Keys_ECDSA<CryptoPP::EC2N>` (DWARF)
+classes-fp invented `CryptoPP::DL_Keys_ECDSA<CryptoPP::ECP>` (DWARF)
+classes-fp invented `CryptoPP::DL_SS<CryptoPP::DL_Keys_DSA,_CryptoPP::DL_Algorithm_GDSA<CryptoPP::Integer>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA1,_CryptoPP::DSA2<CryptoPP::SHA1>_>` (DWARF)
+classes-fp invented `CryptoPP::DL_SS<CryptoPP::DL_Keys_ECDSA<CryptoPP::EC2N>,_CryptoPP::DL_Algorithm_ECDSA<CryptoPP::EC2N>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA256,_CryptoPP::DL_SS<CryptoPP::DL_Keys_ECDSA<CryptoPP::EC2N>,_CryptoPP::DL_Algorithm_ECDSA<CryptoPP::EC2N>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA256,_int>_>` (DWARF)
+classes-fp invented `CryptoPP::DL_SS<CryptoPP::DL_Keys_ECDSA<CryptoPP::ECP>,_CryptoPP::DL_Algorithm_ECDSA<CryptoPP::ECP>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA256,_CryptoPP::DL_SS<CryptoPP::DL_Keys_ECDSA<CryptoPP::ECP>,_CryptoPP::DL_Algorithm_ECDSA<CryptoPP::ECP>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA256,_int>_>` (DWARF)
+classes-fp invented `CryptoPP::DL_SchemeOptionsBase<CryptoPP::DL_SS<CryptoPP::DL_Keys_ECDSA<CryptoPP::EC2N>,_CryptoPP::DL_Algorithm_ECDSA<CryptoPP::EC2N>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA256,_int>,_CryptoPP::DL_GroupParameters_EC<CryptoPP::EC2N>_>` (DWARF)
+classes-fp invented `CryptoPP::DL_SchemeOptionsBase<CryptoPP::DL_SS<CryptoPP::DL_Keys_ECDSA<CryptoPP::ECP>,_CryptoPP::DL_Algorithm_ECDSA<CryptoPP::ECP>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA256,_int>,_CryptoPP::DL_GroupParameters_EC<CryptoPP::ECP>_>` (DWARF)
+classes-fp invented `CryptoPP::DL_SchemeOptionsBase<CryptoPP::DSA2<CryptoPP::SHA1>,_CryptoPP::DL_GroupParameters_DSA>` (DWARF)
+classes-fp invented `CryptoPP::DL_SignatureSchemeOptions<CryptoPP::DL_SS<CryptoPP::DL_Keys_ECDSA<CryptoPP::EC2N>,_CryptoPP::DL_Algorithm_ECDSA<CryptoPP::EC2N>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA256,_int>,_CryptoPP::DL_Keys_ECDSA<CryptoPP::EC2N>,_CryptoPP::DL_Algorithm_ECDSA<CryptoPP::EC2N>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA256>` (DWARF)
+classes-fp invented `CryptoPP::DL_SignatureSchemeOptions<CryptoPP::DL_SS<CryptoPP::DL_Keys_ECDSA<CryptoPP::ECP>,_CryptoPP::DL_Algorithm_ECDSA<CryptoPP::ECP>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA256,_int>,_CryptoPP::DL_Keys_ECDSA<CryptoPP::ECP>,_CryptoPP::DL_Algorithm_ECDSA<CryptoPP::ECP>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA256>` (DWARF)
+classes-fp invented `CryptoPP::DL_SignatureSchemeOptions<CryptoPP::DSA2<CryptoPP::SHA1>,_CryptoPP::DL_Keys_DSA,_CryptoPP::DL_Algorithm_GDSA<CryptoPP::Integer>,_CryptoPP::DL_SignatureMessageEncodingMethod_DSA,_CryptoPP::SHA1>` (DWARF)
+classes-fp invented `CryptoPP::ECDSA<CryptoPP::EC2N,_CryptoPP::SHA256>` (DWARF)
+classes-fp invented `CryptoPP::ECDSA<CryptoPP::ECP,_CryptoPP::SHA256>` (DWARF)
+classes-fp invented `CryptoPP::EnumToType<CryptoPP::ByteOrder,_0>` (DWARF)
+classes-fp invented `CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>` (DWARF)
+classes-fp invented `CryptoPP::EnumToType<CryptoPP::CofactorMultiplicationOption,_0>` (DWARF)
+classes-fp invented `CryptoPP::FixedSizeAlignedSecBlock<long_unsigned_int,_12,_true>` (DWARF)
+classes-fp invented `CryptoPP::FixedSizeAlignedSecBlock<long_unsigned_int,_16,_true>` (DWARF)
+classes-fp invented `CryptoPP::FixedSizeAllocatorWithCleanup<long_unsigned_int,_12,_CryptoPP::NullAllocator<long_unsigned_int>,_true>` (DWARF)
+classes-fp invented `CryptoPP::FixedSizeAllocatorWithCleanup<long_unsigned_int,_16,_CryptoPP::NullAllocator<long_unsigned_int>,_false>` (DWARF)
+classes-fp invented `CryptoPP::FixedSizeAllocatorWithCleanup<long_unsigned_int,_16,_CryptoPP::NullAllocator<long_unsigned_int>,_true>` (DWARF)
+classes-fp invented `CryptoPP::FixedSizeAllocatorWithCleanup<long_unsigned_int,_25,_CryptoPP::NullAllocator<long_unsigned_int>,_false>` (DWARF)
+classes-fp invented `CryptoPP::FixedSizeSecBlock<long_unsigned_int,_12,_CryptoPP::FixedSizeAllocatorWithCleanup<long_unsigned_int,_12,_CryptoPP::NullAllocator<long_unsigned_int>,_true>_>` (DWARF)
+classes-fp invented `CryptoPP::FixedSizeSecBlock<long_unsigned_int,_16,_CryptoPP::FixedSizeAllocatorWithCleanup<long_unsigned_int,_16,_CryptoPP::NullAllocator<long_unsigned_int>,_false>_>` (DWARF)
+classes-fp invented `CryptoPP::FixedSizeSecBlock<long_unsigned_int,_16,_CryptoPP::FixedSizeAllocatorWithCleanup<long_unsigned_int,_16,_CryptoPP::NullAllocator<long_unsigned_int>,_true>_>` (DWARF)
+classes-fp invented `CryptoPP::FixedSizeSecBlock<long_unsigned_int,_25,_CryptoPP::FixedSizeAllocatorWithCleanup<long_unsigned_int,_25,_CryptoPP::NullAllocator<long_unsigned_int>,_false>_>` (DWARF)
+classes-fp invented `CryptoPP::GCM<CryptoPP::Rijndael,_(CryptoPP::GCM_TablesOption)0>` (DWARF)
+classes-fp invented `CryptoPP::GetBlock<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_0>,_false>` (DWARF)
+classes-fp invented `CryptoPP::GetBlock<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_0>,_true>` (DWARF)
+classes-fp invented `CryptoPP::GetBlock<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>,_false>` (DWARF)
+classes-fp invented `CryptoPP::IteratedHash<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>,_128,_CryptoPP::HashTransformation>` (DWARF)
+classes-fp invented `CryptoPP::IteratedHashBase<long_unsigned_int,_CryptoPP::HashTransformation>` (DWARF)
+classes-fp invented `CryptoPP::IteratedHashBase<long_unsigned_int,_CryptoPP::MessageAuthenticationCode>` (DWARF)
+classes-fp invented `CryptoPP::IteratedHashWithStaticTransform<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>,_128,_64,_CryptoPP::SHA384,_48,_true>` (DWARF)
+classes-fp invented `CryptoPP::IteratedHashWithStaticTransform<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>,_128,_64,_CryptoPP::SHA512,_64,_true>` (DWARF)
+classes-fp invented `CryptoPP::MDC<CryptoPP::SHA1>` (DWARF)
+classes-fp invented `CryptoPP::NullAllocator<long_unsigned_int>` (DWARF)
+classes-fp invented `CryptoPP::P1363_KDF2<CryptoPP::SHA1>` (DWARF)
+classes-fp invented `CryptoPP::PKCS1v15` (DWARF)
+classes-fp invented `CryptoPP::PSS` (DWARF)
+classes-fp invented `CryptoPP::PutBlock<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_0>,_true>` (DWARF)
+classes-fp invented `CryptoPP::PutBlock<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>,_false>` (DWARF)
+classes-fp invented `CryptoPP::PutBlock<long_unsigned_int,_CryptoPP::EnumToType<CryptoPP::ByteOrder,_1>,_true>` (DWARF)
+classes-fp invented `CryptoPP::RSA` (DWARF)
+classes-fp invented `CryptoPP::Rijndael` (DWARF)
+classes-fp invented `CryptoPP::SafeShifter<true>` (DWARF)
+classes-fp invented `CryptoPP::SecBlock<long_unsigned_int,_CryptoPP::AllocatorWithCleanup<long_unsigned_int,_false>_>` (DWARF)
+classes-fp invented `CryptoPP::SecBlock<long_unsigned_int,_CryptoPP::AllocatorWithCleanup<long_unsigned_int,_true>_>` (DWARF)
+classes-fp invented `CryptoPP::SecBlock<long_unsigned_int,_CryptoPP::FixedSizeAllocatorWithCleanup<long_unsigned_int,_12,_CryptoPP::NullAllocator<long_unsigned_int>,_true>_>` (DWARF)
+classes-fp invented `CryptoPP::SecBlock<long_unsigned_int,_CryptoPP::FixedSizeAllocatorWithCleanup<long_unsigned_int,_16,_CryptoPP::NullAllocator<long_unsigned_int>,_false>_>` (DWARF)
+classes-fp invented `CryptoPP::SecBlock<long_unsigned_int,_CryptoPP::FixedSizeAllocatorWithCleanup<long_unsigned_int,_16,_CryptoPP::NullAllocator<long_unsigned_int>,_true>_>` (DWARF)
+classes-fp invented `CryptoPP::SecBlock<long_unsigned_int,_CryptoPP::FixedSizeAllocatorWithCleanup<long_unsigned_int,_25,_CryptoPP::NullAllocator<long_unsigned_int>,_false>_>` (DWARF)
+classes-fp invented `CryptoPP::SecBlock<short_unsigned_int,_CryptoPP::AllocatorWithCleanup<short_unsigned_int,_false>_>` (DWARF)
+classes-fp invented `CryptoPP::SignatureStandard` (DWARF)
+classes-fp invented `CryptoPP::SymmetricCipherDocumentation` (DWARF)
+classes-fp invented `CryptoPP::TF_CryptoSchemeOptions<CryptoPP::TF_SS<CryptoPP::RSA,_CryptoPP::PKCS1v15,_CryptoPP::SHA1,_int>,_CryptoPP::RSA,_CryptoPP::PKCS1v15_SignatureMessageEncodingMethod>` (DWARF)
+classes-fp invented `CryptoPP::TF_CryptoSchemeOptions<CryptoPP::TF_SS<CryptoPP::RSA,_CryptoPP::PSS,_CryptoPP::SHA256,_int>,_CryptoPP::RSA,_CryptoPP::PSSR_MEM<false,_CryptoPP::P1363_MGF1,_-1,_0,_false>_>` (DWARF)
+classes-fp invented `CryptoPP::TF_ES<CryptoPP::RSA,_CryptoPP::OAEP<CryptoPP::SHA1,_CryptoPP::P1363_MGF1>,_CryptoPP::TF_ES<CryptoPP::RSA,_CryptoPP::OAEP<CryptoPP::SHA1,_CryptoPP::P1363_MGF1>,_int>_>` (DWARF)
+classes-fp invented `CryptoPP::TF_SS<CryptoPP::RSA,_CryptoPP::PKCS1v15,_CryptoPP::SHA1,_CryptoPP::TF_SS<CryptoPP::RSA,_CryptoPP::PKCS1v15,_CryptoPP::SHA1,_int>_>` (DWARF)
+classes-fp invented `CryptoPP::TF_SS<CryptoPP::RSA,_CryptoPP::PSS,_CryptoPP::SHA256,_CryptoPP::TF_SS<CryptoPP::RSA,_CryptoPP::PSS,_CryptoPP::SHA256,_int>_>` (DWARF)
+classes-fp invented `CryptoPP::TF_SignatureSchemeOptions<CryptoPP::TF_SS<CryptoPP::RSA,_CryptoPP::PKCS1v15,_CryptoPP::SHA1,_int>,_CryptoPP::RSA,_CryptoPP::PKCS1v15_SignatureMessageEncodingMethod,_CryptoPP::SHA1>` (DWARF)
+classes-fp invented `CryptoPP::TF_SignatureSchemeOptions<CryptoPP::TF_SS<CryptoPP::RSA,_CryptoPP::PSS,_CryptoPP::SHA256,_int>,_CryptoPP::RSA,_CryptoPP::PSSR_MEM<false,_CryptoPP::P1363_MGF1,_-1,_0,_false>,_CryptoPP::SHA256>` (DWARF)
+classes-fp invented `CryptoPP::VariableKeyLength<32,_0,_32,_1,_4,_0>` (DWARF)
+classes-fp invented `CryptoPP::VariableKeyLength<64,_0,_64,_1,_4,_0>` (DWARF)
+classes-fp invented `__gnu_cxx::__alloc_traits<std::allocator<bool>,_bool>` (DWARF)
+classes-fp invented `__gnu_cxx::__alloc_traits<std::allocator<long_unsigned_int>,_long_unsigned_int>` (DWARF)
+classes-fp invented `__gnu_cxx::__alloc_traits<std::allocator<wchar_t>,_wchar_t>` (DWARF)
+classes-fp invented `__gnu_cxx::__normal_iterator<const_CryptoPP::EC2NPoint*,_std::vector<CryptoPP::EC2NPoint,_std::allocator<CryptoPP::EC2NPoint>_>_>` (DWARF)
+classes-fp invented `__gnu_cxx::__normal_iterator<const_CryptoPP::ECPPoint*,_std::vector<CryptoPP::ECPPoint,_std::allocator<CryptoPP::ECPPoint>_>_>` (DWARF)
+classes-fp invented `__gnu_cxx::__normal_iterator<const_CryptoPP::HuffmanDecoder::CodeInfo*,_std::vector<CryptoPP::HuffmanDecoder::CodeInfo,_CryptoPP::AllocatorWithCleanup<CryptoPP::HuffmanDecoder::CodeInfo,_false>_>_>` (DWARF)
+classes-fp invented `__gnu_cxx::__normal_iterator<const_CryptoPP::Integer*,_std::vector<CryptoPP::Integer,_std::allocator<CryptoPP::Integer>_>_>` (DWARF)
+classes-fp invented `__gnu_cxx::__ops::_Iter_pred<CryptoPP::FindIfNot<std::reverse_iterator<unsigned_int*>,_int>(std::reverse_iterator<unsigned_int*>,_std::reverse_iterator<unsigned_int*>,_int_const&)::<lambda(int_const&)>_>` (DWARF)
+classes-fp invented `__gnu_cxx::__ops::_Iter_pred<CryptoPP::FindIfNot<unsigned_char*,_unsigned_char>(unsigned_char*,_unsigned_char*,_unsigned_char_const&)::<lambda(unsigned_char_const&)>_>` (DWARF)
+classes-fp invented `__gnu_cxx::char_traits<char>` (DWARF)
+classes-fp invented `anon_unknown.dwarf_2079ec::ProjectivePoint` (DWARF)
+classes-fp invented `anon_unknown.dwarf_3e259d::InitCpu` (DWARF)
+classes-fp invented `std::_Deque_base<long_unsigned_int,_std::allocator<long_unsigned_int>_>::_Deque_impl_data` (DWARF)
+classes-fp invented `std::_Deque_base<long_unsigned_int,_std::allocator<long_unsigned_int>_>::_Deque_impl` (DWARF)
+classes-fp invented `std::_Deque_base<long_unsigned_int,_std::allocator<long_unsigned_int>_>` (DWARF)
+classes-fp invented `std::_Deque_iterator<long_unsigned_int,_long_unsigned_int&,_long_unsigned_int*>` (DWARF)
+classes-fp invented `std::_Deque_iterator<long_unsigned_int,_long_unsigned_int_const&,_long_unsigned_int_const*>` (DWARF)
+classes-fp invented `std::_Destroy_aux<false>` (DWARF)
+classes-fp invented `std::_Destroy_aux<true>` (DWARF)
+classes-fp invented `std::__allocator_traits_base` (DWARF)
+classes-fp invented `std::__copy_move<false,false,std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__copy_move<false,true,std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__copy_move<true,false,std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__copy_move<true,true,std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__copy_move_backward<false,false,std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__copy_move_backward<false,true,std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__copy_move_backward<true,false,std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__copy_move_backward<true,true,std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__cxx11::basic_string<wchar_t,_std::char_traits<wchar_t>,_std::allocator<wchar_t>_>::_Alloc_hider` (DWARF)
+classes-fp invented `std::__cxx11::string::_M_construct<char_const*>::_Guard` (DWARF)
+classes-fp invented `std::__equal<true>` (DWARF)
+classes-fp invented `std::__is_arithmetic<CryptoPP::EC2NPoint>` (DWARF)
+classes-fp invented `std::__is_arithmetic<CryptoPP::ECPPoint>` (DWARF)
+classes-fp invented `std::__is_arithmetic<CryptoPP::Integer>` (DWARF)
+classes-fp invented `std::__is_arithmetic<CryptoPP::PolynomialMod2>` (DWARF)
+classes-fp invented `std::__is_arithmetic<long_unsigned_int>` (DWARF)
+classes-fp invented `std::__is_arithmetic<unsigned_char>` (DWARF)
+classes-fp invented `std::__is_arithmetic<unsigned_int>` (DWARF)
+classes-fp invented `std::__is_random_access_iter<CryptoPP::MeterFilter::MessageRange*,_std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__is_random_access_iter<long_unsigned_int*,_std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__is_random_access_iter<std::_Deque_iterator<CryptoPP::MeterFilter::MessageRange,_CryptoPP::MeterFilter::MessageRange&,_CryptoPP::MeterFilter::MessageRange*>,_std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__is_random_access_iter<std::_Deque_iterator<long_unsigned_int,_long_unsigned_int&,_long_unsigned_int*>,_std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__is_random_access_iter<std::_Deque_iterator<unsigned_int,_unsigned_int&,_unsigned_int*>,_std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__is_random_access_iter<unsigned_int*,_std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__lc_rai<std::random_access_iterator_tag,std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::__lexicographical_compare<false>` (DWARF)
+classes-fp invented `std::__new_allocator<long_unsigned_int*>` (DWARF)
+classes-fp invented `std::__new_allocator<long_unsigned_int>` (DWARF)
+classes-fp invented `std::__ptr_traits_ptr_to<CryptoPP::HuffmanDecoder::CodeInfo*,_CryptoPP::HuffmanDecoder::CodeInfo,_false>` (DWARF)
+classes-fp invented `std::__ptr_traits_ptr_to<CryptoPP::HuffmanDecoder::LookupEntry*,_CryptoPP::HuffmanDecoder::LookupEntry,_false>` (DWARF)
+classes-fp invented `std::__ptr_traits_ptr_to<CryptoPP::MeterFilter::MessageRange*,_CryptoPP::MeterFilter::MessageRange,_false>` (DWARF)
+classes-fp invented `std::__ptr_traits_ptr_to<long_unsigned_int*,_long_unsigned_int,_false>` (DWARF)
+classes-fp invented `std::__ptr_traits_ptr_to<long_unsigned_int_const*,_long_unsigned_int_const,_false>` (DWARF)
+classes-fp invented `std::__ptr_traits_ptr_to<unsigned_int*,_unsigned_int,_false>` (DWARF)
+classes-fp invented `std::__traitor<std::__is_integer<CryptoPP::EC2NPoint>,_std::__is_floating<CryptoPP::EC2NPoint>_>` (DWARF)
+classes-fp invented `std::__traitor<std::__is_integer<CryptoPP::ECPPoint>,_std::__is_floating<CryptoPP::ECPPoint>_>` (DWARF)
+classes-fp invented `std::__traitor<std::__is_integer<CryptoPP::Integer>,_std::__is_floating<CryptoPP::Integer>_>` (DWARF)
+classes-fp invented `std::__traitor<std::__is_integer<CryptoPP::PolynomialMod2>,_std::__is_floating<CryptoPP::PolynomialMod2>_>` (DWARF)
+classes-fp invented `std::__traitor<std::__is_integer<long_unsigned_int>,_std::__is_floating<long_unsigned_int>_>` (DWARF)
+classes-fp invented `std::__traitor<std::__is_integer<unsigned_char>,_std::__is_floating<unsigned_char>_>` (DWARF)
+classes-fp invented `std::__traitor<std::__is_integer<unsigned_int>,_std::__is_floating<unsigned_int>_>` (DWARF)
+classes-fp invented `std::__uninitialized_copy<false>` (DWARF)
+classes-fp invented `std::__uninitialized_default_n_1<false>` (DWARF)
+classes-fp invented `std::__uninitialized_default_n_1<true>` (DWARF)
+classes-fp invented `std::__uninitialized_fill<true>` (DWARF)
+classes-fp invented `std::__uninitialized_fill_n<false>` (DWARF)
+classes-fp invented `std::__uninitialized_fill_n<true>` (DWARF)
+classes-fp invented `std::allocator<long_unsigned_int*>` (DWARF)
+classes-fp invented `std::allocator<long_unsigned_int>` (DWARF)
+classes-fp invented `std::allocator_traits<std::allocator<bool>_>` (DWARF)
+classes-fp invented `std::allocator_traits<std::allocator<long_unsigned_int>_>` (DWARF)
+classes-fp invented `std::allocator_traits<std::allocator<wchar_t>_>` (DWARF)
+classes-fp invented `std::char_traits<char>` (DWARF)
+classes-fp invented `std::deque<long_unsigned_int,_std::allocator<long_unsigned_int>_>` (DWARF)
+classes-fp invented `std::is_base_of<std::random_access_iterator_tag,_std::random_access_iterator_tag>` (DWARF)
+classes-fp invented `std::iterator<std::random_access_iterator_tag,_bool,_long_int,_bool*,_bool&>` (DWARF)
+classes-fp invented `std::iterator<std::random_access_iterator_tag,_bool,_long_int,_bool_const*,_bool>` (DWARF)
+classes-fp invented `std::iterator<std::random_access_iterator_tag,_bool,_long_int,_std::_Bit_reference*,_std::_Bit_reference>` (DWARF)
+classes-fp invented `std::iterator<std::random_access_iterator_tag,_unsigned_int,_long_int,_unsigned_int*,_unsigned_int&>` (DWARF)
+classes-fp invented `std::move_iterator<std::_Deque_iterator<long_unsigned_int,_long_unsigned_int&,_long_unsigned_int*>_>` (DWARF)
+classes-fp invented `std::numeric_limits<long_unsigned_int>` (DWARF)
+classes-fp invented `std::numeric_limits<short_unsigned_int>` (DWARF)
+classes-fp invented `std::numeric_limits<unsigned_int>` (DWARF)
+classes-fp invented `std::pointer_traits<CryptoPP::HuffmanDecoder::CodeInfo*>` (DWARF)
+classes-fp invented `std::pointer_traits<CryptoPP::HuffmanDecoder::LookupEntry*>` (DWARF)
+classes-fp invented `std::pointer_traits<CryptoPP::MeterFilter::MessageRange*>` (DWARF)
+classes-fp invented `std::pointer_traits<long_unsigned_int*>` (DWARF)
+classes-fp invented `std::pointer_traits<long_unsigned_int_const*>` (DWARF)
+classes-fp invented `std::pointer_traits<unsigned_int*>` (DWARF)
+polymorphic-classes-fn `CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,CryptoPP::HashTransformation>,CryptoPP::SHA384>` (stabs, vftable 0020488c)
+polymorphic-classes-fn `CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,CryptoPP::HashTransformation>,CryptoPP::SHA512>` (stabs, vftable 001f72a4)
+polymorphic-classes-fn `CryptoPP::ClonableImpl<CryptoPP::SHA384,CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,CryptoPP::HashTransformation>,CryptoPP::SHA384>>` (stabs, vftable 0020481c)
+polymorphic-classes-fn `CryptoPP::ClonableImpl<CryptoPP::SHA512,CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,CryptoPP::HashTransformation>,CryptoPP::SHA512>>` (stabs, vftable 001f7234)
+polymorphic-classes-fn `CryptoPP::IteratedHash<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,CryptoPP::HashTransformation>` (stabs, vftable 001f7314)
+polymorphic-classes-fn `CryptoPP::IteratedHashBase<unsigned_long_long,CryptoPP::HashTransformation>` (stabs, vftable 001f7384)
+polymorphic-classes-fn `CryptoPP::IteratedHashBase<unsigned_long_long,CryptoPP::MessageAuthenticationCode>` (stabs, vftable 0020a4ac)
+polymorphic-classes-fn `CryptoPP::IteratedHashWithStaticTransform<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,64u,CryptoPP::SHA384,48u,true>` (stabs, vftable 002047ac)
+polymorphic-classes-fn `CryptoPP::IteratedHashWithStaticTransform<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,64u,CryptoPP::SHA512,64u,true>` (stabs, vftable 001f71c4)

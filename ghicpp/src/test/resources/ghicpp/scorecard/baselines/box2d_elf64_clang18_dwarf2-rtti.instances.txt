@@ -1,0 +1,26 @@
+base-access-fp `b2JointDef` of `b2DistanceJointDef`: non-public, is public
+base-access-fp `b2JointDef` of `b2FrictionJointDef`: non-public, is public
+base-access-fp `b2JointDef` of `b2GearJointDef`: non-public, is public
+base-access-fp `b2JointDef` of `b2MotorJointDef`: non-public, is public
+base-access-fp `b2JointDef` of `b2MouseJointDef`: non-public, is public
+base-access-fp `b2JointDef` of `b2PrismaticJointDef`: non-public, is public
+base-access-fp `b2JointDef` of `b2PulleyJointDef`: non-public, is public
+base-access-fp `b2JointDef` of `b2RevoluteJointDef`: non-public, is public
+base-access-fp `b2JointDef` of `b2WeldJointDef`: non-public, is public
+base-access-fp `b2JointDef` of `b2WheelJointDef`: non-public, is public
+bases-fp `b2Contact` of `b2ChainAndCircleContact`
+bases-fp `b2Contact` of `b2ChainAndPolygonContact`
+bases-fp `b2Contact` of `b2CircleContact`
+bases-fp `b2Contact` of `b2EdgeAndCircleContact`
+bases-fp `b2Contact` of `b2EdgeAndPolygonContact`
+bases-fp `b2Contact` of `b2PolygonAndCircleContact`
+bases-fp `b2Contact` of `b2PolygonContact`
+bases-fp `b2Joint` of `b2FrictionJoint`
+bases-fp `b2Joint` of `b2GearJoint`
+bases-fp `b2Joint` of `b2MotorJoint`
+bases-fp `b2Joint` of `b2MouseJoint`
+bases-fp `b2Joint` of `b2PrismaticJoint`
+bases-fp `b2Joint` of `b2PulleyJoint`
+bases-fp `b2Joint` of `b2RevoluteJoint`
+bases-fp `b2Joint` of `b2WeldJoint`
+bases-fp `b2Joint` of `b2WheelJoint`

@@ -44,7 +44,7 @@ class HelloScorecardIntegrationTest : ScorecardFixtureTest() {
     private companion object {
         val DWARF_ELFS = listOf("hello_elf_gcc41_dwarf2") +
             listOf("hello_elf_gcc12", "hello_elf64_gcc13", "hello_elf64_clang18").flatMap {
-                listOf("${it}_dwarf4", "${it}_dwarf5")
+                (3..5).map { v -> "${it}_dwarf$v" }
             }
     }
 }
