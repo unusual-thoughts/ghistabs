@@ -1,11 +1,8 @@
 package ghicpp
 
-import ghidra.framework.Application
-import utilities.util.FileUtilities
-
 // C++ qualified names as plain strings, as gcc writes them demangled in its debug info. These split a name into its
 // namespace and class segments, take a template's name and arguments apart, and give template arguments one
-// spelling. Only [spelled] needs Ghidra, for its demangler's table of standard typedefs.
+// spelling. None of it needs Ghidra.
 
 /**
  * A source-form qualified name split on `::`, except inside `<>` or `()`:
@@ -68,45 +65,16 @@ private val TEMPLATE_PUNCT = Regex("""\s*([<>,])\s*""")
 fun canonTemplateName(name: String): String = TEMPLATE_PUNCT.replace(name.trim()) { it.groupValues[1] }
 
 /**
- * This qualified name as Ghidra's GNU demangler spells it, whatever spelled it. A key to compare names by: it
- * loses what tells `24` from `24u`, and one anonymous namespace from another.
- *
- * DWARF names a template `A<B, 24>`, and Ghidra makes that `A<B,_24>` in a symbol name. The demangler writes
- * `A<B,24u>`. It also puts the standard library's typedefs in place of their templates, `std::__cxx11::string`
- * for `std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >`, from the table in
- * [STD_TYPEDEFS]. Ghidra names an anonymous namespace from DWARF by its offset, `anon_unknown.dwarf_1c6448`,
- * where the demangler writes `(anonymous_namespace)`.
+ * This qualified name as Ghidra's GNU demangler spells it, whatever spelled it: no space nor underscore around a
+ * template's `<`, `>` and `,`, and no suffix on an integer argument. DWARF names a template `A<B, 24>`, and Ghidra
+ * makes that `A<B,_24>` in a symbol name, where the demangler writes `A<B,24u>`. Ghidra names an anonymous
+ * namespace from DWARF by its offset, `anon_unknown.dwarf_1c6448`, where the demangler writes
+ * `(anonymous_namespace)`. A key to compare names by: it loses what tells `24` from `24u`, and one anonymous
+ * namespace from another.
  */
 val String.spelled: String get() =
-    STD_TYPEDEFS.fold(unspaced.replace(DWARF_ANONYMOUS, "(anonymous_namespace)")) { s, (find, typedef) ->
-        s.replace(find, typedef)
-    }
-
-/** No space nor underscore around a template's `<`, `>` and `,`, and no suffix on an integer argument. */
-private val String.unspaced get() = replace(SPACING, "$1").replace(INTEGER_SUFFIX, "$1")
+    replace(SPACING, "$1").replace(INTEGER_SUFFIX, "$1").replace(DWARF_ANONYMOUS, "(anonymous_namespace)")
 
 private val SPACING = Regex("([,<>])[ _]+|[ _]+(?=[,>])")
 private val INTEGER_SUFFIX = Regex("""\b(\d+)(?:[uU][lL]{0,2}|[lL]{1,2})\b""")
 private val DWARF_ANONYMOUS = Regex("""\banon_unknown\.dwarf_\p{XDigit}+\b""")
-
-/**
- * The demangler's standard replacements, each template spelling and the typedef written for it, in the order
- * the demangler applies them. Ghidra's `GnuDemanglerParser` reads them from every
- * `*.gnu.demangler.replacements.txt` in the installation, sorted by file name. Each line holds the typedef, then
- * whitespace, then the template. An entry in `std::` also holds for `std::__cxx11::` and `__gnu_cxx::`.
- */
-private val STD_TYPEDEFS: List<Pair<String, String>> by lazy {
-    Application.findFilesByExtensionInApplication(".gnu.demangler.replacements.txt").sortedBy { it.name }
-        .flatMap { FileUtilities.getLines(it) }
-        .filterNot { it.startsWith("//") || it.isBlank() }
-        .mapNotNull { line -> STD_TYPEDEF_LINE.matchEntire(line.trim())?.destructured }
-        .flatMap { (typedef, template) ->
-            val entry = template.unspaced to typedef.takeUnless { it == "\"\"" }.orEmpty().unspaced
-            listOf(entry) + listOf("std::__cxx11::", "__gnu_cxx::").mapNotNull { scope ->
-                entry.takeIf { (find, to) -> find.startsWith("std::") && to.startsWith("std::") }
-                    ?.let { (find, to) -> find.replaceFirst("std::", scope) to to.replaceFirst("std::", scope) }
-            }
-        }
-}
-
-private val STD_TYPEDEF_LINE = Regex("""(\S+)\s+(.+)""")
