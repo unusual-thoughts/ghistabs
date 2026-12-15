@@ -1,5 +1,3 @@
-base-access-fp `std::_Deque_base<std::__cxx11::string,std::allocator<std::__cxx11::string>>::_Deque_impl_data` of `std::_Deque_base<std::__cxx11::string,std::allocator<std::__cxx11::string>>::_Deque_impl`: non-public, is public
-base-access-fp `std::allocator<std::__cxx11::string>` of `std::_Deque_base<std::__cxx11::string,std::allocator<std::__cxx11::string>>::_Deque_impl`: non-public, is public
 classes-fn `__gnu_cxx::__normal_iterator<char*,std::__cxx11::string>` (stabs)
 classes-fn `std::__cxx11::string::_M_construct<char_const*>(char_const*,char_const*,std::forward_iterator_tag)::_Guard` (stabs)
 classes-fn `tinyxml2::DynArray<char_const*,10>` (stabs)

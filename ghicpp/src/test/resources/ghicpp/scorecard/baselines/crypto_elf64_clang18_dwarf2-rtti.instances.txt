@@ -14,67 +14,6 @@ abstract-fn `CryptoPP::SimpleKeyingInterfaceImpl<CryptoPP::HMAC_Base,CryptoPP::H
 abstract-fn `CryptoPP::SimpleKeyingInterfaceImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA384>>`
 abstract-fn `CryptoPP::SimpleKeyingInterfaceImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA512>>`
 abstract-fn `CryptoPP::Unflushable<CryptoPP::Multichannel<CryptoPP::Filter>>`
-base-access-fp `CryptoPP::AllocatorWithCleanup<CryptoPP::HuffmanDecoder::CodeInfo,false>` of `std::_Vector_base<CryptoPP::HuffmanDecoder::CodeInfo,CryptoPP::AllocatorWithCleanup<CryptoPP::HuffmanDecoder::CodeInfo,false>>::_Vector_impl`: non-public, is public
-base-access-fp `CryptoPP::AllocatorWithCleanup<CryptoPP::HuffmanDecoder::LookupEntry,false>` of `std::_Vector_base<CryptoPP::HuffmanDecoder::LookupEntry,CryptoPP::AllocatorWithCleanup<CryptoPP::HuffmanDecoder::LookupEntry,false>>::_Vector_impl`: non-public, is public
-base-access-fp `CryptoPP::FixedBlockSize<16u>` of `CryptoPP::Rijndael_Info`: non-public, is public
-base-access-fp `CryptoPP::FixedBlockSize<20u>` of `CryptoPP::MDC_Info<CryptoPP::SHA1>`: non-public, is public
-base-access-fp `CryptoPP::FixedBlockSize<8u>` of `CryptoPP::DES_EDE2_Info`: non-public, is public
-base-access-fp `CryptoPP::FixedBlockSize<8u>` of `CryptoPP::DES_EDE3_Info`: non-public, is public
-base-access-fp `CryptoPP::FixedBlockSize<8u>` of `CryptoPP::DES_Info`: non-public, is public
-base-access-fp `CryptoPP::FixedBlockSize<8u>` of `CryptoPP::DES_XEX3_Info`: non-public, is public
-base-access-fp `CryptoPP::FixedKeyLength<16u,4u,0u>` of `CryptoPP::DES_EDE2_Info`: non-public, is public
-base-access-fp `CryptoPP::FixedKeyLength<24u,4u,0u>` of `CryptoPP::DES_EDE3_Info`: non-public, is public
-base-access-fp `CryptoPP::FixedKeyLength<24u,4u,0u>` of `CryptoPP::DES_XEX3_Info`: non-public, is public
-base-access-fp `CryptoPP::FixedKeyLength<64u,4u,0u>` of `CryptoPP::MDC_Info<CryptoPP::SHA1>`: non-public, is public
-base-access-fp `CryptoPP::FixedKeyLength<8u,4u,0u>` of `CryptoPP::DES_Info`: non-public, is public
-base-access-fp `CryptoPP::NotImplemented` of `CryptoPP::InputRejecting<CryptoPP::BufferedTransformation>::InputRejected`: non-public, is public
-base-access-fp `CryptoPP::NotImplemented` of `CryptoPP::InputRejecting<CryptoPP::Filter>::InputRejected`: non-public, is public
-base-access-fp `CryptoPP::VariableKeyLength<16u,16u,32u,8u,4u,0u>` of `CryptoPP::Rijndael_Info`: non-public, is public
-base-access-fp `std::_Bit_iterator_base` of `std::_Bit_const_iterator`: non-public, is public
-base-access-fp `std::_Bit_iterator_base` of `std::_Bit_iterator`: non-public, is public
-base-access-fp `std::_Bvector_base<std::allocator<bool>>::_Bvector_impl_data` of `std::_Bvector_base<std::allocator<bool>>::_Bvector_impl`: non-public, is public
-base-access-fp `std::_Deque_base<unsigned_int,std::allocator<unsigned_int>>::_Deque_impl_data` of `std::_Deque_base<unsigned_int,std::allocator<unsigned_int>>::_Deque_impl`: non-public, is public
-base-access-fp `std::_Vector_base<(anonymous_namespace)::ProjectivePoint,std::allocator<(anonymous_namespace)::ProjectivePoint>>::_Vector_impl_data` of `std::_Vector_base<(anonymous_namespace)::ProjectivePoint,std::allocator<(anonymous_namespace)::ProjectivePoint>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>::_Vector_impl_data` of `std::_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>::_Vector_impl_data` of `std::_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>::_Vector_impl_data` of `std::_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>::_Vector_impl_data` of `std::_Vector_base<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::_Vector_impl_data` of `std::_Vector_base<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<CryptoPP::HuffmanDecoder::CodeInfo,CryptoPP::AllocatorWithCleanup<CryptoPP::HuffmanDecoder::CodeInfo,false>>::_Vector_impl_data` of `std::_Vector_base<CryptoPP::HuffmanDecoder::CodeInfo,CryptoPP::AllocatorWithCleanup<CryptoPP::HuffmanDecoder::CodeInfo,false>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<CryptoPP::HuffmanDecoder::LookupEntry,CryptoPP::AllocatorWithCleanup<CryptoPP::HuffmanDecoder::LookupEntry,false>>::_Vector_impl_data` of `std::_Vector_base<CryptoPP::HuffmanDecoder::LookupEntry,CryptoPP::AllocatorWithCleanup<CryptoPP::HuffmanDecoder::LookupEntry,false>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::_Vector_impl_data` of `std::_Vector_base<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>::_Vector_impl_data` of `std::_Vector_base<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<CryptoPP::WindowSlider,std::allocator<CryptoPP::WindowSlider>>::_Vector_impl_data` of `std::_Vector_base<CryptoPP::WindowSlider,std::allocator<CryptoPP::WindowSlider>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>,std::allocator<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>>>::_Vector_impl_data` of `std::_Vector_base<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>,std::allocator<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>,std::allocator<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>>>::_Vector_impl_data` of `std::_Vector_base<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>,std::allocator<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>,std::allocator<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>>>::_Vector_impl_data` of `std::_Vector_base<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>,std::allocator<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>,std::allocator<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>>>::_Vector_impl_data` of `std::_Vector_base<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>,std::allocator<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<std::vector<bool,std::allocator<bool>>,std::allocator<std::vector<bool,std::allocator<bool>>>>::_Vector_impl_data` of `std::_Vector_base<std::vector<bool,std::allocator<bool>>,std::allocator<std::vector<bool,std::allocator<bool>>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<std::vector<unsigned_int,std::allocator<unsigned_int>>,std::allocator<std::vector<unsigned_int,std::allocator<unsigned_int>>>>::_Vector_impl_data` of `std::_Vector_base<std::vector<unsigned_int,std::allocator<unsigned_int>>,std::allocator<std::vector<unsigned_int,std::allocator<unsigned_int>>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::_Vector_base<unsigned_int,std::allocator<unsigned_int>>::_Vector_impl_data` of `std::_Vector_base<unsigned_int,std::allocator<unsigned_int>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<(anonymous_namespace)::ProjectivePoint>` of `std::_Vector_base<(anonymous_namespace)::ProjectivePoint,std::allocator<(anonymous_namespace)::ProjectivePoint>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>` of `std::_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::EC2NPoint,CryptoPP::Integer>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>` of `std::_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::ECPPoint,CryptoPP::Integer>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>` of `std::_Vector_base<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>,std::allocator<CryptoPP::BaseAndExponent<CryptoPP::Integer,CryptoPP::Integer>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<CryptoPP::EC2NPoint>` of `std::_Vector_base<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<CryptoPP::ECPPoint>` of `std::_Vector_base<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<CryptoPP::Integer>` of `std::_Vector_base<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<CryptoPP::PolynomialMod2>` of `std::_Vector_base<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<CryptoPP::WindowSlider>` of `std::_Vector_base<CryptoPP::WindowSlider,std::allocator<CryptoPP::WindowSlider>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>>` of `std::_Vector_base<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>,std::allocator<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>>` of `std::_Vector_base<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>,std::allocator<std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::ECPPoint>>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>>` of `std::_Vector_base<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>,std::allocator<std::vector<CryptoPP::Integer,std::allocator<CryptoPP::Integer>>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>>` of `std::_Vector_base<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>,std::allocator<std::vector<CryptoPP::PolynomialMod2,std::allocator<CryptoPP::PolynomialMod2>>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<std::vector<bool,std::allocator<bool>>>` of `std::_Vector_base<std::vector<bool,std::allocator<bool>>,std::allocator<std::vector<bool,std::allocator<bool>>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<std::vector<unsigned_int,std::allocator<unsigned_int>>>` of `std::_Vector_base<std::vector<unsigned_int,std::allocator<unsigned_int>>,std::allocator<std::vector<unsigned_int,std::allocator<unsigned_int>>>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<unsigned_int>` of `std::_Deque_base<unsigned_int,std::allocator<unsigned_int>>::_Deque_impl`: non-public, is public
-base-access-fp `std::allocator<unsigned_int>` of `std::_Vector_base<unsigned_int,std::allocator<unsigned_int>>::_Vector_impl`: non-public, is public
-base-access-fp `std::allocator<unsigned_long>` of `std::_Bvector_base<std::allocator<bool>>::_Bvector_impl`: non-public, is public
-base-access-fp `std::allocator_traits<std::allocator<CryptoPP::EC2NPoint>>` of `__gnu_cxx::__alloc_traits<std::allocator<CryptoPP::EC2NPoint>,CryptoPP::EC2NPoint>`: non-public, is public
-base-access-fp `std::allocator_traits<std::allocator<CryptoPP::ECPPoint>>` of `__gnu_cxx::__alloc_traits<std::allocator<CryptoPP::ECPPoint>,CryptoPP::ECPPoint>`: non-public, is public
-base-access-fp `std::allocator_traits<std::allocator<CryptoPP::Integer>>` of `__gnu_cxx::__alloc_traits<std::allocator<CryptoPP::Integer>,CryptoPP::Integer>`: non-public, is public
-base-access-fp `std::allocator_traits<std::allocator<char>>` of `__gnu_cxx::__alloc_traits<std::allocator<char>,char>`: non-public, is public
-base-access-fp `std::allocator_traits<std::allocator<unsigned_int>>` of `__gnu_cxx::__alloc_traits<std::allocator<unsigned_int>,unsigned_int>`: non-public, is public
 bases-fn `CryptoPP::AlgorithmImpl<CryptoPP::SimpleKeyingInterfaceImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA1>>,CryptoPP::HMAC<CryptoPP::SHA1>>` of `CryptoPP::MessageAuthenticationCodeImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA1>>`
 bases-fn `CryptoPP::AlgorithmImpl<CryptoPP::SimpleKeyingInterfaceImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA224>>,CryptoPP::HMAC<CryptoPP::SHA224>>` of `CryptoPP::MessageAuthenticationCodeImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA224>>`
 bases-fn `CryptoPP::AlgorithmImpl<CryptoPP::SimpleKeyingInterfaceImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA384>>,CryptoPP::HMAC<CryptoPP::SHA384>>` of `CryptoPP::MessageAuthenticationCodeImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA384>>`
@@ -224,8 +163,6 @@ bases-fp `CryptoPP::X509PublicKey` of `CryptoPP::DL_KeyImpl<CryptoPP::X509Public
 bases-fp `CryptoPP::X509PublicKey` of `CryptoPP::DL_KeyImpl<CryptoPP::X509PublicKey,CryptoPP::DL_GroupParameters_EC<CryptoPP::EC2N>,CryptoPP::OID>`
 bases-fp `CryptoPP::X509PublicKey` of `CryptoPP::DL_KeyImpl<CryptoPP::X509PublicKey,CryptoPP::DL_GroupParameters_EC<CryptoPP::ECP>,CryptoPP::OID>`
 bases-fp `CryptoPP::X509PublicKey` of `CryptoPP::RSAFunction`
-classes-fn `(anonymous_namespace)::InitCpu` (stabs)
-classes-fn `(anonymous_namespace)::ProjectivePoint` (stabs)
 classes-fn `CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,CryptoPP::HashTransformation>,CryptoPP::SHA384>` (stabs, vftable 0020488c)
 classes-fn `CryptoPP::AlgorithmImpl<CryptoPP::IteratedHash<unsigned_long_long,CryptoPP::EnumToType<CryptoPP::ByteOrder,1>,128u,CryptoPP::HashTransformation>,CryptoPP::SHA512>` (stabs, vftable 001f72a4)
 classes-fn `CryptoPP::AllocatorBase<unsigned_long_long>` (stabs)
@@ -437,8 +374,6 @@ classes-fp invented `__gnu_cxx::__normal_iterator<unsigned_int_*,_std::vector<un
 classes-fp invented `__gnu_cxx::__ops::_Iter_equals_val<const_bool>` (DWARF)
 classes-fp invented `__gnu_cxx::__ops::_Iter_equals_val<const_int>` (DWARF)
 classes-fp invented `__gnu_cxx::__ops::_Iter_pred<(lambda_at_./misc.h:3192:38)>` (DWARF)
-classes-fp invented `anon_unknown.dwarf_157a4b::ProjectivePoint` (DWARF)
-classes-fp invented `anon_unknown.dwarf_2a5fa2::InitCpu` (DWARF)
 classes-fp invented `std::_Deque_base<unsigned_long,_std::allocator<unsigned_long>_>::_Deque_impl_data` (DWARF)
 classes-fp invented `std::_Deque_base<unsigned_long,_std::allocator<unsigned_long>_>::_Deque_impl` (DWARF)
 classes-fp invented `std::_Deque_base<unsigned_long,_std::allocator<unsigned_long>_>` (DWARF)

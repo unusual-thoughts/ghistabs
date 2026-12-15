@@ -136,8 +136,6 @@ bases-fp `CryptoPP::X509PublicKey` of `CryptoPP::DL_KeyImpl<CryptoPP::X509Public
 bases-fp `CryptoPP::X509PublicKey` of `CryptoPP::DL_KeyImpl<CryptoPP::X509PublicKey,CryptoPP::DL_GroupParameters_EC<CryptoPP::EC2N>,CryptoPP::OID>`
 bases-fp `CryptoPP::X509PublicKey` of `CryptoPP::DL_KeyImpl<CryptoPP::X509PublicKey,CryptoPP::DL_GroupParameters_EC<CryptoPP::ECP>,CryptoPP::OID>`
 bases-fp `CryptoPP::X509PublicKey` of `CryptoPP::RSAFunction`
-classes-fn `(anonymous_namespace)::InitCpu` (stabs)
-classes-fn `(anonymous_namespace)::ProjectivePoint` (stabs)
 classes-fn `CryptoPP::AllocatorBase<unsigned_long_long>` (stabs)
 classes-fn `CryptoPP::AllocatorBase<unsigned_short>` (stabs)
 classes-fn `CryptoPP::AllocatorWithCleanup<unsigned_long_long,false>` (stabs)
@@ -291,8 +289,6 @@ classes-fp invented `__gnu_cxx::__normal_iterator<const_CryptoPP::Integer*,_std:
 classes-fp invented `__gnu_cxx::__ops::_Iter_pred<CryptoPP::FindIfNot<std::reverse_iterator<unsigned_int*>,_int>(std::reverse_iterator<unsigned_int*>,_std::reverse_iterator<unsigned_int*>,_int_const&)::<lambda(int_const&)>_>` (DWARF)
 classes-fp invented `__gnu_cxx::__ops::_Iter_pred<CryptoPP::FindIfNot<unsigned_char*,_unsigned_char>(unsigned_char*,_unsigned_char*,_unsigned_char_const&)::<lambda(unsigned_char_const&)>_>` (DWARF)
 classes-fp invented `__gnu_cxx::char_traits<char>` (DWARF)
-classes-fp invented `anon_unknown.dwarf_1e813b::ProjectivePoint` (DWARF)
-classes-fp invented `anon_unknown.dwarf_3a9b4f::InitCpu` (DWARF)
 classes-fp invented `std::_Deque_base<long_long_unsigned_int,_std::allocator<long_long_unsigned_int>_>::_Deque_impl_data` (DWARF)
 classes-fp invented `std::_Deque_base<long_long_unsigned_int,_std::allocator<long_long_unsigned_int>_>::_Deque_impl` (DWARF)
 classes-fp invented `std::_Deque_base<long_long_unsigned_int,_std::allocator<long_long_unsigned_int>_>` (DWARF)

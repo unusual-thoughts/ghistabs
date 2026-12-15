@@ -1,13 +1,3 @@
-base-access-fp `b2JointDef` of `b2DistanceJointDef`: non-public, is public
-base-access-fp `b2JointDef` of `b2FrictionJointDef`: non-public, is public
-base-access-fp `b2JointDef` of `b2GearJointDef`: non-public, is public
-base-access-fp `b2JointDef` of `b2MotorJointDef`: non-public, is public
-base-access-fp `b2JointDef` of `b2MouseJointDef`: non-public, is public
-base-access-fp `b2JointDef` of `b2PrismaticJointDef`: non-public, is public
-base-access-fp `b2JointDef` of `b2PulleyJointDef`: non-public, is public
-base-access-fp `b2JointDef` of `b2RevoluteJointDef`: non-public, is public
-base-access-fp `b2JointDef` of `b2WeldJointDef`: non-public, is public
-base-access-fp `b2JointDef` of `b2WheelJointDef`: non-public, is public
 bases-fp `b2Contact` of `b2ChainAndCircleContact`
 bases-fp `b2Contact` of `b2ChainAndPolygonContact`
 bases-fp `b2Contact` of `b2CircleContact`
