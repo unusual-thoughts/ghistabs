@@ -12,7 +12,7 @@
     "class-splits-fp": 0,
     "class-splits-tp": 1005,
     "classes-fn": 60,
-    "classes-fp": 184,
+    "classes-fp": 183,
     "classes-tp": 1005,
     "polymorphic-classes-fn": 9,
     "polymorphic-classes-fp": 0,
