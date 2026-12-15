@@ -12,8 +12,10 @@
 #   STABS=0      no -gstabs+
 #   DWARF=N      -gdwarf-N instead of -gstabs+; the fixtures get a _dwarfN suffix
 #   FULLSTABS=1  mingw323 only: its runtime, libgcc and libstdc++ rebuilt with stabs; suffix _fullstabs
-# A source built against a library names it in its header: `// packages: <apt packages>` to install with the
-# toolchain, `// libs: <linker flags>` to link with.
+# A program over a library rebuilt from source says how in its header, $P standing for /build/<name>:
+#   // project: <name> <tarball url>   unpacked to /build/<name> (unless it is there already)
+#   // build: <command>                 run there with CXX and CXXFLAGS the program's own compiler and flags
+#   // cflags: <flags> and // libs: <flags or archives>, to compile and to link the program with
 # Every ELF build also gets a stripped twin, <fixture>_stripped (fixtures-cc.yml strips the MinGW builds).
 #
 # Runs as root inside the toolchain's image, with the source in the current directory. The fixtures,
@@ -31,8 +33,9 @@ RTTI=${RTTI:-1}
 STABS=${STABS:-1}
 FULLSTABS=${FULLSTABS:-0}
 DWARF=${DWARF:-}
-packages=$(sed -n 's|^// packages: ||p' "$source")
-libs=$(sed -n 's|^// libs: ||p' "$source")
+header() { sed -n "s|^// $1: ||p" "$source"; }
+project=$(header project)
+P=/build/${project%% *}
 mkdir -p /out
 cp "$source" /out/
 cd /out
@@ -49,7 +52,7 @@ if [ "$RTTI" = 0 ]; then flags="$flags -fno-rtti"; suffix=${suffix}_nortti; fi
 # and their keys with them.
 apt_install() {
   apt-get -o Acquire::Check-Valid-Until=false update
-  DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Check-Valid-Until=false install -y --force-yes "$@" $packages
+  DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Check-Valid-Until=false install -y --force-yes "$@"
 }
 
 # debian/eol:sarge has no i386 image, woody has: upgrade it to sarge, the way woody was upgraded.
@@ -65,7 +68,17 @@ woody_to_sarge() {
 # cc <compiler> <fixture> [extra flags]: the fixture, then for ELF its stripped twin
 cc() {
   c=$1; out=$2; shift 2
-  $c $flags "$@" "$source" -o "$out" $libs
+  if [ -n "$project" ] && [ ! -e "$P/.built" ]; then
+    if [ ! -d "$P" ]; then
+      apt_install ca-certificates curl make
+      mkdir -p "$P"
+      curl -fsSL "${project#* }" | tar xz -C "$P" --strip-components=1
+    fi
+    build=$(header build)
+    (cd "$P" && export CXX=$c CXXFLAGS="$flags" && eval "$build")
+    touch "$P/.built"
+  fi
+  $c $flags $(eval echo "$(header cflags)") "$@" "$source" -o "$out" $(eval echo "$(header libs)")
   case $out in
     *.exe) ;;
     *) ${STRIP:-strip} --strip-all -R .stab -R .stabstr -R .comment -o "${out}_stripped" "$out" ;;

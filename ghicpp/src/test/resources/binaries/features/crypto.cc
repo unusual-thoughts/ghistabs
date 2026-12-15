@@ -1,28 +1,30 @@
-// Crypto++'s class hierarchies, as a program that uses them sees them: its own interfaces, multiple
+// Crypto++'s class hierarchies, rebuilt from source with the program that uses them: its own interfaces, multiple
 // inheritance through the algorithm and key templates, and virtual bases under the key and group classes.
-// packages: libcrypto++-dev
-// libs: -lcryptopp
-#include <crypto++/aes.h>
-#include <crypto++/base64.h>
-#include <crypto++/ccm.h>
-#include <crypto++/des.h>
-#include <crypto++/dh.h>
-#include <crypto++/eccrypto.h>
-#include <crypto++/files.h>
-#include <crypto++/filters.h>
-#include <crypto++/gcm.h>
-#include <crypto++/hex.h>
-#include <crypto++/hmac.h>
-#include <crypto++/modes.h>
-#include <crypto++/oids.h>
-#include <crypto++/osrng.h>
-#include <crypto++/pssr.h>
-#include <crypto++/rsa.h>
-#include <crypto++/sha.h>
-#include <crypto++/sha3.h>
-#include <crypto++/blake2.h>
-#include <crypto++/crc.h>
-#include <crypto++/zlib.h>
+// project: cryptopp https://github.com/weidai11/cryptopp/archive/refs/tags/CRYPTOPP_8_9_0.tar.gz
+// build: make -j"$(nproc)" static CXXFLAGS="$CXXFLAGS -DCRYPTOPP_DISABLE_ASM"
+// cflags: -I/build -DCRYPTOPP_DISABLE_ASM
+// libs: $P/libcryptopp.a
+#include <cryptopp/aes.h>
+#include <cryptopp/base64.h>
+#include <cryptopp/ccm.h>
+#include <cryptopp/des.h>
+#include <cryptopp/dh.h>
+#include <cryptopp/eccrypto.h>
+#include <cryptopp/files.h>
+#include <cryptopp/filters.h>
+#include <cryptopp/gcm.h>
+#include <cryptopp/hex.h>
+#include <cryptopp/hmac.h>
+#include <cryptopp/modes.h>
+#include <cryptopp/oids.h>
+#include <cryptopp/osrng.h>
+#include <cryptopp/pssr.h>
+#include <cryptopp/rsa.h>
+#include <cryptopp/sha.h>
+#include <cryptopp/sha3.h>
+#include <cryptopp/blake2.h>
+#include <cryptopp/crc.h>
+#include <cryptopp/zlib.h>
 #include <iostream>
 #include <string>
 

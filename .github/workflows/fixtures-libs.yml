@@ -1,8 +1,8 @@
 name: Library fixtures
 
-# Builds the programs over a library, crypto.cc (Crypto++) and xml.cc (TinyXML-2), with gcc 12's stabs and with
-# DWARF 5 from gcc 12, gcc 13 and clang 18: see fixtures-cc.yml. The stabs build is the truth the DWARF ones are
-# scored against.
+# Builds the programs over a library rebuilt from source with them, crypto.cc (Crypto++), xml.cc (TinyXML-2) and
+# box2d.cc (Box2D), with gcc 12's stabs and with DWARF 5 from gcc 12, gcc 13 and clang 18: see fixtures-cc.yml.
+# The stabs build is the truth the DWARF ones are scored against.
 on:
   workflow_dispatch:
   pull_request:
@@ -12,6 +12,7 @@ on:
       - ".github/workflows/fixtures-cc.yml"
       - "ghicpp/src/test/resources/binaries/features/crypto.cc"
       - "ghicpp/src/test/resources/binaries/features/xml.cc"
+      - "ghicpp/src/test/resources/binaries/features/box2d.cc"
       - "ghicpp/src/test/resources/binaries/features/build_fixture.sh"
 
 permissions:
@@ -45,5 +46,18 @@ jobs:
     uses: ./.github/workflows/fixtures-cc.yml
     with:
       source: xml.cc
+      toolchains: gcc12 gcc13 clang18
+      dwarf: '5'
+
+  box2d-stabs:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: box2d.cc
+      toolchains: gcc12
+
+  box2d-dwarf5:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: box2d.cc
       toolchains: gcc12 gcc13 clang18
       dwarf: '5'
