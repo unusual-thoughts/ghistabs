@@ -298,46 +298,46 @@ class DemanglerReplacer(
 
         for (f in program.functionManager.getFunctions(true)) {
             f.retypeFromSignature(unbound)
-            val hit = (f.parameters.map { it.dataType } + f.returnType)
-                .mapNotNull { undecorate(it) }.filter { it in unbound }.distinct()
-            if (hit.isEmpty()) continue
-            val at = "${f.name}@${f.entryPoint} :: ${hit.joinToString { it.pathName }}"
-            val spelling = when (val o = f.ownerSpelling) {
-                Owner.NoMangledName -> {
-                    debug("demangler-retarget-no-mangled-name", at)
-                    continue
-                }
-
-                Owner.DemangleFailed -> {
-                    debug("demangler-retarget-demangle-failed", "$at <- ${f.mangledName}")
-                    continue
-                }
-
-                Owner.NoNamespace -> {
-                    debug("demangler-retarget-no-namespace", at)
-                    continue
-                }
-
-                is Owner.Spelled -> o.name
-            }
-            val owner = findByExactName(spelling) ?: findByShortenedName(spelling) ?: soleInstantiation[spelling]
-            if (owner == null) {
-                val n = instantiationsByBase[spelling.templateLeaf].orEmpty().size
-                debug("demangler-retarget-no-type", "$spelling ($n instantiations) <- $at")
-                continue
-            }
-            debug("demangler-retarget-bound", "$at -> ${owner.pathName}")
-            for (p in f.parameters) {
-                if (p.isAutoParameter) continue
-                val redecorated = redecorate(p.dataType, owner) { it in unbound } ?: continue
-                p.setDataType(redecorated, SourceType.IMPORTED)
-                debug("demangler-retargeted-stub-site", at)
-            }
-            redecorate(f.returnType, owner) { it in unbound }?.let {
-                f.setReturnType(it, SourceType.IMPORTED)
-                debug("demangler-retargeted-stub-site", at)
-            }
+            f.retarget(unbound)
         }
+    }
+
+    private fun Function.retarget(unbound: Set<DataType>) {
+        val hit = (parameters.map { it.dataType } + returnType)
+            .mapNotNull { undecorate(it) }.filter { it in unbound }.distinct().ifEmpty { return }
+        val at = "$name@$entryPoint :: ${hit.joinToString { it.pathName }}"
+        val spelling = when (val o = ownerSpelling) {
+            Owner.NoMangledName -> {
+                debug("demangler-retarget-no-mangled-name", at)
+                return
+            }
+
+            Owner.DemangleFailed -> {
+                debug("demangler-retarget-demangle-failed", "$at <- $mangledName")
+                return
+            }
+
+            Owner.NoNamespace -> {
+                debug("demangler-retarget-no-namespace", at)
+                return
+            }
+
+            is Owner.Spelled -> o.name
+        }
+        val owner = findByExactName(spelling) ?: findByShortenedName(spelling) ?: soleInstantiation[spelling] ?: run {
+            val n = instantiationsByBase[spelling.templateLeaf].orEmpty().size
+            debug("demangler-retarget-no-type", "$spelling ($n instantiations) <- $at")
+            return
+        }
+        debug("demangler-retarget-bound", "$at -> ${owner.pathName}")
+
+        fun DataType?.redecorated() = redecorate(this, owner) { it in unbound }
+            ?.also { debug("demangler-retargeted-stub-site", at) }
+
+        for (p in parameters.filter { !it.isAutoParameter }) {
+            p.dataType?.redecorated()?.let { p.setDataType(it, SourceType.IMPORTED) }
+        }
+        returnType?.redecorated()?.let { setReturnType(it, SourceType.IMPORTED) }
     }
 
     /**
@@ -347,18 +347,18 @@ class DemanglerReplacer(
      */
     private fun Function.retypeFromSignature(unbound: Set<DataType>) {
         val demangled = mangledName?.let { Demangler.of(it) as? DemangledFunction } ?: return
-        fun retyped(current: DataType?, declared: DemangledDataType?): DataType? = declared
-            ?.takeIf { undecorate(current) in unbound }
+        fun DataType.retyped(declared: DemangledDataType?): DataType? = declared
+            ?.takeIf { undecorate(this) in unbound }
             ?.let { d -> registeredType(d)?.let { d.decorated(it, dtm) } }
             ?.takeIf { it.isParameterSized }
             ?.also { debug("demangler-retyped-from-signature", "$name@$entryPoint :: ${it.pathName}") }
         val params = parameters.filterNot { it.isAutoParameter }
         demangled.formals.takeIf { it.size == params.size }?.let { formals ->
             for ((p, d) in params.zip(formals)) {
-                retyped(p.dataType, d)?.let { p.setDataType(it, SourceType.IMPORTED) }
+                p.dataType?.retyped(d)?.let { p.setDataType(it, SourceType.IMPORTED) }
             }
         }
-        retyped(returnType, demangled.returnType)?.let { setReturnType(it, SourceType.IMPORTED) }
+        returnType?.retyped(demangled.returnType)?.let { setReturnType(it, SourceType.IMPORTED) }
     }
 
     /** Why [ownerSpelling] couldn't name the class owning a site. Each cause is counted separately —
