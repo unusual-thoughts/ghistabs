@@ -25,6 +25,10 @@ The C++ tests run on these; the stabs tests in the root project read them here t
 | `hello_elf_gcc12_dwarf4`, `_dwarf5` | gcc 12.2.0, i386 PIE, DWARF 4 / 5 | the Hello fixtures workflow: `debian:bookworm` (`g++`), `-gdwarf-4` / `-gdwarf-5 -O0` | — |
 | `hello_elf64_gcc13_dwarf4`, `_dwarf5` | gcc 13.3.0, x86-64 PIE, DWARF 4 / 5 | the Hello fixtures workflow: Ubuntu 24.04 `g++ -gdwarf-4` / `-gdwarf-5 -O0` | `DwarfClassesIntegrationTest` (5) |
 | `hello_elf64_clang18_dwarf4`, `_dwarf5` | clang 18.1.3, x86-64 PIE, DWARF 4 / 5 | the Hello fixtures workflow: Ubuntu 24.04 `clang++-18 -gdwarf-4` / `-gdwarf-5 -O0 -Wno-c++11-narrowing -Wno-register` | `DwarfClassesIntegrationTest` (5) |
+| `crypto_elf_gcc12`, `xml_elf_gcc12`, `box2d_elf_gcc12` | gcc 12.2.0, i386 PIE, stabs | the Library fixtures workflow: `debian:bookworm` (`g++`), `-gstabs+ -O0`, the library rebuilt from source with the same flags | `DwarfScorecardIntegrationTest` (the truth) |
+| `crypto_elf_gcc12_dwarf5`, `xml_…`, `box2d_…` | gcc 12.2.0, i386 PIE, DWARF 5 | the Library fixtures workflow: `debian:bookworm` (`g++`), `-gdwarf-5 -O0`, likewise | `DwarfScorecardIntegrationTest` |
+| `crypto_elf64_gcc13_dwarf5`, `xml_…`, `box2d_…` | gcc 13.3.0, x86-64 PIE, DWARF 5 | the Library fixtures workflow: Ubuntu 24.04 `g++ -gdwarf-5 -O0`, likewise | `DwarfScorecardIntegrationTest` |
+| `crypto_elf64_clang18_dwarf5`, `xml_…`, `box2d_…` | clang 18.1.3, x86-64 PIE, DWARF 5 | the Library fixtures workflow: Ubuntu 24.04 `clang++-18 -gdwarf-5 -O0`, likewise | `DwarfScorecardIntegrationTest` |
 | `locals_elf_gcc12_stripped` | gcc 12.2.0, i386 PIE, no symbols | `docker run --platform linux/386 debian:bookworm`, `g++ -O0 locals.cc`, then `strip --strip-all -R .comment` | `LocalsGcc12IntegrationTest` |
 | `locals_elf64_gcc13_stripped` | gcc 13.3.0, x86-64 PIE, no symbols | Ubuntu 24.04 `g++ -O0 locals.cc`, then `strip --strip-all -R .comment` | `LocalsGcc13IntegrationTest` |
 | `locals_gcc421_stripped.exe` | MinGW gcc 4.2.1, PE32, SJLJ, no symbols | `debian/eol:lenny`, package `mingw32`, `i586-mingw32msvc-g++ -O0 -static locals.cc`, then `strip --strip-all -R .comment` | `LocalsMingwIntegrationTest` |
@@ -44,7 +48,10 @@ which emits no stabs. `debian/eol:sarge` has no i386
 image, so sarge's toolchains start from `debian/eol:woody` and dist-upgrade it to sarge. The summary says which builds
 match the committed fixtures. Run it by hand, or call it from another workflow, as `fixtures-hello.yml` does for
 `hello.cc`. `factory.cc` (a factory whose branches build two classes, one constructor inlined) builds at `-O2` in
-`fixtures-factory.yml`; its fixtures aren't committed yet.
+`fixtures-factory.yml`; its fixtures aren't committed yet. `crypto.cc`, `xml.cc` and `box2d.cc` are programs over Crypto++ 8.9.0,
+TinyXML-2 10.0.0 and Box2D 2.4.1, whose headers say where to fetch the library and how to build it: `build_fixture.sh`
+builds it with the program's own compiler and flags, so the library's classes have their debug info too, and
+`fixtures-libs.yml` runs them with gcc 12's stabs and with DWARF 5.
 
 The `hello_*` set is one source, `hello.cc`, built with `g++ -gstabs+ -O0 hello.cc -o <fixture>` across every
 gcc generation that still emits stabs, all i386 so only the compiler varies. It packs most stab forms into one
