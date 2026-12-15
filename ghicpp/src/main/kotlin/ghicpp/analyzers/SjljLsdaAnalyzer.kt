@@ -34,7 +34,7 @@ import ghidrakt.diagnose.report
  * ([SjljRegistrationFinder.find]), the personality being whatever most pairs store first, which a stripped
  * binary leaves unnamed ([SjljRegistrationFinder.lsdas]).
  *
- * Runs before the Stabs Importer, whose data-coverage report would otherwise count every table
+ * Runs before the debug-info importer, whose data-coverage report would otherwise count every table
  * gcc linked into `.text` as undescribed data. The type table's pointers show whatever labels its
  * typeinfo objects get, from the symbol table or the import, so nothing here depends on those.
  */

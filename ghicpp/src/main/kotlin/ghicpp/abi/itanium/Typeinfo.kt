@@ -10,7 +10,7 @@ import ghidrakt.compat.*
 
 /**
  * The structs of the Itanium `__cxxabiv1` typeinfo objects, after Ghidra's `RTTIGccClassRecoverer`, for
- * the typeinfo types the stabs leave undefined. They stay out of the DTM, so [TypeinfoReader] writes
+ * the typeinfo types the debug info leaves undefined. They stay out of the DTM, so [TypeinfoReader] writes
  * nothing; to lay one, go through [resolveLayout], as resolving one afresh each time forks a `.conflict`.
  */
 class Typeinfo(private val dtm: DataTypeManager) {

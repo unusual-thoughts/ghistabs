@@ -1,6 +1,6 @@
 package ghicpp
 
-// C++ qualified names as plain strings, as gcc writes them demangled in stabs. These split a name into its
+// C++ qualified names as plain strings, as gcc writes them demangled in its debug info. These split a name into its
 // namespace and class segments, take a template's name and arguments apart, and give template arguments one
 // spelling. None of it needs Ghidra.
 

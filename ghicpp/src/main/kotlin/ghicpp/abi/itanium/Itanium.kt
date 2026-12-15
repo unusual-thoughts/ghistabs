@@ -78,8 +78,8 @@ object Itanium : CxxAbi {
     const val VMI_CLASS_TYPE_INFO = "__vmi_class_type_info"
     const val BASE_CLASS_TYPE_INFO = "__base_class_type_info"
 
-    // The structs gcc types each `_ZTI` with (`rtti.c:create_pseudo_type_info`), which the stabs only
-    // reference. VMI's carries its base count: `__vmi_class_type_info_pseudo2`.
+    // The structs gcc types each `_ZTI` with (`rtti.c:create_pseudo_type_info`), which the debug info only
+    // references. VMI's carries its base count: `__vmi_class_type_info_pseudo2`.
     const val CLASS_TYPE_INFO_PSEUDO = "__class_type_info_pseudo"
     const val SI_CLASS_TYPE_INFO_PSEUDO = "__si_class_type_info_pseudo"
     const val VMI_CLASS_TYPE_INFO_PSEUDO = "__vmi_class_type_info_pseudo"
@@ -98,7 +98,7 @@ object Itanium : CxxAbi {
     const val OFFSET_TO_TOP = "offset_to_top"
     const val RTTI = "rtti"
 
-    /** A member of `std` or `__gnu_cxx`, which the stabs declare even when its COMDAT copy was dropped. */
+    /** A member of `std` or `__gnu_cxx`, which the debug info declares even when its COMDAT copy was dropped. */
     private val INLINE_STD_MEMBER = Regex("""^_ZN[KV]*(?:S[adios]|St|9__gnu_cxx)""")
 
     /** The tail of an implicit constructor, destructor or `operator=`: taking nothing, `const Self&` or `Self&&`. */

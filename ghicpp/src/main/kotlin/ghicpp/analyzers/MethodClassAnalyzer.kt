@@ -18,7 +18,7 @@ import ghidrakt.options.*
 /**
  * Guess the class of each unnamed function that takes a `this`, off the objects its callers pass it
  * ([MethodClassPass]), once a class pass (MSVC or Itanium RTTI classes, or vftables from pointer tables) or a
- * stabs import has recorded the classes and put their methods, constructors included, in them. The pass moves
+ * debug-info import has recorded the classes and put their methods, constructors included, in them. The pass moves
  * nothing more when run again over an unchanged program, so a run right after another of this instance, with no
  * change to the program between, by an analyzer or a user, returns at once ([isUpToDate]). A class pass that
  * auto-analysis may not follow with this, as a one-time run of *Vftables from pointer tables*, asks for a run of

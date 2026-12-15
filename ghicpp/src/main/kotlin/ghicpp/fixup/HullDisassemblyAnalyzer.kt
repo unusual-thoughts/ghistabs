@@ -36,7 +36,7 @@ import ghidrakt.diagnose.report
  * last instruction. Ghidra's pseudo flow walk ([PseudoDisassembler.followSubFlows]) takes it from the
  * call to every jump back into the function and every return, and it is kept only if it gets there.
  *
- * Runs after Ghidra's function analysis (hulls exist) and before the Stabs Importer / its data-coverage
+ * Runs after Ghidra's function analysis (hulls exist) and before the debug-info importer and its data-coverage
  * report, which would otherwise flag these fragments as undescribed data. Re-runnable.
  *
  * The alignment fill in a gap is left to [FillerByteAnalyzer], which runs later and

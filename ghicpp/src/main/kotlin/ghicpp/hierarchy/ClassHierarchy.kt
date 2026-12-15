@@ -28,8 +28,8 @@ import kotlinx.serialization.UseSerializers
 /**
  * Every class the program knows, with its direct bases, as the Class Hierarchy window shows them.
  *
- * Two sources of bases, never mixed for one class: the stabs import's [ghicpp.ClassHierarchyRecords],
- * exact down to virtuality and access, gcc 2.x included; and, for a class the stabs never described,
+ * Two sources of bases, never mixed for one class: the debug-info import's [ghicpp.ClassHierarchyRecords],
+ * exact down to virtuality and access, gcc 2.x included; and, for a class the debug info never described,
  * its Itanium typeinfo, when the program has one. Bases set by hand in the window
  * ([ghicpp.ClassHierarchyRecords.EDITS]) stand over both. Every other class namespace (the
  * vtable sweep's, the demangler's, DWARF's) is still listed, as a root.
@@ -49,11 +49,14 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         /** Laid by Ghidra's RTTI analyzer, bases off its MSVC Class Hierarchy Descriptor ([MsvcRttiParser]). */
         MSVC_RTTI("from MSVC RTTI", SourceType.IMPORTED),
 
-        /** Recorded off its Itanium typeinfo by the class pass ([ItaniumRttiParser]), on a binary with no stabs. */
+        /**
+         * Recorded off its Itanium typeinfo by the class pass ([ItaniumRttiParser]), on a binary whose debug info
+         * does not describe its classes.
+         */
         ITANIUM_RTTI("from Itanium RTTI", SourceType.IMPORTED),
 
         /**
-         * Recorded by the class pass with no stabs nor RTTI to go by: its bases are guesses, off what its
+         * Recorded by the class pass with no debug info nor RTTI to go by: its bases are guesses, off what its
          * constructors call and the slots its vftables share with others'.
          */
         INFERRED("with inferred bases", SourceType.ANALYSIS),
@@ -87,7 +90,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
     /**
      * A function or label in the class's namespace, as the Symbol Tree lists it. An overloaded function
      * is spelled with its [parameters], `this` and the return type left out so overloads line up. [attrs]
-     * are what the stabs said of it, else what the program shows; none for a vtable or other ABI object.
+     * are what the debug info said of it, else what the program shows; none for a vtable or other ABI object.
      * An imported one, from the class's namespace under the external [library] it comes from, is listed
      * with the class the program defines.
      */
@@ -154,7 +157,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         FUNCTION,
         THUNK,
 
-        /** Any other label: a static data member, by the stabs' word or not. */
+        /** Any other label: a static data member, by the debug info's word or not. */
         LABEL,
     }
 
@@ -173,7 +176,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val vftableStructId: Long?,
         /** Its `_ZTI` typeinfo object or MSVC type descriptor, when the binary has one. */
         val typeinfo: Address?,
-        /** The struct the stabs laid for it, by datatype id, and its name (shorter, once typedef shortening ran). */
+        /** The struct laid for it, by datatype id, and its name (shorter, once typedef shortening ran). */
         val structId: Long?,
         val structName: String?,
         /** A slot of any of its vftables holds `__cxa_pure_virtual` (gcc 2.x: `__pure_virtual`, MSVC: `_purecall`). */
@@ -418,7 +421,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                     else -> null
                 }
             }
-            // gcc >= 3 emits a ctor or dtor once per variant (complete, base, deleting), and the stabs name
+            // gcc >= 3 emits a ctor or dtor once per variant (complete, base, deleting), and the debug info names
             // one; the others are the same member. Only these: `f()` and `f() const` share parameters.
             val structors = setOf(ns.name, "~${ns.name}")
             val stated = members.filter { it.name in structors && it.attrs?.access != null }
@@ -455,7 +458,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         fun Function.isThunkLinkage() = symtab.getSymbols(entryPoint).any { CxxAbi.looksLikeThunk(it.name) }
 
         /**
-         * What the program shows of a member function the stabs don't describe: its cv-qualifiers off its
+         * What the program shows of a member function the debug info doesn't describe: its cv-qualifiers off its
          * mangled name (Itanium `_ZNK…`/`_ZNV…`, gcc 2.x `__C…`), virtual when one of its class's vtables
          * holds it ([virtuals]). Neither says its access, nor static from plain.
          */
@@ -508,7 +511,7 @@ private fun SymbolTable.msvcStructorOf(sym: Symbol, ns: Namespace, isMsvc: Boole
 // mixed, by name, as the Symbol Tree.
 private val MEMBER_ORDER = compareBy<ClassHierarchy.Member>(
     { minOf(it.kind, ClassHierarchy.MemberKind.FUNCTION) },
-    // Virtual by the stabs with no slot found: after those with one.
+    // Virtual by the debug info with no slot found: after those with one.
     { it.slot == null && it.attrs?.virt != VirtKind.VIRTUAL },
 ).thenBy(nullsLast()) { it.slot }
     .thenBy { it.name }

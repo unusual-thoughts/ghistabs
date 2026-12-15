@@ -24,7 +24,7 @@ interface CxxMemberNaming {
     /** The symbols [m] may have been emitted as, the stated physname first. */
     fun physnameCandidates(m: MemberDecl, className: String): List<String> = listOfNotNull(m.mangled)
 
-    /** How this ABI's stabs spell the implicit assignment operator. */
+    /** How this ABI's debug info spells the implicit assignment operator. */
     val assignmentOperatorName: String get() = "operator="
 
     /** Whether [physname] is itself the symbol of an implicit special member. */
@@ -171,7 +171,10 @@ interface VtableLayout {
     /** Where each slot's function pointer sits, in slot order, in bytes from the address point. */
     fun slotOffsets(ptrSize: Int): Sequence<Long> = generateSequence(0L) { it + ptrSize }
 
-    /** How many entries before the first slot a stab's `*<n>` counts: none where the vptr is past the header. */
+    /**
+     * How many entries before the first slot a vtable index in debug info counts: none where the vptr is past the
+     * header.
+     */
     fun reservedEntries(ptrSize: Int) = 0
 
     /**

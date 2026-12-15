@@ -98,7 +98,7 @@ class ItaniumRttiParser(private val program: Program, private val sink: Diagnost
 
     /**
      * The class of each primary `vtable` label whose vtable names its typeinfo, in the namespace the label is
-     * in: unlike [labelled], one the demangler left outside a class namespace too, as the stabs import's are.
+     * in: unlike [labelled], one the demangler left outside a class namespace too, as the debug-info import's are.
      */
     fun withVtables(): List<ItaniumClass> {
         val labels = typeinfoLabels().mapNotNull { sym -> sym.typeinfoClass?.let { sym to it } }.toList()

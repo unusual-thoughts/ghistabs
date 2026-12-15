@@ -27,8 +27,8 @@ import ghidrakt.options.register
 
 /**
  * Class records and virtual members off the Itanium RTTI ([ItaniumRttiParser]), what [MsvcClassAnalyzer] does
- * for MSVC: on a gcc 3+ binary with no stabs, a stripped one included once [RttiSymbolAnalyzer] has put
- * its RTTI labels back. A binary another [ClassRecordSource] describes (one with stabs) gets its classes from it.
+ * for MSVC: on a gcc 3+ binary with no debug info, a stripped one included once [RttiSymbolAnalyzer] has put
+ * its RTTI labels back. A binary another [ClassRecordSource] describes gets its classes from it.
  *
  * After [VtableSweepAnalyzer], whose `vtable` labels it reads.
  */

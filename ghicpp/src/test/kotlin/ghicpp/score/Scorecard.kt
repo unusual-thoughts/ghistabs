@@ -44,7 +44,7 @@ data class Truth(
 
     companion object {
         /**
-         * The classes a stabs import described that a recovery could find: those with a vtable or a function
+         * The classes a debug-info import described that a recovery could find: those with a vtable or a function
          * of their own. A plain C struct, or a class whose members were all inlined, leaves nothing to find.
          */
         fun describedScope(h: ClassHierarchy): Set<Long> = h.classes
