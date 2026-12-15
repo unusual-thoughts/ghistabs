@@ -100,15 +100,15 @@ private val ClassView.baseSources
     get() = bases.map { it.source }.ifEmpty { listOf(if (basesEdited) SourceType.USER_DEFINED else origin.baseSource) }
 
 /** What a class's bases come from when that is worth a warning before changing them: null if nothing solid. */
-internal fun ClassView.solidSource(): String? =
-    origin.desc.removePrefix("from ").takeIf { SourceType.IMPORTED in baseSources }
+internal fun ClassView.solidSource(): String? = origin.source.takeIf { SourceType.IMPORTED in baseSources }
 
 /** Whether the binary or the user stated all of a class's bases, so that none is a guess or unknown. */
 internal val ClassView.basesStated get() = baseSources.all { it.isStated }
 
 /** What ties [member] to its class when that is worth a warning before moving it: null if nothing does. */
 fun Program.memberSource(member: Member): String? = when {
-    memberAttrs(member.address)?.source == SourceType.IMPORTED -> "the debug info"
+    memberAttrs(member.address)?.source == SourceType.IMPORTED ->
+        ClassRecordSource.describing(this)?.name ?: "an import"
 
     symbolTable.getSymbols(member.address).any { it.name.startsWith("_Z") || it.name.startsWith("?") } ->
         "its mangled name"

@@ -147,7 +147,7 @@ fun Program.moveNamespace(h: ClassHierarchy, from: List<String>, to: List<String
     val parent = namespaceAt(to) ?: return
     val named = h.classes.filter { it.path.startsWith(from) }
         .filter { it.origin.baseSource == SourceType.IMPORTED }
-        .map { "  ${it.qualifiedName}: ${it.origin.desc.removePrefix("from ")}" }
+        .map { "  ${it.qualifiedName}: ${it.origin.source}" }
     val what = from.joinToString("::")
     if (named.isNotEmpty() &&
         !component.confirm("Move $what", "These classes' names come from:\n${named.joinToString("\n")}\nMove anyway?")

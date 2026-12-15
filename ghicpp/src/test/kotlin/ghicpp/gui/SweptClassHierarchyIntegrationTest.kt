@@ -110,7 +110,7 @@ class SweptClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest
         cls("Qux").origin mustBe Origin.SWEPT
         cls("Qux").bases.mustBeEmpty()
 
-        cls("Plain").origin mustBe Origin.NAMESPACE
+        cls("Plain").origin mustBe Origin.NAMESPACE_ALONE
         hierarchy.isEmpty(cls("Plain")).mustBeTrue("Plain has nothing but its name")
     }
 

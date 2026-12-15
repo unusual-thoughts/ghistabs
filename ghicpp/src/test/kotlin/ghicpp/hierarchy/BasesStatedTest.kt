@@ -15,12 +15,12 @@ class BasesStatedTest {
     @Test
     fun `bases go by who stated each`() {
         cls(Origin.INFERRED, SourceType.IMPORTED, SourceType.USER_DEFINED).basesStated mustBe true
-        cls(Origin.STABS, SourceType.IMPORTED, SourceType.ANALYSIS).basesStated mustBe false
+        cls(Origin.described("debug info"), SourceType.IMPORTED, SourceType.ANALYSIS).basesStated mustBe false
     }
 
     @Test
     fun `no bases go by whether the origin says there are none`() {
-        cls(Origin.STABS).basesStated mustBe true
+        cls(Origin.described("debug info")).basesStated mustBe true
         cls(Origin.SWEPT, edited = true).basesStated mustBe true
         cls(Origin.SWEPT).basesStated mustBe false
         cls(Origin.INFERRED).basesStated mustBe false
@@ -28,9 +28,9 @@ class BasesStatedTest {
 
     @Test
     fun `changing bases warns over imported ones, not a hand edit's`() {
-        cls(Origin.STABS, SourceType.IMPORTED, edited = true).solidSource() mustBe "stabs"
-        cls(Origin.STABS, edited = true).solidSource() mustBe null
-        cls(Origin.STABS).solidSource() mustBe "stabs"
+        cls(Origin.described("debug info"), SourceType.IMPORTED, edited = true).solidSource() mustBe "debug info"
+        cls(Origin.described("debug info"), edited = true).solidSource() mustBe null
+        cls(Origin.described("debug info")).solidSource() mustBe "debug info"
         cls(Origin.INFERRED, SourceType.ANALYSIS).solidSource() mustBe null
     }
 }

@@ -40,39 +40,52 @@ import kotlinx.serialization.UseSerializers
 @Serializable
 data class ClassHierarchy(val classes: List<ClassView>) {
     /**
-     * Where a class comes from, and who stated its bases ([baseSource]). Each base the class lists says who stated
-     * it ([BaseRef.source]), so [baseSource] matters for a class that lists none: it says whether it has none.
+     * Where a class comes from: what read it ([source]), and who stated its bases ([baseSource]). Each base the
+     * class lists says who stated it ([BaseRef.source]), so [baseSource] matters for a class that lists none: it
+     * says whether it has none.
      */
-    enum class Origin(val desc: String, val baseSource: SourceType) {
-        /** Described by the stabs: the import recorded its bases. */
-        STABS("from stabs", SourceType.IMPORTED),
+    @Serializable
+    data class Origin(
+        /** What read the class, as a phrase that follows "from": `MSVC RTTI`, `typeinfo`, `a vtable`. */
+        val source: String,
+        val baseSource: SourceType,
+    ) {
+        /** Described by an installed [ghicpp.ClassRecordSource], not found by ghicpp's own passes. */
+        val isDescribed get() = this !in found
 
-        /** Laid by Ghidra's RTTI analyzer, bases off its MSVC Class Hierarchy Descriptor ([MsvcRttiParser]). */
-        MSVC_RTTI("from MSVC RTTI", SourceType.IMPORTED),
+        companion object {
+            /** Laid by Ghidra's RTTI analyzer, bases off its MSVC Class Hierarchy Descriptor ([MsvcRttiParser]). */
+            val MSVC_RTTI = Origin("MSVC RTTI", SourceType.IMPORTED)
 
-        /**
-         * Recorded off its Itanium typeinfo by the class pass ([ItaniumRttiParser]), on a binary whose debug info
-         * does not describe its classes.
-         */
-        ITANIUM_RTTI("from Itanium RTTI", SourceType.IMPORTED),
+            /**
+             * Recorded off its Itanium typeinfo by the class pass ([ItaniumRttiParser]), on a binary whose debug
+             * info does not describe its classes.
+             */
+            val ITANIUM_RTTI = Origin("Itanium RTTI", SourceType.IMPORTED)
 
-        /**
-         * Recorded by the class pass with no debug info nor RTTI to go by: its bases are guesses, off what its
-         * constructors call and the slots its vftables share with others'.
-         */
-        INFERRED("with inferred bases", SourceType.ANALYSIS),
+            /**
+             * Recorded by the class pass with no debug info nor RTTI to go by: its bases are guesses, off what its
+             * constructors call and the slots its vftables share with others'.
+             */
+            val INFERRED = Origin("inference", SourceType.ANALYSIS)
 
-        /** Laid by the vtable sweep, bases read off its `_ZTI` typeinfo. */
-        SWEPT_RTTI("from typeinfo", SourceType.IMPORTED),
+            /** Laid by the vtable sweep, bases read off its `_ZTI` typeinfo. */
+            val SWEPT_RTTI = Origin("typeinfo", SourceType.IMPORTED)
 
-        /** Laid by the vtable sweep with no typeinfo to read: bases unknown. */
-        SWEPT("from vtables", SourceType.DEFAULT),
+            /** Laid by the vtable sweep with no typeinfo to read: bases unknown. */
+            val SWEPT = Origin("a vtable", SourceType.DEFAULT)
 
-        /** A class namespace and nothing else (the demangler's, DWARF's): bases unknown. */
-        NAMESPACE("from namespaces alone", SourceType.DEFAULT),
+            /** A class namespace and nothing else (the demangler's, DWARF's): bases unknown. */
+            val NAMESPACE_ALONE = Origin("a namespace alone", SourceType.DEFAULT)
 
-        /** Only a library's: its namespace under an external library, which holds what the program imports. */
-        LIBRARY("only imported", SourceType.DEFAULT),
+            /** Only a library's: its namespace under an external library, which holds what the program imports. */
+            val LIBRARY = Origin("an imported library", SourceType.DEFAULT)
+
+            /** Described by the installed [ghicpp.ClassRecordSource] named [source]. */
+            fun described(source: String) = Origin(source, SourceType.IMPORTED)
+
+            private val found = setOf(MSVC_RTTI, ITANIUM_RTTI, INFERRED, SWEPT_RTTI, SWEPT, NAMESPACE_ALONE, LIBRARY)
+        }
     }
 
     /**
@@ -282,9 +295,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val rtti = TypeinfoReader(program)
         val edits = program.readClassEdits()
 
-        // Whether an installed source other than the RTTI, such as a debug-info import, wrote the class record: the
-        // class pass records classes too on a binary with none.
-        val described = ClassRecordSource.describedElsewhere(program)
+        // The installed source other than the RTTI, such as a debug-info import, that wrote the class record.
+        val describer = ClassRecordSource.describing(program)
 
         // `_ZTI` objects by the class they describe, off the mangled label or, once Ghidra's demangler
         // ran, its `typeinfo` label in the class's namespace.
@@ -322,19 +334,20 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 val struct = structOf(ns)
                 val vftableStruct = vftableStructOf(ns, vftableLabel)
                 val rttiAbi = Msvc.takeIf { typeDescriptor != null } ?: Itanium.takeIf { typeinfo != null }
+                val origin = when {
+                    typeDescriptor != null && ns.id in record -> Origin.MSVC_RTTI
+                    ns.id in record && describer != null -> Origin.described(describer.name)
+                    typeinfo != null && ns.id in record -> Origin.ITANIUM_RTTI
+                    ns.id in record -> Origin.INFERRED
+                    typeinfo != null -> Origin.SWEPT_RTTI
+                    vftable != null -> Origin.SWEPT
+                    ns.isExternal -> Origin.LIBRARY
+                    else -> Origin.NAMESPACE_ALONE
+                }
                 ClassView(
                     id = ns.id,
                     path = path,
-                    origin = when {
-                        typeDescriptor != null && ns.id in record -> Origin.MSVC_RTTI
-                        typeinfo != null && ns.id in record && !described -> Origin.ITANIUM_RTTI
-                        ns.id in record && described -> Origin.STABS
-                        ns.id in record -> Origin.INFERRED
-                        typeinfo != null -> Origin.SWEPT_RTTI
-                        vftable != null -> Origin.SWEPT
-                        ns.isExternal -> Origin.LIBRARY
-                        else -> Origin.NAMESPACE
-                    },
+                    origin = origin,
                     vftable = vftable,
                     vftableStructId = vftableStruct?.let(program.dataTypeManager::getID)?.takeIf { it >= 0 },
                     typeinfo = typeinfo ?: typeDescriptor,

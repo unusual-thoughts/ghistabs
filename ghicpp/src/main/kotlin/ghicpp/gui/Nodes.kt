@@ -201,19 +201,15 @@ class ClassNode private constructor(
         append(escape(info?.qualifiedName ?: edge?.name.orEmpty()))
         // The typedef shortening pass renamed its struct; the namespace keeps the long spelling.
         info?.structName?.takeIf { it != info.name }?.let { append("<br>shortened: ").append(escape(it)) }
-        val origin = when (info?.origin) {
-            Origin.STABS -> "from the stabs"
-            Origin.MSVC_RTTI -> "from its MSVC RTTI"
-            Origin.ITANIUM_RTTI -> "from its Itanium RTTI"
-            Origin.SWEPT_RTTI -> "from its typeinfo"
-            Origin.INFERRED -> "bases inferred from its constructors and vftables"
-            Origin.SWEPT -> "from its vtable: bases unknown"
-            Origin.NAMESPACE -> "from its namespace alone: bases unknown"
-            Origin.LIBRARY -> "only imported: bases unknown"
-            null -> "no class built for it: a plain struct, or only declared"
+        val bases = when {
+            info?.basesEdited == true -> "bases set by hand"
+            info?.origin?.baseSource == SourceType.ANALYSIS -> "bases inferred"
+            info?.origin?.baseSource == SourceType.DEFAULT -> "bases unknown"
+            else -> null
         }
-        append("<br>").append(origin)
-        if (info?.basesEdited == true) append("<br>bases set by hand")
+        val origin =
+            info?.origin?.let { "from ${it.source}" } ?: "no class built for it: a plain struct, or only declared"
+        append("<br>").append(listOfNotNull(origin, bases).joinToString(": "))
         if (kind != Kind.NORMAL) append("<br>").append(if (inverted) kind.derivedLabel else kind.label)
         // Inverted, the clause is the derived class's: where that one holds the class above.
         edge?.offset?.let {
