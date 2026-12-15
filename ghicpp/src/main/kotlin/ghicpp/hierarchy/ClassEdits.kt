@@ -98,7 +98,6 @@ internal fun ClassHierarchy.derivesFrom(cls: ClassView, ancestor: ClassView): Bo
 /** What a class's bases come from when that is worth a warning before changing them: null if nothing solid. */
 internal fun ClassView.solidSource(): String? =
     origin.desc.removePrefix("from ").takeIf { origin.baseSource == SourceType.IMPORTED }
-}
 
 /** What ties [member] to its class when that is worth a warning before moving it: null if nothing does. */
 fun Program.memberSource(member: Member): String? = when {
