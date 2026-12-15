@@ -48,6 +48,10 @@
             "min": 9947,
             "max": 9947
         },
+        "demangler-ambiguous": {
+            "min": 2,
+            "max": 2
+        },
         "demangler-exact-match": {
             "min": 762,
             "max": 766
@@ -61,16 +65,16 @@
             "max": 24
         },
         "demangler-reverse-demangle-match": {
-            "min": 94,
-            "max": 94
+            "min": 97,
+            "max": 97
         },
         "demangler-shortened-name-match": {
             "min": 16,
             "max": 16
         },
         "demangler-skip-no-replacement": {
-            "min": 74,
-            "max": 74
+            "min": 78,
+            "max": 78
         },
         "demangler-sole-instantiation-declined": {
             "min": 24,
@@ -81,8 +85,8 @@
             "max": 7
         },
         "demangler-unbound-stub": {
-            "min": 74,
-            "max": 74
+            "min": 78,
+            "max": 78
         },
         "drop-record-bnsym": {
             "min": 2841,
@@ -871,6 +875,14 @@
                 "_ZnwjPv"
             ]
         },
+        "param-unnamed-untyped": {
+            "min": 2,
+            "max": 2,
+            "degrades": [
+                "_ZSt17__is_null_pointerIN9__gnu_cxx17__normal_iteratorIPcSsEEEbT_",
+                "_ZSt17__is_null_pointerIN9__gnu_cxx17__normal_iteratorIPwSbIwSt11char_traitsIwESaIwEEEEEbT_"
+            ]
+        },
         "placeholder-created": {
             "min": 53744,
             "max": 53744
@@ -888,8 +900,8 @@
             "max": 1
         },
         "replaced-demangler": {
-            "min": 863,
-            "max": 867
+            "min": 866,
+            "max": 870
         },
         "resolve-ambiguous": {
             "min": 1940,
@@ -1460,7 +1472,7 @@
                 "CryptoPP::Store",
                 "CryptoPP::StreamTransformation",
                 "CryptoPP::StreamTransformationFilter",
-                "CryptoPP::StringSinkTemplate<std::string>",
+                "CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>",
                 "CryptoPP::StringSource",
                 "CryptoPP::StringStore",
                 "CryptoPP::SymmetricCipher",
@@ -1517,5 +1529,5 @@
             "max": 47
         }
     },
-    "source": "crypto_mi_test_gcc421_fullstabs.exe - generated from snapshotCounters()"
+    "source": "crypto_mi_test_gcc421_fullstabs.exe - shifted from committed"
 }

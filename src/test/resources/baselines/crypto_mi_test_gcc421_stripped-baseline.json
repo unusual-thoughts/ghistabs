@@ -25,8 +25,8 @@
             "max": 23
         },
         "class-scope-from-vtable": {
-            "min": 58,
-            "max": 58
+            "min": 76,
+            "max": 76
         },
         "data-no-coverage": {
             "min": 205,
@@ -69,8 +69,8 @@
             "max": 12
         },
         "demangler-sole-instantiation-declined": {
-            "min": 29,
-            "max": 29
+            "min": 28,
+            "max": 28
         },
         "demangler-sole-instantiation-match": {
             "min": 1,
@@ -1278,7 +1278,7 @@
                 "CryptoPP::Store",
                 "CryptoPP::StreamTransformation",
                 "CryptoPP::StreamTransformationFilter",
-                "CryptoPP::StringSinkTemplate<std::string>",
+                "CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>",
                 "CryptoPP::StringSource",
                 "CryptoPP::StringStore",
                 "CryptoPP::SymmetricCipher",
@@ -1339,6 +1339,24 @@
                 "std::bad_cast",
                 "std::bad_exception",
                 "std::bad_typeid",
+                "std::basic_filebuf<char,std::char_traits<char>>",
+                "std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_fstream<char,std::char_traits<char>>",
+                "std::basic_fstream<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_ifstream<char,std::char_traits<char>>",
+                "std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_ios<char,std::char_traits<char>>",
+                "std::basic_ios<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_iostream<char,std::char_traits<char>>",
+                "std::basic_iostream<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_istream<char,std::char_traits<char>>",
+                "std::basic_istream<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_ofstream<char,std::char_traits<char>>",
+                "std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_ostream<char,std::char_traits<char>>",
+                "std::basic_ostream<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_streambuf<char,std::char_traits<char>>",
+                "std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>",
                 "std::codecvt<char,char,int>",
                 "std::codecvt<wchar_t,char,int>",
                 "std::codecvt_byname<char,char,int>",
@@ -1353,15 +1371,9 @@
                 "std::ctype_byname<wchar_t>",
                 "std::domain_error",
                 "std::exception",
-                "std::filebuf",
-                "std::fstream",
-                "std::ifstream",
                 "std::invalid_argument",
-                "std::ios",
                 "std::ios_base",
                 "std::ios_base::failure",
-                "std::iostream",
-                "std::istream",
                 "std::length_error",
                 "std::locale::facet",
                 "std::logic_error",
@@ -1389,13 +1401,10 @@
                 "std::numpunct<wchar_t>",
                 "std::numpunct_byname<char>",
                 "std::numpunct_byname<wchar_t>",
-                "std::ofstream",
-                "std::ostream",
                 "std::out_of_range",
                 "std::overflow_error",
                 "std::range_error",
                 "std::runtime_error",
-                "std::streambuf",
                 "std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>",
                 "std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>",
                 "std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>",
@@ -1405,16 +1414,7 @@
                 "std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>",
                 "std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>",
                 "std::type_info",
-                "std::underflow_error",
-                "std::wfilebuf",
-                "std::wfstream",
-                "std::wifstream",
-                "std::wios",
-                "std::wiostream",
-                "std::wistream",
-                "std::wofstream",
-                "std::wostream",
-                "std::wstreambuf"
+                "std::underflow_error"
             ]
         },
         "vtable-secondary": {
@@ -1434,5 +1434,5 @@
             "max": 47
         }
     },
-    "source": "crypto_mi_test_gcc421_stripped.exe - generated from snapshotCounters()"
+    "source": "crypto_mi_test_gcc421_stripped.exe - shifted from committed"
 }
