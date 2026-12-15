@@ -39,6 +39,9 @@ import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.SwingUtilities
 
+/** The window's help, a topic of the help this extension ships. */
+internal val CLASS_HIERARCHY_HELP = HelpLocation("GhiCpp", "GhiCpp_Class_Hierarchy")
+
 /**
  * The docked Class Hierarchy window: [ClassTreeRoot] over the current program, rebuilt off the
  * Swing thread when the program changes while the window shows. Double-click (or Enter) on a member
@@ -125,7 +128,7 @@ class ClassTree(plugin: Plugin) :
 
     init {
         icon = CLASS_ICON
-        helpLocation = HelpLocation("Stabs", "Stabs_Class_Hierarchy")
+        helpLocation = CLASS_HIERARCHY_HELP
         addToToolbar()
         tool.addComponentProvider(this, false)
 

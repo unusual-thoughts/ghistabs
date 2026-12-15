@@ -24,7 +24,6 @@ import ghidra.program.model.symbol.Symbol
 import ghidra.program.model.symbol.SymbolType
 import ghidra.program.util.FunctionSignatureFieldLocation
 import ghidra.util.HTMLUtilities
-import ghidra.util.HelpLocation
 import ghidra.util.Msg
 import ghidra.util.task.MonitoredRunnable
 import ghidra.util.task.TaskLauncher
@@ -412,7 +411,7 @@ private fun ClassTree.addViewToggles() {
         }.apply {
             toolBarData = ToolBarData(Icons.REFRESH_ICON, null)
             description = "Rebuild the class hierarchy from the program"
-            helpLocation = HelpLocation("Stabs", "Stabs_Class_Hierarchy")
+            helpLocation = CLASS_HIERARCHY_HELP
         },
     )
     for ((name, kinds) in MEMBER_TOGGLES) {
@@ -426,7 +425,7 @@ private fun ClassTree.addViewToggles() {
                 toolBarData = ToolBarData(memberKindIcon(kinds.first()), null)
                 description = "Show each class's ${name.lowercase()}"
                 isSelected = true
-                helpLocation = HelpLocation("Stabs", "Stabs_Class_Hierarchy")
+                helpLocation = CLASS_HIERARCHY_HELP
             },
         )
     }
@@ -440,7 +439,7 @@ private fun ClassTree.addViewToggles() {
             toolBarData = ToolBarData(INHERITED_ICON, null)
             description = "Also show, muted, each vftable slot a class leaves to its base's function " +
                 "(Base::f), in slot order among its own virtual functions; pure virtual slots left out"
-            helpLocation = HelpLocation("Stabs", "Stabs_Class_Hierarchy")
+            helpLocation = CLASS_HIERARCHY_HELP
         },
     )
     addLocalAction(
@@ -453,7 +452,7 @@ private fun ClassTree.addViewToggles() {
             toolBarData = ToolBarData(CLASS_ICON, null)
             description = "Also show the classes with nothing in them: no member, vtable, typeinfo, base " +
                 "or derived class (C structs and STL tags, mostly)"
-            helpLocation = HelpLocation("Stabs", "Stabs_Class_Hierarchy")
+            helpLocation = CLASS_HIERARCHY_HELP
         },
     )
     addLocalAction(
@@ -470,7 +469,7 @@ private fun ClassTree.addViewToggles() {
         }.apply {
             toolBarData = ToolBarData(GIcon("icon.expand.all"), null)
             description = "Keep every class expanded, through rebuilds too"
-            helpLocation = HelpLocation("Stabs", "Stabs_Class_Hierarchy")
+            helpLocation = CLASS_HIERARCHY_HELP
         },
     )
 }
@@ -499,7 +498,7 @@ private fun ClassTree.addDirectionAndNavigateToggles() {
             }
         }.apply {
             showDirection()
-            helpLocation = HelpLocation("Stabs", "Stabs_Class_Hierarchy")
+            helpLocation = CLASS_HIERARCHY_HELP
         },
     )
     addLocalAction(
@@ -512,7 +511,7 @@ private fun ClassTree.addDirectionAndNavigateToggles() {
             description = HTMLUtilities.toHTML(
                 "Toggle <b>On</b> means to select the matching tree\nsymbol on program location changes",
             )
-            helpLocation = HelpLocation("Stabs", "Stabs_Class_Hierarchy")
+            helpLocation = CLASS_HIERARCHY_HELP
         }.also { navigateIncoming = it },
     )
     addLocalAction(
@@ -526,7 +525,7 @@ private fun ClassTree.addDirectionAndNavigateToggles() {
                 "Toggle <b>On</b> means to go to the selected member\nor class in the program",
             )
             isSelected = true
-            helpLocation = HelpLocation("Stabs", "Stabs_Class_Hierarchy")
+            helpLocation = CLASS_HIERARCHY_HELP
         }.also { navigateOutgoing = it },
     )
 }

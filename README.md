@@ -175,7 +175,7 @@ The import records them in the program, so programs imported before the window e
 **Re-import**. Classes with no stabs, such as libstdc++'s, come from the C++ analyzers as in a
 binary without stabs.
 
-![Class Hierarchy window on hello_elf_gcc34](src/main/help/help/topics/Stabs/images/ClassHierarchy.png)
+![Class Hierarchy window on hello_elf_gcc34](ghicpp/src/main/help/help/topics/GhiCpp/images/ClassHierarchy.png)
 
 ### `File > Export Program…`
 

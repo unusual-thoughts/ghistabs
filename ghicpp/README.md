@@ -11,8 +11,8 @@ reading classes rather than untangling function pointers.
 
 <table>
   <tr>
-    <td width="50%"><img src="images/ClassHierarchy-gcc12-stripped.png" alt="Class Hierarchy on a stripped gcc 12 ELF: Both expands into Up and Down, each with virtual Core, then its VTT, vtables, typeinfo and functions"></td>
-    <td width="50%"><img src="images/ClassHierarchy-msvc.png" alt="Class Hierarchy on an MSVC build: every class expanded into its bases, virtual bases marked, abstract Shape in red"></td>
+    <td width="50%"><img src="src/main/help/help/topics/GhiCpp/images/ClassHierarchy-gcc12-stripped.png" alt="Class Hierarchy on a stripped gcc 12 ELF: Both expands into Up and Down, each with virtual Core, then its VTT, vtables, typeinfo and functions"></td>
+    <td width="50%"><img src="src/main/help/help/topics/GhiCpp/images/ClassHierarchy-msvc.png" alt="Class Hierarchy on an MSVC build: every class expanded into its bases, virtual bases marked, abstract Shape in red"></td>
   </tr>
   <tr>
     <td><em>A stripped gcc 12 ELF: classes, bases and members from the Itanium RTTI alone</em></td>
@@ -209,7 +209,7 @@ labels, vtables, typeinfo) and classes with nothing in them, and the tree can be
 each class expands into the classes derived from it.
 
 <p align="center">
-  <img src="images/ClassHierarchy-derived.png" alt="The tree inverted: Base expands into Left and Right (virtual), each into Diamond; Shape into Circle and Rect, Rect into Label" width="420">
+  <img src="src/main/help/help/topics/GhiCpp/images/ClassHierarchy-derived.png" alt="The tree inverted: Base expands into Left and Right (virtual), each into Diamond; Shape into Circle and Rect, Rect into Label" width="420">
   <br>
   <em>Inverted, members hidden: each class expands into the classes derived from it</em>
 </p>
