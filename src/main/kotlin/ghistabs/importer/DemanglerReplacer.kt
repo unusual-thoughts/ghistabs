@@ -309,7 +309,7 @@ class DemanglerReplacer(
                 }
 
                 Owner.DemangleFailed -> {
-                    debug("demangler-retarget-demangle-failed", "$at <- ${f.mangledFor}")
+                    debug("demangler-retarget-demangle-failed", "$at <- ${f.mangledName}")
                     continue
                 }
 
@@ -346,7 +346,7 @@ class DemanglerReplacer(
      * but the declared type itself names the instantiation.
      */
     private fun Function.retypeFromSignature(unbound: Set<DataType>) {
-        val demangled = mangledFor?.let { Demangler.of(it) as? DemangledFunction } ?: return
+        val demangled = mangledName?.let { Demangler.of(it) as? DemangledFunction } ?: return
         fun retyped(current: DataType?, declared: DemangledDataType?): DataType? = declared
             ?.takeIf { undecorate(current) in unbound }
             ?.let { d -> registeredType(d)?.let { d.decorated(it, dtm) } }
@@ -370,6 +370,11 @@ class DemanglerReplacer(
         data object NoNamespace : Owner
     }
 
+    /** [this]'s C++ linkage name: the one we demangled at its entry, else the stabs' or the symbol table's. */
+    private val Function.mangledName: String? get() = mangledByAddress[entryPoint]
+        ?: harvestedMangled[entryPoint]
+        ?: program.symbolTable.getSymbols(entryPoint).firstOrNull { abi.isProbablyMangled(it.name) }?.name
+
     /**
      * The type spelling of the class owning [this], from its own mangled name: `getNamespaceString()` renders
      * the namespace *with* its template args, and [ghistabs.harvest.Type.ghidraName]'s sanitizer carries
@@ -377,12 +382,8 @@ class DemanglerReplacer(
      * because Ghidra strips its args. A free function demangles fine but has no namespace -
      * distinct from having no mangled name at all, and conflating the two hid which half was failing.
      */
-    private val Function.mangledFor: String? get() = mangledByAddress[entryPoint]
-        ?: harvestedMangled[entryPoint]
-        ?: program.symbolTable.getSymbols(entryPoint).firstOrNull { abi.isProbablyMangled(it.name) }?.name
-
     private val Function.ownerSpelling: Owner get() {
-        val mangled = mangledFor ?: return Owner.NoMangledName
+        val mangled = mangledName ?: return Owner.NoMangledName
         val demangled = Demangler.of(mangled) ?: return Owner.DemangleFailed
         val namespace = demangled.namespace ?: return Owner.NoNamespace
         val segments = if (demangled.name.startsWith(Demangler.CONVERSION_OPERATOR)) {
