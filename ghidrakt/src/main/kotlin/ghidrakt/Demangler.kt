@@ -114,7 +114,7 @@ object Demangler {
     }
 
     /** The name Ghidra gives a conversion operator: `operator.cast.to.bool`. */
-    private const val CONVERSION_OPERATOR = "operator.cast.to."
+    const val CONVERSION_OPERATOR = "operator.cast.to."
 }
 
 /**

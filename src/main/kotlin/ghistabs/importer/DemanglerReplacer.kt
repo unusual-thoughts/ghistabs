@@ -373,7 +373,8 @@ class DemanglerReplacer(
     /**
      * The type spelling of the class owning [this], from its own mangled name: `getNamespaceString()` renders
      * the namespace *with* its template args, and [ghistabs.harvest.Type.ghidraName]'s sanitizer carries
-     * that onto our stab spelling. A free function demangles fine but has no namespace -
+     * that onto our stab spelling, except a conversion operator's, which [Demangler.namespaces] reads again
+     * because Ghidra strips its args. A free function demangles fine but has no namespace -
      * distinct from having no mangled name at all, and conflating the two hid which half was failing.
      */
     private val Function.mangledFor: String? get() = mangledByAddress[entryPoint]
@@ -384,7 +385,12 @@ class DemanglerReplacer(
         val mangled = mangledFor ?: return Owner.NoMangledName
         val demangled = Demangler.of(mangled) ?: return Owner.DemangleFailed
         val namespace = demangled.namespace ?: return Owner.NoNamespace
-        val leaf = namespace.namespaceString.nameSegments.lastOrNull() ?: return Owner.NoNamespace
+        val segments = if (demangled.name.startsWith(Demangler.CONVERSION_OPERATOR)) {
+            Demangler.namespaces(mangled)
+        } else {
+            namespace.namespaceString.nameSegments
+        }
+        val leaf = segments.lastOrNull() ?: return Owner.NoNamespace
         return Owner.Spelled(ourSpelling(leaf))
     }
 
