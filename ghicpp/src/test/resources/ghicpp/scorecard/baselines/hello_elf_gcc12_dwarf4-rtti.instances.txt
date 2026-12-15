@@ -1,4 +1,2 @@
-classes-fn `Stack<Point,2>` (stabs)
 classes-fn `extras(int)::Local` (stabs)
-classes-fp invented `Stack<Point,_2>` (DWARF)
 classes-fp invented `extras::Local` (DWARF)

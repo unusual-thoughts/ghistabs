@@ -143,8 +143,12 @@ private class DwarfClassReader(private val prog: DWARFProgram) {
     /** The program's namespaces that Ghidra's DWARF import didn't make, by [spelled] qualified name. */
     private val demangled: Map<String, List<Namespace>> by lazy {
         val dwarf = classes.values.mapTo(HashSet()) { prog.getName(it).asNamespace(target).id }
-        target.symbolTable.getAllSymbols(false).symbols()
-            .filter { !it.isExternal && it.symbolType in NAMESPACE_TYPES && it.id !in dwarf }
+        val table = target.symbolTable
+        generateSequence(listOf(target.globalNamespace.symbol)) { level ->
+            level.flatMap { ns -> table.getChildren(ns).symbols().filter { it.symbolType in NAMESPACE_TYPES } }
+                .ifEmpty { null }
+        }.flatten().drop(1)
+            .filter { !it.isExternal && it.id !in dwarf }
             .map { it.getObject() as Namespace }
             .groupBy { it.getName(true).spelled }
     }
