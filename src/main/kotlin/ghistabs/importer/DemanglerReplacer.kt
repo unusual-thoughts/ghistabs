@@ -120,7 +120,7 @@ class DemanglerReplacer(
     /**
      * Mangled name per address, captured during [demangleMangledLabels] because
      * [dropDisplacedMangledLabels] renames the symbol to its demangled leaf straight after — by the time
-     * [retargetStubSites] runs, the template args are gone.
+     * [retypeStubSites] runs, the template args are gone.
      */
     private val mangledByAddress = mutableMapOf<Address, String>()
 
@@ -269,26 +269,16 @@ class DemanglerReplacer(
             degradation("demangler-replace-failed", "batch of ${pairs.size}", e.message)
         }
         dropEmptyConflictForks()
-        retargetStubSites()
+        retypeStubSites()
         censusUnboundStubs()
     }
 
     /**
-     * Retype the signature sites that an empty stub reached, onto the instantiation the *site* means.
-     *
-     * `DemangledFunction.maybeCreateClassStructure` names its placeholder after the owning class
-     * arity-free (`namespace.getName()`, template args living in a separate `DemangledType.template`),
-     * and Ghidra's analyzer applies signatures — so `this` parameters and ctor returns end up typed by an
-     * empty `DL_Base` that stands for 18 different instantiations. Replacing the stub itself can't fix
-     * that: there is no single type it should become. Each *site* is unambiguous though, because the
-     * owning method's own mangled name carries the args — `getNamespaceString()` renders the namespace
-     * with its template, which normalizes onto our stab spelling.
-     *
-     * [DataTypeRegistry.byDemangledClass] is not usable here despite being the same kind of link: it is
-     * keyed by the arity-free path and `putIfAbsent`s, so a bare key holds whichever instantiation was
-     * harvested first — right for class identity, a coin flip for a retarget.
+     * Retype the signature sites an empty stub still reaches onto the instantiation each *site* means:
+     * first from the types the function's mangled name declares ([retypeFromSignature]), then what is
+     * left from the class the function belongs to ([retypeFromOwner]).
      */
-    private fun retargetStubSites() {
+    private fun retypeStubSites() {
         val unbound = dtm.allDataTypes.asSequence()
             .filter { it.categoryPath.isAncestorOrSelf(DEMANGLER_CATEGORY) }
             .filterIsInstance<Structure>()
@@ -298,11 +288,26 @@ class DemanglerReplacer(
 
         for (f in program.functionManager.getFunctions(true)) {
             f.retypeFromSignature(unbound)
-            f.retarget(unbound)
+            f.retypeFromOwner(unbound)
         }
     }
 
-    private fun Function.retarget(unbound: Set<DataType>) {
+    /**
+     * Retype [this]'s `this`, formals and return that reach an [unbound] stub onto the instantiation of the
+     * class it belongs to.
+     *
+     * `DemangledFunction.maybeCreateClassStructure` names its placeholder after the owning class
+     * arity-free (`namespace.getName()`, template args living in a separate `DemangledType.template`),
+     * and Ghidra's analyzer applies signatures — so `this` parameters and ctor returns end up typed by an
+     * empty `DL_Base` that stands for 18 different instantiations. Replacing the stub itself can't fix
+     * that: there is no single type it should become. Each *site* is unambiguous though, because the
+     * owning method's own mangled name carries the args ([ownerSpelling]).
+     *
+     * [DataTypeRegistry.byDemangledClass] is not usable here despite being the same kind of link: it is
+     * keyed by the arity-free path and `putIfAbsent`s, so a bare key holds whichever instantiation was
+     * harvested first — right for class identity, a coin flip for a site.
+     */
+    private fun Function.retypeFromOwner(unbound: Set<DataType>) {
         val hit = (parameters.map { it.dataType } + returnType)
             .mapNotNull { undecorate(it) }.filter { it in unbound }.distinct().ifEmpty { return }
         val at = "$name@$entryPoint :: ${hit.joinToString { it.pathName }}"
@@ -331,7 +336,7 @@ class DemanglerReplacer(
         }
         debug("demangler-retarget-bound", "$at -> ${owner.pathName}")
 
-        fun DataType?.redecorated() = redecorate(this, owner) { it in unbound }
+        fun DataType.redecorated() = redecorate(this, owner) { it in unbound }
             ?.also { debug("demangler-retargeted-stub-site", at) }
 
         for (p in parameters.filter { !it.isAutoParameter }) {
@@ -342,7 +347,7 @@ class DemanglerReplacer(
 
     /**
      * Retype [this]'s formals and return that reach an [unbound] stub from the types its mangled name
-     * declares. A free function's `std::basic_ostream<char,…>&` has no owning class to retarget onto,
+     * declares. A free function's `std::basic_ostream<char,…>&` has no owning class to retype from,
      * but the declared type itself names the instantiation.
      */
     private fun Function.retypeFromSignature(unbound: Set<DataType>) {
@@ -531,7 +536,7 @@ class DemanglerReplacer(
      * [findByExactName], retried under [shortener]'s rewrite. Deliberately *not* folded into
      * [findByExactName]: on the stub-replacement path a shortened-name hit resolves a type into the
      * `/Demangler` category and forks it (+7 `.conflict` on crypto_mi_test_gcc421_fullstabs), and that
-     * path already recovers via `byDemangledClass`. The retarget site below has no such fallback.
+     * path already recovers via `byDemangledClass`. [retypeFromOwner] has no such fallback.
      */
     private fun findByShortenedName(simpleName: String): DataType? =
         shortener?.shortenedNestedOrNull(simpleName)?.let { short ->
