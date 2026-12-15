@@ -12,6 +12,8 @@
 #   STABS=0      no -gstabs+
 #   DWARF=N      -gdwarf-N instead of -gstabs+; the fixtures get a _dwarfN suffix
 #   FULLSTABS=1  mingw323 only: its runtime, libgcc and libstdc++ rebuilt with stabs; suffix _fullstabs
+# A source built against a library names it in its header: `// packages: <apt packages>` to install with the
+# toolchain, `// libs: <linker flags>` to link with.
 # Every ELF build also gets a stripped twin, <fixture>_stripped (fixtures-cc.yml strips the MinGW builds).
 #
 # Runs as root inside the toolchain's image, with the source in the current directory. The fixtures,
@@ -29,6 +31,8 @@ RTTI=${RTTI:-1}
 STABS=${STABS:-1}
 FULLSTABS=${FULLSTABS:-0}
 DWARF=${DWARF:-}
+packages=$(sed -n 's|^// packages: ||p' "$source")
+libs=$(sed -n 's|^// libs: ||p' "$source")
 mkdir -p /out
 cp "$source" /out/
 cd /out
@@ -45,7 +49,7 @@ if [ "$RTTI" = 0 ]; then flags="$flags -fno-rtti"; suffix=${suffix}_nortti; fi
 # and their keys with them.
 apt_install() {
   apt-get -o Acquire::Check-Valid-Until=false update
-  DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Check-Valid-Until=false install -y --force-yes "$@"
+  DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Check-Valid-Until=false install -y --force-yes "$@" $packages
 }
 
 # debian/eol:sarge has no i386 image, woody has: upgrade it to sarge, the way woody was upgraded.
@@ -61,7 +65,7 @@ woody_to_sarge() {
 # cc <compiler> <fixture> [extra flags]: the fixture, then for ELF its stripped twin
 cc() {
   c=$1; out=$2; shift 2
-  $c $flags "$@" "$source" -o "$out"
+  $c $flags "$@" "$source" -o "$out" $libs
   case $out in
     *.exe) ;;
     *) ${STRIP:-strip} --strip-all -R .stab -R .stabstr -R .comment -o "${out}_stripped" "$out" ;;
