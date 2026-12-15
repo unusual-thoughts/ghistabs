@@ -45,13 +45,20 @@ jobs:
       stabs: false
 
   # DWARF instead of stabs, for the class records ghicpp reads from DWARF: DWARF 2 from the gcc 4.1 and
-  # MinGW 4.2.1 of the stabs fixtures, then DWARF 4 and 5 from gcc 12 (i386), gcc 13 and clang 18 (x86-64).
+  # MinGW 4.2.1 of the stabs fixtures, then DWARF 3, 4 and 5 from gcc 12 (i386), gcc 13 and clang 18 (x86-64).
   hello-dwarf2:
     uses: ./.github/workflows/fixtures-cc.yml
     with:
       source: hello.cc
       toolchains: gcc41 mingw421
       dwarf: '2'
+
+  hello-dwarf3:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: hello.cc
+      toolchains: gcc12 gcc13 clang18
+      dwarf: '3'
 
   hello-dwarf4:
     uses: ./.github/workflows/fixtures-cc.yml

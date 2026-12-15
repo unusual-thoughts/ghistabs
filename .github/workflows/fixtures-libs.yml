@@ -1,7 +1,8 @@
 name: Library fixtures
 
 # Builds the programs over a library rebuilt from source with them, crypto.cc (Crypto++), xml.cc (TinyXML-2) and
-# box2d.cc (Box2D), with gcc 12's stabs and with DWARF 5 from gcc 12, gcc 13 and clang 18: see fixtures-cc.yml.
+# box2d.cc (Box2D), with gcc 12's stabs and with DWARF 2, 3, 4 and 5 from gcc 12, gcc 13 and clang 18: see
+# fixtures-cc.yml.
 # The stabs build is the truth the DWARF ones are scored against.
 on:
   workflow_dispatch:
@@ -29,6 +30,27 @@ jobs:
       source: crypto.cc
       toolchains: gcc12
 
+  crypto-dwarf2:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: crypto.cc
+      toolchains: gcc12 gcc13 clang18
+      dwarf: '2'
+
+  crypto-dwarf3:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: crypto.cc
+      toolchains: gcc12 gcc13 clang18
+      dwarf: '3'
+
+  crypto-dwarf4:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: crypto.cc
+      toolchains: gcc12 gcc13 clang18
+      dwarf: '4'
+
   crypto-dwarf5:
     uses: ./.github/workflows/fixtures-cc.yml
     with:
@@ -42,6 +64,27 @@ jobs:
       source: xml.cc
       toolchains: gcc12
 
+  xml-dwarf2:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: xml.cc
+      toolchains: gcc12 gcc13 clang18
+      dwarf: '2'
+
+  xml-dwarf3:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: xml.cc
+      toolchains: gcc12 gcc13 clang18
+      dwarf: '3'
+
+  xml-dwarf4:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: xml.cc
+      toolchains: gcc12 gcc13 clang18
+      dwarf: '4'
+
   xml-dwarf5:
     uses: ./.github/workflows/fixtures-cc.yml
     with:
@@ -54,6 +97,27 @@ jobs:
     with:
       source: box2d.cc
       toolchains: gcc12
+
+  box2d-dwarf2:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: box2d.cc
+      toolchains: gcc12 gcc13 clang18
+      dwarf: '2'
+
+  box2d-dwarf3:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: box2d.cc
+      toolchains: gcc12 gcc13 clang18
+      dwarf: '3'
+
+  box2d-dwarf4:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: box2d.cc
+      toolchains: gcc12 gcc13 clang18
+      dwarf: '4'
 
   box2d-dwarf5:
     uses: ./.github/workflows/fixtures-cc.yml
