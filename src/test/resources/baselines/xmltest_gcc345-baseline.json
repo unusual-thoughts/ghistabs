@@ -9,12 +9,12 @@
             "max": 1
         },
         "canonical-key-merged": {
-            "min": 1117,
-            "max": 1117
+            "min": 1118,
+            "max": 1118
         },
         "canonical-key-multi-hash": {
-            "min": 3,
-            "max": 3
+            "min": 2,
+            "max": 2
         },
         "class-not-struct": {
             "min": 4,
@@ -40,25 +40,41 @@
             "min": 1399,
             "max": 1400
         },
+        "demangler-ambiguous": {
+            "min": 2,
+            "max": 2
+        },
         "demangler-exact-match": {
             "min": 96,
             "max": 100
         },
+        "demangler-retyped-from-signature": {
+            "min": 2,
+            "max": 2
+        },
+        "demangler-reverse-demangle-match": {
+            "min": 3,
+            "max": 3
+        },
+        "demangler-shortened-name-match": {
+            "min": 2,
+            "max": 2
+        },
         "demangler-skip-no-replacement": {
-            "min": 8,
-            "max": 8
+            "min": 11,
+            "max": 11
         },
         "demangler-sole-instantiation-declined": {
-            "min": 13,
-            "max": 13
+            "min": 12,
+            "max": 12
         },
         "demangler-sole-instantiation-match": {
-            "min": 14,
-            "max": 14
+            "min": 15,
+            "max": 15
         },
         "demangler-unbound-stub": {
-            "min": 8,
-            "max": 8
+            "min": 11,
+            "max": 11
         },
         "drop-record-opt": {
             "min": 60,
@@ -370,8 +386,8 @@
             ]
         },
         "placeholder-created": {
-            "min": 16643,
-            "max": 16643
+            "min": 16644,
+            "max": 16644
         },
         "pointee-typed": {
             "min": 30,
@@ -402,8 +418,8 @@
             "max": 628
         },
         "replaced-demangler": {
-            "min": 110,
-            "max": 114
+            "min": 114,
+            "max": 118
         },
         "resolve-ambiguous": {
             "min": 983,

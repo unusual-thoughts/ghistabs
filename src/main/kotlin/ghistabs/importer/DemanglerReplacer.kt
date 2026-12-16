@@ -7,12 +7,14 @@ import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.itanium.Typeinfo
 import ghicpp.abi.prevailingAbi
 import ghidra.app.util.demangler.DemangledDataType
+import ghidra.app.util.demangler.DemangledFunction
 import ghidra.app.util.demangler.DemanglerUtil
 import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.database.data.replaceDataTypesBatched
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
 import ghidra.program.model.data.Array
+import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
@@ -118,7 +120,7 @@ class DemanglerReplacer(
     /**
      * Mangled name per address, captured during [demangleMangledLabels] because
      * [dropDisplacedMangledLabels] renames the symbol to its demangled leaf straight after — by the time
-     * [retargetStubSites] runs, the template args are gone.
+     * [retypeStubSites] runs, the template args are gone.
      */
     private val mangledByAddress = mutableMapOf<Address, String>()
 
@@ -267,26 +269,16 @@ class DemanglerReplacer(
             degradation("demangler-replace-failed", "batch of ${pairs.size}", e.message)
         }
         dropEmptyConflictForks()
-        retargetStubSites()
+        retypeStubSites()
         censusUnboundStubs()
     }
 
     /**
-     * Retype the signature sites that an empty stub reached, onto the instantiation the *site* means.
-     *
-     * `DemangledFunction.maybeCreateClassStructure` names its placeholder after the owning class
-     * arity-free (`namespace.getName()`, template args living in a separate `DemangledType.template`),
-     * and Ghidra's analyzer applies signatures — so `this` parameters and ctor returns end up typed by an
-     * empty `DL_Base` that stands for 18 different instantiations. Replacing the stub itself can't fix
-     * that: there is no single type it should become. Each *site* is unambiguous though, because the
-     * owning method's own mangled name carries the args — `getNamespaceString()` renders the namespace
-     * with its template, which normalizes onto our stab spelling.
-     *
-     * [DataTypeRegistry.byDemangledClass] is not usable here despite being the same kind of link: it is
-     * keyed by the arity-free path and `putIfAbsent`s, so a bare key holds whichever instantiation was
-     * harvested first — right for class identity, a coin flip for a retarget.
+     * Retype the signature sites an empty stub still reaches onto the instantiation each *site* means:
+     * first from the types the function's mangled name declares ([retypeFromSignature]), then what is
+     * left from the class the function belongs to ([retypeFromOwner]).
      */
-    private fun retargetStubSites() {
+    private fun retypeStubSites() {
         val unbound = dtm.allDataTypes.asSequence()
             .filter { it.categoryPath.isAncestorOrSelf(DEMANGLER_CATEGORY) }
             .filterIsInstance<Structure>()
@@ -295,46 +287,83 @@ class DemanglerReplacer(
         if (unbound.isEmpty()) return
 
         for (f in program.functionManager.getFunctions(true)) {
-            val hit = (f.parameters.map { it.dataType } + f.returnType)
-                .mapNotNull { undecorate(it) }.filter { it in unbound }.distinct()
-            if (hit.isEmpty()) continue
-            val at = "${f.name}@${f.entryPoint} :: ${hit.joinToString { it.pathName }}"
-            val spelling = when (val o = ownerSpelling(f)) {
-                Owner.NoMangledName -> {
-                    debug("demangler-retarget-no-mangled-name", at)
-                    continue
-                }
+            f.retypeFromSignature(unbound)
+            f.retypeFromOwner(unbound)
+        }
+    }
 
-                Owner.DemangleFailed -> {
-                    debug("demangler-retarget-demangle-failed", "$at <- ${mangledFor(f)}")
-                    continue
-                }
+    /**
+     * Retype [this]'s `this`, formals and return that reach an [unbound] stub onto the instantiation of the
+     * class it belongs to.
+     *
+     * `DemangledFunction.maybeCreateClassStructure` names its placeholder after the owning class
+     * arity-free (`namespace.getName()`, template args living in a separate `DemangledType.template`),
+     * and Ghidra's analyzer applies signatures — so `this` parameters and ctor returns end up typed by an
+     * empty `DL_Base` that stands for 18 different instantiations. Replacing the stub itself can't fix
+     * that: there is no single type it should become. Each *site* is unambiguous though, because the
+     * owning method's own mangled name carries the args ([ownerSpelling]).
+     *
+     * [DataTypeRegistry.byDemangledClass] is not usable here despite being the same kind of link: it is
+     * keyed by the arity-free path and `putIfAbsent`s, so a bare key holds whichever instantiation was
+     * harvested first — right for class identity, a coin flip for a site.
+     */
+    private fun Function.retypeFromOwner(unbound: Set<DataType>) {
+        val hit = (parameters.map { it.dataType } + returnType)
+            .mapNotNull { undecorate(it) }.filter { it in unbound }.distinct().ifEmpty { return }
+        val at = "$name@$entryPoint :: ${hit.joinToString { it.pathName }}"
+        val spelling = when (val o = ownerSpelling) {
+            Owner.NoMangledName -> {
+                debug("demangler-retarget-no-mangled-name", at)
+                return
+            }
 
-                Owner.NoNamespace -> {
-                    debug("demangler-retarget-no-namespace", at)
-                    continue
-                }
+            Owner.DemangleFailed -> {
+                debug("demangler-retarget-demangle-failed", "$at <- $mangledName")
+                return
+            }
 
-                is Owner.Spelled -> o.name
+            Owner.NoNamespace -> {
+                debug("demangler-retarget-no-namespace", at)
+                return
             }
-            val owner = findByExactName(spelling) ?: findByShortenedName(spelling) ?: soleInstantiation[spelling]
-            if (owner == null) {
-                val n = instantiationsByBase[spelling.templateLeaf].orEmpty().size
-                debug("demangler-retarget-no-type", "$spelling ($n instantiations) <- $at")
-                continue
-            }
-            debug("demangler-retarget-bound", "$at -> ${owner.pathName}")
-            for (p in f.parameters) {
-                if (p.isAutoParameter) continue
-                val redecorated = redecorate(p.dataType, owner) { it in unbound } ?: continue
-                p.setDataType(redecorated, SourceType.IMPORTED)
-                debug("demangler-retargeted-stub-site", at)
-            }
-            redecorate(f.returnType, owner) { it in unbound }?.let {
-                f.setReturnType(it, SourceType.IMPORTED)
-                debug("demangler-retargeted-stub-site", at)
+
+            is Owner.Spelled -> o.name
+        }
+        val owner = findByExactName(spelling) ?: findByShortenedName(spelling) ?: soleInstantiation[spelling] ?: run {
+            val n = instantiationsByBase[spelling.templateLeaf].orEmpty().size
+            debug("demangler-retarget-no-type", "$spelling ($n instantiations) <- $at")
+            return
+        }
+        debug("demangler-retarget-bound", "$at -> ${owner.pathName}")
+
+        fun DataType.redecorated() = redecorate(this, owner) { it in unbound }
+            ?.also { debug("demangler-retargeted-stub-site", at) }
+
+        for (p in parameters.filter { !it.isAutoParameter }) {
+            p.dataType?.redecorated()?.let { p.setDataType(it, SourceType.IMPORTED) }
+        }
+        returnType?.redecorated()?.let { setReturnType(it, SourceType.IMPORTED) }
+    }
+
+    /**
+     * Retype [this]'s formals and return that reach an [unbound] stub from the types its mangled name
+     * declares. A free function's `std::basic_ostream<char,…>&` has no owning class to retype from,
+     * but the declared type itself names the instantiation.
+     */
+    private fun Function.retypeFromSignature(unbound: Set<DataType>) {
+        val demangled = mangledName?.let { Demangler.of(it) as? DemangledFunction } ?: return
+        fun DataType.retyped(declared: DemangledDataType?): DataType? = declared
+            ?.takeIf { undecorate(this) in unbound }
+            ?.let { d -> registeredType(d)?.let { d.decorated(it, dtm) } }
+            ?.takeIf { it.isParameterSized }
+            ?.also { debug("demangler-retyped-from-signature", "$name@$entryPoint :: ${it.pathName}") }
+        val params = parameters.filterNot { it.isAutoParameter }
+        demangled.formals.takeIf { it.size == params.size }?.let { formals ->
+            for ((p, d) in params.zip(formals)) {
+                p.dataType?.retyped(d)?.let { p.setDataType(it, SourceType.IMPORTED) }
             }
         }
+        returnType?.retyped(demangled.returnType)?.let { setReturnType(it, SourceType.IMPORTED) }
     }
 
     /** Why [ownerSpelling] couldn't name the class owning a site. Each cause is counted separately —
@@ -346,21 +375,28 @@ class DemanglerReplacer(
         data object NoNamespace : Owner
     }
 
+    /** [this]'s C++ linkage name: the one we demangled at its entry, else the stabs' or the symbol table's. */
+    private val Function.mangledName: String? get() = mangledByAddress[entryPoint]
+        ?: harvestedMangled[entryPoint]
+        ?: program.symbolTable.getSymbols(entryPoint).firstOrNull { abi.isProbablyMangled(it.name) }?.name
+
     /**
-     * The type spelling of the class owning [f], from its own mangled name: `getNamespaceString()` renders
+     * The type spelling of the class owning [this], from its own mangled name: `getNamespaceString()` renders
      * the namespace *with* its template args, and [ghistabs.harvest.Type.ghidraName]'s sanitizer carries
-     * that onto our stab spelling. A free function demangles fine but has no namespace -
+     * that onto our stab spelling, except a conversion operator's, which [Demangler.namespaces] reads again
+     * because Ghidra strips its args. A free function demangles fine but has no namespace -
      * distinct from having no mangled name at all, and conflating the two hid which half was failing.
      */
-    private fun mangledFor(f: Function): String? = mangledByAddress[f.entryPoint]
-        ?: harvestedMangled[f.entryPoint]
-        ?: program.symbolTable.getSymbols(f.entryPoint).firstOrNull { abi.isProbablyMangled(it.name) }?.name
-
-    private fun ownerSpelling(f: Function): Owner {
-        val mangled = mangledFor(f) ?: return Owner.NoMangledName
+    private val Function.ownerSpelling: Owner get() {
+        val mangled = mangledName ?: return Owner.NoMangledName
         val demangled = Demangler.of(mangled) ?: return Owner.DemangleFailed
         val namespace = demangled.namespace ?: return Owner.NoNamespace
-        val leaf = namespace.namespaceString.nameSegments.lastOrNull() ?: return Owner.NoNamespace
+        val segments = if (demangled.name.startsWith(Demangler.CONVERSION_OPERATOR)) {
+            Demangler.namespaces(mangled)
+        } else {
+            namespace.namespaceString.nameSegments
+        }
+        val leaf = segments.lastOrNull() ?: return Owner.NoNamespace
         return Owner.Spelled(ourSpelling(leaf))
     }
 
@@ -476,15 +512,16 @@ class DemanglerReplacer(
      * (`allocator`, never `allocator<CryptoPP::Integer>`) and takes nothing outside the namespace's
      * category, which a class whose stabs state no scope is never in: `std::__true_type` is
      * `/algparam.cpp/multi/__true_type`. Its reference comes back a pointer to an empty `/Demangler` stand-in.
-     * A builtin has neither namespace nor template, and is Ghidra's.
+     * A builtin has neither namespace nor template, and is Ghidra's. Typedef shortening renames our type
+     * off the demangler's full spelling (`__normal_iterator<char*,std::string>`), so a miss retries that.
      */
     fun registeredType(t: DemangledDataType): DataType? = when {
         t.namespace == null && t.template == null -> null
 
-        else -> findByExactName(
-            ourSpelling(t.name + t.template?.toTemplate().orEmpty()),
-            CategoryPath.ROOT.extend(t.namespace?.fullName.orEmpty()),
-        )
+        else -> ourSpelling(t.name + t.template?.toTemplate().orEmpty()).let { spelling ->
+            findByExactName(spelling, CategoryPath.ROOT.extend(t.namespace?.fullName.orEmpty()))
+                ?: findByShortenedName(spelling)
+        }
     }
 
     /** [t] as a parameter's type: [registeredType] behind its pointers if we have it, else Ghidra's [parameterType]. */
@@ -499,7 +536,7 @@ class DemanglerReplacer(
      * [findByExactName], retried under [shortener]'s rewrite. Deliberately *not* folded into
      * [findByExactName]: on the stub-replacement path a shortened-name hit resolves a type into the
      * `/Demangler` category and forks it (+7 `.conflict` on crypto_mi_test_gcc421_fullstabs), and that
-     * path already recovers via `byDemangledClass`. The retarget site below has no such fallback.
+     * path already recovers via `byDemangledClass`. [retypeFromOwner] has no such fallback.
      */
     private fun findByShortenedName(simpleName: String): DataType? =
         shortener?.shortenedNestedOrNull(simpleName)?.let { short ->
@@ -591,7 +628,10 @@ class DemanglerReplacer(
         // same type in two guises — end up named "string". Drop the target(s) a matching typedef
         // points at and keep the typedef, so the demangler stub is still replaceable (render-backlog §14).
         val typedefTargets = matches.filterIsInstance<TypeDef>().mapTo(mutableSetOf()) { it.baseDataType.pathName }
-        val collapsed = matches.filterNot { it.pathName in typedefTargets }
+        // A class's self-base (`C/!internal/C`) carries the class's own name: the class is the match.
+        val selfBases = matches.filterIsInstance<Composite>()
+            .mapTo(mutableSetOf()) { ClassUtils.getBaseClassDataTypePath(it) }
+        val collapsed = matches.filterNot { it.pathName in typedefTargets || it.dataTypePath in selfBases }
         if (collapsed.size == 1) return collapsed.single()
         // A `/stabs/…` candidate is a ref-stub placeholder (makePlaceholder's home); the same
         // simple name in a CU/include category is the resolved type. When that leaves exactly

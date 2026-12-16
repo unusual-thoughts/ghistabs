@@ -27,6 +27,9 @@ object DemanglerWhitelist {
         "time_get", "time_put", "istreambuf_iterator", "__normal_iterator",
         "__moneypunct_cache", "__numpunct_cache", "__timepunct", "__timepunct_cache",
         "_Rope_RopeRep", "signed", "__gthread_mutex_t",
+        // the same for the standard library's own typedefs: `std::string`'s parameters demangle to
+        // `basic_string<char,…>`, which Ghidra's demangler files under the bare template name
+        "basic_string", "basic_istream", "basic_ostream", "basic_streambuf",
         // std exception / EH hierarchy (forward-declared for RTTI, never fully defined)
         "logic_error", "runtime_error", "domain_error", "invalid_argument", "length_error",
         "out_of_range", "overflow_error", "range_error", "underflow_error",

@@ -63,8 +63,8 @@ bases-fp `?CryptoPP::VariableKeyLength<16u,0u,2147483647u,1u,4u,0u>` of `CryptoP
 bases-fp `?CryptoPP::VariableKeyLength<16u,16u,32u,8u,4u,0u>` of `CryptoPP::Rijndael_Info`
 bases-fp `?NPKlass_00492c50` of `CryptoPP::clonable_ptr<CryptoPP::GF2NP>`
 bases-fp `?NPKlass_004b89f0` of `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,16u,false>`
-bases-fp `?NPKlass_0054680c` of `std::wstring`
-bases-fp `?NPKlass_005517b4` of `std::string`
+bases-fp `?NPKlass_0054680c` of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+bases-fp `?NPKlass_005517b4` of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
 bases-fp `CryptoPP::CryptoMaterial` (virtual) of `CryptoPP::GeneratableCryptoMaterial`
 bases-fp `CryptoPP::CryptoMaterial` (virtual) of `CryptoPP::PublicKey`
 bases-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>` of `CryptoPP::FixedSizeSecBlock<unsigned_char,16u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>>`
@@ -73,11 +73,11 @@ bases-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::Nu
 bases-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,32u,CryptoPP::NullAllocator<unsigned_int>,false>` of `CryptoPP::FixedSizeSecBlock<unsigned_int,32u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,32u,CryptoPP::NullAllocator<unsigned_int>,false>>`
 class-splits-fp `NPKlass_004b89f0` (inferred) of `CryptoPP::FixedSizeSecBlock<unsigned_int,16u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,16u,CryptoPP::NullAllocator<unsigned_int>,false>>`
 class-splits-fp `NPKlass_0052545c` (inferred) of `CryptoPP::Integer`
-class-splits-fp `NPKlass_0054680c` (inferred) of `std::wstring`
-class-splits-fp `NPKlass_005517b4` (inferred) of `std::string`
+class-splits-fp `NPKlass_0054680c` (inferred) of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+class-splits-fp `NPKlass_005517b4` (inferred) of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
 class-splits-fp `NPKlass_0055c054` (inferred) of `std::__basic_file<char>`
+class-splits-fp `std::basic_string<char,std::char_traits<char>,std::allocator<char>>` (itanium_rtti) of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
 class-splits-fp `std::money_base` (itanium_rtti) of `std::money_base`
-class-splits-fp `std::string` (itanium_rtti) of `std::string`
 classes-fn `CryptoPP::AllocatorWithCleanup<char,false>` (stabs)
 classes-fn `CryptoPP::AllocatorWithCleanup<unsigned_char,false>` (stabs)
 classes-fn `CryptoPP::AllocatorWithCleanup<unsigned_char,true>` (stabs)
@@ -99,10 +99,10 @@ classes-fn `__cxxabiv1::__class_type_info::__dyncast_result` (stabs)
 classes-fn `__cxxabiv1::__class_type_info::__upcast_result` (stabs)
 classes-fn `__eh_globals_init` (stabs)
 classes-fn `__gnu_cxx::__mutex` (stabs)
-classes-fn `__gnu_cxx::__normal_iterator<char*,std::string>` (stabs)
-classes-fn `__gnu_cxx::__normal_iterator<char_const*,std::string>` (stabs)
-classes-fn `__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>` (stabs)
-classes-fn `__gnu_cxx::__normal_iterator<wchar_t_const*,std::wstring>` (stabs)
+classes-fn `__gnu_cxx::__normal_iterator<char*,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>` (stabs)
+classes-fn `__gnu_cxx::__normal_iterator<char_const*,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>` (stabs)
+classes-fn `__gnu_cxx::__normal_iterator<wchar_t*,std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>>` (stabs)
+classes-fn `__gnu_cxx::__normal_iterator<wchar_t_const*,std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>>` (stabs)
 classes-fn `__gnu_cxx::__recursive_mutex` (stabs)
 classes-fn `__gnu_cxx::new_allocator<char>` (stabs)
 classes-fn `__gnu_cxx::new_allocator<wchar_t>` (stabs)
@@ -167,6 +167,12 @@ classes-fn `std::allocator<unsigned_long_long*>` (stabs)
 classes-fn `std::allocator<unsigned_long_long>` (stabs)
 classes-fn `std::allocator<unsigned_short>` (stabs)
 classes-fn `std::allocator<wchar_t>` (stabs)
+classes-fn `std::basic_istream<char,std::char_traits<char>>::sentry` (stabs)
+classes-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::sentry` (stabs)
+classes-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_Alloc_hider` (stabs)
+classes-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_Rep` (stabs)
+classes-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_Alloc_hider` (stabs)
+classes-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_Rep` (stabs)
 classes-fn `std::bidirectional_iterator_tag` (stabs)
 classes-fn `std::binder2nd<std::not_equal_to<unsigned_char>>` (stabs)
 classes-fn `std::char_traits<char>` (stabs)
@@ -174,7 +180,6 @@ classes-fn `std::char_traits<wchar_t>` (stabs)
 classes-fn `std::forward_iterator_tag` (stabs)
 classes-fn `std::fpos<int>` (stabs)
 classes-fn `std::ios_base::Init` (stabs)
-classes-fn `std::istream::sentry` (stabs)
 classes-fn `std::istreambuf_iterator<char,std::char_traits<char>>` (stabs)
 classes-fn `std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>` (stabs)
 classes-fn `std::less<char_const*>` (stabs)
@@ -194,20 +199,15 @@ classes-fn `std::numeric_limits<unsigned_short>` (stabs)
 classes-fn `std::ostreambuf_iterator<char,std::char_traits<char>>` (stabs)
 classes-fn `std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>` (stabs)
 classes-fn `std::random_access_iterator_tag` (stabs)
-classes-fn `std::reverse_iterator<__gnu_cxx::__normal_iterator<char*,std::string>>` (stabs)
-classes-fn `std::reverse_iterator<__gnu_cxx::__normal_iterator<char_const*,std::string>>` (stabs)
-classes-fn `std::reverse_iterator<__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>>` (stabs)
-classes-fn `std::reverse_iterator<__gnu_cxx::__normal_iterator<wchar_t_const*,std::wstring>>` (stabs)
-classes-fn `std::string::_Alloc_hider` (stabs)
-classes-fn `std::string::_Rep` (stabs)
+classes-fn `std::reverse_iterator<__gnu_cxx::__normal_iterator<char*,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>` (stabs)
+classes-fn `std::reverse_iterator<__gnu_cxx::__normal_iterator<char_const*,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>` (stabs)
+classes-fn `std::reverse_iterator<__gnu_cxx::__normal_iterator<wchar_t*,std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>>>` (stabs)
+classes-fn `std::reverse_iterator<__gnu_cxx::__normal_iterator<wchar_t_const*,std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>>>` (stabs)
 classes-fn `std::vector<CryptoPP::ProjectivePoint,std::allocator<CryptoPP::ProjectivePoint>>` (stabs)
 classes-fn `std::vector<CryptoPP::WindowSlider,std::allocator<CryptoPP::WindowSlider>>` (stabs)
 classes-fn `std::vector<bool,std::allocator<bool>>` (stabs)
 classes-fn `std::vector<std::vector<bool,std::allocator<bool>>,std::allocator<std::vector<bool,std::allocator<bool>>>>` (stabs)
 classes-fn `std::vector<std::vector<unsigned_int,std::allocator<unsigned_int>>,std::allocator<std::vector<unsigned_int,std::allocator<unsigned_int>>>>` (stabs)
-classes-fn `std::wistream::sentry` (stabs)
-classes-fn `std::wstring::_Alloc_hider` (stabs)
-classes-fn `std::wstring::_Rep` (stabs)
 classes-fp invented `CryptoPP::DES_EDE2_Info` (itanium_rtti)
 classes-fp invented `CryptoPP::DES_EDE3_Info` (itanium_rtti)
 classes-fp invented `CryptoPP::DES_XEX3_Info` (itanium_rtti)
@@ -3144,6 +3144,20 @@ fields-fn `std::__numpunct_cache<wchar_t>`+112:52
 fields-fn `std::__numpunct_cache<wchar_t>`+40:72
 fields-fn `std::__timepunct<char>`+12:4
 fields-fn `std::__timepunct<wchar_t>`+12:4
+fields-fn `std::basic_fstream<char,std::char_traits<char>>`+156:64
+fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+160:64
+fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+152:64
+fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+156:64
+fields-fn `std::basic_ios<char,std::char_traits<char>>`+36:64
+fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+36:64
+fields-fn `std::basic_iostream<char,std::char_traits<char>>`+48:64
+fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+48:64
+fields-fn `std::basic_istream<char,std::char_traits<char>>`+44:64
+fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+44:64
+fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+148:64
+fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+152:64
+fields-fn `std::basic_ostream<char,std::char_traits<char>>`+40:64
+fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+40:64
 fields-fn `std::ctype<char>`+8:4
 fields-fn `std::ctype<wchar_t>`+13:128
 fields-fn `std::ctype<wchar_t>`+142:512
@@ -3176,29 +3190,15 @@ fields-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>`+20
 fields-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>`+28:4
 fields-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>`+32:4
 fields-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>`+36:4
-fields-fn `std::fstream`+156:64
-fields-fn `std::ifstream`+152:64
 fields-fn `std::ios_base`+36:64
-fields-fn `std::ios`+36:64
-fields-fn `std::iostream`+48:64
-fields-fn `std::istream`+44:64
 fields-fn `std::messages<char>`+12:4
 fields-fn `std::messages<wchar_t>`+12:4
 fields-fn `std::messages_byname<char>`+12:4
 fields-fn `std::messages_byname<wchar_t>`+12:4
-fields-fn `std::ofstream`+148:64
-fields-fn `std::ostream`+40:64
 fields-fn `std::type_info`+4:4
 fields-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>`+0:4
 fields-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>`+4:4
 fields-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>`+8:4
-fields-fn `std::wfstream`+160:64
-fields-fn `std::wifstream`+156:64
-fields-fn `std::wios`+36:64
-fields-fn `std::wiostream`+48:64
-fields-fn `std::wistream`+44:64
-fields-fn `std::wofstream`+152:64
-fields-fn `std::wostream`+40:64
 fields-fp `CryptoPP::ArraySink`+28:4
 fields-fp `CryptoPP::ArrayXorSink`+28:4
 fields-fp `CryptoPP::ByteQueue::Walker`+28:4
@@ -3710,7 +3710,7 @@ methods-fn `CryptoPP::NameValuePairs::GetValue<CryptoPP::RandomNumberGenerator*>
 methods-fn `CryptoPP::NameValuePairs::GetValue<bool>` 50b6e0
 methods-fn `CryptoPP::NameValuePairs::GetValue<int>` 50b738
 methods-fn `CryptoPP::NameValuePairs::GetValue<int_const*>` 50b580
-methods-fn `CryptoPP::NameValuePairs::GetValue<std::string*>` 50b688
+methods-fn `CryptoPP::NameValuePairs::GetValue<std::basic_string<char,std::char_traits<char>,std::allocator<char>>*>` 50b688
 methods-fn `CryptoPP::NameValuePairs::GetValue<unsigned_char*>` 50b6b4
 methods-fn `CryptoPP::NameValuePairs::GetValue<unsigned_char>` 50b70c
 methods-fn `CryptoPP::NameValuePairs::GetValue<unsigned_char_const*>` 50b554
@@ -3837,6 +3837,564 @@ methods-fn `std::__timepunct<wchar_t>::_M_months_abbreviated` 52b4c0
 methods-fn `std::__timepunct<wchar_t>::_M_months` 52b6d4
 methods-fn `std::__timepunct<wchar_t>::_M_put` 52b5b4
 methods-fn `std::__timepunct<wchar_t>::_M_time_formats` 52b3fc
+methods-fn `std::basic_filebuf<char,std::char_traits<char>>::_M_allocate_internal_buffer` 55d754
+methods-fn `std::basic_filebuf<char,std::char_traits<char>>::_M_create_pback` 55d164
+methods-fn `std::basic_filebuf<char,std::char_traits<char>>::_M_destroy_internal_buffer` 55d6d0
+methods-fn `std::basic_filebuf<char,std::char_traits<char>>::_M_seek` 55e20c
+methods-fn `std::basic_filebuf<char,std::char_traits<char>>::open` 55d794
+methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::_M_allocate_internal_buffer` 55fd70
+methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::_M_create_pback` 55f768
+methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::_M_destroy_internal_buffer` 55fcec
+methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::_M_seek` 56084c
+methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::open` 55fdb4
+methods-fn `std::basic_fstream<char,std::char_traits<char>>::basic_fstream` 562130
+methods-fn `std::basic_fstream<char,std::char_traits<char>>::basic_fstream` 5622a0
+methods-fn `std::basic_fstream<char,std::char_traits<char>>::close` 561d84
+methods-fn `std::basic_fstream<char,std::char_traits<char>>::is_open` 52c378
+methods-fn `std::basic_fstream<char,std::char_traits<char>>::is_open` 561dc8
+methods-fn `std::basic_fstream<char,std::char_traits<char>>::rdbuf` 52c36c
+methods-fn `std::basic_fstream<char,std::char_traits<char>>::~basic_fstream` 562768
+methods-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>::basic_fstream` 562d40
+methods-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>::basic_fstream` 562eb0
+methods-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>::close` 562994
+methods-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>::is_open` 52c3a4
+methods-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>::is_open` 5629d8
+methods-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>::rdbuf` 52c398
+methods-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>::~basic_fstream` 563378
+methods-fn `std::basic_ifstream<char,std::char_traits<char>>::basic_ifstream` 56acf8
+methods-fn `std::basic_ifstream<char,std::char_traits<char>>::basic_ifstream` 56ae54
+methods-fn `std::basic_ifstream<char,std::char_traits<char>>::close` 56a968
+methods-fn `std::basic_ifstream<char,std::char_traits<char>>::is_open` 52c4c4
+methods-fn `std::basic_ifstream<char,std::char_traits<char>>::is_open` 56a9ac
+methods-fn `std::basic_ifstream<char,std::char_traits<char>>::rdbuf` 52c4b8
+methods-fn `std::basic_ifstream<char,std::char_traits<char>>::~basic_ifstream` 56b2f4
+methods-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>::basic_ifstream` 56b8ac
+methods-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>::basic_ifstream` 56ba08
+methods-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>::close` 56b51c
+methods-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>::is_open` 52c4f0
+methods-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>::is_open` 56b560
+methods-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>::rdbuf` 52c4e4
+methods-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>::~basic_ifstream` 56bea8
+methods-fn `std::basic_ios<char,std::char_traits<char>>::_M_cache_locale` 593ed8
+methods-fn `std::basic_ios<char,std::char_traits<char>>::_M_setstate` 593e98
+methods-fn `std::basic_ios<char,std::char_traits<char>>::bad` 53fe78
+methods-fn `std::basic_ios<char,std::char_traits<char>>::clear` 594070
+methods-fn `std::basic_ios<char,std::char_traits<char>>::copyfmt` 594238
+methods-fn `std::basic_ios<char,std::char_traits<char>>::eof` 53fea0
+methods-fn `std::basic_ios<char,std::char_traits<char>>::exceptions` 53fe6c
+methods-fn `std::basic_ios<char,std::char_traits<char>>::exceptions` 593e70
+methods-fn `std::basic_ios<char,std::char_traits<char>>::fail` 53fed4
+methods-fn `std::basic_ios<char,std::char_traits<char>>::fill` 53ff0c
+methods-fn `std::basic_ios<char,std::char_traits<char>>::fill` 593fc8
+methods-fn `std::basic_ios<char,std::char_traits<char>>::good` 53ff48
+methods-fn `std::basic_ios<char,std::char_traits<char>>::imbue` 5940e8
+methods-fn `std::basic_ios<char,std::char_traits<char>>::narrow` 53ffa8
+methods-fn `std::basic_ios<char,std::char_traits<char>>::operator!` 540028
+methods-fn `std::basic_ios<char,std::char_traits<char>>::rdbuf` 53ff64
+methods-fn `std::basic_ios<char,std::char_traits<char>>::rdbuf` 594208
+methods-fn `std::basic_ios<char,std::char_traits<char>>::rdstate` 53fff0
+methods-fn `std::basic_ios<char,std::char_traits<char>>::setstate` 59447c
+methods-fn `std::basic_ios<char,std::char_traits<char>>::tie` 53fec8
+methods-fn `std::basic_ios<char,std::char_traits<char>>::tie` 593fa8
+methods-fn `std::basic_ios<char,std::char_traits<char>>::widen` 53ff70
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::_M_cache_locale` 5948ac
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::_M_setstate` 59486c
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::bad` 54004c
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::clear` 594a4c
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::copyfmt` 594c14
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::eof` 540074
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::exceptions` 540040
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::exceptions` 594844
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::fail` 5400a8
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::fill` 5400e0
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::fill` 59499c
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::good` 540120
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::imbue` 594ac4
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::narrow` 540184
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::operator!` 54020c
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::rdbuf` 54013c
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::rdbuf` 594be4
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::rdstate` 5401d4
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::setstate` 594e58
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::tie` 54009c
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::tie` 59497c
+methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::widen` 540148
+methods-fn `std::basic_istream<char,std::char_traits<char>>::_M_extract<bool>` 54ab50
+methods-fn `std::basic_istream<char,std::char_traits<char>>::_M_extract<double>` 54ad0c
+methods-fn `std::basic_istream<char,std::char_traits<char>>::_M_extract<float>` 54b084
+methods-fn `std::basic_istream<char,std::char_traits<char>>::_M_extract<long>` 54b3fc
+methods-fn `std::basic_istream<char,std::char_traits<char>>::_M_extract<long_double>` 54aec8
+methods-fn `std::basic_istream<char,std::char_traits<char>>::_M_extract<long_long>` 54b930
+methods-fn `std::basic_istream<char,std::char_traits<char>>::_M_extract<unsigned_int>` 54b240
+methods-fn `std::basic_istream<char,std::char_traits<char>>::_M_extract<unsigned_long>` 54b5b8
+methods-fn `std::basic_istream<char,std::char_traits<char>>::_M_extract<unsigned_long_long>` 54baec
+methods-fn `std::basic_istream<char,std::char_traits<char>>::_M_extract<unsigned_short>` 54b774
+methods-fn `std::basic_istream<char,std::char_traits<char>>::_M_extract<void*>` 54a994
+methods-fn `std::basic_istream<char,std::char_traits<char>>::basic_istream` 54e910
+methods-fn `std::basic_istream<char,std::char_traits<char>>::gcount` 528c20
+methods-fn `std::basic_istream<char,std::char_traits<char>>::get` 54bca8
+methods-fn `std::basic_istream<char,std::char_traits<char>>::get` 54bce4
+methods-fn `std::basic_istream<char,std::char_traits<char>>::get` 54bf5c
+methods-fn `std::basic_istream<char,std::char_traits<char>>::get` 54bf98
+methods-fn `std::basic_istream<char,std::char_traits<char>>::get` 54c238
+methods-fn `std::basic_istream<char,std::char_traits<char>>::get` 54c418
+methods-fn `std::basic_istream<char,std::char_traits<char>>::getline` 54dfd0
+methods-fn `std::basic_istream<char,std::char_traits<char>>::getline` 54e00c
+methods-fn `std::basic_istream<char,std::char_traits<char>>::ignore` 54d1c8
+methods-fn `std::basic_istream<char,std::char_traits<char>>::ignore` 54d534
+methods-fn `std::basic_istream<char,std::char_traits<char>>::ignore` 54d9c8
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ead0
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54eae8
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54eb10
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54eb38
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ed0c
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ed28
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ed44
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ed60
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ed7c
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ed98
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ee30
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ee4c
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ee68
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ee84
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ef20
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ef3c
+methods-fn `std::basic_istream<char,std::char_traits<char>>::operator>>` 54ef58
+methods-fn `std::basic_istream<char,std::char_traits<char>>::peek` 54c5ec
+methods-fn `std::basic_istream<char,std::char_traits<char>>::putback` 54e41c
+methods-fn `std::basic_istream<char,std::char_traits<char>>::read` 54c79c
+methods-fn `std::basic_istream<char,std::char_traits<char>>::readsome` 54e5e8
+methods-fn `std::basic_istream<char,std::char_traits<char>>::seekg` 54caec
+methods-fn `std::basic_istream<char,std::char_traits<char>>::seekg` 54ccd8
+methods-fn `std::basic_istream<char,std::char_traits<char>>::sync` 54c948
+methods-fn `std::basic_istream<char,std::char_traits<char>>::tellg` 54cea8
+methods-fn `std::basic_istream<char,std::char_traits<char>>::unget` 54d004
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::_M_extract<bool>` 5636f8
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::_M_extract<double>` 5638b4
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::_M_extract<float>` 563c2c
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::_M_extract<long>` 563fa4
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::_M_extract<long_double>` 563a70
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::_M_extract<long_long>` 5644d8
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::_M_extract<unsigned_int>` 563de8
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::_M_extract<unsigned_long>` 564160
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::_M_extract<unsigned_long_long>` 564694
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::_M_extract<unsigned_short>` 56431c
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::_M_extract<void*>` 56353c
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::basic_istream` 5674f4
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::gcount` 52c3c4
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::get` 564850
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::get` 564890
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::get` 564b10
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::get` 564b50
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::get` 564dfc
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::get` 564fe0
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::getline` 566bb8
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::getline` 566bf8
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::ignore` 565da0
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::ignore` 5660ec
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::ignore` 566598
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 5676b4
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 5676cc
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 5676f4
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 56771c
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 5678f0
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 56790c
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 567928
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 567944
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 567960
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 56797c
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 567a14
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 567a30
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 567a4c
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 567a68
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 567b04
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 567b20
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::operator>>` 567b3c
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::peek` 5651bc
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::putback` 566ff8
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::read` 565374
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::readsome` 5671cc
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::seekg` 5656c4
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::seekg` 5658b0
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::sync` 565520
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::tellg` 565a80
+methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::unget` 565bdc
+methods-fn `std::basic_ofstream<char,std::char_traits<char>>::basic_ofstream` 56cf14
+methods-fn `std::basic_ofstream<char,std::char_traits<char>>::basic_ofstream` 56d070
+methods-fn `std::basic_ofstream<char,std::char_traits<char>>::close` 56cb84
+methods-fn `std::basic_ofstream<char,std::char_traits<char>>::is_open` 52c51c
+methods-fn `std::basic_ofstream<char,std::char_traits<char>>::is_open` 56cbc8
+methods-fn `std::basic_ofstream<char,std::char_traits<char>>::rdbuf` 52c510
+methods-fn `std::basic_ofstream<char,std::char_traits<char>>::~basic_ofstream` 56d510
+methods-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>::basic_ofstream` 56dac8
+methods-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>::basic_ofstream` 56dc24
+methods-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>::close` 56d738
+methods-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>::is_open` 52c548
+methods-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>::is_open` 56d77c
+methods-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>::rdbuf` 52c53c
+methods-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>::~basic_ofstream` 56e0c4
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::_M_insert<bool>` 54ffb0
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::_M_insert<double>` 550220
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::_M_insert<long>` 5506d8
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::_M_insert<long_double>` 550498
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::_M_insert<long_long>` 550b50
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::_M_insert<unsigned_long>` 550914
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::_M_insert<unsigned_long_long>` 550dc8
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::_M_insert<void_const*>` 54fd74
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::_M_write` 54fd14
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::basic_ostream` 551164
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::flush` 54f16c
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 5512f0
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 551308
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 551330
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 551358
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 551374
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 55157c
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 5515a4
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 5515cc
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 5515e8
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 551608
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 551670
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 55168c
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 5516a8
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 5516c4
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 55173c
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 551764
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::operator<<` 55178c
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::put` 54ef74
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::seekp` 54f2f0
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::seekp` 54f4dc
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::sentry::sentry` 54fa50
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::sentry::~sentry` 54fc20
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::tellp` 54f6ac
+methods-fn `std::basic_ostream<char,std::char_traits<char>>::write` 54f808
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::_M_insert<bool>` 568ba4
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::_M_insert<double>` 568e18
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::_M_insert<long>` 5692d8
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::_M_insert<long_double>` 569094
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::_M_insert<long_long>` 569760
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::_M_insert<unsigned_long>` 56951c
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::_M_insert<unsigned_long_long>` 5699dc
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::_M_insert<void_const*>` 568960
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::_M_write` 568900
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::basic_ostream` 569d7c
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::flush` 567d58
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 569f08
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 569f20
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 569f48
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 569f70
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 569f8c
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 56a194
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 56a1bc
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 56a1e4
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 56a200
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 56a220
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 56a288
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 56a2a4
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 56a2c0
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 56a2dc
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 56a354
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 56a37c
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::operator<<` 56a3a4
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::put` 567b58
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::seekp` 567edc
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::seekp` 5680c8
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::sentry::sentry` 56863c
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::sentry::~sentry` 56880c
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::tellp` 568298
+methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::write` 5683f4
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::eback` 52c740
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::getloc` 52c770
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::in_avail` 5704fc
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::operator=` 5709a0
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::pbase` 52c764
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::pubimbue` 570560
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::pubseekoff` 56fe40
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::pubseekpos` 56fe84
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::pubsetbuf` 570640
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::pubsync` 5703f0
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::sbumpc` 570114
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::setg` 56fed4
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::setp` 56fef4
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::sgetc` 56ff5c
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::sgetn` 56ffc8
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::snextc` 570194
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::sputbackc` 570670
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::sputc` 56ffec
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::sputn` 570084
+methods-fn `std::basic_streambuf<char,std::char_traits<char>>::sungetc` 57047c
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::eback` 52c7ac
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::getloc` 52c7dc
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::in_avail` 5710b4
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::operator=` 571588
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::pbase` 52c7d0
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::pubimbue` 571128
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::pubseekoff` 5709a8
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::pubseekpos` 5709ec
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::pubsetbuf` 571218
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::pubsync` 570f9c
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::sbumpc` 570c9c
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::setg` 570a3c
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::setp` 570a5c
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::sgetc` 570ac4
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::sgetn` 570b38
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::snextc` 570d24
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::sputbackc` 571248
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::sputc` 570b5c
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::sputn` 570c00
+methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::sungetc` 571028
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_assign` 553d84
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_check_length` 528efc
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_check` 529ab8
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_copy` 553478
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_data` 5534ac
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_disjunct` 528c4c
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_ibegin` 529b48
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_iend` 529708
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_leak_hard` 551814
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_leak` 5534c0
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_limit` 529ae4
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_move` 5534f4
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_mutate` 553dc4
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_replace_aux` 551e10
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_M_replace_safe` 551e7c
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_construct<__gnu_cxx::__normal_iterator<char*,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>` 551958
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_construct<__gnu_cxx::__normal_iterator<char*,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>` 551978
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_construct<char*>` 551c00
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_construct<char*>` 551c20
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_construct<char_const*>` 551abc
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_construct<char_const*>` 551adc
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_construct_aux<__gnu_cxx::__normal_iterator<char*,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>` 551ec4
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_construct_aux<char*>` 551f1c
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_construct_aux<char_const*>` 551ef0
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_construct` 551878
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_copy_chars` 551d50
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_copy_chars` 551d88
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_copy_chars` 551dc0
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_copy_chars` 551de8
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_S_empty_rep` 551d44
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::append<char_const*>` 552d10
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::append` 55294c
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::append` 552b40
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::assign` 552d50
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::assign` 552e88
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::assign` 553008
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::at` 5291bc
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::at` 551f48
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string<__gnu_cxx::__normal_iterator<char*,std::basic_string<char,std::char_traits<char>,std::allocator<char>>>>` 554a54
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string<char*>` 5545a8
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string<char*>` 554ab4
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string<char_const*>` 554a84
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string` 554154
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string` 5542e4
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string` 554448
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string` 5545d8
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string` 55462c
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string` 554660
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string` 554690
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string` 5547f0
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string` 554954
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string` 5549d0
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string` 554a08
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::begin` 5294a8
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::capacity` 529b28
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::clear` 5527b8
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::compare` 529748
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::compare` 5297b8
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::compare` 529834
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::compare` 5298cc
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::compare` 529950
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::compare` 5299f4
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::copy` 529264
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::end` 5291fc
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::end` 551f94
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::erase` 5527dc
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::erase` 552854
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_first_not_of` 52909c
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_first_not_of` 5290c4
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_first_not_of` 529128
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_first_of` 528de8
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_first_of` 528e10
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_first_of` 528e84
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_first_of` 528eb8
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_last_not_of` 528f40
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_last_not_of` 528f68
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_last_not_of` 528fe8
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_last_not_of` 52901c
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_last_of` 528ce0
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_last_of` 528d08
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_last_of` 528d90
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find_last_of` 528dc4
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find` 5292d4
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find` 5292fc
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find` 5293c0
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find` 5293f4
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::get_allocator` 528edc
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::insert` 553120
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::insert` 55314c
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::insert` 553174
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::insert` 5532f4
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::insert` 553320
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::max_size` 529b3c
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::operator[]` 529b74
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::push_back` 554020
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::rbegin` 529698
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::rbegin` 5533bc
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::rend` 52946c
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::rend` 552438
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::replace` 553528
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::replace` 55359c
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::replace` 5535cc
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::replace` 553630
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::replace` 553684
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::replace` 5536c0
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::replace` 553724
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::replace` 553798
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::replace` 5537f8
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::replace` 553828
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::replace` 553b1c
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::replace` 553b58
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::replace` 553bb4
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::resize` 5533e8
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::resize` 553404
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::rfind` 529500
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::rfind` 529528
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::rfind` 5295bc
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::rfind` 5295f0
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::substr` 5296c0
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::swap` 552464
+methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::~basic_string` 554be8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_assign` 548e3c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_check_length` 527f58
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_check` 528b48
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_copy` 548510
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_data` 548544
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_disjunct` 527c98
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_ibegin` 528bd8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_iend` 528790
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_leak_hard` 54686c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_leak` 548558
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_limit` 528b74
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_move` 54858c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_mutate` 548e7c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_replace_aux` 546e70
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_M_replace_safe` 546ee8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_construct<__gnu_cxx::__normal_iterator<wchar_t*,std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>>>` 5469b8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_construct<__gnu_cxx::__normal_iterator<wchar_t*,std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>>>` 5469d8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_construct<wchar_t*>` 546c60
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_construct<wchar_t*>` 546c80
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_construct<wchar_t_const*>` 546b1c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_construct<wchar_t_const*>` 546b3c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_construct_aux<__gnu_cxx::__normal_iterator<wchar_t*,std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>>>` 546f34
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_construct_aux<wchar_t*>` 546f8c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_construct_aux<wchar_t_const*>` 546f60
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_construct` 5468d0
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_copy_chars` 546db0
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_copy_chars` 546de8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_copy_chars` 546e20
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_copy_chars` 546e48
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_S_empty_rep` 546da4
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::append` 5479a8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::append` 5479d0
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::append` 547bd0
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::assign` 547db0
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::assign` 547eec
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::assign` 54806c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::at` 528224
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::at` 546fb8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string<__gnu_cxx::__normal_iterator<wchar_t*,std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>>>` 549b54
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string<wchar_t*>` 54968c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string<wchar_t*>` 549bb4
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string<wchar_t_const*>` 549b84
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string` 549194
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string` 549224
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string` 549254
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string` 5493b4
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string` 549520
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string` 5496bc
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string` 549714
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string` 54974c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string` 54977c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string` 5498dc
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string` 549a48
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string` 549acc
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::basic_string` 549b08
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::begin` 528528
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::begin` 5477fc
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::capacity` 528bb8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::clear` 547834
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::compare` 5287d0
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::compare` 528840
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::compare` 5288bc
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::compare` 528954
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::compare` 5289dc
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::compare` 528a80
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::copy` 5282cc
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::empty` 528564
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::end` 528264
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::end` 547008
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::erase` 547858
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::erase` 5478d4
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_first_not_of` 528100
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_first_not_of` 528128
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_first_not_of` 52818c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_first_not_of` 5281c0
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_first_of` 527e38
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_first_of` 527e60
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_first_of` 527ed8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_first_of` 527f0c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_last_not_of` 527f9c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_last_not_of` 527fc4
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_last_not_of` 528048
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_last_not_of` 52807c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_last_of` 527d2c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_last_of` 527d54
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_last_of` 527ddc
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find_last_of` 527e10
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find` 528340
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find` 528368
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find` 528438
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::find` 52846c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::get_allocator` 527f38
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::insert` 548104
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::insert` 548134
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::insert` 5481c4
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::insert` 5481ec
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::insert` 54837c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::insert` 5483a8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::max_size` 528bcc
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::operator+=` 549e7c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::operator=` 549dec
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::operator=` 549e08
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::operator=` 549e24
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::operator[]` 528c04
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::push_back` 5490e4
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::rbegin` 528720
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::rbegin` 54844c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::rend` 5284ec
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::rend` 5474b4
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::replace` 5485c0
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::replace` 548634
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::replace` 548664
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::replace` 5486c8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::replace` 54871c
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::replace` 548758
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::replace` 5487bc
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::replace` 548830
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::replace` 548898
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::replace` 5488c8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::replace` 548bc8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::replace` 548c04
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::replace` 548c64
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::resize` 548478
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::resize` 548494
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::rfind` 528580
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::rfind` 5285a8
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::rfind` 528640
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::rfind` 528674
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::substr` 528748
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::swap` 5474e0
+methods-fn `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::~basic_string` 549ce8
 methods-fn `std::collate<char>::_M_transform` 52f0d0
 methods-fn `std::collate<char>::compare` 52f408
 methods-fn `std::collate<char>::hash` 52f3e4
@@ -3904,48 +4462,6 @@ methods-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>::e
 methods-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>::insert` 57c6f8
 methods-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>::max_size` 52dafc
 methods-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>::swap` 57c618
-methods-fn `std::filebuf::_M_allocate_internal_buffer` 55d754
-methods-fn `std::filebuf::_M_create_pback` 55d164
-methods-fn `std::filebuf::_M_destroy_internal_buffer` 55d6d0
-methods-fn `std::filebuf::_M_seek` 55e20c
-methods-fn `std::filebuf::open` 55d794
-methods-fn `std::fstream::close` 561d84
-methods-fn `std::fstream::fstream` 562130
-methods-fn `std::fstream::fstream` 5622a0
-methods-fn `std::fstream::is_open` 52c378
-methods-fn `std::fstream::is_open` 561dc8
-methods-fn `std::fstream::rdbuf` 52c36c
-methods-fn `std::fstream::~fstream` 562768
-methods-fn `std::ifstream::close` 56a968
-methods-fn `std::ifstream::ifstream` 56acf8
-methods-fn `std::ifstream::ifstream` 56ae54
-methods-fn `std::ifstream::is_open` 52c4c4
-methods-fn `std::ifstream::is_open` 56a9ac
-methods-fn `std::ifstream::rdbuf` 52c4b8
-methods-fn `std::ifstream::~ifstream` 56b2f4
-methods-fn `std::ios::_M_cache_locale` 593ed8
-methods-fn `std::ios::_M_setstate` 593e98
-methods-fn `std::ios::bad` 53fe78
-methods-fn `std::ios::clear` 594070
-methods-fn `std::ios::copyfmt` 594238
-methods-fn `std::ios::eof` 53fea0
-methods-fn `std::ios::exceptions` 53fe6c
-methods-fn `std::ios::exceptions` 593e70
-methods-fn `std::ios::fail` 53fed4
-methods-fn `std::ios::fill` 53ff0c
-methods-fn `std::ios::fill` 593fc8
-methods-fn `std::ios::good` 53ff48
-methods-fn `std::ios::imbue` 5940e8
-methods-fn `std::ios::narrow` 53ffa8
-methods-fn `std::ios::operator!` 540028
-methods-fn `std::ios::operator.cast.to.void*` 53fffc
-methods-fn `std::ios::rdbuf` 53ff64
-methods-fn `std::ios::rdbuf` 594208
-methods-fn `std::ios::rdstate` 53fff0
-methods-fn `std::ios::setstate` 59447c
-methods-fn `std::ios::tie` 53fec8
-methods-fn `std::ios::tie` 593fa8
-methods-fn `std::ios::widen` 53ff70
 methods-fn `std::ios_base::_Callback_list::_M_add_reference` 58f6b0
 methods-fn `std::ios_base::_Callback_list::_M_remove_reference` 58f6c8
 methods-fn `std::ios_base::_M_getloc` 53c1f4
@@ -3964,56 +4480,6 @@ methods-fn `std::ios_base::sync_with_stdio` 58f70c
 methods-fn `std::ios_base::width` 53c11c
 methods-fn `std::ios_base::width` 59112c
 methods-fn `std::ios_base::xalloc` 591164
-methods-fn `std::istream::_M_extract<bool>` 54ab50
-methods-fn `std::istream::_M_extract<double>` 54ad0c
-methods-fn `std::istream::_M_extract<float>` 54b084
-methods-fn `std::istream::_M_extract<long>` 54b3fc
-methods-fn `std::istream::_M_extract<long_double>` 54aec8
-methods-fn `std::istream::_M_extract<long_long>` 54b930
-methods-fn `std::istream::_M_extract<unsigned_int>` 54b240
-methods-fn `std::istream::_M_extract<unsigned_long>` 54b5b8
-methods-fn `std::istream::_M_extract<unsigned_long_long>` 54baec
-methods-fn `std::istream::_M_extract<unsigned_short>` 54b774
-methods-fn `std::istream::_M_extract<void*>` 54a994
-methods-fn `std::istream::gcount` 528c20
-methods-fn `std::istream::get` 54bca8
-methods-fn `std::istream::get` 54bce4
-methods-fn `std::istream::get` 54bf5c
-methods-fn `std::istream::get` 54bf98
-methods-fn `std::istream::get` 54c238
-methods-fn `std::istream::get` 54c418
-methods-fn `std::istream::getline` 54dfd0
-methods-fn `std::istream::getline` 54e00c
-methods-fn `std::istream::ignore` 54d1c8
-methods-fn `std::istream::ignore` 54d534
-methods-fn `std::istream::ignore` 54d9c8
-methods-fn `std::istream::istream` 54e910
-methods-fn `std::istream::operator>>` 54ead0
-methods-fn `std::istream::operator>>` 54eae8
-methods-fn `std::istream::operator>>` 54eb10
-methods-fn `std::istream::operator>>` 54eb38
-methods-fn `std::istream::operator>>` 54ed0c
-methods-fn `std::istream::operator>>` 54ed28
-methods-fn `std::istream::operator>>` 54ed44
-methods-fn `std::istream::operator>>` 54ed60
-methods-fn `std::istream::operator>>` 54ed7c
-methods-fn `std::istream::operator>>` 54ed98
-methods-fn `std::istream::operator>>` 54ee30
-methods-fn `std::istream::operator>>` 54ee4c
-methods-fn `std::istream::operator>>` 54ee68
-methods-fn `std::istream::operator>>` 54ee84
-methods-fn `std::istream::operator>>` 54ef20
-methods-fn `std::istream::operator>>` 54ef3c
-methods-fn `std::istream::operator>>` 54ef58
-methods-fn `std::istream::peek` 54c5ec
-methods-fn `std::istream::putback` 54e41c
-methods-fn `std::istream::read` 54c79c
-methods-fn `std::istream::readsome` 54e5e8
-methods-fn `std::istream::seekg` 54caec
-methods-fn `std::istream::seekg` 54ccd8
-methods-fn `std::istream::sync` 54c948
-methods-fn `std::istream::tellg` 54cea8
-methods-fn `std::istream::unget` 54d004
 methods-fn `std::locale::_S_initialize_once` 57d058
 methods-fn `std::locale::_S_initialize` 57d024
 methods-fn `std::locale::_S_normalize_category` 57d0d4
@@ -4146,189 +4612,6 @@ methods-fn `std::numpunct<wchar_t>::falsename` 53caac
 methods-fn `std::numpunct<wchar_t>::grouping` 53ca5c
 methods-fn `std::numpunct<wchar_t>::thousands_sep` 53ca10
 methods-fn `std::numpunct<wchar_t>::truename` 53ca84
-methods-fn `std::ofstream::close` 56cb84
-methods-fn `std::ofstream::is_open` 52c51c
-methods-fn `std::ofstream::is_open` 56cbc8
-methods-fn `std::ofstream::ofstream` 56cf14
-methods-fn `std::ofstream::ofstream` 56d070
-methods-fn `std::ofstream::rdbuf` 52c510
-methods-fn `std::ofstream::~ofstream` 56d510
-methods-fn `std::ostream::_M_insert<bool>` 54ffb0
-methods-fn `std::ostream::_M_insert<double>` 550220
-methods-fn `std::ostream::_M_insert<long>` 5506d8
-methods-fn `std::ostream::_M_insert<long_double>` 550498
-methods-fn `std::ostream::_M_insert<long_long>` 550b50
-methods-fn `std::ostream::_M_insert<unsigned_long>` 550914
-methods-fn `std::ostream::_M_insert<unsigned_long_long>` 550dc8
-methods-fn `std::ostream::_M_insert<void_const*>` 54fd74
-methods-fn `std::ostream::_M_write` 54fd14
-methods-fn `std::ostream::flush` 54f16c
-methods-fn `std::ostream::operator<<` 5512f0
-methods-fn `std::ostream::operator<<` 551308
-methods-fn `std::ostream::operator<<` 551330
-methods-fn `std::ostream::operator<<` 551358
-methods-fn `std::ostream::operator<<` 551374
-methods-fn `std::ostream::operator<<` 55157c
-methods-fn `std::ostream::operator<<` 5515a4
-methods-fn `std::ostream::operator<<` 5515cc
-methods-fn `std::ostream::operator<<` 5515e8
-methods-fn `std::ostream::operator<<` 551608
-methods-fn `std::ostream::operator<<` 551670
-methods-fn `std::ostream::operator<<` 55168c
-methods-fn `std::ostream::operator<<` 5516a8
-methods-fn `std::ostream::operator<<` 5516c4
-methods-fn `std::ostream::operator<<` 55173c
-methods-fn `std::ostream::operator<<` 551764
-methods-fn `std::ostream::operator<<` 55178c
-methods-fn `std::ostream::ostream` 551164
-methods-fn `std::ostream::put` 54ef74
-methods-fn `std::ostream::seekp` 54f2f0
-methods-fn `std::ostream::seekp` 54f4dc
-methods-fn `std::ostream::sentry::sentry` 54fa50
-methods-fn `std::ostream::sentry::~sentry` 54fc20
-methods-fn `std::ostream::tellp` 54f6ac
-methods-fn `std::ostream::write` 54f808
-methods-fn `std::streambuf::eback` 52c740
-methods-fn `std::streambuf::getloc` 52c770
-methods-fn `std::streambuf::in_avail` 5704fc
-methods-fn `std::streambuf::operator=` 5709a0
-methods-fn `std::streambuf::pbase` 52c764
-methods-fn `std::streambuf::pubimbue` 570560
-methods-fn `std::streambuf::pubseekoff` 56fe40
-methods-fn `std::streambuf::pubseekpos` 56fe84
-methods-fn `std::streambuf::pubsetbuf` 570640
-methods-fn `std::streambuf::pubsync` 5703f0
-methods-fn `std::streambuf::sbumpc` 570114
-methods-fn `std::streambuf::setg` 56fed4
-methods-fn `std::streambuf::setp` 56fef4
-methods-fn `std::streambuf::sgetc` 56ff5c
-methods-fn `std::streambuf::sgetn` 56ffc8
-methods-fn `std::streambuf::snextc` 570194
-methods-fn `std::streambuf::sputbackc` 570670
-methods-fn `std::streambuf::sputc` 56ffec
-methods-fn `std::streambuf::sputn` 570084
-methods-fn `std::streambuf::sungetc` 57047c
-methods-fn `std::string::_M_assign` 553d84
-methods-fn `std::string::_M_check_length` 528efc
-methods-fn `std::string::_M_check` 529ab8
-methods-fn `std::string::_M_copy` 553478
-methods-fn `std::string::_M_data` 5534ac
-methods-fn `std::string::_M_disjunct` 528c4c
-methods-fn `std::string::_M_ibegin` 529b48
-methods-fn `std::string::_M_iend` 529708
-methods-fn `std::string::_M_leak_hard` 551814
-methods-fn `std::string::_M_leak` 5534c0
-methods-fn `std::string::_M_limit` 529ae4
-methods-fn `std::string::_M_move` 5534f4
-methods-fn `std::string::_M_mutate` 553dc4
-methods-fn `std::string::_M_replace_aux` 551e10
-methods-fn `std::string::_M_replace_safe` 551e7c
-methods-fn `std::string::_S_construct<__gnu_cxx::__normal_iterator<char*,std::string>>` 551958
-methods-fn `std::string::_S_construct<__gnu_cxx::__normal_iterator<char*,std::string>>` 551978
-methods-fn `std::string::_S_construct<char*>` 551c00
-methods-fn `std::string::_S_construct<char*>` 551c20
-methods-fn `std::string::_S_construct<char_const*>` 551abc
-methods-fn `std::string::_S_construct<char_const*>` 551adc
-methods-fn `std::string::_S_construct_aux<__gnu_cxx::__normal_iterator<char*,std::string>>` 551ec4
-methods-fn `std::string::_S_construct_aux<char*>` 551f1c
-methods-fn `std::string::_S_construct_aux<char_const*>` 551ef0
-methods-fn `std::string::_S_construct` 551878
-methods-fn `std::string::_S_copy_chars` 551d50
-methods-fn `std::string::_S_copy_chars` 551d88
-methods-fn `std::string::_S_copy_chars` 551dc0
-methods-fn `std::string::_S_copy_chars` 551de8
-methods-fn `std::string::_S_empty_rep` 551d44
-methods-fn `std::string::append<char_const*>` 552d10
-methods-fn `std::string::append` 55294c
-methods-fn `std::string::append` 552b40
-methods-fn `std::string::assign` 552d50
-methods-fn `std::string::assign` 552e88
-methods-fn `std::string::assign` 553008
-methods-fn `std::string::at` 5291bc
-methods-fn `std::string::at` 551f48
-methods-fn `std::string::begin` 5294a8
-methods-fn `std::string::capacity` 529b28
-methods-fn `std::string::clear` 5527b8
-methods-fn `std::string::compare` 529748
-methods-fn `std::string::compare` 5297b8
-methods-fn `std::string::compare` 529834
-methods-fn `std::string::compare` 5298cc
-methods-fn `std::string::compare` 529950
-methods-fn `std::string::compare` 5299f4
-methods-fn `std::string::copy` 529264
-methods-fn `std::string::end` 5291fc
-methods-fn `std::string::end` 551f94
-methods-fn `std::string::erase` 5527dc
-methods-fn `std::string::erase` 552854
-methods-fn `std::string::find_first_not_of` 52909c
-methods-fn `std::string::find_first_not_of` 5290c4
-methods-fn `std::string::find_first_not_of` 529128
-methods-fn `std::string::find_first_of` 528de8
-methods-fn `std::string::find_first_of` 528e10
-methods-fn `std::string::find_first_of` 528e84
-methods-fn `std::string::find_first_of` 528eb8
-methods-fn `std::string::find_last_not_of` 528f40
-methods-fn `std::string::find_last_not_of` 528f68
-methods-fn `std::string::find_last_not_of` 528fe8
-methods-fn `std::string::find_last_not_of` 52901c
-methods-fn `std::string::find_last_of` 528ce0
-methods-fn `std::string::find_last_of` 528d08
-methods-fn `std::string::find_last_of` 528d90
-methods-fn `std::string::find_last_of` 528dc4
-methods-fn `std::string::find` 5292d4
-methods-fn `std::string::find` 5292fc
-methods-fn `std::string::find` 5293c0
-methods-fn `std::string::find` 5293f4
-methods-fn `std::string::get_allocator` 528edc
-methods-fn `std::string::insert` 553120
-methods-fn `std::string::insert` 55314c
-methods-fn `std::string::insert` 553174
-methods-fn `std::string::insert` 5532f4
-methods-fn `std::string::insert` 553320
-methods-fn `std::string::max_size` 529b3c
-methods-fn `std::string::operator[]` 529b74
-methods-fn `std::string::push_back` 554020
-methods-fn `std::string::rbegin` 529698
-methods-fn `std::string::rbegin` 5533bc
-methods-fn `std::string::rend` 52946c
-methods-fn `std::string::rend` 552438
-methods-fn `std::string::replace` 553528
-methods-fn `std::string::replace` 55359c
-methods-fn `std::string::replace` 5535cc
-methods-fn `std::string::replace` 553630
-methods-fn `std::string::replace` 553684
-methods-fn `std::string::replace` 5536c0
-methods-fn `std::string::replace` 553724
-methods-fn `std::string::replace` 553798
-methods-fn `std::string::replace` 5537f8
-methods-fn `std::string::replace` 553828
-methods-fn `std::string::replace` 553b1c
-methods-fn `std::string::replace` 553b58
-methods-fn `std::string::replace` 553bb4
-methods-fn `std::string::resize` 5533e8
-methods-fn `std::string::resize` 553404
-methods-fn `std::string::rfind` 529500
-methods-fn `std::string::rfind` 529528
-methods-fn `std::string::rfind` 5295bc
-methods-fn `std::string::rfind` 5295f0
-methods-fn `std::string::string<__gnu_cxx::__normal_iterator<char*,std::string>>` 554a54
-methods-fn `std::string::string<char*>` 5545a8
-methods-fn `std::string::string<char*>` 554ab4
-methods-fn `std::string::string<char_const*>` 554a84
-methods-fn `std::string::string` 554154
-methods-fn `std::string::string` 5542e4
-methods-fn `std::string::string` 554448
-methods-fn `std::string::string` 5545d8
-methods-fn `std::string::string` 55462c
-methods-fn `std::string::string` 554660
-methods-fn `std::string::string` 554690
-methods-fn `std::string::string` 5547f0
-methods-fn `std::string::string` 554954
-methods-fn `std::string::string` 5549d0
-methods-fn `std::string::string` 554a08
-methods-fn `std::string::substr` 5296c0
-methods-fn `std::string::swap` 552464
-methods-fn `std::string::~string` 554be8
 methods-fn `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_num` 53cdb4
 methods-fn `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::date_order` 53cad4
 methods-fn `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::get_date` 53df7c
@@ -4447,291 +4730,6 @@ methods-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>::push_bac
 methods-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>::reserve` 58d414
 methods-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>::size` 52e978
 methods-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>::~vector` 58d588
-methods-fn `std::wfilebuf::_M_allocate_internal_buffer` 55fd70
-methods-fn `std::wfilebuf::_M_create_pback` 55f768
-methods-fn `std::wfilebuf::_M_destroy_internal_buffer` 55fcec
-methods-fn `std::wfilebuf::_M_seek` 56084c
-methods-fn `std::wfilebuf::open` 55fdb4
-methods-fn `std::wfstream::close` 562994
-methods-fn `std::wfstream::is_open` 52c3a4
-methods-fn `std::wfstream::is_open` 5629d8
-methods-fn `std::wfstream::rdbuf` 52c398
-methods-fn `std::wfstream::wfstream` 562d40
-methods-fn `std::wfstream::wfstream` 562eb0
-methods-fn `std::wfstream::~wfstream` 563378
-methods-fn `std::wifstream::close` 56b51c
-methods-fn `std::wifstream::is_open` 52c4f0
-methods-fn `std::wifstream::is_open` 56b560
-methods-fn `std::wifstream::rdbuf` 52c4e4
-methods-fn `std::wifstream::wifstream` 56b8ac
-methods-fn `std::wifstream::wifstream` 56ba08
-methods-fn `std::wifstream::~wifstream` 56bea8
-methods-fn `std::wios::_M_cache_locale` 5948ac
-methods-fn `std::wios::_M_setstate` 59486c
-methods-fn `std::wios::bad` 54004c
-methods-fn `std::wios::clear` 594a4c
-methods-fn `std::wios::copyfmt` 594c14
-methods-fn `std::wios::eof` 540074
-methods-fn `std::wios::exceptions` 540040
-methods-fn `std::wios::exceptions` 594844
-methods-fn `std::wios::fail` 5400a8
-methods-fn `std::wios::fill` 5400e0
-methods-fn `std::wios::fill` 59499c
-methods-fn `std::wios::good` 540120
-methods-fn `std::wios::imbue` 594ac4
-methods-fn `std::wios::narrow` 540184
-methods-fn `std::wios::operator!` 54020c
-methods-fn `std::wios::operator.cast.to.void*` 5401e0
-methods-fn `std::wios::rdbuf` 54013c
-methods-fn `std::wios::rdbuf` 594be4
-methods-fn `std::wios::rdstate` 5401d4
-methods-fn `std::wios::setstate` 594e58
-methods-fn `std::wios::tie` 54009c
-methods-fn `std::wios::tie` 59497c
-methods-fn `std::wios::widen` 540148
-methods-fn `std::wistream::_M_extract<bool>` 5636f8
-methods-fn `std::wistream::_M_extract<double>` 5638b4
-methods-fn `std::wistream::_M_extract<float>` 563c2c
-methods-fn `std::wistream::_M_extract<long>` 563fa4
-methods-fn `std::wistream::_M_extract<long_double>` 563a70
-methods-fn `std::wistream::_M_extract<long_long>` 5644d8
-methods-fn `std::wistream::_M_extract<unsigned_int>` 563de8
-methods-fn `std::wistream::_M_extract<unsigned_long>` 564160
-methods-fn `std::wistream::_M_extract<unsigned_long_long>` 564694
-methods-fn `std::wistream::_M_extract<unsigned_short>` 56431c
-methods-fn `std::wistream::_M_extract<void*>` 56353c
-methods-fn `std::wistream::gcount` 52c3c4
-methods-fn `std::wistream::get` 564850
-methods-fn `std::wistream::get` 564890
-methods-fn `std::wistream::get` 564b10
-methods-fn `std::wistream::get` 564b50
-methods-fn `std::wistream::get` 564dfc
-methods-fn `std::wistream::get` 564fe0
-methods-fn `std::wistream::getline` 566bb8
-methods-fn `std::wistream::getline` 566bf8
-methods-fn `std::wistream::ignore` 565da0
-methods-fn `std::wistream::ignore` 5660ec
-methods-fn `std::wistream::ignore` 566598
-methods-fn `std::wistream::operator>>` 5676b4
-methods-fn `std::wistream::operator>>` 5676cc
-methods-fn `std::wistream::operator>>` 5676f4
-methods-fn `std::wistream::operator>>` 56771c
-methods-fn `std::wistream::operator>>` 5678f0
-methods-fn `std::wistream::operator>>` 56790c
-methods-fn `std::wistream::operator>>` 567928
-methods-fn `std::wistream::operator>>` 567944
-methods-fn `std::wistream::operator>>` 567960
-methods-fn `std::wistream::operator>>` 56797c
-methods-fn `std::wistream::operator>>` 567a14
-methods-fn `std::wistream::operator>>` 567a30
-methods-fn `std::wistream::operator>>` 567a4c
-methods-fn `std::wistream::operator>>` 567a68
-methods-fn `std::wistream::operator>>` 567b04
-methods-fn `std::wistream::operator>>` 567b20
-methods-fn `std::wistream::operator>>` 567b3c
-methods-fn `std::wistream::peek` 5651bc
-methods-fn `std::wistream::putback` 566ff8
-methods-fn `std::wistream::read` 565374
-methods-fn `std::wistream::readsome` 5671cc
-methods-fn `std::wistream::seekg` 5656c4
-methods-fn `std::wistream::seekg` 5658b0
-methods-fn `std::wistream::sync` 565520
-methods-fn `std::wistream::tellg` 565a80
-methods-fn `std::wistream::unget` 565bdc
-methods-fn `std::wistream::wistream` 5674f4
-methods-fn `std::wofstream::close` 56d738
-methods-fn `std::wofstream::is_open` 52c548
-methods-fn `std::wofstream::is_open` 56d77c
-methods-fn `std::wofstream::rdbuf` 52c53c
-methods-fn `std::wofstream::wofstream` 56dac8
-methods-fn `std::wofstream::wofstream` 56dc24
-methods-fn `std::wofstream::~wofstream` 56e0c4
-methods-fn `std::wostream::_M_insert<bool>` 568ba4
-methods-fn `std::wostream::_M_insert<double>` 568e18
-methods-fn `std::wostream::_M_insert<long>` 5692d8
-methods-fn `std::wostream::_M_insert<long_double>` 569094
-methods-fn `std::wostream::_M_insert<long_long>` 569760
-methods-fn `std::wostream::_M_insert<unsigned_long>` 56951c
-methods-fn `std::wostream::_M_insert<unsigned_long_long>` 5699dc
-methods-fn `std::wostream::_M_insert<void_const*>` 568960
-methods-fn `std::wostream::_M_write` 568900
-methods-fn `std::wostream::flush` 567d58
-methods-fn `std::wostream::operator<<` 569f08
-methods-fn `std::wostream::operator<<` 569f20
-methods-fn `std::wostream::operator<<` 569f48
-methods-fn `std::wostream::operator<<` 569f70
-methods-fn `std::wostream::operator<<` 569f8c
-methods-fn `std::wostream::operator<<` 56a194
-methods-fn `std::wostream::operator<<` 56a1bc
-methods-fn `std::wostream::operator<<` 56a1e4
-methods-fn `std::wostream::operator<<` 56a200
-methods-fn `std::wostream::operator<<` 56a220
-methods-fn `std::wostream::operator<<` 56a288
-methods-fn `std::wostream::operator<<` 56a2a4
-methods-fn `std::wostream::operator<<` 56a2c0
-methods-fn `std::wostream::operator<<` 56a2dc
-methods-fn `std::wostream::operator<<` 56a354
-methods-fn `std::wostream::operator<<` 56a37c
-methods-fn `std::wostream::operator<<` 56a3a4
-methods-fn `std::wostream::put` 567b58
-methods-fn `std::wostream::seekp` 567edc
-methods-fn `std::wostream::seekp` 5680c8
-methods-fn `std::wostream::sentry::sentry` 56863c
-methods-fn `std::wostream::sentry::~sentry` 56880c
-methods-fn `std::wostream::tellp` 568298
-methods-fn `std::wostream::wostream` 569d7c
-methods-fn `std::wostream::write` 5683f4
-methods-fn `std::wstreambuf::eback` 52c7ac
-methods-fn `std::wstreambuf::getloc` 52c7dc
-methods-fn `std::wstreambuf::in_avail` 5710b4
-methods-fn `std::wstreambuf::operator=` 571588
-methods-fn `std::wstreambuf::pbase` 52c7d0
-methods-fn `std::wstreambuf::pubimbue` 571128
-methods-fn `std::wstreambuf::pubseekoff` 5709a8
-methods-fn `std::wstreambuf::pubseekpos` 5709ec
-methods-fn `std::wstreambuf::pubsetbuf` 571218
-methods-fn `std::wstreambuf::pubsync` 570f9c
-methods-fn `std::wstreambuf::sbumpc` 570c9c
-methods-fn `std::wstreambuf::setg` 570a3c
-methods-fn `std::wstreambuf::setp` 570a5c
-methods-fn `std::wstreambuf::sgetc` 570ac4
-methods-fn `std::wstreambuf::sgetn` 570b38
-methods-fn `std::wstreambuf::snextc` 570d24
-methods-fn `std::wstreambuf::sputbackc` 571248
-methods-fn `std::wstreambuf::sputc` 570b5c
-methods-fn `std::wstreambuf::sputn` 570c00
-methods-fn `std::wstreambuf::sungetc` 571028
-methods-fn `std::wstring::_M_assign` 548e3c
-methods-fn `std::wstring::_M_check_length` 527f58
-methods-fn `std::wstring::_M_check` 528b48
-methods-fn `std::wstring::_M_copy` 548510
-methods-fn `std::wstring::_M_data` 548544
-methods-fn `std::wstring::_M_disjunct` 527c98
-methods-fn `std::wstring::_M_ibegin` 528bd8
-methods-fn `std::wstring::_M_iend` 528790
-methods-fn `std::wstring::_M_leak_hard` 54686c
-methods-fn `std::wstring::_M_leak` 548558
-methods-fn `std::wstring::_M_limit` 528b74
-methods-fn `std::wstring::_M_move` 54858c
-methods-fn `std::wstring::_M_mutate` 548e7c
-methods-fn `std::wstring::_M_replace_aux` 546e70
-methods-fn `std::wstring::_M_replace_safe` 546ee8
-methods-fn `std::wstring::_S_construct<__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>>` 5469b8
-methods-fn `std::wstring::_S_construct<__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>>` 5469d8
-methods-fn `std::wstring::_S_construct<wchar_t*>` 546c60
-methods-fn `std::wstring::_S_construct<wchar_t*>` 546c80
-methods-fn `std::wstring::_S_construct<wchar_t_const*>` 546b1c
-methods-fn `std::wstring::_S_construct<wchar_t_const*>` 546b3c
-methods-fn `std::wstring::_S_construct_aux<__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>>` 546f34
-methods-fn `std::wstring::_S_construct_aux<wchar_t*>` 546f8c
-methods-fn `std::wstring::_S_construct_aux<wchar_t_const*>` 546f60
-methods-fn `std::wstring::_S_construct` 5468d0
-methods-fn `std::wstring::_S_copy_chars` 546db0
-methods-fn `std::wstring::_S_copy_chars` 546de8
-methods-fn `std::wstring::_S_copy_chars` 546e20
-methods-fn `std::wstring::_S_copy_chars` 546e48
-methods-fn `std::wstring::_S_empty_rep` 546da4
-methods-fn `std::wstring::append` 5479a8
-methods-fn `std::wstring::append` 5479d0
-methods-fn `std::wstring::append` 547bd0
-methods-fn `std::wstring::assign` 547db0
-methods-fn `std::wstring::assign` 547eec
-methods-fn `std::wstring::assign` 54806c
-methods-fn `std::wstring::at` 528224
-methods-fn `std::wstring::at` 546fb8
-methods-fn `std::wstring::begin` 528528
-methods-fn `std::wstring::begin` 5477fc
-methods-fn `std::wstring::capacity` 528bb8
-methods-fn `std::wstring::clear` 547834
-methods-fn `std::wstring::compare` 5287d0
-methods-fn `std::wstring::compare` 528840
-methods-fn `std::wstring::compare` 5288bc
-methods-fn `std::wstring::compare` 528954
-methods-fn `std::wstring::compare` 5289dc
-methods-fn `std::wstring::compare` 528a80
-methods-fn `std::wstring::copy` 5282cc
-methods-fn `std::wstring::empty` 528564
-methods-fn `std::wstring::end` 528264
-methods-fn `std::wstring::end` 547008
-methods-fn `std::wstring::erase` 547858
-methods-fn `std::wstring::erase` 5478d4
-methods-fn `std::wstring::find_first_not_of` 528100
-methods-fn `std::wstring::find_first_not_of` 528128
-methods-fn `std::wstring::find_first_not_of` 52818c
-methods-fn `std::wstring::find_first_not_of` 5281c0
-methods-fn `std::wstring::find_first_of` 527e38
-methods-fn `std::wstring::find_first_of` 527e60
-methods-fn `std::wstring::find_first_of` 527ed8
-methods-fn `std::wstring::find_first_of` 527f0c
-methods-fn `std::wstring::find_last_not_of` 527f9c
-methods-fn `std::wstring::find_last_not_of` 527fc4
-methods-fn `std::wstring::find_last_not_of` 528048
-methods-fn `std::wstring::find_last_not_of` 52807c
-methods-fn `std::wstring::find_last_of` 527d2c
-methods-fn `std::wstring::find_last_of` 527d54
-methods-fn `std::wstring::find_last_of` 527ddc
-methods-fn `std::wstring::find_last_of` 527e10
-methods-fn `std::wstring::find` 528340
-methods-fn `std::wstring::find` 528368
-methods-fn `std::wstring::find` 528438
-methods-fn `std::wstring::find` 52846c
-methods-fn `std::wstring::get_allocator` 527f38
-methods-fn `std::wstring::insert` 548104
-methods-fn `std::wstring::insert` 548134
-methods-fn `std::wstring::insert` 5481c4
-methods-fn `std::wstring::insert` 5481ec
-methods-fn `std::wstring::insert` 54837c
-methods-fn `std::wstring::insert` 5483a8
-methods-fn `std::wstring::max_size` 528bcc
-methods-fn `std::wstring::operator+=` 549e7c
-methods-fn `std::wstring::operator=` 549dec
-methods-fn `std::wstring::operator=` 549e08
-methods-fn `std::wstring::operator=` 549e24
-methods-fn `std::wstring::operator[]` 528c04
-methods-fn `std::wstring::push_back` 5490e4
-methods-fn `std::wstring::rbegin` 528720
-methods-fn `std::wstring::rbegin` 54844c
-methods-fn `std::wstring::rend` 5284ec
-methods-fn `std::wstring::rend` 5474b4
-methods-fn `std::wstring::replace` 5485c0
-methods-fn `std::wstring::replace` 548634
-methods-fn `std::wstring::replace` 548664
-methods-fn `std::wstring::replace` 5486c8
-methods-fn `std::wstring::replace` 54871c
-methods-fn `std::wstring::replace` 548758
-methods-fn `std::wstring::replace` 5487bc
-methods-fn `std::wstring::replace` 548830
-methods-fn `std::wstring::replace` 548898
-methods-fn `std::wstring::replace` 5488c8
-methods-fn `std::wstring::replace` 548bc8
-methods-fn `std::wstring::replace` 548c04
-methods-fn `std::wstring::replace` 548c64
-methods-fn `std::wstring::resize` 548478
-methods-fn `std::wstring::resize` 548494
-methods-fn `std::wstring::rfind` 528580
-methods-fn `std::wstring::rfind` 5285a8
-methods-fn `std::wstring::rfind` 528640
-methods-fn `std::wstring::rfind` 528674
-methods-fn `std::wstring::substr` 528748
-methods-fn `std::wstring::swap` 5474e0
-methods-fn `std::wstring::wstring<__gnu_cxx::__normal_iterator<wchar_t*,std::wstring>>` 549b54
-methods-fn `std::wstring::wstring<wchar_t*>` 54968c
-methods-fn `std::wstring::wstring<wchar_t*>` 549bb4
-methods-fn `std::wstring::wstring<wchar_t_const*>` 549b84
-methods-fn `std::wstring::wstring` 549194
-methods-fn `std::wstring::wstring` 549224
-methods-fn `std::wstring::wstring` 549254
-methods-fn `std::wstring::wstring` 5493b4
-methods-fn `std::wstring::wstring` 549520
-methods-fn `std::wstring::wstring` 5496bc
-methods-fn `std::wstring::wstring` 549714
-methods-fn `std::wstring::wstring` 54974c
-methods-fn `std::wstring::wstring` 54977c
-methods-fn `std::wstring::wstring` 5498dc
-methods-fn `std::wstring::wstring` 549a48
-methods-fn `std::wstring::wstring` 549acc
-methods-fn `std::wstring::wstring` 549b08
-methods-fn `std::wstring::~wstring` 549ce8
 methods-fp 402f64 of `CryptoPP::HashFilter`: is `CryptoPP::BufferedTransformation`'s
 methods-fp 4030ce of `CryptoPP::StringStore`: is `CryptoPP::BufferedTransformation`'s
 methods-fp 403280 of `CryptoPP::StringStore`: is `CryptoPP::BufferedTransformation`'s
@@ -4857,16 +4855,18 @@ methods-fp 5259d4 of `CryptoPP::FixedSizeSecBlock<unsigned_char,16u,CryptoPP::Fi
 methods-fp 5259e0 of `CryptoPP::FixedSizeSecBlock<unsigned_char,256u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>>`: is `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>>`'s
 methods-fp 5259f0 of `CryptoPP::FixedSizeSecBlock<unsigned_char,32u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>>`: is `CryptoPP::SecBlock<unsigned_char,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>>`'s
 methods-fp 525a48 of `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,60u,true>`: is `CryptoPP::SecBlock`'s
+methods-fp 528c3c of `std::basic_ostream<char,std::char_traits<char>>::sentry`: is `std::basic_ostream::sentry`'s
 methods-fp 52c160 of `std::vector<unsigned_int,std::allocator<unsigned_int>>`: is `std::_Vector_base<unsigned_int,std::allocator<unsigned_int>>`'s
-methods-fp 52c740 of `std::filebuf`: is `std::streambuf`'s
-methods-fp 52c764 of `std::filebuf`: is `std::streambuf`'s
-methods-fp 52c7ac of `std::wfilebuf`: is `std::wstreambuf`'s
-methods-fp 52c7d0 of `std::wfilebuf`: is `std::wstreambuf`'s
-methods-fp 54680c of `std::wstring`: is `std::wstring::_Alloc_hider`'s
-methods-fp 5490e4 of `std::collate<wchar_t>`: is `std::wstring`'s
-methods-fp 549254 of `std::messages<wchar_t>`: is `std::wstring`'s
-methods-fp 5517b4 of `std::string`: is `std::string::_Alloc_hider`'s
-methods-fp 554020 of `std::collate<char>`: is `std::string`'s
+methods-fp 52c3e0 of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::sentry`: is `std::basic_ostream::sentry`'s
+methods-fp 52c740 of `std::basic_filebuf<char,std::char_traits<char>>`: is `std::basic_streambuf<char,std::char_traits<char>>`'s
+methods-fp 52c764 of `std::basic_filebuf<char,std::char_traits<char>>`: is `std::basic_streambuf<char,std::char_traits<char>>`'s
+methods-fp 52c7ac of `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`: is `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`'s
+methods-fp 52c7d0 of `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`: is `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`'s
+methods-fp 54680c of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`: is `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>::_Alloc_hider`'s
+methods-fp 5490e4 of `std::collate<wchar_t>`: is `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`'s
+methods-fp 549254 of `std::messages<wchar_t>`: is `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`'s
+methods-fp 5517b4 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`: is `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_Alloc_hider`'s
+methods-fp 554020 of `std::collate<char>`: is `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`'s
 methods-fp 557600 of `std::deque<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`: is `std::_Deque_base<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`'s
 methods-fp 557608 of `std::deque<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`: is `std::_Deque_base<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`'s
 methods-fp 557b0c of `std::deque<unsigned_int,std::allocator<unsigned_int>>`: is `std::_Deque_base<unsigned_int,std::allocator<unsigned_int>>`'s
@@ -4884,13 +4884,13 @@ methods-fp 55b508 of `std::vector<std::vector<CryptoPP::ECPPoint,std::allocator<
 methods-fp 55b6d4 of `std::vector<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>,std::allocator<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>>>`: is `std::_Vector_base<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>,std::allocator<std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>>>`'s
 methods-fp 55bc3c of `std::vector<unsigned_int,std::allocator<unsigned_int>>`: is `std::_Vector_base<unsigned_int,std::allocator<unsigned_int>>`'s
 methods-fp 55be00 of `std::vector<unsigned_short,std::allocator<unsigned_short>>`: is `std::_Vector_base<unsigned_short,std::allocator<unsigned_short>>`'s
-methods-fp 55d754 of `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>`: is `std::filebuf`'s
-methods-fp 55fd70 of `__gnu_cxx::stdio_filebuf<wchar_t,std::char_traits<wchar_t>>`: is `std::wfilebuf`'s
+methods-fp 55d754 of `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>`: is `std::basic_filebuf<char,std::char_traits<char>>`'s
+methods-fp 55fd70 of `__gnu_cxx::stdio_filebuf<wchar_t,std::char_traits<wchar_t>>`: is `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`'s
 methods-fp 5a0150 of `CryptoPP::Integer`: no method
 methods-fp 5a24dc of unmatched `NPKlass_005a24dc`
 methods-fp 5a25bc of unmatched `NPKlass_005a25bc`
-methods-fp 5a55f4 of `std::string`: no method
-methods-fp 5a56bc of `std::string`: no method
+methods-fp 5a55f4 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`: no method
+methods-fp 5a56bc of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`: no method
 sizes-fn `CryptoPP::FixedSizeSecBlock<unsigned_char,8u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,8u,CryptoPP::NullAllocator<unsigned_char>,false>>`: none, is 24
 sizes-fn `CryptoPP::value_ptr<CryptoPP::BlockCipherFinal<(CryptoPP::CipherDir)0,CryptoPP::DES::Base>>`: none, is 4
 sizes-fn `std::deque<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`: none, is 40
@@ -5012,68 +5012,68 @@ structors-fn 4e1380 of `CryptoPP::DL_GroupParameters_IntegerBased`
 structors-fn 4e2318 of `CryptoPP::DL_GroupParameters_IntegerBasedImpl<CryptoPP::ModExpPrecomputation,CryptoPP::DL_FixedBasePrecomputationImpl<CryptoPP::Integer>>`
 structors-fn 4efe0c of `CryptoPP::DES_Info`
 structors-fn 4f4170 of `CryptoPP::PublicKey`
-structors-fn 549194 of `std::wstring`
-structors-fn 549224 of `std::wstring`
-structors-fn 549254 of `std::wstring`
-structors-fn 5493b4 of `std::wstring`
-structors-fn 549520 of `std::wstring`
-structors-fn 54968c of `std::wstring`
-structors-fn 5496bc of `std::wstring`
-structors-fn 549714 of `std::wstring`
-structors-fn 54974c of `std::wstring`
-structors-fn 54977c of `std::wstring`
-structors-fn 5498dc of `std::wstring`
-structors-fn 549a48 of `std::wstring`
-structors-fn 549acc of `std::wstring`
-structors-fn 549b08 of `std::wstring`
-structors-fn 549b54 of `std::wstring`
-structors-fn 549b84 of `std::wstring`
-structors-fn 549bb4 of `std::wstring`
-structors-fn 549ce8 of `std::wstring`
-structors-fn 54e910 of `std::istream`
-structors-fn 54fa50 of `std::ostream::sentry`
-structors-fn 54fc20 of `std::ostream::sentry`
-structors-fn 551164 of `std::ostream`
-structors-fn 554154 of `std::string`
-structors-fn 5542e4 of `std::string`
-structors-fn 554448 of `std::string`
-structors-fn 5545a8 of `std::string`
-structors-fn 5545d8 of `std::string`
-structors-fn 55462c of `std::string`
-structors-fn 554660 of `std::string`
-structors-fn 554690 of `std::string`
-structors-fn 5547f0 of `std::string`
-structors-fn 554954 of `std::string`
-structors-fn 5549d0 of `std::string`
-structors-fn 554a08 of `std::string`
-structors-fn 554a54 of `std::string`
-structors-fn 554a84 of `std::string`
-structors-fn 554ab4 of `std::string`
-structors-fn 554be8 of `std::string`
+structors-fn 549194 of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 549224 of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 549254 of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 5493b4 of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 549520 of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 54968c of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 5496bc of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 549714 of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 54974c of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 54977c of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 5498dc of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 549a48 of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 549acc of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 549b08 of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 549b54 of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 549b84 of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 549bb4 of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 549ce8 of `std::basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>>`
+structors-fn 54e910 of `std::basic_istream<char,std::char_traits<char>>`
+structors-fn 54fa50 of `std::basic_ostream<char,std::char_traits<char>>::sentry`
+structors-fn 54fc20 of `std::basic_ostream<char,std::char_traits<char>>::sentry`
+structors-fn 551164 of `std::basic_ostream<char,std::char_traits<char>>`
+structors-fn 554154 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 5542e4 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 554448 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 5545a8 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 5545d8 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 55462c of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 554660 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 554690 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 5547f0 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 554954 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 5549d0 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 554a08 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 554a54 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 554a84 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 554ab4 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
+structors-fn 554be8 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`
 structors-fn 55c20c of `std::__basic_file<char>`
 structors-fn 55c23c of `std::__basic_file<char>`
-structors-fn 562130 of `std::fstream`
-structors-fn 5622a0 of `std::fstream`
-structors-fn 562768 of `std::fstream`
-structors-fn 562d40 of `std::wfstream`
-structors-fn 562eb0 of `std::wfstream`
-structors-fn 563378 of `std::wfstream`
-structors-fn 5674f4 of `std::wistream`
-structors-fn 56863c of `std::wostream::sentry`
-structors-fn 56880c of `std::wostream::sentry`
-structors-fn 569d7c of `std::wostream`
-structors-fn 56acf8 of `std::ifstream`
-structors-fn 56ae54 of `std::ifstream`
-structors-fn 56b2f4 of `std::ifstream`
-structors-fn 56b8ac of `std::wifstream`
-structors-fn 56ba08 of `std::wifstream`
-structors-fn 56bea8 of `std::wifstream`
-structors-fn 56cf14 of `std::ofstream`
-structors-fn 56d070 of `std::ofstream`
-structors-fn 56d510 of `std::ofstream`
-structors-fn 56dac8 of `std::wofstream`
-structors-fn 56dc24 of `std::wofstream`
-structors-fn 56e0c4 of `std::wofstream`
+structors-fn 562130 of `std::basic_fstream<char,std::char_traits<char>>`
+structors-fn 5622a0 of `std::basic_fstream<char,std::char_traits<char>>`
+structors-fn 562768 of `std::basic_fstream<char,std::char_traits<char>>`
+structors-fn 562d40 of `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`
+structors-fn 562eb0 of `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`
+structors-fn 563378 of `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`
+structors-fn 5674f4 of `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`
+structors-fn 56863c of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::sentry`
+structors-fn 56880c of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::sentry`
+structors-fn 569d7c of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`
+structors-fn 56acf8 of `std::basic_ifstream<char,std::char_traits<char>>`
+structors-fn 56ae54 of `std::basic_ifstream<char,std::char_traits<char>>`
+structors-fn 56b2f4 of `std::basic_ifstream<char,std::char_traits<char>>`
+structors-fn 56b8ac of `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`
+structors-fn 56ba08 of `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`
+structors-fn 56bea8 of `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`
+structors-fn 56cf14 of `std::basic_ofstream<char,std::char_traits<char>>`
+structors-fn 56d070 of `std::basic_ofstream<char,std::char_traits<char>>`
+structors-fn 56d510 of `std::basic_ofstream<char,std::char_traits<char>>`
+structors-fn 56dac8 of `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`
+structors-fn 56dc24 of `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`
+structors-fn 56e0c4 of `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 581d00 of `std::locale`
 structors-fn 581e10 of `std::locale`
 structors-fn 581e20 of `std::locale`
@@ -5094,4 +5094,4 @@ structors-fp 4f1a24 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,32u
 structors-fp 4f1af4 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,32u,CryptoPP::NullAllocator<unsigned_int>,false>`
 structors-fp 4f4e08 of `std::vector<unsigned_int,std::allocator<unsigned_int>>`
 structors-fp 52e8b0 of `std::vector<unsigned_int,std::allocator<unsigned_int>>`
-structors-fp 5a55f4 of `std::string`
+structors-fp 5a55f4 of `std::basic_string<char,std::char_traits<char>,std::allocator<char>>`

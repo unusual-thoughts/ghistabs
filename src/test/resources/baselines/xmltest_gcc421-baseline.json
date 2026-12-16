@@ -25,8 +25,8 @@
             "max": 2
         },
         "class-scope-from-vtable": {
-            "min": 60,
-            "max": 60
+            "min": 70,
+            "max": 70
         },
         "data-no-coverage": {
             "min": 91,
@@ -49,44 +49,56 @@
             "max": 284
         },
         "demangler-exact-match": {
-            "min": 113,
-            "max": 114
+            "min": 115,
+            "max": 116
+        },
+        "demangler-retarget-bound": {
+            "min": 2,
+            "max": 2
         },
         "demangler-retarget-no-mangled-name": {
             "min": 0,
             "max": 15
         },
         "demangler-retarget-no-type": {
-            "min": 135,
-            "max": 135
+            "min": 109,
+            "max": 109
+        },
+        "demangler-retargeted-stub-site": {
+            "min": 2,
+            "max": 2
+        },
+        "demangler-retyped-from-signature": {
+            "min": 61,
+            "max": 61
         },
         "demangler-rtti-match": {
             "min": 0,
             "max": 3
         },
         "demangler-skip-no-replacement": {
-            "min": 44,
-            "max": 44
+            "min": 49,
+            "max": 49
         },
         "demangler-sole-instantiation-declined": {
             "min": 12,
             "max": 12
         },
         "demangler-unbound-stub": {
-            "min": 44,
-            "max": 44
+            "min": 49,
+            "max": 49
         },
         "demangler-unbound-stub-in-signature": {
-            "min": 30,
-            "max": 32
+            "min": 19,
+            "max": 21
         },
         "demangler-unbound-stub-signature-site": {
-            "min": 139,
-            "max": 154
+            "min": 115,
+            "max": 130
         },
         "demangler-unbound-stub-site-origin": {
-            "min": 139,
-            "max": 154
+            "min": 115,
+            "max": 130
         },
         "drop-record-opt": {
             "min": 5,
@@ -293,8 +305,8 @@
             "max": 2
         },
         "replaced-demangler": {
-            "min": 113,
-            "max": 117
+            "min": 115,
+            "max": 119
         },
         "scope-from-twin": {
             "min": 29,
@@ -426,6 +438,24 @@
                 "std::bad_cast",
                 "std::bad_exception",
                 "std::bad_typeid",
+                "std::basic_filebuf<char,std::char_traits<char>>",
+                "std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_fstream<char,std::char_traits<char>>",
+                "std::basic_fstream<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_ifstream<char,std::char_traits<char>>",
+                "std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_ios<char,std::char_traits<char>>",
+                "std::basic_ios<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_iostream<char,std::char_traits<char>>",
+                "std::basic_iostream<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_istream<char,std::char_traits<char>>",
+                "std::basic_istream<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_ofstream<char,std::char_traits<char>>",
+                "std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_ostream<char,std::char_traits<char>>",
+                "std::basic_ostream<wchar_t,std::char_traits<wchar_t>>",
+                "std::basic_streambuf<char,std::char_traits<char>>",
+                "std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>",
                 "std::codecvt<char,char,int>",
                 "std::codecvt<wchar_t,char,int>",
                 "std::codecvt_byname<char,char,int>",
@@ -440,15 +470,9 @@
                 "std::ctype_byname<wchar_t>",
                 "std::domain_error",
                 "std::exception",
-                "std::filebuf",
-                "std::fstream",
-                "std::ifstream",
                 "std::invalid_argument",
-                "std::ios",
                 "std::ios_base",
                 "std::ios_base::failure",
-                "std::iostream",
-                "std::istream",
                 "std::length_error",
                 "std::locale::facet",
                 "std::logic_error",
@@ -476,13 +500,10 @@
                 "std::numpunct<wchar_t>",
                 "std::numpunct_byname<char>",
                 "std::numpunct_byname<wchar_t>",
-                "std::ofstream",
-                "std::ostream",
                 "std::out_of_range",
                 "std::overflow_error",
                 "std::range_error",
                 "std::runtime_error",
-                "std::streambuf",
                 "std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>",
                 "std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>",
                 "std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>",
@@ -492,16 +513,7 @@
                 "std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>",
                 "std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>",
                 "std::type_info",
-                "std::underflow_error",
-                "std::wfilebuf",
-                "std::wfstream",
-                "std::wifstream",
-                "std::wios",
-                "std::wiostream",
-                "std::wistream",
-                "std::wofstream",
-                "std::wostream",
-                "std::wstreambuf"
+                "std::underflow_error"
             ]
         },
         "vtable-secondary": {
