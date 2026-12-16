@@ -24,11 +24,10 @@ import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
 
 /**
- * Lays vtables and their slots, typed off the functions the slots point at: the toolkit the stabs import
- * ([ghistabs.importer.ClassApplier]), the class pass ([ghicpp.recover.ClassStructFiller]) and the sweep
- * ([ghicpp.recover.VtableSweepPass]) share. [importedType] gives a demangled parameter's type as the stabs
- * import made it, before Ghidra's lookup, which misses `std::_Ios_Openmode` filed under no namespace; null
- * for none.
+ * Lays vtables and their slots, typed off the functions the slots point at: the toolkit a debug-info import,
+ * the class pass ([ghicpp.recover.ClassStructFiller]) and the sweep ([ghicpp.recover.VtableSweepPass]) share.
+ * [importedType] gives a demangled parameter's type as the import made it, before Ghidra's lookup, which misses
+ * `std::_Ios_Openmode` filed under no namespace; null for none.
  */
 class VtableBuilder(
     internal val registry: DtmRegistry,
@@ -90,7 +89,7 @@ class VtableBuilder(
     }
 
     /**
-     * Lays the secondary vtables behind [primary], found off memory, as the stabs may declare fewer
+     * Lays the secondary vtables behind [primary], found off memory, as the debug info may declare fewer
      * virtuals than the table holds. Once there are several, each table, [primaryVftable] included, is
      * named after the base whose vptr points into it, as Ghidra's `RTTIGccClassRecoverer` does
      * ([ClassNaming.vftableName]); a construction group's labels stay as they are.
@@ -149,7 +148,7 @@ class VtableBuilder(
         if (records.isEmpty()) return
         val path = ClassNaming.vftablePath(ns, leaf)
         val primaryAt = symtab.getSymbols(ClassNaming.VFTABLE, ns).firstOrNull()?.address
-        // A struct the stabs filled stays `<leaf>_vftable` even with no primary record.
+        // A struct the debug info filled stays `<leaf>_vftable` even with no primary record.
         val primaryVftable = dtm.getDataType(path) as? Structure
         val count = records.size + if (primaryVftable != null) 1 else 0
         val names = when {

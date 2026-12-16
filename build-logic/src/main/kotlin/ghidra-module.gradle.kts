@@ -62,6 +62,7 @@ for (set in listOf("main", "test")) {
 tasks.withType<Test>().configureEach {
     systemProperty("binariesDir", rootProject.file("src/test/resources/binaries").path)
     systemProperty("hellosDir", rootProject.file("ghicpp/src/test/resources/binaries/features").path)
+    systemProperty("scorecardTruthDir", rootProject.file("ghicpp/src/test/resources/ghicpp/scorecard/truth").path)
     // A Ghidra temp directory per fork (ghidrakt.test.ForkTempDir): parallel forks sharing one race on
     // its permissions and fail with `Permission denied`.
     systemProperty("ghidrakt.forkTempRoot", layout.buildDirectory.dir("tmp/$name-forks").get().asFile.path)

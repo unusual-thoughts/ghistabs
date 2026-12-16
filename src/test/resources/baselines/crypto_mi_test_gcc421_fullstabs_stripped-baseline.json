@@ -49,36 +49,32 @@
             "max": 0
         },
         "demangler-retarget-bound": {
-            "min": 24,
-            "max": 24
+            "min": 15,
+            "max": 15
         },
         "demangler-retargeted-stub-site": {
-            "min": 24,
-            "max": 24
+            "min": 15,
+            "max": 15
         },
         "demangler-reverse-demangle-match": {
             "min": 61,
             "max": 61
         },
         "demangler-shortened-name-match": {
-            "min": 16,
-            "max": 16
+            "min": 41,
+            "max": 41
         },
         "demangler-skip-no-replacement": {
-            "min": 13,
-            "max": 13
+            "min": 7,
+            "max": 7
         },
         "demangler-sole-instantiation-declined": {
             "min": 24,
             "max": 24
         },
-        "demangler-sole-instantiation-match": {
-            "min": 1,
-            "max": 1
-        },
         "demangler-unbound-stub": {
-            "min": 13,
-            "max": 13
+            "min": 7,
+            "max": 7
         },
         "drop-record-bnsym": {
             "min": 2841,
@@ -892,8 +888,8 @@
             "max": 1
         },
         "replaced-demangler": {
-            "min": 62,
-            "max": 62
+            "min": 61,
+            "max": 61
         },
         "rtti-pseudo-substituted": {
             "min": 37,
@@ -1464,7 +1460,7 @@
                 "CryptoPP::Store",
                 "CryptoPP::StreamTransformation",
                 "CryptoPP::StreamTransformationFilter",
-                "CryptoPP::StringSinkTemplate<std::string>",
+                "CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>",
                 "CryptoPP::StringSource",
                 "CryptoPP::StringStore",
                 "CryptoPP::SymmetricCipher",

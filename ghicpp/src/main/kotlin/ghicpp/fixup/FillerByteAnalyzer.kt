@@ -18,8 +18,8 @@ import ghidrakt.diagnose.report
 
 /**
  * Marks compiler alignment padding in executable memory as [AlignmentDataType], so downstream passes
- * (the stabs importer's data-coverage report) don't mistake it for undescribed data. Runs before
- * the Stabs Importer; re-runnable (idempotent — already-defined padding is skipped).
+ * (the debug-info importer's data-coverage report) don't mistake it for undescribed data. Runs before
+ * the debug-info importer; re-runnable (idempotent — already-defined padding is skipped).
  *
  * GCC 3.4.4 emits `.p2align`; GAS fills the gap with whatever NOP idiom fits (`0x90`, `0f 1f …`, and
  * the classic `lea r,[r]` forms — `8d 76 00`, `8d bc 27 …`). For a wider gap it uses the jump-over-fill

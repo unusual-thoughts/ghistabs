@@ -6,6 +6,7 @@ import ghicpp.abi.itanium.ItaniumStructor
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghicpp.nameSegments
+import ghicpp.spelled
 import ghidra.program.model.address.Address
 
 /** True positives, false positives and false negatives of one thing a recovery claims. */
@@ -44,24 +45,25 @@ data class Truth(
 
     companion object {
         /**
-         * The classes a stabs import described that a recovery could find: those with a vtable or a function
+         * The classes a debug-info import described that a recovery could find: those with a vtable or a function
          * of their own. A plain C struct, or a class whose members were all inlined, leaves nothing to find.
          */
         fun describedScope(h: ClassHierarchy): Set<Long> = h.classes
-            .filter { it.origin == Origin.STABS && (it.vftable != null || it.functions().isNotEmpty()) }
+            .filter { it.origin.isDescribed && (it.vftable != null || it.functions().isNotEmpty()) }
             .mapTo(HashSet()) { it.id }
 
         /** [snapshot]'s own classes, the ones in [scope] described with [source]'s bases, by qualified name. */
         fun Snapshot.withBasesOf(source: ClassHierarchy, scope: Set<Long>): Snapshot {
-            val byName = hierarchy.classes.associateBy { it.qualifiedName }
+            val byName = hierarchy.classes.associateBy { it.qualifiedName.spelled }
             val sourceNames = source.classes.associate { it.id to it.qualifiedName }
             val classes = hierarchy.classes.map { cls ->
-                val described = source.classes.firstOrNull { it.qualifiedName == cls.qualifiedName && it.id in scope }
+                val described = source.classes
+                    .firstOrNull { it.qualifiedName.spelled == cls.qualifiedName.spelled && it.id in scope }
                     ?: return@map cls
                 cls.copy(
                     bases = described.bases.map { b ->
                         val name = b.targetId?.let(sourceNames::get) ?: b.name
-                        b.copy(name = name, targetId = byName[name]?.id, offset = null)
+                        b.copy(name = name, targetId = byName[name.spelled]?.id, offset = null)
                     },
                 )
             }
@@ -146,7 +148,18 @@ private val Member.at: Long get() = address.offset
 private fun ghicpp.Access.publicness() = if (this == ghicpp.Access.PUBLIC) "public" else "non-public"
 
 /** Where a class's name comes from the binary: its RTTI or a symbol's namespace. */
-private val NAMED = setOf(Origin.MSVC_RTTI, Origin.ITANIUM_RTTI, Origin.SWEPT_RTTI, Origin.NAMESPACE)
+private val NAMED = setOf(Origin.MSVC_RTTI, Origin.ITANIUM_RTTI, Origin.SWEPT_RTTI, Origin.NAMESPACE_ALONE)
+
+/** The baselines' labels for ghicpp's own origins, which predate [Origin.source]. */
+private val LABELS = mapOf(
+    Origin.MSVC_RTTI to "msvc_rtti",
+    Origin.ITANIUM_RTTI to "itanium_rtti",
+    Origin.INFERRED to "inferred",
+    Origin.SWEPT_RTTI to "swept_rtti",
+    Origin.SWEPT to "swept",
+    Origin.NAMESPACE_ALONE to "namespace",
+    Origin.LIBRARY to "library",
+)
 
 /**
  * Scores [subject], what a recovery from a bare binary made of its classes, against [truth].
@@ -186,7 +199,7 @@ class Scorer(
         instances.getOrPut("$attribute-fn") { mutableListOf() } += what
     }
 
-    private val truthByName = t.classes.groupBy { it.qualifiedName }
+    private val truthByName = t.classes.groupBy { it.qualifiedName.spelled }
     private val truthFunctionOwner: Map<Long, Long> = t.classes
         .flatMap { c -> c.functions().map { it.at to c.id } }.toMap()
     private val truthVtables = truth.snapshot.vtables.sortedBy { it.start }
@@ -216,7 +229,7 @@ class Scorer(
      * so another subject class may be a better match for the same truth class.
      */
     private fun matchOf(cls: ClassView): Pair<Long, Int>? {
-        truthByName[cls.qualifiedName]?.let { named ->
+        truthByName[cls.qualifiedName.spelled]?.let { named ->
             val strength = if (cls.vftable == null && cls.functions().isEmpty()) 0 else 3
             return (named.firstOrNull { it.id in truth.scope } ?: named.first()).id to strength
         }
@@ -257,7 +270,7 @@ class Scorer(
         .filter { it.id in matches && it.id !in truthOf }
         .groupBy { matches.getValue(it.id).first }
 
-    private fun ClassView.describe() = "`$qualifiedName` (${origin.name.lowercase()}${vftable?.let {
+    private fun ClassView.describe() = "`$qualifiedName` (${LABELS[origin] ?: origin.source}${vftable?.let {
         ", vftable $it"
     }.orEmpty()})"
 
@@ -316,7 +329,7 @@ class Scorer(
 
     /** The truth class a subject base names: through its own class's match, else by name. */
     private fun BaseRef.truthKey(): String = targetId?.let(truthOf::get)?.let { "#$it" }
-        ?: truthByName[name]?.firstOrNull()?.let { "#${it.id}" }
+        ?: truthByName[name.spelled]?.firstOrNull()?.let { "#${it.id}" }
         ?: "?$name"
 
     /**
@@ -324,11 +337,14 @@ class Scorer(
      * out, as `Empty` for `CryptoPP::Empty`. Such a name goes to the one truth class it ends the name of.
      */
     private fun BaseRef.ownKey(): String = targetId?.let { "#$it" }
-        ?: (truthByName[name] ?: truthByLeaf[name]?.takeIf { it.size == 1 })?.firstOrNull()?.let { "#${it.id}" }
+        ?: (truthByName[name.spelled] ?: truthByLeaf[name.spelled]?.takeIf { it.size == 1 })?.firstOrNull()
+            ?.let { "#${it.id}" }
         ?: "?$name"
 
     private val truthByLeaf by lazy {
-        t.classes.flatMap { c -> leafNames(c.qualifiedName).map { it to c } }.groupBy({ it.first }, { it.second })
+        t.classes.flatMap { c ->
+            leafNames(c.qualifiedName.spelled).map { it to c }
+        }.groupBy({ it.first }, { it.second })
     }
 
     /** Each name [qualified] ends with after a `::` outside template arguments: `C`, then `B::C`, of `A::B::C`. */
