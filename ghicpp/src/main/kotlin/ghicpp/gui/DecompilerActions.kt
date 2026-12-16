@@ -5,7 +5,6 @@ import docking.action.DockingAction
 import docking.action.MenuData
 import docking.widgets.dialogs.InputDialog
 import docking.widgets.dialogs.InputWithChoicesDialog
-import ghicpp.ClassRecordSource
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.VirtualSlot
 import ghicpp.hierarchy.VirtualSlots
@@ -262,7 +261,7 @@ private val slotCache = WeakHashMap<Program, Pair<Long, VirtualSlots>>()
 private fun slotsOf(p: Program): VirtualSlots = synchronized(slotCache) {
     val now = p.modificationNumber
     slotCache[p]?.takeIf { it.first == now }?.second
-        ?: VirtualSlots(p, ClassHierarchy.of(p, ClassRecordSource.describedElsewhere(p))).also {
+        ?: VirtualSlots(p, ClassHierarchy.of(p)).also {
             slotCache[p] =
                 now to it
         }
