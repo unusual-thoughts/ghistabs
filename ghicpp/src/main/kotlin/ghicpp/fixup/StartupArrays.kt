@@ -122,7 +122,7 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
      * then functions or nulls, then `0`, but in data blocks.
      */
     private fun ofCtorLists(): List<StartupArray> = program.referenceManager
-        .getReferenceDestinationIterator(program.memory, true).iterator().asSequence()
+        .getReferenceDestinationIterator(program.memory, true).seq
         .filter { it.offset % ptr == 0L && program.isCode(it) && program.isInitialized(it) }
         .mapNotNull { at -> listAt(at, StartupKind.INIT)?.takeIf { it.count > 2 } }
         .mapNotNull { ctors ->
@@ -151,7 +151,7 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
      * through a pointer to either, as an import table's.
      */
     private fun inittermCalls() = program.functionManager.run { sequenceOf(getFunctions(true), externalFunctions) }
-        .flatMap { it.iterator().asSequence() }
+        .flatMap { it.seq }
         .filter { it.name.trimStart('_') in INITTERM }
         .flatMap { f -> sequenceOf(f.entryPoint) + f.getFunctionThunkAddresses(true).orEmpty() }
         .flatMap(::referrers)
@@ -159,8 +159,7 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
         .mapNotNull { listing.getInstructionAt(it)?.takeIf { insn -> insn.flowType.isCall } }
         .distinct()
 
-    private fun referrers(to: Address) =
-        program.referenceManager.getReferencesTo(to).iterator().asSequence().map { it.fromAddress }
+    private fun referrers(to: Address) = program.referenceManager.getReferencesTo(to).seq.map { it.fromAddress }
 
     /**
      * The two addresses the instructions just before the call [this] take, as the bounds of an array that starts

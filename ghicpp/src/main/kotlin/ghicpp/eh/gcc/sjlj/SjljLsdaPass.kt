@@ -66,7 +66,7 @@ class SjljLsdaPass(val program: Program, sink: DiagnosticSink) : DiagnosticSink 
         }
         reg.referenceReceiver(fn, at)
         // Within the function's extent: gcc puts the receiver and its landing pads there, and a flow
-        // past it may be a function nothing has defined yet, which the stabs import would then find taken.
+        // past it may be a function nothing has defined yet, which the debug-info import would then find taken.
         // The extent runs to the receiver's last instruction, the `call _Unwind_SjLj_Resume` it falls
         // through to: when the try block's code ends in a jump back, gcc lays the pads and the receiver
         // past the last instruction the entry reaches, and Ghidra's body stops there.
@@ -98,7 +98,7 @@ class SjljLsdaPass(val program: Program, sink: DiagnosticSink) : DiagnosticSink 
      * unchanged, so the decompiler is unaffected.
      */
     private fun SjljRegistration.referenceReceiver(fn: Function, at: Address) {
-        val (insn, op) = listing.getInstructions(fn.body, true).iterator().asSequence()
+        val (insn, op) = listing.getInstructions(fn.body, true).seq
             .flatMap { insn -> (0..<insn.numOperands).map { insn to it } }
             .filter { (insn, op) -> insn.getScalar(op)?.unsignedValue == at.offset }
             .minByOrNull { (insn, _) -> abs(insn.address - store) }

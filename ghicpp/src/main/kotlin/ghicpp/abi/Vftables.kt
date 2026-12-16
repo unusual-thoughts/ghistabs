@@ -54,7 +54,7 @@ fun Program.vftableStructAt(label: Symbol): Structure? {
         else -> return null
     }
     val ns = label.parentNamespace
-    val count = symbolTable.getSymbols(ns).iterator().asSequence().count { ClassNaming.isClassVftableLabel(it.name) }
+    val count = symbolTable.getSymbols(ns).seq.count { ClassNaming.isClassVftableLabel(it.name) }
     val category = ClassNaming.vftableCategory(ns)
     // The leaf may spell the class otherwise than the namespace does, so the name is matched as a suffix.
     val suffix = ClassNaming.vftableName(category.at("_${ClassNaming.VFTABLE}"), 0, count, base)
@@ -63,7 +63,7 @@ fun Program.vftableStructAt(label: Symbol): Structure? {
 }
 
 /**
- * Whether the stabs import already laid [record]: an [SourceType.IMPORTED] vftable label at its address
+ * Whether an import already laid [record]: an [SourceType.IMPORTED] vftable label at its address
  * point. A sweep's labels are [SourceType.ANALYSIS], so a later sweep lays the table again.
  */
 fun Program.isVtableClaimed(record: VtableRecord): Boolean = symbolTable.getSymbols(record.addressPoint)
@@ -71,7 +71,7 @@ fun Program.isVtableClaimed(record: VtableRecord): Boolean = symbolTable.getSymb
 
 /**
  * A class's vftable: where it is, its [label], and where each of its slots' pointers is ([pfns]), by its
- * ABI's geometry. A gcc 2.x slot is `{delta, index, pfn}`, which gcc 2.7's own stab types as a union a
+ * ABI's geometry. A gcc 2.x slot is `{delta, index, pfn}`, which gcc 2.7's own debug info types as a union a
  * short shows through; only a gcc 2.x table carries its ABI's symbol at the label, and an Itanium
  * `vftable` sits at the address point, past `_ZTV`. [base] is the base it is for, if not its class's primary.
  */
@@ -79,7 +79,7 @@ internal class SlotTable(val address: Address, val label: String, val pfns: List
 
 /**
  * Each of [ns]'s vftables, at its vftable labels ([vftablesOf]). Its slots run as far as what is laid at
- * its label, which the stabs, the class pass or the user sized, else as far as its ABI reads them off
+ * its label, which the debug info, the class pass or the user sized, else as far as its ABI reads them off
  * memory ([functionSlots]).
  */
 internal fun Program.slotTablesOf(ns: Namespace): List<SlotTable> =
@@ -110,10 +110,10 @@ internal fun Program.slotPointers(vftable: Address): List<Address> {
  * as when Up is only ever built as a base.
  */
 internal fun Program.constructionSlotTargets(ns: Namespace): Set<Address> =
-    symbolTable.getChildren(ns.parentNamespace.symbol).iterator().asSequence()
+    symbolTable.getChildren(ns.parentNamespace.symbol).seq
         .filter { it.symbolType == SymbolType.NAMESPACE && it.name.startsWith("${ns.name}$CONSTRUCTION_INFIX") }
         .mapNotNull { it.`object` as? Namespace }
-        .flatMap { symbolTable.getSymbols(it).iterator().asSequence() }
+        .flatMap { symbolTable.getSymbols(it).seq }
         .filter { ClassNaming.isVftableLabel(it.name) }
         .flatMapTo(HashSet()) { slotTargets(it.address) }
 
@@ -122,10 +122,9 @@ internal fun Program.slotTargets(vftable: Address): Sequence<Address> =
     slotPointers(vftable).asSequence().mapNotNull { runCatching { pointerAt(it) }.getOrNull() }
 
 /** Where each of [ns]'s vftables sits: the primary and every `internal_vftable`, or each `vftable_for_<Base>`. */
-internal fun Program.vftablesOf(ns: Namespace): Sequence<Pair<Address, String>> =
-    symbolTable.getSymbols(ns).iterator().asSequence()
-        .filter { ClassNaming.isClassVftableLabel(it.name) }
-        .map { it.address to it.name }
+internal fun Program.vftablesOf(ns: Namespace): Sequence<Pair<Address, String>> = symbolTable.getSymbols(ns).seq
+    .filter { ClassNaming.isClassVftableLabel(it.name) }
+    .map { it.address to it.name }
 
 /** The composite laid at [at], within another (an Itanium `_ZTV`) or not. */
 private fun Program.laidAt(at: Address): Data? {

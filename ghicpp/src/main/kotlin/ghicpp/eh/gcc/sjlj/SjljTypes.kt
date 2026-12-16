@@ -9,7 +9,7 @@ import ghidrakt.compat.*
  * gcc's SJLJ exception ABI on 32-bit x86 (gcc 3.0 on): the `SjLj_Function_Context` a function with
  * landing pads registers, the unwinder's other types, and the signatures of its entry points.
  *
- * A type the program already has by name (from libgcc's stabs) is used as is; otherwise it is made
+ * A type the program already has by name (from libgcc's debug info) is used as is; otherwise it is made
  * under [CATEGORY].
  */
 class SjljTypes(private val dtm: DataTypeManager) {
@@ -107,7 +107,7 @@ class SjljTypes(private val dtm: DataTypeManager) {
     }
 
     /**
-     * The context struct. stabs leave out its flexible `void *jbuf[]`, so a program's own one that ends
+     * The context struct. Debug info leaves out its flexible `void *jbuf[]`, so a program's own one that ends
      * at `lsda` gets [jbuf] appended. Null when the program's one has some other layout.
      */
     val functionContext = when {
@@ -194,7 +194,7 @@ class SjljTypes(private val dtm: DataTypeManager) {
     /** A return type, named parameters, and whether it never returns. */
     data class Signature(val ret: DataType, val params: List<Pair<String, DataType>>, val noReturn: Boolean)
 
-    /** The program's [name], its own (from stabs) before one an earlier run made under [CATEGORY]. */
+    /** The program's [name], its own (from debug info) before one an earlier run made under [CATEGORY]. */
     private fun existing(name: String): DataType? = mutableListOf<DataType>()
         .also { dtm.findDataTypes(name, it) }
         .filter { it !is Pointer && it.name == name }

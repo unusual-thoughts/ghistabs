@@ -146,7 +146,7 @@ class SjljContextPass(val program: Program, private val sink: DiagnosticSink) : 
     ): Int {
         val byName = mutableMapOf<Function, String>()
         monitor.initialize(fm.functionCount.toLong(), "Finding gcc EH entry points")
-        for (fn in fm.getFunctions(true).iterator().asSequence() + fm.externalFunctions.iterator().asSequence()) {
+        for (fn in fm.getFunctions(true).seq + fm.externalFunctions.seq) {
             monitor.increment()
             byName[fn] = fn.name.takeIf { types.signature(it) != null }
                 ?: fn.name.removePrefix("_").takeIf { types.signature(it) != null }
@@ -172,7 +172,7 @@ class SjljContextPass(val program: Program, private val sink: DiagnosticSink) : 
     /** What most of [regs] call first after their stores: `_Unwind_SjLj_Register(&fc)`. */
     private fun registerCallee(regs: List<SjljRegistration>) = regs
         .mapNotNull { reg ->
-            listing.getInstructions(reg.store, true).iterator().asSequence()
+            listing.getInstructions(reg.store, true).seq
                 .take(REGISTER_SCAN)
                 .firstOrNull { it.flowType.isCall }
                 ?.flows?.singleOrNull()
@@ -183,7 +183,7 @@ class SjljContextPass(val program: Program, private val sink: DiagnosticSink) : 
         ?.key
 
     private fun Function.typeEntryPoint(name: String, sig: SjljTypes.Signature): Boolean {
-        // No stab says a function never returns, so that is the ABI's even where they give the rest.
+        // No debug info says a function never returns, so that is the ABI's even where they give the rest.
         if (sig.noReturn && !hasNoReturn()) setNoReturn(true)
         if (signatureSource == SourceType.IMPORTED || signatureSource == SourceType.USER_DEFINED) return false
         if (has(sig)) return false

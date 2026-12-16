@@ -98,13 +98,13 @@ class ItaniumRttiParser(private val program: Program, private val sink: Diagnost
 
     /**
      * The class of each primary `vtable` label whose vtable names its typeinfo, in the namespace the label is
-     * in: unlike [labelled], one the demangler left outside a class namespace too, as the stabs import's are.
+     * in: unlike [labelled], one the demangler left outside a class namespace too, as the debug-info import's are.
      */
     fun withVtables(): List<ItaniumClass> {
         val labels = typeinfoLabels().mapNotNull { sym -> sym.typeinfoClass?.let { sym to it } }.toList()
         val namespaces = labels.associate { (sym, _) -> sym.address to sym.parentNamespace }
         val names = labels.associate { (sym, name) -> sym.address to name }
-        return symbols.getSymbols(ClassNaming.VTABLE).symbols()
+        return symbols.getSymbols(ClassNaming.VTABLE).seq
             .distinctBy { it.address }
             .mapNotNull { sym ->
                 val name = sym.vtableClass ?: return@mapNotNull null
@@ -116,7 +116,7 @@ class ItaniumRttiParser(private val program: Program, private val sink: Diagnost
             .toList()
     }
 
-    private fun typeinfoLabels() = symbols.getSymbols(ClassNaming.TYPEINFO).symbols()
+    private fun typeinfoLabels() = symbols.getSymbols(ClassNaming.TYPEINFO).seq
 
     /** The class [typeinfo] describes, [name] in [ns], each of its bases in its typeinfo's [namespaces]. */
     private fun classAt(
@@ -143,7 +143,7 @@ class ItaniumRttiParser(private val program: Program, private val sink: Diagnost
         )
     }
 
-    private fun vtableLabels(ns: Namespace, names: Set<String>) = symbols.getSymbols(ns).symbols()
+    private fun vtableLabels(ns: Namespace, names: Set<String>) = symbols.getSymbols(ns).seq
         .filter { it.name in names }.map { Itanium.recordAt(program, it.address) }
 
     /** Each function a vtable slot holds, and the classes whose tables hold it. */

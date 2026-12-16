@@ -16,7 +16,7 @@ import ghidrakt.diagnose.DiagnosticSink
  * ([ClassDecl.virtualBases]). A base nothing defines is built off its RTTI, a vptr then the first base of
  * it something defines; where that doesn't fit, that part alone is placed.
  *
- * A class's struct is found by its namespace, else by the stabs import's class record ([readClassRecord]).
+ * A class's struct is found by its namespace, else by the debug-info import's class record ([readClassRecord]).
  * Anything already there, or that would not fit, is left and reported.
  */
 class VirtualBasePass(private val program: Program, private val abi: CxxAbi, sink: DiagnosticSink) :
@@ -46,7 +46,7 @@ class VirtualBasePass(private val program: Program, private val abi: CxxAbi, sin
         val (found, foundWithin) = definedPart(vbase.cls) ?: return false.also {
             degradation("vbase-undefined", at, "nothing defines it or a base of it")
         }
-        // Placed already, by the stabs or an earlier run.
+        // Placed already, by the debug info or an earlier run.
         getComponentAt(vbaseAt)?.takeIf { it.offset == vbaseAt }?.dataType?.name?.let { existing ->
             if (existing == name.leafName || existing == found.name) return false
         }
@@ -144,7 +144,7 @@ class VirtualBasePass(private val program: Program, private val abi: CxxAbi, sin
         recorded(cls),
     )
 
-    /** The struct a stabs import recorded for [cls]: by its namespace, else by its qualified name. */
+    /** The struct an import recorded for [cls]: by its namespace, else by its qualified name. */
     private fun recorded(cls: ClassDecl): Structure? {
         val entry = (cls.ns as? GhidraClass)?.let { record[it.id] } ?: recordByName[cls.qualifiedName]
         return entry?.structId?.let(dtm::getDataType) as? Structure

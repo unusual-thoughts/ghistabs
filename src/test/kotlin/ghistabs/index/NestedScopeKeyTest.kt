@@ -72,7 +72,7 @@ class NestedScopeKeyTest : AbstractGhidraHeadlessIntegrationTest() {
         .let { hints -> hints.types.locateTypes(hints) }
 
     @Test fun methodlessNestedStructScopedByContainingField() {
-        // A method-bearing basic_string<char> establishes /std/string as its member category; the bare,
+        // A method-bearing basic_string<char> establishes its member category under /std; the bare,
         // method-less _Alloc_hider is reachable only as basic_string's by-value `_M_dataplus` field.
         val full = ast(id(), charString, struct(methods = listOf(method("_ZNSs5clearEv"))))
         val hiderId = id()
@@ -80,7 +80,10 @@ class NestedScopeKeyTest : AbstractGhidraHeadlessIntegrationTest() {
         val reduced = ast(id(), charString, struct(fields = listOf(field("_M_dataplus", TypeDecl.Ref(hiderId)))))
 
         val groups = locatedTypesOf(full, hider, reduced)
-        val key = TypeLocation(CategoryPath("/std/string"), "_Alloc_hider")
+        val key = TypeLocation(
+            CategoryPath("/std/basic_string<char,std::char_traits<char>,std::allocator<char>>"),
+            "_Alloc_hider",
+        )
         groups.must("expected $key in ${groups.keys}") { contains(key) }
         hiderId mustBeIn groups.getValue(key).members
     }
@@ -116,14 +119,14 @@ class NestedScopeKeyTest : AbstractGhidraHeadlessIntegrationTest() {
 
     @Test fun qualifiedNameScopesMethodlessNested() {
         // gcc emits `basic_ostream<char,…>::sentry` method-less in some CUs; the qualifier alone scopes it,
-        // under the same member category the method-bearing ostream files members under (`So`→`ostream`).
+        // under the same member category the method-bearing ostream files members under.
         val ostream = "basic_ostream<char, std::char_traits<char> >"
         val full = ast(id(), ostream, struct(methods = listOf(method("_ZNSo5flushEv"))))
         val sentryId = id()
         val sentry = ast(sentryId, "$ostream::sentry", struct(fields = listOf(field("_M_ok", TypeDecl.Builtin(0)))))
 
         val groups = locatedTypesOf(full, sentry)
-        val key = TypeLocation(CategoryPath("/std/ostream"), "sentry")
+        val key = TypeLocation(CategoryPath("/std/basic_ostream<char,std::char_traits<char>>"), "sentry")
         groups.must("expected $key in ${groups.keys}") { contains(key) }
         sentryId mustBeIn groups.getValue(key).members
     }

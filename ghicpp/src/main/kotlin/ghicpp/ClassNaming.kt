@@ -39,7 +39,7 @@ object ClassNaming {
     const val FOR_INFIX = "_for_"
     const val VFTABLE_FOR = "$VFTABLE$FOR_INFIX"
 
-    // ghistabs' own base-subobject field naming, applied uniformly regardless of the class's ABI.
+    // This extension's own base-subobject field naming, applied uniformly regardless of the class's ABI.
     const val BASE_PREFIX = "_base_"
     const val VBASE_PREFIX = "_vbase_"
 

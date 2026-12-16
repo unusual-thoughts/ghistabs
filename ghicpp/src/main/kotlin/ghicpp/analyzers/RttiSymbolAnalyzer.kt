@@ -17,7 +17,7 @@ import ghidrakt.options.get
 /**
  * Puts back the `_ZTS`/`_ZTI`/`_ZTV` labels a stripped gcc binary lost, from the RTTI it kept
  * ([RttiSymbolPass]). Early, so everything keyed off those symbols sees them: the Demangler analyzer's
- * `vtable`/`typeinfo` labels, [TypeinfoLayoutAnalyzer], [VtableSweepAnalyzer] and the stabs import's classes.
+ * `vtable`/`typeinfo` labels, [TypeinfoLayoutAnalyzer], [VtableSweepAnalyzer] and the debug-info import's classes.
  * Needs only memory and the block permissions.
  */
 class RttiSymbolAnalyzer :
