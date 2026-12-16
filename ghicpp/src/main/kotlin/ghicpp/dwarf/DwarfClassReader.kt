@@ -11,7 +11,10 @@ import ghidra.program.model.data.DataTypePath
 import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.GhidraClass
-import ghidra.program.model.symbol.*
+import ghidra.program.model.symbol.Namespace
+import ghidra.program.model.symbol.SourceType
+import ghidra.program.model.symbol.Symbol
+import ghidra.program.model.symbol.SymbolType
 import ghidrakt.*
 
 internal class DwarfClassReader(private val dwarf: DWARFProgram) {
@@ -40,7 +43,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     private val demangled: Map<String, List<Namespace>> by lazy {
         val dwarfIds = classes.values.mapTo(HashSet()) { dwarf.getName(it).asNamespace(program).id }
         generateSequence(listOf(program.globalNamespace.symbol)) { level ->
-            level.flatMap { ns -> table.getChildren(ns).symbols().filter { it.isNamespace } }.ifEmpty { null }
+            level.flatMap { ns -> table.getChildren(ns).seq.filter { it.isNamespace } }.ifEmpty { null }
         }.flatten().drop(1)
             .filter { !it.isExternal && it.id !in dwarfIds }
             .map { it.getObject() as Namespace }
@@ -63,7 +66,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
 
     /** Moves every symbol and nested namespace in [this] namespace into [into], then deletes it. */
     private fun Namespace.foldInto(into: Namespace) {
-        for (s in table.getSymbols(this).symbols().toList()) {
+        for (s in table.getSymbols(this).seq.toList()) {
             val twin = table.getSymbols(s.name, into).firstOrNull { it.standsFor(s) }
             when {
                 twin == null -> runCatching { s.setNamespace(into) }
@@ -81,9 +84,6 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
         s.isNamespace -> isNamespace
         else -> symbolType == s.symbolType && address == s.address
     }
-
-    // A SymbolIterator is an Iterator and an Iterable, and `asSequence` is on both.
-    private fun SymbolIterator.symbols(): Sequence<Symbol> = (this as Iterator<Symbol>).asSequence()
 
     /** The namespace of the class [cls] names, which the record need not describe. */
     private fun namespaceOf(cls: DIEAggregate): GhidraClass? = namespaces[cls.key]

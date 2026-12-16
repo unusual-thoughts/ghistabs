@@ -76,7 +76,7 @@ abstract class DwarfClassesIntegrationTest(private val fixture: String) : Abstra
 
     @Test
     fun `each member function has the access, virtuality and cv-qualifiers it was declared with`() {
-        fun attrs(cls: String, name: String) = program.functionManager.getFunctions(true).iterator().asSequence()
+        fun attrs(cls: String, name: String) = program.functionManager.getFunctions(true).seq
             .filter { it.name == name && it.parentNamespace.getName(true) == cls }
             .mapNotNull { program.memberAttrs(it.entryPoint) }
             .map { listOf(it.access, it.virt, it.isConst, it.isVolatile) }.toSet()
