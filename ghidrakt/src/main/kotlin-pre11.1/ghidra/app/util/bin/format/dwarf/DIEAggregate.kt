@@ -1,6 +1,5 @@
 package ghidra.app.util.bin.format.dwarf
 
-import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttribute
 import ghidra.app.util.bin.format.dwarf4.DIEAggregate as Dwarf4Aggregate
 import ghidra.app.util.bin.format.dwarf4.DWARFCompilationUnit as Dwarf4Unit
 import ghidra.app.util.bin.format.dwarf4.DebugInfoEntry as Dwarf4Entry
@@ -8,7 +7,8 @@ import ghidra.app.util.bin.format.dwarf4.encoding.DWARFAttribute as Dwarf4Attrib
 import ghidra.app.util.bin.format.dwarf4.encoding.DWARFTag as Dwarf4Tag
 
 // Before 11.1 the DWARF reader is the dwarf4 package, its tags and attributes ints. These wrap it in 11.1's
-// names and enums, for what the DWARF class import reads.
+// names, for what the DWARF class import reads: the tags as an enum, which the import keeps in sets, and the
+// attributes as they are.
 
 /** A DIE with its abstract origin and specification, as 11.1's `DIEAggregate`. */
 class DIEAggregate(val raw: Dwarf4Aggregate, val program: DWARFProgram) {
@@ -24,11 +24,9 @@ class DIEAggregate(val raw: Dwarf4Aggregate, val program: DWARFProgram) {
     val pcRange get() = DWARFRange(raw.getLowPC(0), raw.hasAttribute(Dwarf4Attribute.DW_AT_low_pc))
 
     fun getChildren(tag: DWARFTag) = raw.getChildren(tag.code).map(::DebugInfoEntry)
-    fun hasAttribute(attribute: DWARFAttribute) = raw.hasAttribute(attribute.code)
-    fun getUnsignedLong(attribute: DWARFAttribute, defaultValue: Long) =
-        raw.getUnsignedLong(attribute.code, defaultValue)
-    fun parseDataMemberOffset(attribute: DWARFAttribute, defaultValue: Int) =
-        raw.parseDataMemberOffset(attribute.code, defaultValue)
+    fun hasAttribute(attribute: Int) = raw.hasAttribute(attribute)
+    fun getUnsignedLong(attribute: Int, defaultValue: Long) = raw.getUnsignedLong(attribute, defaultValue)
+    fun parseDataMemberOffset(attribute: Int, defaultValue: Int) = raw.parseDataMemberOffset(attribute, defaultValue)
 
     private fun wrap(diea: Dwarf4Aggregate) = DIEAggregate(diea, program)
 
