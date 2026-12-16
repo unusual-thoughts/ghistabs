@@ -17,7 +17,7 @@ on:
         type: string
         required: true
       toolchains:
-        description: Toolchains, space-separated - named recipes (gcc272 ... gcc13, gcc13-aarch64, gcc13-arm, mingw323, mingw345, mingw421, clang-cl, cl; all for every one) or versions (gcc-4.2, gcc-3.4@sarge, mingw-4.6, clang-cl-17, cl-14.38), see .github/scripts/plan_fixtures.py
+        description: Toolchains, space-separated - named recipes (gcc272 ... gcc13, gcc13-aarch64, gcc13-arm, clang18, mingw323, mingw345, mingw421, clang-cl, cl; all for every one) or versions (gcc-4.2, gcc-3.4@sarge, mingw-4.6, clang-cl-17, cl-14.38), see .github/scripts/plan_fixtures.py
         type: string
         default: all
       opt:
@@ -36,6 +36,10 @@ on:
         description: mingw323 only, rebuild its runtime, libgcc and libstdc++ with stabs too (suffix _fullstabs)
         type: boolean
         default: false
+      dwarf:
+        description: DWARF version (2, 4, 5) to build with instead of stabs, gcc, MinGW and clang; the fixtures get a _dwarfN suffix
+        type: string
+        default: ''
       exit-code:
         description: Exit code the cl build must return when run; empty to only print it
         type: string
@@ -51,7 +55,7 @@ on:
         type: string
         required: true
       toolchains:
-        description: Toolchains, space-separated - named recipes (gcc272 ... gcc13, gcc13-aarch64, gcc13-arm, mingw323, mingw345, mingw421, clang-cl, cl; all for every one) or versions (gcc-4.2, gcc-3.4@sarge, mingw-4.6, clang-cl-17, cl-14.38), see .github/scripts/plan_fixtures.py
+        description: Toolchains, space-separated - named recipes (gcc272 ... gcc13, gcc13-aarch64, gcc13-arm, clang18, mingw323, mingw345, mingw421, clang-cl, cl; all for every one) or versions (gcc-4.2, gcc-3.4@sarge, mingw-4.6, clang-cl-17, cl-14.38), see .github/scripts/plan_fixtures.py
         type: string
         default: all
       opt:
@@ -70,6 +74,10 @@ on:
         description: mingw323 only, rebuild its runtime, libgcc and libstdc++ with stabs too (suffix _fullstabs)
         type: boolean
         default: false
+      dwarf:
+        description: DWARF version (2, 4, 5) to build with instead of stabs, gcc, MinGW and clang; the fixtures get a _dwarfN suffix
+        type: string
+        default: ''
       exit-code:
         description: Exit code the cl build must return when run; empty to only print it
         type: string
@@ -89,6 +97,7 @@ env:
   RTTI: ${{ inputs.rtti && '1' || '0' }}
   STABS: ${{ inputs.stabs && '1' || '0' }}
   FULLSTABS: ${{ inputs.fullstabs && '1' || '0' }}
+  DWARF: ${{ inputs.dwarf }}
 
 jobs:
   # The toolchains asked for, as one matrix per kind of runner, and the name this build's artifacts share.
@@ -170,7 +179,7 @@ jobs:
           TAG: ${{ matrix.tag }}
           UPGRADE: ${{ matrix.upgrade }}
         run: |
-          docker run --rm --platform ${{ matrix.platform }} -e OPT -e RTTI -e STABS -e FULLSTABS -e PKG -e GXX -e TAG -e UPGRADE \
+          docker run --rm --platform ${{ matrix.platform }} -e OPT -e RTTI -e STABS -e FULLSTABS -e DWARF -e PKG -e GXX -e TAG -e UPGRADE \
             -v "$PWD/$FEATURES:/src:ro" -v "$PWD/out/${{ matrix.toolchain }}:/out" -v "$PWD/debs:/debs:ro" -v "$PWD/src2:/build/src2:ro" -w /src \
             ${{ matrix.image }} sh build_fixture.sh ${{ matrix.kind }} "$SOURCE"
           sudo chown -R "$USER" out
@@ -181,7 +190,8 @@ jobs:
         working-directory: out/${{ matrix.toolchain }}
         run: |
           for f in *.exe; do
-            case ${{ matrix.kind }} in mingw421) objcopy --remove-section='.debug_*' "$f" ;; esac  # libgcc's DWARF
+            # libgcc's DWARF, unless the build asked for DWARF
+            case ${{ matrix.kind }} in mingw421) [ -n "$DWARF" ] || objcopy --remove-section='.debug_*' "$f" ;; esac
             strip --strip-all -R .stab -R .stabstr -R .comment -o "${f%.exe}_stripped.exe" "$f"
           done
       - uses: actions/upload-artifact@v7
@@ -278,7 +288,7 @@ jobs:
       - name: Compare with the committed fixtures
         run: |
           {
-            echo "### \`$SOURCE\` (opt $OPT, rtti $RTTI, stabs $STABS, fullstabs $FULLSTABS)"
+            echo "### \`$SOURCE\` (opt $OPT, rtti $RTTI, stabs $STABS, fullstabs $FULLSTABS, dwarf ${DWARF:-none})"
             echo
             echo "| Toolchain | Compiler | Fixture | Size | Committed |"
             echo "|---|---|---|---|---|"
