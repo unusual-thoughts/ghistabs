@@ -48,29 +48,33 @@
             "min": 9947,
             "max": 9947
         },
+        "demangler-ambiguous": {
+            "min": 2,
+            "max": 2
+        },
         "demangler-exact-match": {
             "min": 762,
             "max": 766
         },
         "demangler-retarget-bound": {
-            "min": 24,
-            "max": 24
+            "min": 15,
+            "max": 15
         },
         "demangler-retargeted-stub-site": {
-            "min": 24,
-            "max": 24
+            "min": 15,
+            "max": 15
         },
         "demangler-reverse-demangle-match": {
-            "min": 94,
-            "max": 94
+            "min": 97,
+            "max": 97
         },
         "demangler-shortened-name-match": {
-            "min": 16,
-            "max": 16
+            "min": 41,
+            "max": 41
         },
         "demangler-skip-no-replacement": {
-            "min": 74,
-            "max": 74
+            "min": 78,
+            "max": 78
         },
         "demangler-sole-instantiation-declined": {
             "min": 24,
@@ -81,8 +85,8 @@
             "max": 7
         },
         "demangler-unbound-stub": {
-            "min": 74,
-            "max": 74
+            "min": 78,
+            "max": 78
         },
         "drop-record-bnsym": {
             "min": 2841,
@@ -888,8 +892,8 @@
             "max": 1
         },
         "replaced-demangler": {
-            "min": 863,
-            "max": 867
+            "min": 866,
+            "max": 870
         },
         "resolve-ambiguous": {
             "min": 1940,
@@ -1460,7 +1464,7 @@
                 "CryptoPP::Store",
                 "CryptoPP::StreamTransformation",
                 "CryptoPP::StreamTransformationFilter",
-                "CryptoPP::StringSinkTemplate<std::string>",
+                "CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>",
                 "CryptoPP::StringSource",
                 "CryptoPP::StringStore",
                 "CryptoPP::SymmetricCipher",

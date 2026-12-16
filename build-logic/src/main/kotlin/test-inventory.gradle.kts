@@ -2,7 +2,7 @@ import ghistabs.build.sourceSets
 import java.util.concurrent.ConcurrentHashMap
 
 /** Every tag the suites are split by. "unit" is the absence of the others, as in `tasks.test`. */
-private val tags = listOf("unit", "integration", "probe", "audit")
+private val tags = listOf("unit", "integration", "probe", "audit", "truth")
 
 fun registerTagInventory(tag: String) = tasks.register<Test>(
     "listTests${tag.replaceFirstChar { it.uppercase() }}",

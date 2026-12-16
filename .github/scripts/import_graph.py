@@ -43,7 +43,7 @@ KERNEL_STAGES = [["ghidrakt.compat"], ["ghidrakt", "ghidrakt.diagnose"], ["ghidr
 CPP_STAGES = [
     ["ghicpp"],
     ["ghicpp.dissect", "ghicpp.eh", "ghicpp.fixup"],
-    ["ghicpp.abi"],
+    ["ghicpp.abi", "ghicpp.dwarf"],
     ["ghicpp.structs"],
     ["ghicpp.hierarchy"],
     ["ghicpp.recover"],

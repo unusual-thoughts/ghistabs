@@ -123,7 +123,14 @@ export GHIDRA_INSTALL_DIR=/opt/ghidra   # or pass -PGHIDRA_INSTALL_DIR=...
 ./gradlew :installExtension             # build + install ghistabs into the Ghidra user dir
 ./gradlew buildCli                      # standalone headless CLI at build/libs/ghistabs
 ./gradlew test                          # unit tests (see TESTING.md for the other tiers)
+./gradlew ghidraJavadocZip              # javadoc of every Ghidra module, see below
 ```
+
+Ghidra's own API javadoc (`docs/GhidraAPI_javadoc.zip`) covers only the modules whose build applies
+`gradle/javadoc.gradle`, less what they exclude: none of MicrosoftCodeAnalyzer, PDB or the demanglers,
+nor Base's `ghidra.app.plugin.core`. `ghidraJavadoc` builds it from every `*-src.zip` of the install
+instead, into `build/ghidra-javadoc/api`, follows the system's dark mode, and marks what the official
+javadoc leaves out: a banner naming the module on the page, and dotted orange links to it.
 
 ## Using it in Ghidra
 
@@ -168,7 +175,7 @@ The import records them in the program, so programs imported before the window e
 **Re-import**. Classes with no stabs, such as libstdc++'s, come from the C++ analyzers as in a
 binary without stabs.
 
-![Class Hierarchy window on hello_elf_gcc34](src/main/help/help/topics/Stabs/images/ClassHierarchy.png)
+![Class Hierarchy window on hello_elf_gcc34](ghicpp/src/main/help/help/topics/GhiCpp/images/ClassHierarchy.png)
 
 ### `File > Export Program…`
 

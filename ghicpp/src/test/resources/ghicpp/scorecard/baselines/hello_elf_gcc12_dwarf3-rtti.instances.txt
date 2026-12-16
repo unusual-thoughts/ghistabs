@@ -1,0 +1,2 @@
+classes-fn `extras(int)::Local` (stabs)
+classes-fp invented `extras::Local` (DWARF)

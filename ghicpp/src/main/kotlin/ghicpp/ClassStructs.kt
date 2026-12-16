@@ -146,6 +146,7 @@ internal fun DiagnosticSink.placeMember(owner: Structure, at: Int, member: Struc
     val field = ClassNaming.fieldName(at)
     fun DataTypeComponent.isOwnVfptr(into: Structure) =
         into == owner && at > 0 && this.offset == at && fieldName == ClassUtils.VFPTR
+
     val vfptr = owner.definedComponents.firstOrNull { it.isOwnVfptr(owner) }?.dataType
     fun unplaced(into: Structure, why: List<DataTypeComponent>) = degradation(
         "member-unplaced",
