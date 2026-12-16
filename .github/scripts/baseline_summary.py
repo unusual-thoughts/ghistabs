@@ -6,7 +6,7 @@ baseline does not stop the tests; it writes a shifted copy under build/test-outp
 and the job's last step fails on it instead. This compares each shifted copy with the committed file
 it shifted from and prints, as Markdown, one table per fixture or scorecard case, marking a move with
 ✅ or ❌ where the counter has a better direction (a scorecard's -tp up, its -fp or -fn down, an import
-counter that names what it degrades down). An import table has a row per counter: committed value, new
+counter that DEFECT_RULES counts as a defect down). An import table has a row per counter: committed value, new
 value, delta. A scorecard table has a row per attribute: its TP, FP and FN, precision and recall, each
 cell `committed ±change ✅`, the change in points for a percentage.
 With no shifted baselines it prints a one-line all-clear.
@@ -39,6 +39,7 @@ as an annotation on the run and the PR.
 import argparse
 import difflib
 import json
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -108,19 +109,60 @@ def fmt_delta(old, new):
 GOOD, BAD = "✅", "❌"
 
 
+# Which import counters count a defect, so that more of one is worse: (pattern, class), first full match
+# wins. Kept in step with the classification of the baseline-defects charts. The classes:
+#   degradation  emitted through degradation(), or carries `degrades`: an artifact shipped damaged
+#   error        emitted at err() level
+#   warn         emitted at warn() level: an input item was lost or mishandled
+#   suspect      debug level, but the name and call site describe lost or unresolved input
+#   ok           bookkeeping, successes, volume, or a subset of another defect counter
+DEFECT_RULES = [(re.compile(rx), cls) for rx, cls in [
+    (r"vtable-failed-truly-missing", "ok"),  # a subset of vtable-failed
+    (r"value-dropped-(bnsym|ensym)", "ok"),  # BNSYM/ENSYM values are redundant markers, not lost data
+    (r"param-unnamed-padded", "ok"),  # a parameter the source leaves unnamed, rebuilt from the mangled name
+    (r"param-typed-anonymous", "ok"),  # pointer-to-member parameters laid out right, only named Anon_
+    (r"vtable-reconstructed", "ok"),  # a vtable stabs never describe, partly recovered
+    (r"dtm-conflicts-(pre|post)", "ok"),  # totals; dtm-conflicts-created is the defect
+    (r"array-count-substituted|base-synthesized|base-layout-failed|body-pointer-pointee|body-reference-referent|"
+     r"dangling-ref|field-dropped|field-type|global-typed-.*|global-untyped|local-typed-.*|local-untyped|local-dropped|"
+     r"param-typed-.*|param-untyped|placeholder-undefined-fields|placeholder-unresolved|"
+     r"reglocal-unmapped-regnum|static-typed-.*|struct-mostly-undefined|struct-truncated|vtable-failed(-.*)?|"
+     r"vtable-swept-empty|vtable-vbase-count-mismatch|xref-stub-in-array-element|dtm-conflicts-created|"
+     r"function-this-synthesized|method-demangle-fallback|method-no-mangled|method-physname-ambiguous|"
+     r"vftable-slot-name-collision|vtable-abi-assumed|vtable-gcc2-layout|method-this-cls|vbase-layout-failed|"
+     r"param-unnamed-untyped|method-stub-param-untyped|vftable-slot-this-untyped|struct-longer-than-stab|"
+     r"vbase-offset-unreadable", "degradation"),
+    (r"apply-error.*|parse-error|harvest-parse-errors|inheritance-failed", "error"),
+    (r"canonical-key-multi-kind|class-not-struct|global-applied-then-overwritten|global-offcut-in-larger-data|"
+     r"local-var-error|named-typedef-unresolved|stab-string-create-failed|textrange-rejected|unparsed-trailing|"
+     r"value-dropped-.*|sourcemap-entry-unmapped|sourcemap-entry-rejected|sourcemap-error-.*", "warn"),
+    (r"text-undisassembled-code|text-data-no-coverage|data-no-coverage|unresolved-xref|xref-undefined|"
+     r"unresolved-symbol|static-member-unresolved|vtable-virtual-no-function|vtable-virtual-no-impl|"
+     r"demangle-not-applied|demangle-failed.*|desc-dropped-.*|contenthash-collision|typeinfo-unread|"
+     r"demangler-unbound-stub", "suspect"),
+]]
+
+
+def defect_class(name, has_degrades=False):
+    """An import counter's class in DEFECT_RULES; past those, `degradation` when it names what it degrades."""
+    name = name.removeprefix("degraded-")
+    for rx, cls in DEFECT_RULES:
+        if rx.fullmatch(name):
+            return cls
+    return "degradation" if has_degrades else "ok"
+
+
 def direction(name, old, new):
     """+1 when a counter's rise is an improvement, -1 when it is a regression, 0 when it says neither.
 
-    A scorecard's `-tp` is a match, its `-fp` and `-fn` are misses; an import counter that names what it
-    degrades counts a fallback, so more of it is worse. Any other counter only tallies.
+    A scorecard's `-tp` is a match, its `-fp` and `-fn` are misses; an import counter of any class in
+    DEFECT_RULES but `ok` counts a defect, so more of it is worse. Any other counter only tallies.
     """
     if name.endswith("-tp"):
         return 1
     if name.endswith(("-fp", "-fn")):
         return -1
-    if (old and old[2]) or (new and new[2]):
-        return -1
-    return 0
+    return -1 if defect_class(name, bool((old and old[2]) or (new and new[2]))) != "ok" else 0
 
 
 def marker(sign):
@@ -130,9 +172,9 @@ def marker(sign):
 def fmt_coloured_delta(name, old, new):
     """The delta, led by ✅ or ❌ when the counter has a better direction and moved one way."""
     text = fmt_delta(old, new)
-    if old is None or new is None:
-        return text
-    moved = (new[0] - old[0]) + (new[1] - old[1])
+    # A counter that came or went moved from or to nothing.
+    before, after = old or (0, 0, ()), new or (0, 0, ())
+    moved = (after[0] - before[0]) + (after[1] - before[1])
     sign = direction(name, old, new) * ((moved > 0) - (moved < 0))
     return f"{marker(sign)} {text}".strip()
 
