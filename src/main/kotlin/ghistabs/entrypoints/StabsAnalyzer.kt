@@ -8,6 +8,7 @@ import ghidra.framework.options.Options
 import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
+import ghidrakt.demangleAsCompiled
 import ghidrakt.diagnose.BookmarkSink
 import ghidrakt.diagnose.MessageLogSink
 import ghidrakt.diagnose.TeeSink
@@ -48,7 +49,14 @@ class StabsAnalyzer :
 
     override fun canAnalyze(program: Program): Boolean = !program.isStabsDone && StabReader.hasStabs(program)
 
-    override fun registerOptions(options: Options, program: Program) = options.registerStabs()
+    /**
+     * Also has the GNU demangler spell its names as compiled ([demangleAsCompiled]) before the first import, so
+     * the names it gives the loader's symbols spell their templates as the stabs do.
+     */
+    override fun registerOptions(options: Options, program: Program) {
+        options.registerStabs()
+        if (canAnalyze(program)) program.demangleAsCompiled()
+    }
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, msg: MessageLog): Boolean {
         val options = program.stabsOptions()

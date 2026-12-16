@@ -2,7 +2,8 @@
 
 package ghicpp.hierarchy
 
-import ghicpp.*
+import ghicpp.ClassNaming
+import ghicpp.CxxAbi
 import ghicpp.abi.*
 import ghicpp.abi.gcc2.Gcc2Abi
 import ghicpp.abi.gcc2.Gcc2Plain
@@ -10,8 +11,10 @@ import ghicpp.abi.generic.PlainVtables
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.msvc.Msvc
 import ghicpp.abi.msvc.MsvcStructor
+import ghicpp.classStruct
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
+import ghicpp.isTrivialStub
 import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
@@ -435,7 +438,7 @@ internal fun Program.slotDefinitionsOf(func: Function): Set<FunctionDefinition> 
 /** The fields of the laid vftables pointing at [func] or at a thunk to it. */
 private fun Program.slotFieldsOf(func: Function): List<DataTypeComponent> =
     (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).asSequence()
-        .flatMap { referenceManager.getReferencesTo(it).iterator().asSequence() }
+        .flatMap { referenceManager.getReferencesTo(it).seq }
         .mapNotNull { ref ->
             val table = listing.getDataContaining(ref.fromAddress)?.takeIf { it.dataType is Structure }
             val slot = table?.getPrimitiveAt(ref.fromAddress.subtract(table.address).toInt())

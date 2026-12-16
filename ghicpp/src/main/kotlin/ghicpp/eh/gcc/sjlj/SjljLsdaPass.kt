@@ -98,7 +98,7 @@ class SjljLsdaPass(val program: Program, sink: DiagnosticSink) : DiagnosticSink 
      * unchanged, so the decompiler is unaffected.
      */
     private fun SjljRegistration.referenceReceiver(fn: Function, at: Address) {
-        val (insn, op) = listing.getInstructions(fn.body, true).iterator().asSequence()
+        val (insn, op) = listing.getInstructions(fn.body, true).seq
             .flatMap { insn -> (0..<insn.numOperands).map { insn to it } }
             .filter { (insn, op) -> insn.getScalar(op)?.unsignedValue == at.offset }
             .minByOrNull { (insn, _) -> abs(insn.address - store) }

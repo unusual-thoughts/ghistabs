@@ -46,7 +46,7 @@ class TypeinfoLayoutAnalyzer :
         /** Lay a struct at every typeinfo symbol not already typed as one, into [registry]; returns how many. */
         fun Program.layTypeinfos(registry: DtmRegistry, sink: DiagnosticSink) = TypeinfoReader(this).run {
             buildList {
-                for (sym in symbolTable.symbolIterator.iterator().asSequence()
+                for (sym in symbolTable.symbolIterator.seq
                     .filter { it.isTypeinfo }
                     .distinctBy { it.address }
                     .filter { listing.getDataAt(it.address)?.dataType !is Structure }) {
