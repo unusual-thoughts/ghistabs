@@ -5,10 +5,7 @@ import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.writeMember
 import ghidra.app.util.bin.format.dwarf.*
 import ghidra.app.util.bin.format.dwarf.DWARFTag.*
-import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.DW_AT_accessibility
-import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.DW_AT_data_member_location
-import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.DW_AT_declaration
-import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.DW_AT_virtuality
+import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypePath
 import ghidra.program.model.data.Structure
@@ -28,7 +25,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     /** The definitions of every class with a base or a member function, and of every class one names as a base. */
     private val classes: Map<String, DIEAggregate> by lazy {
         val defined = dwarf.allAggregates().asSequence()
-            .filter { it.tag in CLASS_TAGS && !it.hasAttribute(DW_AT_declaration) && it.name != null }
+            .filter { it.tag in CLASS_TAGS && !it.hasAttribute(DWARFAttributeId.DW_AT_declaration) && it.name != null }
             // A class defined by several CUs is one class: keep the fullest definition.
             .groupBy { it.key }
             .mapValues { (_, defs) -> defs.maxBy { it.headFragment.children.size } }
@@ -132,7 +129,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     private fun DIEAggregate.baseOf(derived: DIEAggregate): ClassHierarchyRecords.Base {
         val type = baseClass()
         val ns = type?.let { namespaceOf(classes[it.key] ?: it) }
-        val isVirtual = getUnsignedLong(DW_AT_virtuality, 0) != 0L
+        val isVirtual = getUnsignedLong(DWARFAttributeId.DW_AT_virtuality, 0) != 0L
         return ClassHierarchyRecords.Base(
             ns?.id,
             if (ns == null) type?.name ?: typeRef?.name ?: "?" else null,
@@ -140,7 +137,10 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
             access(derived),
             when {
                 isVirtual -> null
-                else -> runCatching { parseDataMemberOffset(DW_AT_data_member_location, 0).toLong() }.getOrNull()
+
+                else -> runCatching {
+                    parseDataMemberOffset(DWARFAttributeId.DW_AT_data_member_location, 0).toLong()
+                }.getOrNull()
             },
         )
     }
@@ -150,12 +150,13 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
      * otherwise; in version 2, private for a base and public for a member, whatever the class's keyword. clang keeps
      * version 3's rule at every version.
      */
-    private fun DIEAggregate.access(owner: DIEAggregate?) = when (getUnsignedLong(DW_AT_accessibility, 0)) {
-        1L -> Access.PUBLIC
-        2L -> Access.PROTECTED
-        3L -> Access.PRIVATE
-        else -> if (privateByDefault(owner)) Access.PRIVATE else Access.PUBLIC
-    }
+    private fun DIEAggregate.access(owner: DIEAggregate?) =
+        when (getUnsignedLong(DWARFAttributeId.DW_AT_accessibility, 0)) {
+            1L -> Access.PUBLIC
+            2L -> Access.PROTECTED
+            3L -> Access.PRIVATE
+            else -> if (privateByDefault(owner)) Access.PRIVATE else Access.PUBLIC
+        }
 
     private fun DIEAggregate.privateByDefault(owner: DIEAggregate?) =
         if (compilationUnit.run { dwarfVersion < 3 && producer?.contains("clang") != true }) {
@@ -205,7 +206,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
         val pointee = self?.typeRef?.unwrapped(CV)?.takeIf { it.tag == DW_TAG_pointer_type }?.typeRef
         val quals = pointee?.unwrapTags(WRAPPERS)?.map { it.tag }?.toSet().orEmpty()
         val virt = when {
-            getUnsignedLong(DW_AT_virtuality, 0) != 0L -> VirtKind.VIRTUAL
+            getUnsignedLong(DWARFAttributeId.DW_AT_virtuality, 0) != 0L -> VirtKind.VIRTUAL
             self == null -> VirtKind.STATIC
             else -> VirtKind.NORMAL
         }
