@@ -42,15 +42,17 @@ detekt {
 }
 
 // Ghidra backwards-compatibility shims: `src/<set>/kotlin-since<v>` builds against Ghidra <v> and
-// later, `kotlin-pre<v>` against anything older. The main shims all live in ghidrakt, which the other
-// projects reach through `import ghidrakt.compat.*`; only a test can need its own.
+// later, `kotlin-pre<v>` against anything older, `kotlin-since<a>-pre<b>` against <a> up to but not <b>.
+// The main shims all live in ghidrakt, which the other projects reach through `import ghidrakt.compat.*`.
+// A project's own sets hold a feature that only some Ghidra versions can build, such as ghicpp's DWARF
+// class import.
+val shimSet = Regex("""kotlin(?:-since([\d.]+))?(?:-pre([\d.]+))?""")
 for (set in listOf("main", "test")) {
-    for (variant in projectDir.resolve("src").resolve(set).listFiles().orEmpty().filter {
-        when {
-            it.name.startsWith("kotlin-since") -> ghidraAtLeast(it.name.substring(12))
-            it.name.startsWith("kotlin-pre") -> !ghidraAtLeast(it.name.substring(10))
-            else -> false
-        }
+    for (variant in projectDir.resolve("src").resolve(set).listFiles().orEmpty().filter { dir ->
+        val (since, pre) = shimSet.matchEntire(dir.name)?.destructured ?: return@filter false
+        (since + pre).isNotEmpty() &&
+            (since.isEmpty() || ghidraAtLeast(since)) &&
+            (pre.isEmpty() || !ghidraAtLeast(pre))
     }) {
         the<KotlinJvmProjectExtension>().sourceSets.named(set) { kotlin.srcDir(variant) }
         sourceSets.named(set) { java.srcDir(variant) }

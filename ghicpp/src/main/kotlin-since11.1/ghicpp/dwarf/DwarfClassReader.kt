@@ -5,7 +5,6 @@ import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.writeMember
 import ghidra.app.util.bin.format.dwarf.*
 import ghidra.app.util.bin.format.dwarf.DWARFTag.*
-import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.*
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypePath
 import ghidra.program.model.data.Structure
@@ -111,7 +110,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
 
     private fun DIEAggregate.hasChildren(tag: DWARFTag) = getChildren(tag).isNotEmpty()
 
-    private val DIEAggregate.bases get() = getChildren(DW_TAG_inheritance).map(program.dieContainer::getAggregate)
+    private val DIEAggregate.bases get() = getChildren(DW_TAG_inheritance).map(program.ghidraProgram::aggregateOf)
     private val DIEAggregate.entry get() = pcRange.takeUnless { it.isEmpty }?.let { program.getCodeAddress(it.from) }
 
     /** The class [this] `DW_TAG_inheritance` names, past typedefs and cv-qualifiers. */
