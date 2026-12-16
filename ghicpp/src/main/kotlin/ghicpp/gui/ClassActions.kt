@@ -124,7 +124,7 @@ private fun ClassTree.addClassActions() {
             }
         }.apply {
             popupMenuData = MenuData(arrayOf("Not a Vftable..."), Icons.DELETE_ICON, "2")
-            popupWhen { selectedClass?.let { c -> shown?.whyNotDismissable(c) == null } == true }
+            popupWhen { selectedClass?.let { shown?.whyNotDismissable(it) == null } == true }
         },
     )
 
@@ -370,6 +370,22 @@ private fun ClassTree.dismissSelected(cls: ClassView) {
         Msg.showWarn(this, component, "Not a Vftable", "${cls.name} stays: $why")
     } else {
         tool.statusInfo = "${cls.name}'s table is laid as plain pointers"
+    }
+}
+
+/** Asks, then lays [cls]'s table as plain pointers and undoes the class ([dismissVftable]). */
+private fun ClassTree.dismissSelected(cls: ClassView) {
+    val p = program ?: return
+    val h = shown ?: return
+    val message = "Lay ${cls.name}'s table as plain pointers and undo the class?\n" +
+        "Its functions go back to the global namespace, and the vftable finder will pass the table over."
+    if (!component.confirm("Not a Vftable", message)) return
+    val why = runCatching { p.runTransaction("Not a vftable: ${cls.name}") { p.dismissVftable(h, cls) } }
+        .getOrElse { return Msg.showError(this, component, "Not a Vftable", it.message, it) }
+    if (why == null) {
+        tool.statusInfo = "${cls.name}'s table is laid as plain pointers"
+    } else {
+        Msg.showWarn(this, component, "Not a Vftable", "${cls.name} stays: $why")
     }
 }
 
