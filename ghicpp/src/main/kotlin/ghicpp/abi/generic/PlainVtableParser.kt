@@ -341,7 +341,7 @@ internal class BaseCandidates(
                 )
                 continue
             }
-            cls.bases += ClassBase(base, isVirtual = false, access = null, 0L)
+            cls.bases += ClassBase.inferred(base, 0L)
             debug("base-inferred", "${cls.name} : ${base.name}, as ${evidenceOf(cls, base)}", cls.at)
         }
         addSubobjectBases(uses, subobjects, sharing)
@@ -361,7 +361,7 @@ internal class BaseCandidates(
                 val base = subobjectBase(cls, offset, uses) ?: sharing(cls, offset)?.also {
                     debug("base-inferred-sharing", "${cls.name} : ${it.name} at +$offset, off its table there", cls.at)
                 }
-                base?.let { ClassBase(it, isVirtual, access = null, offset) }
+                base?.let { ClassBase.inferred(it, offset, isVirtual) }
             }
             // A virtual base may be one of another base's, which the complete-object constructor builds as well:
             // not while a non-virtual subobject's class is unknown, as it may be the one deriving from it.
@@ -440,7 +440,7 @@ private fun Set<ClassDecl>.mostDerived(candidates: Map<ClassDecl, Set<ClassDecl>
 /**
  * The classes whose `vftable` labels no ABI's records describe, as [ghicpp.recover.GenericVftableFinder] seeds
  * them or a user labels them, for the class pass: each label in a class namespace with no RTTI labels of its own,
- * which isn't an ABI's vtable symbol nor the stabs import's, read as [PlainVtables]. A class with RTTI goes to its
+ * which isn't an ABI's vtable symbol nor the debug-info import's, read as [PlainVtables]. A class with RTTI goes to its
  * ABI's parser, which knows its bases; these get theirs off their structors ([BaseCandidates.inferBases]).
  */
 class PlainVtableParser(private val program: Program, private val sink: DiagnosticSink = DummySink) :
@@ -481,7 +481,7 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         for (v in vtt) {
             if (v.built == v.base || v.built.bases.any { it.cls == v.base } || v.base.derivesFrom(v.built)) continue
             val isVirtual = v.offset in v.built.headerVbaseOffsets
-            v.built.bases += ClassBase(v.base, isVirtual, access = null, v.offset)
+            v.built.bases += ClassBase.inferred(v.base, v.offset, isVirtual)
         }
         program.nestVirtualBases(vtt)
         // A class built only inside others has no table of its own that code stores: its virtual bases are known
@@ -489,7 +489,7 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         for (v in vtt) {
             for (vb in v.virtualBases) {
                 if (v.base.bases.any { it.cls == vb } || vb.derivesFrom(v.base) || v.base.derivesFrom(vb)) continue
-                v.base.bases += ClassBase(vb, isVirtual = true, access = null, offset = null, SourceType.DEFAULT)
+                v.base.bases += ClassBase.inferred(vb, offset = null, isVirtual = true, SourceType.DEFAULT)
                 sink.debug(
                     "base-inferred-vtt",
                     "${v.base.name} : virtual ${vb.name}, off a sub-VTT",
@@ -564,12 +564,12 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
     }
 
     /** The classes of the plain `vftable` labels: the primary first, then its secondaries by their offsets. */
-    private fun readClasses(): List<PlainClass> = symbols.getSymbols(ClassNaming.VFTABLE).iterator().asSequence()
+    private fun readClasses(): List<PlainClass> = symbols.getSymbols(ClassNaming.VFTABLE).seq
         .filter { it.isPlain() }
         .groupBy { it.parentNamespace.id }
         .values.map { labels ->
             val ns = labels.first().parentNamespace
-            val secondaries = symbols.getSymbols(ns).iterator().asSequence()
+            val secondaries = symbols.getSymbols(ns).seq
                 .mapNotNull { sym -> ClassNaming.plainSubobjectOffset(sym.name)?.let { it to sym } }
                 .sortedBy { it.first }.map { it.second }
             PlainClass(ns, (labels + secondaries).map { PlainVtables.recordAt(program, it.address) })
@@ -622,7 +622,7 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         if (symbols.getSymbols(address).any { CxxAbi.ofVtableSymbol(it.name) != null }) return false
         val meta = runCatching { symbols.getSymbols(address - ptr) }.getOrNull().orEmpty()
         return meta.none { it.name == Msvc.VFTABLE_META_PTR } &&
-            symbols.getSymbols(parentNamespace).iterator().asSequence().none { it.name in RTTI_LABELS }
+            symbols.getSymbols(parentNamespace).seq.none { it.name in RTTI_LABELS }
     }
 
     /** Each function a slot holds, and the classes whose tables hold it. */

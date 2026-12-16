@@ -79,6 +79,7 @@ private fun Program.landingPads(at: Address, function: Address): List<Address> {
     fun DwarfEHDecoder.decode(): Long = DwarfDecodeContext(this@landingPads, here).run {
         decode(this).also { here += encodedLength }
     }
+
     fun DwarfEHDecoder.omitted() = dataFormat == DW_EH_PE_omit
     fun encoding() = DwarfDecoderFactory.getDecoder(memory.getByte(here).toInt() and 0xff).also { here += 1 }
     val uleb = DwarfDecoderFactory.getDecoder(DW_EH_PE_uleb128.code)

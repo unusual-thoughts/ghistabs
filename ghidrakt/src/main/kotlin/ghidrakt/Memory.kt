@@ -111,8 +111,8 @@ fun Program.pointerAt(addr: Address): Address? = valueAt(addr, PointerDataType(d
 fun Program.isCode(addr: Address) = memory.getBlock(addr)?.isExecute == true
 
 /** The references to [addr] that take its address rather than call or jump there, from code or data. */
-fun Program.addressTakers(addr: Address): Sequence<Reference> = referenceManager.getReferencesTo(addr).iterator()
-    .asSequence().filterNot { it.referenceType.isCall || it.referenceType.isJump }
+fun Program.addressTakers(addr: Address): Sequence<Reference> =
+    referenceManager.getReferencesTo(addr).seq.filterNot { it.referenceType.isCall || it.referenceType.isJump }
 
 /** Whether an instruction takes [addr]'s address, as a constructor takes its vtable's address point. */
 fun Program.isTakenByCode(addr: Address) = addressTakers(addr).any { listing.getInstructionAt(it.fromAddress) != null }

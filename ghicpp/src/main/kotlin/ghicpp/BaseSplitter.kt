@@ -8,7 +8,7 @@ import ghidrakt.options.EnumOption
 
 /**
  * Splits a polymorphic base subobject around the vptr a deriving class takes over, whatever laid the
- * class: the stabs import's vfptr placement, or a class pass off the RTTI and the constructors.
+ * class: the debug-info import's vfptr placement, or a class pass off the RTTI and the constructors.
  */
 class BaseSplitter(private val registry: DtmRegistry, sink: DiagnosticSink) : DiagnosticSink by sink {
     private val dtm = registry.dtm
@@ -262,7 +262,7 @@ fun splitAround(baseLength: Int, vptrInBase: Int, ptrSize: Int): BaseSplit? {
 
 /**
  * Where a polymorphic class's `{vfptr}` comes from, which decides whether a virtual call resolves to
- * a named slot or overruns into `vfptr[N]`. Whatever laid the class: the stabs import, or a class pass
+ * a named slot or overruns into `vfptr[N]`. Whatever laid the class: the debug-info import, or a class pass
  * off the RTTI ([ghicpp.recover.ClassStructFiller]).
  *
  * The vptr sits inside a base subobject, so a derived class can only carry a pointer to
@@ -289,7 +289,7 @@ enum class VfptrModel {
     ;
 
     companion object {
-        /** The option choosing the model, under one name and default for the stabs import and each class pass. */
+        /** The option choosing the model, under one name and default for the debug-info import and each class pass. */
         val OPTION = EnumOption(
             "Virtual function pointer model",
             "Where a polymorphic class's {vfptr} comes from. INHERITED keeps one on the root of each " +
