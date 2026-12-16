@@ -52,13 +52,21 @@
             "min": 115,
             "max": 116
         },
+        "demangler-retarget-bound": {
+            "min": 2,
+            "max": 2
+        },
         "demangler-retarget-no-mangled-name": {
             "min": 0,
             "max": 15
         },
         "demangler-retarget-no-type": {
-            "min": 111,
-            "max": 111
+            "min": 109,
+            "max": 109
+        },
+        "demangler-retargeted-stub-site": {
+            "min": 2,
+            "max": 2
         },
         "demangler-retyped-from-signature": {
             "min": 61,
@@ -85,12 +93,12 @@
             "max": 21
         },
         "demangler-unbound-stub-signature-site": {
-            "min": 117,
-            "max": 132
+            "min": 115,
+            "max": 130
         },
         "demangler-unbound-stub-site-origin": {
-            "min": 117,
-            "max": 132
+            "min": 115,
+            "max": 130
         },
         "drop-record-opt": {
             "min": 5,

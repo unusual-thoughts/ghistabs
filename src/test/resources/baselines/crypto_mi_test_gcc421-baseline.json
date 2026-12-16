@@ -57,8 +57,8 @@
             "max": 713
         },
         "demangler-retarget-bound": {
-            "min": 17,
-            "max": 17
+            "min": 19,
+            "max": 19
         },
         "demangler-retarget-no-mangled-name": {
             "min": 0,
@@ -69,8 +69,8 @@
             "max": 5
         },
         "demangler-retarget-no-type": {
-            "min": 134,
-            "max": 138
+            "min": 132,
+            "max": 136
         },
         "demangler-retargeted-stub-site": {
             "min": 17,
