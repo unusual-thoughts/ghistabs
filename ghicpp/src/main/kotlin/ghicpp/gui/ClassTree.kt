@@ -40,7 +40,6 @@ import javax.swing.JPanel
 import javax.swing.SwingUtilities
 import javax.swing.event.TreeExpansionEvent
 import javax.swing.event.TreeExpansionListener
-import javax.swing.tree.TreePath
 
 /** The window's help, a topic of the help this extension ships. */
 internal val CLASS_HIERARCHY_HELP = HelpLocation("GhiCpp", "GhiCpp_Class_Hierarchy")
@@ -256,21 +255,14 @@ class ClassTree(plugin: Plugin) :
     /** The selected members, each with the class listing it. */
     internal val selectedMembers: List<Pair<Member, ClassView>> get() =
         tree.selectionPaths.orEmpty().mapNotNull { path ->
-            val member = (path.lastPathComponent as? MemberNode)?.member ?: return@mapNotNull null
-            path.listingClass()?.let { member to it }
+            (path.lastPathComponent as? MemberNode)?.let { node -> node.listingClass?.info?.let { node.member to it } }
         }
 
     /** The base function the selected member overrides, under the class listing it. */
     internal val selectedOverridden: Member? get() {
-        val path = tree.selectionPath ?: return null
-        val member = (path.lastPathComponent as? MemberNode)?.member ?: return null
-        val cls = path.listingClass() ?: return null
-        return shown?.overridden(cls, member)
+        val node = tree.selectionPath?.lastPathComponent as? MemberNode ?: return null
+        return node.listingClass?.info?.let { shown?.overridden(it, node.member) }
     }
-
-    // The class a member's node is under: its parent, or above the vftable and base grouping it.
-    private fun TreePath.listingClass(): ClassView? =
-        generateSequence(parentPath) { it.parentPath }.firstNotNullOfOrNull { it.lastPathComponent as? ClassNode }?.info
 
     /** The node of the method the selected inherited slot holds, among the members of the class defining it. */
     internal val selectedBaseMethod: GTreeNode? get() {

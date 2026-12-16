@@ -138,7 +138,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val aliases: List<String> = emptyList(),
         /** For a virtual function the class's own vftables hold, its first slot there: the table and the index. */
         val slot: VirtualSlot? = null,
-        /** The class first declaring [slot], up its bases (its [VirtualSlots.root]'s owner): its own for a new one. */
+        /** The class that first declares [slot] ([VirtualSlots.introducedBy]). */
         val introducedBy: List<String>? = null,
     ) {
         val label: String get() = (if (isOverloaded && parameters != null) name + parameters else name) +
@@ -165,7 +165,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val slot: VirtualSlot,
         val signature: String? = null,
         val folded: Boolean = false,
-        /** The class that first declares [slot], up the bases (the owner of its [VirtualSlots.root]). */
+        /** The class that first declares [slot] ([VirtualSlots.introducedBy]). */
         val introducedBy: List<String>? = null,
     ) {
         /** `Base::f`, by the class's own name: the tooltip has the rest. */
@@ -373,12 +373,11 @@ data class ClassHierarchy(val classes: List<ClassView>) {
             val slots = VirtualSlots(program, built)
             return ClassHierarchy(
                 built.classes.map { c ->
-                    c.copy(
-                        members = c.members.map { m ->
-                            m.slot?.let { m.copy(introducedBy = slots.owner[slots.root(it).table]?.path) } ?: m
-                        },
-                        inherited = slots.inheritedOf(c),
-                    )
+                    val members = c.members.map { m ->
+                        m.slot?.let { m.copy(introducedBy = slots.introducedBy(it)) }
+                            ?: m
+                    }
+                    c.copy(members = members, inherited = slots.inheritedOf(c))
                 },
             )
         }
