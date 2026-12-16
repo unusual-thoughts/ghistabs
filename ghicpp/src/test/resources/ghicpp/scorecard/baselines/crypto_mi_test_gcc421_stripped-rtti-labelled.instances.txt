@@ -48,22 +48,6 @@ bases-fn `CryptoPP::member_ptr<CryptoPP::GF2NP>` of `CryptoPP::clonable_ptr<Cryp
 bases-fn `CryptoPP::member_ptr<CryptoPP::MontgomeryRepresentation>` of `CryptoPP::value_ptr<CryptoPP::MontgomeryRepresentation>`
 bases-fn `std::_Deque_base<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>` of `std::deque<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`
 bases-fn `std::_Vector_base<unsigned_short,std::allocator<unsigned_short>>` of `std::vector<unsigned_short,std::allocator<unsigned_short>>`
-bases-fn `std::basic_ios<char,std::char_traits<char>>` (virtual) of `std::basic_istream<char,std::char_traits<char>>`
-bases-fn `std::basic_ios<char,std::char_traits<char>>` (virtual) of `std::basic_ostream<char,std::char_traits<char>>`
-bases-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>` (virtual) of `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`
-bases-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>` (virtual) of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`
-bases-fn `std::basic_iostream<char,std::char_traits<char>>` of `std::basic_fstream<char,std::char_traits<char>>`
-bases-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>` of `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`
-bases-fn `std::basic_istream<char,std::char_traits<char>>` of `std::basic_ifstream<char,std::char_traits<char>>`
-bases-fn `std::basic_istream<char,std::char_traits<char>>` of `std::basic_iostream<char,std::char_traits<char>>`
-bases-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>` of `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`
-bases-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>` of `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`
-bases-fn `std::basic_ostream<char,std::char_traits<char>>` of `std::basic_iostream<char,std::char_traits<char>>`
-bases-fn `std::basic_ostream<char,std::char_traits<char>>` of `std::basic_ofstream<char,std::char_traits<char>>`
-bases-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>` of `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`
-bases-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>` of `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`
-bases-fn `std::basic_streambuf<char,std::char_traits<char>>` of `std::basic_filebuf<char,std::char_traits<char>>`
-bases-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>` of `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`
 bases-fp `?CryptoPP::DES_EDE2_Info` of `CryptoPP::TwoBases<CryptoPP::BlockCipher,CryptoPP::DES_EDE2_Info>`
 bases-fp `?CryptoPP::DES_EDE3_Info` of `CryptoPP::TwoBases<CryptoPP::BlockCipher,CryptoPP::DES_EDE3_Info>`
 bases-fp `?CryptoPP::DES_XEX3_Info` of `CryptoPP::TwoBases<CryptoPP::BlockCipher,CryptoPP::DES_XEX3_Info>`
@@ -83,58 +67,23 @@ bases-fp `?std::codecvt_base` of `std::__codecvt_abstract_base<char,char,int>`
 bases-fp `?std::codecvt_base` of `std::__codecvt_abstract_base<wchar_t,char,int>`
 bases-fp `?std::ctype_base` of `std::__ctype_abstract_base<wchar_t>`
 bases-fp `?std::ctype_base` of `std::ctype<char>`
-bases-fp `?std::ios` (virtual) of `std::basic_istream<char,std::char_traits<char>>`
-bases-fp `?std::ios` (virtual) of `std::basic_ostream<char,std::char_traits<char>>`
-bases-fp `?std::iostream` of `std::basic_fstream<char,std::char_traits<char>>`
-bases-fp `?std::istream` of `std::basic_ifstream<char,std::char_traits<char>>`
-bases-fp `?std::istream` of `std::basic_iostream<char,std::char_traits<char>>`
 bases-fp `?std::messages_base` of `std::messages<char>`
 bases-fp `?std::messages_base` of `std::messages<wchar_t>`
 bases-fp `?std::money_base` of `std::moneypunct<char,false>`
 bases-fp `?std::money_base` of `std::moneypunct<char,true>`
 bases-fp `?std::money_base` of `std::moneypunct<wchar_t,false>`
 bases-fp `?std::money_base` of `std::moneypunct<wchar_t,true>`
-bases-fp `?std::ostream` of `std::basic_iostream<char,std::char_traits<char>>`
-bases-fp `?std::ostream` of `std::basic_ofstream<char,std::char_traits<char>>`
-bases-fp `?std::streambuf` of `std::basic_filebuf<char,std::char_traits<char>>`
 bases-fp `?std::time_base` of `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>`
 bases-fp `?std::time_base` of `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
-bases-fp `?std::wios` (virtual) of `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`
-bases-fp `?std::wios` (virtual) of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`
-bases-fp `?std::wiostream` of `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`
-bases-fp `?std::wistream` of `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`
-bases-fp `?std::wistream` of `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`
-bases-fp `?std::wostream` of `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`
-bases-fp `?std::wostream` of `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`
-bases-fp `?std::wstreambuf` of `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`
 bases-fp `CryptoPP::CryptoMaterial` (virtual) of `CryptoPP::GeneratableCryptoMaterial`
 bases-fp `CryptoPP::CryptoMaterial` (virtual) of `CryptoPP::PublicKey`
 bases-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>` of `CryptoPP::FixedSizeSecBlock<unsigned_char,16u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>>`
 bases-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>` of `CryptoPP::FixedSizeSecBlock<unsigned_char,256u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>>`
 bases-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>` of `CryptoPP::FixedSizeSecBlock<unsigned_char,32u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>>`
 bases-fp `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,32u,CryptoPP::NullAllocator<unsigned_int>,false>` of `CryptoPP::FixedSizeSecBlock<unsigned_int,32u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,32u,CryptoPP::NullAllocator<unsigned_int>,false>>`
-class-splits-fp `CryptoPP::StringSinkTemplate<std::string>` (itanium_rtti) of `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>`
 class-splits-fp `NPKlass_004b5bd8` (inferred) of `CryptoPP::FixedSizeSecBlock<unsigned_int,16u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,16u,CryptoPP::NullAllocator<unsigned_int>,false>>`
 class-splits-fp `NPKlass_00521e84` (inferred) of `CryptoPP::Integer`
-class-splits-fp `std::filebuf` (itanium_rtti) of `std::basic_filebuf<char,std::char_traits<char>>`
-class-splits-fp `std::fstream` (itanium_rtti) of `std::basic_fstream<char,std::char_traits<char>>`
-class-splits-fp `std::ifstream` (itanium_rtti) of `std::basic_ifstream<char,std::char_traits<char>>`
-class-splits-fp `std::ios` (itanium_rtti) of `std::basic_ios<char,std::char_traits<char>>`
-class-splits-fp `std::iostream` (itanium_rtti) of `std::basic_iostream<char,std::char_traits<char>>`
-class-splits-fp `std::istream` (itanium_rtti) of `std::basic_istream<char,std::char_traits<char>>`
 class-splits-fp `std::money_base` (itanium_rtti) of `std::moneypunct<char,false>`
-class-splits-fp `std::ofstream` (itanium_rtti) of `std::basic_ofstream<char,std::char_traits<char>>`
-class-splits-fp `std::ostream` (itanium_rtti) of `std::basic_ostream<char,std::char_traits<char>>`
-class-splits-fp `std::streambuf` (itanium_rtti) of `std::basic_streambuf<char,std::char_traits<char>>`
-class-splits-fp `std::wfilebuf` (itanium_rtti) of `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`
-class-splits-fp `std::wfstream` (itanium_rtti) of `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`
-class-splits-fp `std::wifstream` (itanium_rtti) of `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`
-class-splits-fp `std::wios` (itanium_rtti) of `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`
-class-splits-fp `std::wiostream` (itanium_rtti) of `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`
-class-splits-fp `std::wistream` (itanium_rtti) of `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`
-class-splits-fp `std::wofstream` (itanium_rtti) of `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`
-class-splits-fp `std::wostream` (itanium_rtti) of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`
-class-splits-fp `std::wstreambuf` (itanium_rtti) of `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`
 classes-fn `CryptoPP::AllocatorWithCleanup<char,false>` (stabs)
 classes-fn `CryptoPP::AllocatorWithCleanup<unsigned_char,false>` (stabs)
 classes-fn `CryptoPP::AllocatorWithCleanup<unsigned_char,true>` (stabs)
@@ -227,7 +176,6 @@ classes-fp invented `NPKlass_004b6d2c` (inferred)
 classes-fp invented `std::codecvt_base` (itanium_rtti)
 classes-fp invented `std::ctype_base` (itanium_rtti)
 classes-fp invented `std::messages_base` (itanium_rtti)
-classes-fp invented `std::string` (itanium_rtti)
 classes-fp invented `std::time_base` (itanium_rtti)
 field-sizes-fp `CryptoPP::ASN1CryptoMaterial<CryptoPP::PublicKey>`+4: 1, is 4
 field-sizes-fp `CryptoPP::ArraySink`+24: 4, is 8
@@ -241,6 +189,20 @@ field-sizes-fp `CryptoPP::IteratedHashBase<unsigned_long_long,CryptoPP::MessageA
 field-sizes-fp `CryptoPP::MaurerRandomnessTest`+16: 4, is 8
 field-sizes-fp `CryptoPP::NullStore`+24: 4, is 8
 field-sizes-fp `CryptoPP::PrivateKey`+0: 1, is 4
+field-sizes-fp `std::basic_fstream<char,std::char_traits<char>>`+156: 4, is 64
+field-sizes-fp `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+160: 4, is 64
+field-sizes-fp `std::basic_ifstream<char,std::char_traits<char>>`+152: 4, is 64
+field-sizes-fp `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+156: 4, is 64
+field-sizes-fp `std::basic_ios<char,std::char_traits<char>>`+36: 4, is 64
+field-sizes-fp `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+36: 4, is 64
+field-sizes-fp `std::basic_iostream<char,std::char_traits<char>>`+48: 4, is 64
+field-sizes-fp `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+48: 4, is 64
+field-sizes-fp `std::basic_istream<char,std::char_traits<char>>`+44: 4, is 64
+field-sizes-fp `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+44: 4, is 64
+field-sizes-fp `std::basic_ofstream<char,std::char_traits<char>>`+148: 4, is 64
+field-sizes-fp `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+152: 4, is 64
+field-sizes-fp `std::basic_ostream<char,std::char_traits<char>>`+40: 4, is 64
+field-sizes-fp `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+40: 4, is 64
 field-sizes-fp `std::ctype<wchar_t>`+142: 2, is 512
 field-sizes-fp `std::ctype<wchar_t>`+654: 2, is 32
 field-sizes-fp `std::ctype<wchar_t>`+686: 2, is 32
@@ -3090,10 +3052,6 @@ fields-fn `CryptoPP::StreamTransformationFilter`+60:4
 fields-fn `CryptoPP::StreamTransformationFilter`+64:4
 fields-fn `CryptoPP::StreamTransformationFilter`+84:4
 fields-fn `CryptoPP::StreamTransformationFilter`+88:4
-fields-fn `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>`+0:4
-fields-fn `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>`+12:4
-fields-fn `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>`+4:4
-fields-fn `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>`+8:4
 fields-fn `CryptoPP::StringSource`+12:4
 fields-fn `CryptoPP::StringSource`+16:4
 fields-fn `CryptoPP::StringSource`+24:4
@@ -3123,566 +3081,6 @@ fields-fn `std::__codecvt_abstract_base<wchar_t,char,int>`+4:4
 fields-fn `std::__ctype_abstract_base<wchar_t>`+4:4
 fields-fn `std::__timepunct<char>`+12:4
 fields-fn `std::__timepunct<wchar_t>`+12:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+0:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+100:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+104:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+12:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+16:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+20:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+24:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+28:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+32:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+36:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+40:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+44:1
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+48:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+4:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+52:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+56:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+60:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+64:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+68:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+72:1
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+73:1
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+74:1
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+75:1
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+76:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+80:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+84:1
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+88:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+8:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+92:4
-fields-fn `std::basic_filebuf<char,std::char_traits<char>>`+96:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+0:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+100:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+104:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+108:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+12:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+16:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+20:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+24:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+28:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+32:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+36:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+40:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+44:1
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+48:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+4:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+52:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+56:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+60:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+64:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+68:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+72:1
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+73:1
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+74:1
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+76:2
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+80:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+84:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+88:1
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+8:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+92:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+96:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+0:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+100:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+104:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+108:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+112:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+116:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+120:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+124:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+128:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+12:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+132:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+136:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+140:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+144:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+148:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+152:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+156:64
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+16:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+20:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+220:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+224:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+228:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+232:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+236:1
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+237:1
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+240:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+244:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+248:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+24:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+252:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+28:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+32:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+36:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+40:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+44:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+48:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+4:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+52:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+56:1
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+60:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+64:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+68:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+72:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+76:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+80:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+84:1
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+85:1
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+86:1
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+87:1
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+88:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+8:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+92:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+96:1
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+0:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+100:1
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+104:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+108:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+112:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+116:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+120:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+124:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+128:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+12:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+132:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+136:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+140:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+144:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+148:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+152:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+156:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+160:64
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+16:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+20:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+224:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+228:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+232:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+236:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+240:2
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+242:1
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+244:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+248:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+24:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+252:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+256:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+28:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+32:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+36:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+40:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+44:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+48:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+4:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+52:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+56:1
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+60:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+64:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+68:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+72:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+76:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+80:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+84:1
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+85:1
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+86:1
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+88:2
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+8:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+92:4
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+96:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+0:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+100:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+104:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+108:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+112:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+116:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+120:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+124:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+128:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+12:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+132:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+136:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+140:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+144:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+148:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+152:64
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+16:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+20:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+216:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+220:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+224:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+228:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+232:1
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+233:1
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+236:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+240:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+244:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+248:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+24:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+28:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+32:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+36:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+40:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+44:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+48:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+4:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+52:1
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+56:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+60:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+64:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+68:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+72:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+76:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+80:1
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+81:1
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+82:1
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+83:1
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+84:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+88:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+8:4
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+92:1
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+96:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+0:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+100:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+104:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+108:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+112:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+116:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+120:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+124:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+128:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+12:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+132:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+136:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+140:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+144:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+148:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+152:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+156:64
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+16:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+20:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+220:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+224:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+228:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+232:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+236:2
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+238:1
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+240:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+244:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+248:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+24:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+252:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+28:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+32:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+36:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+40:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+44:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+48:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+4:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+52:1
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+56:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+60:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+64:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+68:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+72:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+76:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+80:1
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+81:1
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+82:1
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+84:2
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+88:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+8:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+92:4
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+96:1
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+0:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+100:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+104:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+108:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+112:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+116:1
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+117:1
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+120:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+124:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+128:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+12:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+132:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+16:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+20:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+24:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+28:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+32:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+36:64
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+4:4
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+8:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+0:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+100:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+104:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+108:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+112:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+116:2
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+118:1
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+120:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+124:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+128:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+12:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+132:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+16:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+20:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+24:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+28:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+32:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+36:64
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+4:4
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+8:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+0:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+112:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+116:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+120:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+124:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+128:1
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+129:1
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+12:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+132:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+136:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+140:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+144:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+16:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+20:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+24:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+28:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+32:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+36:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+40:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+44:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+48:64
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+4:4
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+8:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+0:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+112:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+116:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+120:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+124:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+128:2
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+12:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+130:1
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+132:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+136:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+140:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+144:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+16:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+20:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+24:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+28:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+32:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+36:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+40:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+44:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+48:64
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+4:4
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+8:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+0:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+108:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+112:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+116:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+120:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+124:1
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+125:1
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+128:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+12:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+132:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+136:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+140:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+16:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+20:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+24:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+28:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+32:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+36:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+40:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+44:64
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+4:4
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+8:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+0:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+108:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+112:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+116:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+120:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+124:2
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+126:1
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+128:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+12:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+132:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+136:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+140:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+16:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+20:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+24:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+28:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+32:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+36:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+40:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+44:64
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+4:4
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+8:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+0:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+100:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+104:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+108:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+112:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+116:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+120:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+124:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+128:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+12:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+132:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+136:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+140:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+144:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+148:64
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+16:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+20:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+212:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+216:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+220:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+224:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+228:1
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+229:1
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+232:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+236:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+240:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+244:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+24:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+28:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+32:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+36:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+40:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+44:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+48:1
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+4:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+52:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+56:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+60:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+64:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+68:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+72:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+76:1
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+77:1
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+78:1
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+79:1
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+80:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+84:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+88:1
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+8:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+92:4
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+96:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+0:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+100:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+104:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+108:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+112:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+116:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+120:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+124:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+128:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+12:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+132:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+136:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+140:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+144:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+148:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+152:64
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+16:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+20:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+216:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+220:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+224:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+228:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+232:2
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+234:1
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+236:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+240:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+244:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+248:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+24:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+28:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+32:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+36:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+40:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+44:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+48:1
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+4:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+52:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+56:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+60:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+64:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+68:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+72:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+76:1
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+77:1
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+78:1
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+80:2
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+84:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+88:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+8:4
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+92:1
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+96:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+0:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+104:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+108:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+112:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+116:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+120:1
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+121:1
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+124:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+128:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+12:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+132:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+136:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+16:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+20:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+24:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+28:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+32:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+36:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+40:64
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+4:4
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+8:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+0:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+104:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+108:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+112:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+116:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+120:2
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+122:1
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+124:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+128:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+12:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+132:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+136:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+16:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+20:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+24:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+28:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+32:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+36:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+40:64
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+4:4
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+8:4
-fields-fn `std::basic_streambuf<char,std::char_traits<char>>`+0:4
-fields-fn `std::basic_streambuf<char,std::char_traits<char>>`+12:4
-fields-fn `std::basic_streambuf<char,std::char_traits<char>>`+16:4
-fields-fn `std::basic_streambuf<char,std::char_traits<char>>`+20:4
-fields-fn `std::basic_streambuf<char,std::char_traits<char>>`+24:4
-fields-fn `std::basic_streambuf<char,std::char_traits<char>>`+28:4
-fields-fn `std::basic_streambuf<char,std::char_traits<char>>`+4:4
-fields-fn `std::basic_streambuf<char,std::char_traits<char>>`+8:4
-fields-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`+0:4
-fields-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`+12:4
-fields-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`+16:4
-fields-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`+20:4
-fields-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`+24:4
-fields-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`+28:4
-fields-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`+4:4
-fields-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`+8:4
 fields-fn `std::ctype<char>`+8:4
 fields-fn `std::ctype<wchar_t>`+13:128
 fields-fn `std::ctype_byname<char>`+8:4
@@ -3747,6 +3145,20 @@ fields-fp `CryptoPP::Rijndael::Enc`+264:4
 fields-fp `CryptoPP::Rijndael::Enc`+268:4
 fields-fp `CryptoPP::Rijndael_Info`+0:4
 fields-fp `CryptoPP::Rijndael_Info`+4:4
+fields-fp `std::basic_fstream<char,std::char_traits<char>>`+160:4
+fields-fp `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+164:4
+fields-fp `std::basic_ifstream<char,std::char_traits<char>>`+156:4
+fields-fp `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+160:4
+fields-fp `std::basic_ios<char,std::char_traits<char>>`+40:4
+fields-fp `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+40:4
+fields-fp `std::basic_iostream<char,std::char_traits<char>>`+52:4
+fields-fp `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+52:4
+fields-fp `std::basic_istream<char,std::char_traits<char>>`+48:4
+fields-fp `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+48:4
+fields-fp `std::basic_ofstream<char,std::char_traits<char>>`+152:4
+fields-fp `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+156:4
+fields-fp `std::basic_ostream<char,std::char_traits<char>>`+44:4
+fields-fp `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+44:4
 fields-fp `std::ios_base`+40:4
 methods-fn `CryptoPP::ASN1CryptoMaterial<CryptoPP::DL_GroupParameters<CryptoPP::Integer>>::ASN1CryptoMaterial` 4b706c
 methods-fn `CryptoPP::ASN1CryptoMaterial<CryptoPP::DL_GroupParameters<CryptoPP::Integer>>::ASN1CryptoMaterial` 4b70d4
@@ -5137,26 +4549,7 @@ methods-fp 57bff0 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std
 methods-fp 5a69e8 of `CryptoPP::Integer`: no method
 methods-fp 5b1c40 of `std::bad_alloc`: no method
 sizes-fn `CryptoPP::FixedSizeSecBlock<unsigned_char,8u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,8u,CryptoPP::NullAllocator<unsigned_char>,false>>`: none, is 24
-sizes-fn `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>`: none, is 16
 sizes-fn `CryptoPP::value_ptr<CryptoPP::BlockCipherFinal<(CryptoPP::CipherDir)0,CryptoPP::DES::Base>>`: none, is 4
-sizes-fn `std::basic_filebuf<char,std::char_traits<char>>`: none, is 108
-sizes-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`: none, is 112
-sizes-fn `std::basic_fstream<char,std::char_traits<char>>`: none, is 256
-sizes-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`: none, is 260
-sizes-fn `std::basic_ifstream<char,std::char_traits<char>>`: none, is 252
-sizes-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`: none, is 256
-sizes-fn `std::basic_ios<char,std::char_traits<char>>`: none, is 136
-sizes-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`: none, is 136
-sizes-fn `std::basic_iostream<char,std::char_traits<char>>`: none, is 148
-sizes-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`: none, is 148
-sizes-fn `std::basic_istream<char,std::char_traits<char>>`: none, is 144
-sizes-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`: none, is 144
-sizes-fn `std::basic_ofstream<char,std::char_traits<char>>`: none, is 248
-sizes-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`: none, is 252
-sizes-fn `std::basic_ostream<char,std::char_traits<char>>`: none, is 140
-sizes-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`: none, is 140
-sizes-fn `std::basic_streambuf<char,std::char_traits<char>>`: none, is 32
-sizes-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`: none, is 32
 sizes-fn `std::deque<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`: none, is 40
 sizes-fp `CryptoPP::AbstractPolicyHolder<CryptoPP::AdditiveCipherAbstractPolicy,CryptoPP::CTR_ModePolicy>`: 28, is 40
 sizes-fp `CryptoPP::AbstractRing<CryptoPP::Integer>::MultiplicativeGroupT`: 4, is 8
@@ -5251,10 +4644,6 @@ structors-fn 4b8634 of `CryptoPP::DL_GroupParameters<CryptoPP::Integer>`
 structors-fn 4b8684 of `CryptoPP::DL_GroupParameters<CryptoPP::Integer>`
 structors-fn 4b8954 of `CryptoPP::DL_GroupParameters<CryptoPP::ECPPoint>`
 structors-fn 4b8c24 of `CryptoPP::DL_GroupParameters<CryptoPP::EC2NPoint>`
-structors-fn 4ba730 of `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>`
-structors-fn 4ba768 of `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>`
-structors-fn 4ba7a0 of `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>`
-structors-fn 4ba7e4 of `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>`
 structors-fn 4c7b80 of `CryptoPP::DL_GroupParameters_EC<CryptoPP::ECP>`
 structors-fn 4c7d48 of `CryptoPP::DL_GroupParameters_EC<CryptoPP::ECP>`
 structors-fn 4c7f18 of `CryptoPP::DL_GroupParameters_EC<CryptoPP::ECP>`
@@ -5276,118 +4665,49 @@ structors-fn 4de568 of `CryptoPP::DL_GroupParameters_IntegerBased`
 structors-fn 4df500 of `CryptoPP::DL_GroupParameters_IntegerBasedImpl<CryptoPP::ModExpPrecomputation,CryptoPP::DL_FixedBasePrecomputationImpl<CryptoPP::Integer>>`
 structors-fn 4ecff4 of `CryptoPP::DES_Info`
 structors-fn 4f1358 of `CryptoPP::PublicKey`
-structors-fn 5595d0 of `std::basic_iostream<char,std::char_traits<char>>`
-structors-fn 559730 of `std::basic_iostream<char,std::char_traits<char>>`
 structors-fn 5597c0 of `std::basic_iostream<char,std::char_traits<char>>`
 structors-fn 5598e0 of `std::basic_iostream<char,std::char_traits<char>>`
 structors-fn 559920 of `std::basic_iostream<char,std::char_traits<char>>`
 structors-fn 559980 of `std::basic_iostream<char,std::char_traits<char>>`
-structors-fn 5599d0 of `std::basic_iostream<char,std::char_traits<char>>`
-structors-fn 55d050 of `std::basic_istream<char,std::char_traits<char>>`
-structors-fn 55d150 of `std::basic_istream<char,std::char_traits<char>>`
 structors-fn 55d1c0 of `std::basic_istream<char,std::char_traits<char>>`
 structors-fn 55d200 of `std::basic_istream<char,std::char_traits<char>>`
-structors-fn 55d230 of `std::basic_istream<char,std::char_traits<char>>`
-structors-fn 55d270 of `std::basic_istream<char,std::char_traits<char>>`
 structors-fn 55d2a0 of `std::basic_istream<char,std::char_traits<char>>`
-structors-fn 55f600 of `std::basic_ostream<char,std::char_traits<char>>`
-structors-fn 55f6f0 of `std::basic_ostream<char,std::char_traits<char>>`
 structors-fn 55f750 of `std::basic_ostream<char,std::char_traits<char>>`
 structors-fn 55f780 of `std::basic_ostream<char,std::char_traits<char>>`
-structors-fn 55f7a0 of `std::basic_ostream<char,std::char_traits<char>>`
-structors-fn 55f7d0 of `std::basic_ostream<char,std::char_traits<char>>`
 structors-fn 55f7f0 of `std::basic_ostream<char,std::char_traits<char>>`
-structors-fn 56b110 of `std::basic_filebuf<char,std::char_traits<char>>`
-structors-fn 56b320 of `std::basic_filebuf<char,std::char_traits<char>>`
-structors-fn 56b530 of `std::basic_filebuf<char,std::char_traits<char>>`
-structors-fn 56b5f0 of `std::basic_filebuf<char,std::char_traits<char>>`
-structors-fn 56b6b0 of `std::basic_filebuf<char,std::char_traits<char>>`
-structors-fn 56d170 of `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 56d380 of `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 56d590 of `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 56d650 of `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 56d710 of `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 56d910 of `std::basic_fstream<char,std::char_traits<char>>`
-structors-fn 56db50 of `std::basic_fstream<char,std::char_traits<char>>`
 structors-fn 56dcf0 of `std::basic_fstream<char,std::char_traits<char>>`
 structors-fn 56df50 of `std::basic_fstream<char,std::char_traits<char>>`
-structors-fn 56e090 of `std::basic_fstream<char,std::char_traits<char>>`
-structors-fn 56e1f0 of `std::basic_fstream<char,std::char_traits<char>>`
 structors-fn 56e320 of `std::basic_fstream<char,std::char_traits<char>>`
-structors-fn 56e540 of `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 56e7b0 of `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 56e950 of `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 56ebc0 of `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 56ed50 of `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 56eeb0 of `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 56f000 of `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 572840 of `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 572940 of `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 5729b0 of `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 5729f0 of `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 572a20 of `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 572a60 of `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 572a90 of `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 574e10 of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 574f00 of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 574f60 of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 574f90 of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 574fb0 of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 574fe0 of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 575000 of `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 575a50 of `std::basic_ifstream<char,std::char_traits<char>>`
-structors-fn 575c00 of `std::basic_ifstream<char,std::char_traits<char>>`
 structors-fn 575d60 of `std::basic_ifstream<char,std::char_traits<char>>`
 structors-fn 575ee0 of `std::basic_ifstream<char,std::char_traits<char>>`
-structors-fn 576000 of `std::basic_ifstream<char,std::char_traits<char>>`
-structors-fn 576120 of `std::basic_ifstream<char,std::char_traits<char>>`
 structors-fn 576230 of `std::basic_ifstream<char,std::char_traits<char>>`
-structors-fn 576450 of `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 576610 of `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 576770 of `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 5768f0 of `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 576a10 of `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 576b30 of `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 576c40 of `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 576d20 of `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 576e80 of `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 576f10 of `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 577030 of `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 577070 of `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 5770d0 of `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 577120 of `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 5772a0 of `std::basic_ofstream<char,std::char_traits<char>>`
-structors-fn 577450 of `std::basic_ofstream<char,std::char_traits<char>>`
 structors-fn 5775a0 of `std::basic_ofstream<char,std::char_traits<char>>`
 structors-fn 577710 of `std::basic_ofstream<char,std::char_traits<char>>`
-structors-fn 577820 of `std::basic_ofstream<char,std::char_traits<char>>`
-structors-fn 577930 of `std::basic_ofstream<char,std::char_traits<char>>`
 structors-fn 577a30 of `std::basic_ofstream<char,std::char_traits<char>>`
-structors-fn 577c30 of `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 577de0 of `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 577f30 of `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 5780a0 of `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 5781b0 of `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 5782c0 of `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 5783c0 of `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 578ce0 of `std::collate_byname<char>`
 structors-fn 578d90 of `std::collate_byname<char>`
 structors-fn 5791c0 of `std::collate_byname<wchar_t>`
 structors-fn 579270 of `std::collate_byname<wchar_t>`
-structors-fn 57a870 of `std::basic_streambuf<char,std::char_traits<char>>`
-structors-fn 57a8c0 of `std::basic_streambuf<char,std::char_traits<char>>`
-structors-fn 57a910 of `std::basic_streambuf<char,std::char_traits<char>>`
-structors-fn 57a960 of `std::basic_streambuf<char,std::char_traits<char>>`
-structors-fn 57a9b0 of `std::basic_streambuf<char,std::char_traits<char>>`
-structors-fn 57a9e0 of `std::basic_streambuf<char,std::char_traits<char>>`
-structors-fn 57aa00 of `std::basic_streambuf<char,std::char_traits<char>>`
-structors-fn 57b080 of `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 57b0d0 of `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 57b120 of `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 57b170 of `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 57b1c0 of `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 57b1f0 of `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 57b210 of `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`
 structors-fn 57bdc0 of `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>`
 structors-fn 57bde0 of `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>`
 structors-fn 57be70 of `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
@@ -5401,20 +4721,6 @@ structors-fn 5927dc of `std::vector<CryptoPP::ECPPoint,std::allocator<CryptoPP::
 structors-fn 5940a8 of `std::vector<CryptoPP::EC2NPoint,std::allocator<CryptoPP::EC2NPoint>>`
 structors-fn 5964d0 of `std::vector<unsigned_int,std::allocator<unsigned_int>>`
 structors-fn 596c18 of `std::vector<unsigned_short,std::allocator<unsigned_short>>`
-structors-fn 59cbc0 of `std::basic_ios<char,std::char_traits<char>>`
-structors-fn 59cca0 of `std::basic_ios<char,std::char_traits<char>>`
-structors-fn 59ccf0 of `std::basic_ios<char,std::char_traits<char>>`
-structors-fn 59cdd0 of `std::basic_ios<char,std::char_traits<char>>`
-structors-fn 59ce20 of `std::basic_ios<char,std::char_traits<char>>`
-structors-fn 59ce50 of `std::basic_ios<char,std::char_traits<char>>`
-structors-fn 59ce70 of `std::basic_ios<char,std::char_traits<char>>`
-structors-fn 59d3d0 of `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 59d4b0 of `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 59d510 of `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 59d5f0 of `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 59d650 of `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 59d680 of `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`
-structors-fn 59d6a0 of `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`
 structors-fp 4ee38c of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>`
 structors-fp 4ee3c8 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>`
 structors-fp 4ee408 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>`
@@ -5424,6 +4730,12 @@ structors-fp 4ee4c0 of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32
 structors-fp 4eec9c of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,32u,CryptoPP::NullAllocator<unsigned_int>,false>`
 structors-fp 4eecdc of `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,32u,CryptoPP::NullAllocator<unsigned_int>,false>`
 structors-fp 4f1ff0 of `std::vector<unsigned_int,std::allocator<unsigned_int>>`
+structors-fp 4f3ae0 of `std::basic_filebuf<char,std::char_traits<char>>`
+structors-fp 4f3ba0 of `std::basic_filebuf<char,std::char_traits<char>>`
+structors-fp 4f4460 of `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`
+structors-fp 4f4520 of `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`
+structors-fp 4f4c50 of `std::basic_streambuf<char,std::char_traits<char>>`
+structors-fp 4f5060 of `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>`
 structors-fp 529504 of `std::vector<unsigned_int,std::allocator<unsigned_int>>`
 structors-fp 578ce0 of `std::collate<char>`
 structors-fp 578d90 of `std::collate<char>`
@@ -5437,92 +4749,6 @@ structors-fp 57bf20 of `std::time_put<char,std::ostreambuf_iterator<char,std::ch
 structors-fp 57bf40 of `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`
 structors-fp 57bfd0 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
 structors-fp 57bff0 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`
-virtual-methods-fn `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>::IsolatedInitialize` 4ba4bc
-virtual-methods-fn `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>::Put2` 4ba688
-virtual-methods-fn `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>::~StringSinkTemplate` 4ba7a0
-virtual-methods-fn `CryptoPP::StringSinkTemplate<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>::~StringSinkTemplate` 4ba7e4
-virtual-methods-fn `std::basic_filebuf<char,std::char_traits<char>>::imbue` 569ef0
-virtual-methods-fn `std::basic_filebuf<char,std::char_traits<char>>::overflow` 56aa50
-virtual-methods-fn `std::basic_filebuf<char,std::char_traits<char>>::pbackfail` 56ab70
-virtual-methods-fn `std::basic_filebuf<char,std::char_traits<char>>::seekoff` 56a6b0
-virtual-methods-fn `std::basic_filebuf<char,std::char_traits<char>>::seekpos` 56a900
-virtual-methods-fn `std::basic_filebuf<char,std::char_traits<char>>::setbuf` 56a1e0
-virtual-methods-fn `std::basic_filebuf<char,std::char_traits<char>>::showmanyc` 56ac40
-virtual-methods-fn `std::basic_filebuf<char,std::char_traits<char>>::sync` 569d50
-virtual-methods-fn `std::basic_filebuf<char,std::char_traits<char>>::underflow` 56ad80
-virtual-methods-fn `std::basic_filebuf<char,std::char_traits<char>>::xsgetn` 56a2b0
-virtual-methods-fn `std::basic_filebuf<char,std::char_traits<char>>::xsputn` 56a4c0
-virtual-methods-fn `std::basic_filebuf<char,std::char_traits<char>>::~basic_filebuf` 56b530
-virtual-methods-fn `std::basic_filebuf<char,std::char_traits<char>>::~basic_filebuf` 56b5f0
-virtual-methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::imbue` 56bef0
-virtual-methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::overflow` 56ca70
-virtual-methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::pbackfail` 56cbd0
-virtual-methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::seekoff` 56c6d0
-virtual-methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::seekpos` 56c920
-virtual-methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::setbuf` 56c1e0
-virtual-methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::showmanyc` 56ccb0
-virtual-methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::sync` 56bd50
-virtual-methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::underflow` 56cdf0
-virtual-methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::xsgetn` 56c2b0
-virtual-methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::xsputn` 56c4d0
-virtual-methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::~basic_filebuf` 56d590
-virtual-methods-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::~basic_filebuf` 56d650
-virtual-methods-fn `std::basic_fstream<char,std::char_traits<char>>::~basic_fstream` 56e090
-virtual-methods-fn `std::basic_fstream<char,std::char_traits<char>>::~basic_fstream` 56e1f0
-virtual-methods-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>::~basic_fstream` 56ed50
-virtual-methods-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>::~basic_fstream` 56eeb0
-virtual-methods-fn `std::basic_ifstream<char,std::char_traits<char>>::~basic_ifstream` 576000
-virtual-methods-fn `std::basic_ifstream<char,std::char_traits<char>>::~basic_ifstream` 576120
-virtual-methods-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>::~basic_ifstream` 576a10
-virtual-methods-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>::~basic_ifstream` 576b30
-virtual-methods-fn `std::basic_ios<char,std::char_traits<char>>::~basic_ios` 59ce20
-virtual-methods-fn `std::basic_ios<char,std::char_traits<char>>::~basic_ios` 59ce50
-virtual-methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::~basic_ios` 59d650
-virtual-methods-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::~basic_ios` 59d680
-virtual-methods-fn `std::basic_iostream<char,std::char_traits<char>>::~basic_iostream` 559920
-virtual-methods-fn `std::basic_iostream<char,std::char_traits<char>>::~basic_iostream` 559980
-virtual-methods-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>::~basic_iostream` 577070
-virtual-methods-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>::~basic_iostream` 5770d0
-virtual-methods-fn `std::basic_istream<char,std::char_traits<char>>::~basic_istream` 55d230
-virtual-methods-fn `std::basic_istream<char,std::char_traits<char>>::~basic_istream` 55d270
-virtual-methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::~basic_istream` 572a20
-virtual-methods-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::~basic_istream` 572a60
-virtual-methods-fn `std::basic_ofstream<char,std::char_traits<char>>::~basic_ofstream` 577820
-virtual-methods-fn `std::basic_ofstream<char,std::char_traits<char>>::~basic_ofstream` 577930
-virtual-methods-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>::~basic_ofstream` 5781b0
-virtual-methods-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>::~basic_ofstream` 5782c0
-virtual-methods-fn `std::basic_ostream<char,std::char_traits<char>>::~basic_ostream` 55f7a0
-virtual-methods-fn `std::basic_ostream<char,std::char_traits<char>>::~basic_ostream` 55f7d0
-virtual-methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::~basic_ostream` 574fb0
-virtual-methods-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::~basic_ostream` 574fe0
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::imbue` 57a3b0
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::overflow` 57a720
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::pbackfail` 57a7f0
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::seekoff` 57a680
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::seekpos` 57a6a0
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::setbuf` 57a4b0
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::showmanyc` 57a810
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::sync` 57a380
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::uflow` 57a460
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::underflow` 57a860
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::xsgetn` 57a510
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::xsputn` 57a5c0
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::~basic_streambuf` 57a9b0
-virtual-methods-fn `std::basic_streambuf<char,std::char_traits<char>>::~basic_streambuf` 57a9e0
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::imbue` 57ab20
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::overflow` 57af20
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::pbackfail` 57aff0
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::seekoff` 57ae70
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::seekpos` 57ae90
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::setbuf` 57ac70
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::showmanyc` 57b010
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::sync` 57aaf0
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::uflow` 57abf0
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::underflow` 57b070
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::xsgetn` 57ace0
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::xsputn` 57ada0
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::~basic_streambuf` 57b1c0
-virtual-methods-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::~basic_streambuf` 57b1f0
 virtual-methods-fn `std::collate_byname<char>::~collate_byname` 578ce0
 virtual-methods-fn `std::collate_byname<wchar_t>::~collate_byname` 5791c0
 virtual-methods-fn `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~time_get_byname` 57bdc0
