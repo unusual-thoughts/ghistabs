@@ -4,15 +4,16 @@ import ghidra.app.util.bin.format.dwarf4.DIEAggregate as Dwarf4Aggregate
 import ghidra.app.util.bin.format.dwarf4.DWARFCompilationUnit as Dwarf4Unit
 import ghidra.app.util.bin.format.dwarf4.DebugInfoEntry as Dwarf4Entry
 import ghidra.app.util.bin.format.dwarf4.encoding.DWARFAttribute as Dwarf4Attribute
-import ghidra.app.util.bin.format.dwarf4.encoding.DWARFTag as Dwarf4Tag
 
 // Before 11.1 the DWARF reader is the dwarf4 package, its tags and attributes ints. These wrap it in 11.1's
-// names, for what the DWARF class import reads: the tags as an enum, which the import keeps in sets, and the
-// attributes as they are.
+// names, for what the DWARF class import reads, and leave the tags and attributes ints.
+
+/** 11.1's tags, as 10.4's int codes. */
+typealias DWARFTag = ghidra.app.util.bin.format.dwarf4.encoding.DWARFTag
 
 /** A DIE with its abstract origin and specification, as 11.1's `DIEAggregate`. */
 class DIEAggregate(val raw: Dwarf4Aggregate, val program: DWARFProgram) {
-    val tag get() = DWARFTag.of(raw.tag)
+    val tag get() = raw.tag
     val name: String? get() = raw.name
     val headFragment get() = DebugInfoEntry(raw.headFragment)
     val typeRef get() = raw.typeRef?.let(::wrap)
@@ -23,7 +24,7 @@ class DIEAggregate(val raw: Dwarf4Aggregate, val program: DWARFProgram) {
     /** Where the code starts; 11.1's range also has an end, which nothing here reads. */
     val pcRange get() = DWARFRange(raw.getLowPC(0), raw.hasAttribute(Dwarf4Attribute.DW_AT_low_pc))
 
-    fun getChildren(tag: DWARFTag) = raw.getChildren(tag.code).map(::DebugInfoEntry)
+    fun getChildren(tag: Int) = raw.getChildren(tag).map(::DebugInfoEntry)
     fun hasAttribute(attribute: Int) = raw.hasAttribute(attribute)
     fun getUnsignedLong(attribute: Int, defaultValue: Long) = raw.getUnsignedLong(attribute, defaultValue)
     fun parseDataMemberOffset(attribute: Int, defaultValue: Int) = raw.parseDataMemberOffset(attribute, defaultValue)
@@ -50,27 +51,5 @@ class DWARFCompilationUnit(private val raw: Dwarf4Unit) {
 
     private companion object {
         val VERSION = Dwarf4Unit::class.java.getDeclaredField("version").apply { isAccessible = true }
-    }
-}
-
-/** The tags the DWARF class import reads, as 11.1's enum over 10.4's int codes. */
-@Suppress("EnumNaming", "EnumEntryName")
-enum class DWARFTag(val code: Int) {
-    DW_TAG_class_type(Dwarf4Tag.DW_TAG_class_type),
-    DW_TAG_pointer_type(Dwarf4Tag.DW_TAG_pointer_type),
-    DW_TAG_structure_type(Dwarf4Tag.DW_TAG_structure_type),
-    DW_TAG_typedef(Dwarf4Tag.DW_TAG_typedef),
-    DW_TAG_union_type(Dwarf4Tag.DW_TAG_union_type),
-    DW_TAG_inheritance(Dwarf4Tag.DW_TAG_inheritance),
-    DW_TAG_const_type(Dwarf4Tag.DW_TAG_const_type),
-    DW_TAG_subprogram(Dwarf4Tag.DW_TAG_subprogram),
-    DW_TAG_volatile_type(Dwarf4Tag.DW_TAG_volatile_type),
-    ;
-
-    companion object {
-        private val byCode = entries.associateBy { it.code }
-
-        /** The tag with DWARF code [code], null for one the import doesn't read. */
-        fun of(code: Int) = byCode[code]
     }
 }
