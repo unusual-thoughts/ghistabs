@@ -1,25 +1,13 @@
 package ghicpp.dwarf
 
-import ghicpp.Access
-import ghicpp.ClassHierarchyRecords
+import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.areClassesRecorded
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
-import ghicpp.ClassNaming
-import ghicpp.ClassRecordSource
-import ghicpp.MemberAttrs
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.writeMember
-import ghicpp.VirtKind
-import ghicpp.nameSegments
-import ghicpp.spelled
-import ghidra.app.util.bin.format.dwarf.DIEAggregate
-import ghidra.app.util.bin.format.dwarf.DWARFImportOptions
-import ghidra.app.util.bin.format.dwarf.DWARFProgram
-import ghidra.app.util.bin.format.dwarf.DWARFSourceInfo
-import ghidra.app.util.bin.format.dwarf.DWARFTag
+import ghidra.app.util.bin.format.dwarf.*
 import ghidra.app.util.bin.format.dwarf.DWARFTag.*
-import ghidra.app.util.bin.format.dwarf.DWARFUtil
 import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.*
 import ghidra.app.util.bin.format.dwarf.sectionprovider.BaseSectionProvider
 import ghidra.app.util.bin.format.dwarf.sectionprovider.CompressedSectionProvider
@@ -31,16 +19,12 @@ import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
-import ghidra.program.model.symbol.Namespace
-import ghidra.program.model.symbol.SourceType
-import ghidra.program.model.symbol.Symbol
-import ghidra.program.model.symbol.SymbolIterator
-import ghidra.program.model.symbol.SymbolType
+import ghidra.program.model.symbol.*
 import ghidra.util.task.TaskMonitor
+import ghidrakt.*
 import ghidrakt.options.IntOption
 import ghidrakt.options.get
 import ghidrakt.options.set
-import ghidrakt.toClass
 
 /**
  * How many classes and member functions [recordDwarfClasses] recorded, and whether it wrote the class record
