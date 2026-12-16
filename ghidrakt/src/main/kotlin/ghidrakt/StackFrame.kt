@@ -63,7 +63,7 @@ private val Program.sp get() = compilerSpec.stackPointer
 /** The prologue instruction that copies SP into [fp], within its straight run from the entry. */
 private fun Function.setsFramePointer(fp: Register) = program.run {
     listing
-        .getInstructions(entryPoint, true).iterator().asSequence()
+        .getInstructions(entryPoint, true).seq
         .take(PROLOGUE_SCAN)
         .takeWhile { it.flowType.isFallthrough }
         .firstOrNull { ins ->
@@ -93,12 +93,12 @@ fun Function.staleFrameShift(offsets: Collection<Int>, span: AddressSetView): In
     val fp = program.framePointer ?: return 0
     val setsFp = setsFramePointer(fp) ?: return 0
     val word = program.defaultPointerSize
-    val saves = program.listing.getInstructions(setsFp.address, true).iterator().asSequence()
+    val saves = program.listing.getInstructions(setsFp.address, true).seq
         .drop(1)
         .takeWhile { it.mnemonicString == "PUSH" }
         .count() * word
     if (saves == 0 || offsets.isEmpty()) return 0
-    val used = program.listing.getInstructions(span, true).iterator().asSequence()
+    val used = program.listing.getInstructions(span, true).seq
         .flatMap { it.pcode.asSequence() }
         .mapNotNull { it.asAdd()?.takeIf { (first, _) -> program.getRegister(first) == fp }?.second }
         .mapNotNull { it.signedConstant?.toInt() }

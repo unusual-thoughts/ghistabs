@@ -63,7 +63,7 @@ enum class Correction(val suffix: String) {
  * honest if the cspec changes underneath us — including the day `__thiscall` gains the `<hidden_return/>`
  * rule that `__cdecl` got in GP-5183, which would otherwise silently strand every POD return.
  *
- * Independent of stabs; keyed only on the x86:LE:32 gcc ABI (on SysV x86-64 small PODs really do
+ * Independent of debug info; keyed only on the x86:LE:32 gcc ABI (on SysV x86-64 small PODs really do
  * return in registers, so this must not run there).
  */
 class StructReturnAnalyzer :
@@ -73,7 +73,7 @@ class StructReturnAnalyzer :
         AnalyzerType.FUNCTION_ANALYZER,
     ) {
     init {
-        // After the Stabs Importer (LOW), which sets the composite return types this reads, and after
+        // After the debug-info importer (LOW), which sets the composite return types this reads, and after
         // [ghicpp.analyzers.MethodConventionAnalyzer], whose repair is what makes a frozen method visible
         // here at all ([correctionFor] skips custom storage).
         priority = AnalysisPriority.LOW_PRIORITY.after().after()

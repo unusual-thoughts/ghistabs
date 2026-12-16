@@ -9,11 +9,13 @@ plugins {
     id("ghidra-extension")
     id("fixture-test-generator")
     id("integration-tests")
+    id("ghidra-javadoc")
 }
 
 dependencies {
     implementation(project(":ghicpp"))
     testImplementation(testFixtures(project(":ghidrakt")))
+    testImplementation(testFixtures(project(":ghicpp")))
     testImplementation(libs.bundles.junit) // jupiter + junit4, the latter for Ghidra's test harness
     testRuntimeOnly(libs.junit.platform.launcher)
     // Only the CLI and tests serialize, so `-json` isn't shipped. `-core` must be: the plugin caches
@@ -24,6 +26,7 @@ dependencies {
     // AbstractGhidraHeadlessIntegrationTest and its harness, from the standard install paths.
     testImplementation(fileTree(ghidraInstallDir.resolve("Ghidra/Features/Base/lib")) { include("Base.jar") })
     testImplementation(fileTree(ghidraInstallDir.resolve("Ghidra/Test")) { include("**/lib/*.jar") })
+    ghidraJavadocClasspath(libs.junit4)
 }
 
 // ghicpp's STL archives stay out of data/: Ghidra lists every module's .gdt by file name and refuses
@@ -36,7 +39,7 @@ tasks.processTestResources {
 }
 
 tasks.test {
-    useJUnitPlatform { excludeTags("integration", "probe", "audit") }
+    useJUnitPlatform { excludeTags("integration", "probe", "audit", "truth") }
     testLogging {
         events("passed", "skipped", "failed")
     }
