@@ -126,7 +126,7 @@ DEFECT_RULES = [(re.compile(rx), cls) for rx, cls in [
     (r"array-count-substituted|base-synthesized|base-layout-failed|body-pointer-pointee|body-reference-referent|"
      r"dangling-ref|field-dropped|field-type|global-typed-.*|global-untyped|local-typed-.*|local-untyped|local-dropped|"
      r"param-typed-.*|param-untyped|placeholder-undefined-fields|placeholder-unresolved|"
-     r"reglocal-unmapped-regnum|static-typed-.*|struct-mostly-undefined|struct-truncated|vtable-failed(-.*)?|"
+     r"reglocal-unmapped-regnum|static-typed-.*|struct-mostly-undefined|struct-truncated|vtable-failed-.*|"
      r"vtable-swept-empty|vtable-vbase-count-mismatch|xref-stub-in-array-element|dtm-conflicts-created|"
      r"function-this-synthesized|method-demangle-fallback|method-no-mangled|method-physname-ambiguous|"
      r"vftable-slot-name-collision|vtable-abi-assumed|vtable-gcc2-layout|method-this-cls|vbase-layout-failed|"
@@ -134,7 +134,7 @@ DEFECT_RULES = [(re.compile(rx), cls) for rx, cls in [
      r"vbase-offset-unreadable", "degradation"),
     (r"apply-error.*|parse-error|harvest-parse-errors|inheritance-failed", "error"),
     (r"canonical-key-multi-kind|class-not-struct|global-applied-then-overwritten|global-offcut-in-larger-data|"
-     r"local-var-error|named-typedef-unresolved|stab-string-create-failed|textrange-rejected|unparsed-trailing|"
+     r"named-typedef-unresolved|stab-string-create-failed|textrange-rejected|unparsed-trailing|"
      r"value-dropped-.*|sourcemap-entry-unmapped|sourcemap-entry-rejected|sourcemap-error-.*", "warn"),
     (r"text-undisassembled-code|text-data-no-coverage|data-no-coverage|unresolved-xref|xref-undefined|"
      r"unresolved-symbol|static-member-unresolved|vtable-virtual-no-function|vtable-virtual-no-impl|"
@@ -145,7 +145,6 @@ DEFECT_RULES = [(re.compile(rx), cls) for rx, cls in [
 
 def defect_class(name, has_degrades=False):
     """An import counter's class in DEFECT_RULES; past those, `degradation` when it names what it degrades."""
-    name = name.removeprefix("degraded-")
     for rx, cls in DEFECT_RULES:
         if rx.fullmatch(name):
             return cls
