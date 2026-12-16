@@ -437,7 +437,6 @@ private fun Program.structOf(cls: GhidraClass): Structure? =
     readClassRecord().orEmpty()[cls.id]?.structId?.let(dataTypeManager::getDataType) as? Structure
         ?: VariableUtilities.findExistingClassStruct(cls, dataTypeManager)
 
-private fun Namespace.nestedNamespaces(): Sequence<Namespace> =
-    symbol.program.symbolTable.getChildren(symbol).iterator().asSequence()
-        .mapNotNull { it.`object` as? Namespace }
-        .flatMap { sequenceOf(it) + it.nestedNamespaces() }
+private fun Namespace.nestedNamespaces(): Sequence<Namespace> = symbol.program.symbolTable.getChildren(symbol).seq
+    .mapNotNull { it.`object` as? Namespace }
+    .flatMap { sequenceOf(it) + it.nestedNamespaces() }

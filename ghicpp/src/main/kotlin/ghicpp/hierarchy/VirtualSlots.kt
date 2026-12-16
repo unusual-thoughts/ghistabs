@@ -431,7 +431,7 @@ internal fun Program.slotDefinitionsOf(func: Function): Set<FunctionDefinition> 
 /** The fields of the laid vftables pointing at [func] or at a thunk to it. */
 private fun Program.slotFieldsOf(func: Function): List<DataTypeComponent> =
     (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).asSequence()
-        .flatMap { referenceManager.getReferencesTo(it).iterator().asSequence() }
+        .flatMap { referenceManager.getReferencesTo(it).seq }
         .mapNotNull { ref ->
             val table = listing.getDataContaining(ref.fromAddress)?.takeIf { it.dataType is Structure }
             val slot = table?.getPrimitiveAt(ref.fromAddress.subtract(table.address).toInt())

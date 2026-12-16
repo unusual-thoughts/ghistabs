@@ -1,11 +1,7 @@
 package ghicpp.abi
 
 import ghicpp.ClassNaming
-import ghicpp.abi.itanium.Itanium
-import ghicpp.abi.itanium.Typeinfo
-import ghicpp.abi.itanium.prefixWords
-import ghicpp.abi.itanium.rttiOf
-import ghicpp.abi.itanium.vtableOffsetField
+import ghicpp.abi.itanium.*
 import ghidra.program.model.address.Address
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
@@ -88,7 +84,7 @@ class VtableRecordIntegrationTest : FeatureFixtureTest() {
             program.symbolTable.getSymbols(it).firstOrNull()
         }
         assumeTrue(ztv != null, "$fixture has no _ZTV7Diamond")
-        val laid = program.symbolTable.symbolIterator.iterator().asSequence()
+        val laid = program.symbolTable.symbolIterator.seq
             .filter { ClassNaming.isClassVftableLabel(it.name) && it.parentNamespace.name == "Diamond" }
             .associate { it.name to it.address }
         laid.keys.sorted().mustBe(listOf("vftable_for_Left", "vftable_for_Named"))

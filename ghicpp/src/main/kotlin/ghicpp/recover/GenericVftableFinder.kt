@@ -297,12 +297,11 @@ class GenericVftableFinder(
      * Where instructions take [at]'s address, or a pointer to it in code holds it, a literal pool's: not where they
      * jump or call there, nor read or write the word, as code does a GOT's or an import table's.
      */
-    private fun codeReferences(at: Address): List<Address> =
-        program.referenceManager.getReferencesTo(at).iterator().asSequence()
-            .filterNot { it.referenceType.let { t -> t.isFlow || t.isRead || t.isWrite } }
-            .filter { it.isFromInstruction() || it.isFromCodePointer() }
-            .map { it.fromAddress }
-            .toList()
+    private fun codeReferences(at: Address): List<Address> = program.referenceManager.getReferencesTo(at).seq
+        .filterNot { it.referenceType.let { t -> t.isFlow || t.isRead || t.isWrite } }
+        .filter { it.isFromInstruction() || it.isFromCodePointer() }
+        .map { it.fromAddress }
+        .toList()
 
     private fun Reference.isFromInstruction() = listing.getInstructionAt(fromAddress) != null
 

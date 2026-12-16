@@ -59,8 +59,7 @@ class StaleFrameShiftIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             // Up to the next function: `probe`'s catch block, where `e` lives, is a landing pad outside the body.
             val next = program.functionManager.getFunctions(func.entryPoint.next(), true).first().entryPoint
             val span = AddressSet(func.entryPoint, next)
-            val row = program.listing.getCommentAddressIterator(CommentType.PLATE, span, true)
-                .iterator().asSequence()
+            val row = program.listing.getCommentAddressIterator(CommentType.PLATE, span, true).seq
                 .flatMap { program.listing.getComment(CommentType.PLATE, it).lines() }
                 .single { Regex("""\s$local\s""").containsMatchIn(it) }
             storage mustBeIn row.split(Regex("""\s+"""))

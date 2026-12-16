@@ -313,7 +313,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         // MSVC type descriptors, which the RTTI analyzer labels in the class's namespace. Never read as an
         // Itanium typeinfo: their bases are the class record's.
         val typeDescriptorByClass: Map<List<String>, Address> by lazy {
-            symtab.getSymbols(Msvc.TYPE_DESCRIPTOR).iterator().asSequence()
+            symtab.getSymbols(Msvc.TYPE_DESCRIPTOR).seq
                 .filterNot { it.parentNamespace.isGlobal || it.isExternal }
                 .associate { it.parentNamespace.path to it.address }
         }
@@ -377,7 +377,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         fun classNamespaces(): Sequence<GhidraClass> = symtab.classNamespaces.asSequence()
 
         // The primary: `vftable` while the class has one table, else whichever `vftable_for_<Base>` it is.
-        fun primaryVftableLabel(ns: Namespace): Symbol? = symtab.getSymbols(ns).iterator().asSequence()
+        fun primaryVftableLabel(ns: Namespace): Symbol? = symtab.getSymbols(ns).seq
             .filter { ClassNaming.isClassVftableLabel(it.name) }
             .firstOrNull { program.isPrimaryVftable(it) }
 

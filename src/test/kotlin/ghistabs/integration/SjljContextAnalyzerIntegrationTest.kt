@@ -130,7 +130,7 @@ class SjljContextAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
         CreateFunctionCmd.fixupFunctionBody(program, f, TaskMonitor.DUMMY)
     }
 
-    private fun receiverFlow() = program.referenceManager.getReferencesTo(addr(receiver)).iterator().asSequence()
+    private fun receiverFlow() = program.referenceManager.getReferencesTo(addr(receiver)).seq
         .filter { it.referenceType.isFlow }.toList()
 
     /**

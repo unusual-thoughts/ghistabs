@@ -7,6 +7,8 @@ fun String.removePrefixOrNull(prefix: String): String? = when {
     else -> null
 }
 
+val <T, I : Iterator<T>> I.seq get() = asSequence()
+
 fun <T> List<T>.startsWith(head: List<T>) = size >= head.size && subList(0, head.size) == head
 fun <T> List<T>.endsWith(tail: List<T>) = size >= tail.size && subList(size - tail.size, size) == tail
 

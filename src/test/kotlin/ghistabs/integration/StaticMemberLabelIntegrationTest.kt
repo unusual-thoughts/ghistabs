@@ -1,6 +1,7 @@
 package ghistabs.integration
 
 import ghidra.program.model.listing.Program
+import ghidrakt.*
 import ghidrakt.test.must
 import ghidrakt.test.mustBeEmpty
 import org.junit.jupiter.api.Tag
@@ -29,7 +30,7 @@ class StaticMemberLabelIntegrationTest : FeatureFixtureTest() {
         private val GCC2_STATIC_MEMBER = Regex("""^_[0-9]+[A-Za-z_].*[.$]""")
 
         fun Program.mustHaveNoGcc2StaticMemberPrimary() {
-            val raw = symbolTable.getSymbolIterator(true).iterator().asSequence()
+            val raw = symbolTable.getSymbolIterator(true).seq
                 .filter { it.isPrimary && GCC2_STATIC_MEMBER.containsMatchIn(it.name) }
                 .map { "${it.address} ${it.name}" }
                 .toList()

@@ -47,7 +47,7 @@ class FrameBiasIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         doc.stackOffset mustBe offset
 
         val plates = program.listing.getCommentAddressIterator(CommentType.PLATE, main.body, true)
-        val docRow = plates.iterator().asSequence()
+        val docRow = plates.seq
             .flatMap { program.listing.getComment(CommentType.PLATE, it).lines() }
             .single { Regex("""\sdoc\s""").containsMatchIn(it) }
         storage mustBeIn docRow.split(Regex("""\s+"""))

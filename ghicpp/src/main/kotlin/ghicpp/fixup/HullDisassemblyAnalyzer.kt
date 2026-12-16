@@ -130,10 +130,11 @@ private fun Program.deadTails(fn: Function, pseudo: PseudoDisassembler): List<Ad
     val end = fn.body.maxAddress
     fun Instruction.callsNoReturn() = flows.singleOrNull()
         ?.let { functionManager.getFunctionAt(it) }?.hasNoReturn() == true
+
     fun PseudoInstruction.isUndefined() = listing.isUndefined(minAddress, maxAddress)
     fun PseudoInstruction.backInFn() = minAddress in fn.body && listing.getInstructionAt(minAddress) != null
 
-    return listing.getInstructions(fn.body, true).iterator().asSequence()
+    return listing.getInstructions(fn.body, true).seq
         .filter { it.flowType.isCall && it.callsNoReturn() }
         .mapNotNull { call -> call.maxAddress.next()?.takeIf { it > end && listing.isUndefined(it, it) } }
         .mapNotNull { start ->

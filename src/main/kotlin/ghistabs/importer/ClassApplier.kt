@@ -701,7 +701,7 @@ internal fun Program.rehomeOntoShortenedClasses(shortener: TemplateNameShortener
     if (shortener.isEmpty) return
     // The demangler files a member under a plain namespace of the long name. Where the short-named class
     // stands beside it, that namespace is the same class: make it one, so it is rehomed with the rest.
-    for (ns in symbolTable.definedSymbols.iterator().asSequence().filter { it.symbolType == SymbolType.NAMESPACE }
+    for (ns in symbolTable.definedSymbols.seq.filter { it.symbolType == SymbolType.NAMESPACE }
         .map { it.`object` as Namespace }.toList()) {
         val short = shortener.shortenedNestedOrNull(ns.name) ?: continue
         if (symbolTable.getNamespace(short, ns.parentNamespace) is GhidraClass) {

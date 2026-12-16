@@ -178,7 +178,7 @@ class MsvcRttiParser(private val program: Program, sink: DiagnosticSink) :
         for ((cls, vbtables) in program.findVbtables(uses, vbptrs)) (cls as RttiClass).vbtables += vbtables
     }
 
-    private fun labelled(name: String) = symbols.getSymbols(name).iterator().asSequence().distinctBy { it.address }
+    private fun labelled(name: String) = symbols.getSymbols(name).seq.distinctBy { it.address }
 
     private fun readHierarchies() = labelled(Msvc.CLASS_HIERARCHY_DESCRIPTOR).mapNotNull { sym ->
         runCatching {

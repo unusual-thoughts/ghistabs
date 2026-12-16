@@ -118,7 +118,7 @@ class AoutStabsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
         // Not at symtab.start: entry 0 is a link-time symbol (`.Ltext0`), which SYMTAB layout
         // skips. Only the stab-typed entries get decorated.
-        val overlaid = program.listing.getDefinedData(symtab.start, true).iterator().asSequence()
+        val overlaid = program.listing.getDefinedData(symtab.start, true).seq
             .takeWhile { it.address <= symtab.end }
             .filter { it.dataType.name == "StabRecord" }
             .toList()

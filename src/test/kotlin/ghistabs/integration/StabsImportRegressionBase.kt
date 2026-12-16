@@ -724,7 +724,7 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
         val ptr = program.defaultPointerSize.toLong()
         fun eol(a: Address) = program.listing.getComment(CommentType.EOL, a)
 
-        val addressPoints = program.symbolTable.symbolIterator.iterator().asSequence()
+        val addressPoints = program.symbolTable.symbolIterator.seq
             .filter { it.isPrimaryVftableLabel() }
             .map { it.address }.distinct().toList()
         assumeTrue(addressPoints.isNotEmpty(), "Skipping: no vftable laid in this fixture")
@@ -897,7 +897,7 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
      */
     @Test
     fun noMangledNameInsideANamespace() {
-        val offenders = program.symbolTable.symbolIterator.iterator().asSequence()
+        val offenders = program.symbolTable.symbolIterator.seq
             .filter { Itanium.isProbablyMangled(it.name) && !it.parentNamespace.isGlobal }
             .map { "${it.address} ${it.parentNamespace.getName(true)}::${it.name} (${it.symbolType})" }
             .take(20)
@@ -1189,7 +1189,7 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
      */
     @Test
     fun thunkAdjustmentsLandOnADeclaredBaseOffset() {
-        val thunks = program.symbolTable.symbolIterator.iterator().asSequence()
+        val thunks = program.symbolTable.symbolIterator.seq
             .mapNotNull { NON_VIRTUAL_THUNK.matchEntire(it.name) }
             .mapNotNull { m ->
                 classOfMethod("_Z${m.groupValues[2]}")?.let { Triple(it, m.groupValues[1].toLong(), m.value) }
@@ -1294,7 +1294,7 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
         // is a different record with its own struct, and a gcc 2.x one's entries carry a live `delta`
         // (`ios` at -12 in TeeStream) where the primary's are 0, so the word before slot 0 need not
         // look like a header word at all.
-        val labels = program.symbolTable.symbolIterator.iterator().asSequence()
+        val labels = program.symbolTable.symbolIterator.seq
             .filter { it.isPrimaryVftableLabel() }
             .distinctBy { it.address }.toList()
         assumeTrue(labels.isNotEmpty(), "Skipping: no vftable labels in this fixture")
@@ -1353,13 +1353,13 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
         fun isRttiHeader(a: Address) = program.pointerAt(a)
             ?.let { target -> labelsAt(target).any(Itanium::looksLikeZti) } == true
 
-        val primaries = program.symbolTable.symbolIterator.iterator().asSequence()
+        val primaries = program.symbolTable.symbolIterator.seq
             .filter { it.isPrimaryVftableLabel() }
             .map { it.parentSymbol.name to it.address }.distinct().toList()
         assumeTrue(primaries.isNotEmpty(), "Skipping: no vftable laid in this fixture")
 
         val unlabelled = primaries.flatMap { (cls, point) ->
-            val nextObject = program.symbolTable.getSymbolIterator(point.add(ptr), true).iterator().asSequence()
+            val nextObject = program.symbolTable.getSymbolIterator(point.add(ptr), true).seq
                 .firstOrNull { Itanium.isProbablyMangled(it.name) }?.address
             generateSequence(point) { it.add(ptr) }
                 .takeWhile { nextObject == null || it < nextObject }
@@ -1733,7 +1733,7 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
      */
     @Test
     fun laidVftablesMapBackToTheirClass() {
-        val laid = program.symbolTable.symbolIterator.iterator().asSequence()
+        val laid = program.symbolTable.symbolIterator.seq
             .filter { ClassNaming.isClassVftableLabel(it.name) }
             .mapNotNull { sym ->
                 val vft = program.listing.getDataAt(sym.address)?.dataType as? Structure ?: return@mapNotNull null
@@ -2317,7 +2317,7 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
      * `<Class>_vftable_for_<Base>` / `<Class>_vftable0` once the class has several, found off its label.
      */
     private fun primaryVftables(): Map<String, Structure> {
-        val renamed = program.symbolTable.symbolIterator.iterator().asSequence()
+        val renamed = program.symbolTable.symbolIterator.seq
             .filter { it.isPrimaryVftableLabel() }
             .mapNotNull { program.vftableStructAt(it) }
         return (filledVftables().filter { it.name.endsWith("_vftable") } + renamed)

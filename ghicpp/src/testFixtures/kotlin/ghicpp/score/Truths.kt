@@ -11,8 +11,7 @@ import ghidra.program.model.data.Structure
 import ghidra.program.model.data.TypeDef
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
-import ghidrakt.loadProgram
-import ghidrakt.runTransaction
+import ghidrakt.*
 import ghidrakt.test.TestBinaries
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -130,7 +129,7 @@ val RUNTIME_FUNCTIONS = listOf(
 private fun Program.runtimeFunctions(): Map<String, Long> = RUNTIME_FUNCTIONS.mapNotNull { name ->
     // A PE's COFF symbols keep the leading underscore of the C name.
     listOf(name, "_$name").firstNotNullOfOrNull { spelled ->
-        symbolTable.getSymbols(spelled).iterator().asSequence()
+        symbolTable.getSymbols(spelled).seq
             .firstOrNull { !it.isExternal && memory.getBlock(it.address)?.isExecute == true }
     }?.let { name to it.address.offset }
 }.toMap()
@@ -152,7 +151,7 @@ fun Program.snapshot(fixture: String): Snapshot {
 
 private fun Program.nextSymbolAfter(at: Address): Address {
     val end = memory.getBlock(at)?.end ?: at
-    return symbolTable.getPrimarySymbolIterator(at.next() ?: at, true).iterator().asSequence()
+    return symbolTable.getPrimarySymbolIterator(at.next() ?: at, true).seq
         .map { it.address }.firstOrNull { it > at }?.takeIf { it <= end } ?: end.next() ?: end
 }
 

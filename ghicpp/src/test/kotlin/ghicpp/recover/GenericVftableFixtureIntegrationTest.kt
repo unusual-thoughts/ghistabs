@@ -10,6 +10,7 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Program
+import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.Symbol
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
@@ -63,15 +64,14 @@ class GenericVftableFixtureIntegrationTest : AbstractGhidraHeadlessIntegrationTe
         }
 
     /** Each secondary table seeded, by its offset from the image base: its primary's, and its subobject's offset. */
-    private fun secondaries(): Map<Long, Pair<Long, Long>> =
-        program.symbolTable.getSymbolIterator(true).iterator().asSequence()
-            .mapNotNull { sym -> ClassNaming.plainSubobjectOffset(sym.name)?.let { sym to it } }
-            .filter { (sym, _) -> sym.parentNamespace.name.startsWith(GenericVftableFinder.SEEDED_CLASS_PREFIX) }
-            .associate { (sym, offset) ->
-                val primary = program.symbolTable.getSymbols(sym.parentNamespace).iterator().asSequence()
-                    .first { it.name == ClassNaming.VFTABLE }
-                sym.address.subtract(program.imageBase) to (primary.address.subtract(program.imageBase) to offset)
-            }
+    private fun secondaries(): Map<Long, Pair<Long, Long>> = program.symbolTable.getSymbolIterator(true).seq
+        .mapNotNull { sym -> ClassNaming.plainSubobjectOffset(sym.name)?.let { sym to it } }
+        .filter { (sym, _) -> sym.parentNamespace.name.startsWith(GenericVftableFinder.SEEDED_CLASS_PREFIX) }
+        .associate { (sym, offset) ->
+            val primary = program.symbolTable.getSymbols(sym.parentNamespace).seq
+                .first { it.name == ClassNaming.VFTABLE }
+            sym.address.subtract(program.imageBase) to (primary.address.subtract(program.imageBase) to offset)
+        }
 
     @Test
     fun `every primary vtable a constructor stores is seeded with its slots, and no GOT entry it loads`() {
@@ -121,7 +121,7 @@ class GenericVftableFixtureIntegrationTest : AbstractGhidraHeadlessIntegrationTe
     fun `a class derives from the one whose table its constructor's call stores or whose slots it shares`() {
         val symbols = program.symbolTable
         fun table(id: Long?) = id?.let { symbols.getSymbol(it) }?.let { cls ->
-            symbols.getSymbols(cls.`object` as ghidra.program.model.symbol.Namespace).iterator().asSequence()
+            symbols.getSymbols(cls.`object` as Namespace).seq
                 .first { it.name == ClassNaming.VFTABLE }.address.subtract(program.imageBase)
         }
         val bases = program.readClassRecord().orEmpty().entries
