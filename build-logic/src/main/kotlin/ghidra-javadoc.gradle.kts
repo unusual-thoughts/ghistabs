@@ -14,7 +14,7 @@ val resources = javadocRoot.map { it.dir("resources") }
 val api = javadocRoot.map { it.dir("api") }
 
 /** What javadoc needs beyond the install's jars: `generic.test`'s and `docking.test`'s JUnit 4. */
-val ghidraJavadocClasspath: Configuration by configurations.creating {
+val ghidraJavadocClasspath = configurations.create("ghidraJavadocClasspath") {
     isCanBeConsumed = false
 }
 
@@ -45,7 +45,7 @@ val ghidraJavadoc = tasks.register<Javadoc>("ghidraJavadoc") {
     dependsOn(ghidraJavadocSources)
     source(sources.map { fileTree(it) { include("**/*.java") } })
     classpath = fileTree(ghidraInstallDir.resolve("Ghidra")) { include("**/*.jar") } + ghidraJavadocClasspath
-    setDestinationDir(api.get().asFile)
+    destinationDir = api.get().asFile
     maxMemory = "6g"
     // One emulator class cites a {@snippet} file that only Ghidra's test sources have. Javadoc reports an error
     // but still writes every page.
