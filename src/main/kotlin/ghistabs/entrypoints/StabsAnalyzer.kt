@@ -8,11 +8,10 @@ import ghidra.framework.options.Options
 import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
+import ghidrakt.demangleAsCompiled
 import ghidrakt.diagnose.BookmarkSink
 import ghidrakt.diagnose.MessageLogSink
 import ghidrakt.diagnose.TeeSink
-import ghidrakt.options.analyzerOptions
-import ghidrakt.runTransaction
 import ghistabs.importer.ImportContext
 import ghistabs.importer.ImportOptions
 import ghistabs.importer.ImportOptions.Companion.isStabsDone
@@ -51,16 +50,12 @@ class StabsAnalyzer :
     override fun canAnalyze(program: Program): Boolean = !program.isStabsDone && StabReader.hasStabs(program)
 
     /**
-     * Also turns off the GNU demangler's standard replacements before the first import, so the names it gives
-     * the loader's symbols spell their templates as the stabs do. The demangler runs before this analyzer.
+     * Also has the GNU demangler spell its names as compiled ([demangleAsCompiled]) before the first import, so
+     * the names it gives the loader's symbols spell their templates as the stabs do.
      */
     override fun registerOptions(options: Options, program: Program) {
         options.registerStabs()
-        if (canAnalyze(program)) {
-            program.runTransaction("Stabs: demangle without standard replacements") {
-                program.analyzerOptions(GNU_DEMANGLER).setBoolean(STANDARD_REPLACEMENTS, false)
-            }
-        }
+        if (canAnalyze(program)) program.demangleAsCompiled()
     }
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, msg: MessageLog): Boolean {
@@ -87,7 +82,5 @@ class StabsAnalyzer :
 
     companion object {
         const val NAME = ImportOptions.ANALYZER
-        private const val GNU_DEMANGLER = "Demangler GNU"
-        private const val STANDARD_REPLACEMENTS = "Use Standard Text Replacements"
     }
 }

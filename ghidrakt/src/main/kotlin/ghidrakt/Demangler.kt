@@ -12,6 +12,7 @@ import ghidra.program.model.data.DataTypeManager
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
 import ghidrakt.compat.*
+import ghidrakt.options.analyzerOptions
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -116,6 +117,18 @@ object Demangler {
     /** The name Ghidra gives a conversion operator: `operator.cast.to.bool`. */
     const val CONVERSION_OPERATOR = "operator.cast.to."
 }
+
+/**
+ * Turns off the GNU demangler analyzer's standard replacements for [this], as [Demangler]'s own options do, so
+ * the names it gives the program's symbols spell their templates as compiled (`std::basic_ostream<char,…>`,
+ * not `std::ostream`). The demangler reads the option when it runs, so call it before analysis.
+ */
+fun Program.demangleAsCompiled() = runTransaction("Demangle without standard replacements") {
+    analyzerOptions(GNU_DEMANGLER_ANALYZER).setBoolean(STANDARD_REPLACEMENTS_OPTION, false)
+}
+
+private const val GNU_DEMANGLER_ANALYZER = "Demangler GNU"
+private const val STANDARD_REPLACEMENTS_OPTION = "Use Standard Text Replacements"
 
 /**
  * Apply Ghidra's demangler to the symbol at [addr] (rename + namespace).
