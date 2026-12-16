@@ -27,7 +27,7 @@ import java.io.File
     shortDescription = "Show and edit the C++ class hierarchy.",
     description = "Adds a 'Class Hierarchy' window: each C++ class under its namespace, expanding into its " +
         "direct bases and its members, or inverted into the classes derived from it. Classes come from the " +
-        "class record the RTTI analyzers or another source (the stabs import) write, else from typeinfo, " +
+        "class record the RTTI analyzers or another source (a debug-info import) write, else from typeinfo, " +
         "vtables or namespaces alone. Adds Rename Slot and Move Function into Class to the decompiler's " +
         "popup menu.",
     servicesRequired = [GoToService::class],

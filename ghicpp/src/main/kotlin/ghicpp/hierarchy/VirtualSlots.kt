@@ -2,7 +2,8 @@
 
 package ghicpp.hierarchy
 
-import ghicpp.*
+import ghicpp.ClassNaming
+import ghicpp.CxxAbi
 import ghicpp.abi.*
 import ghicpp.abi.gcc2.Gcc2Abi
 import ghicpp.abi.gcc2.Gcc2Plain
@@ -10,8 +11,10 @@ import ghicpp.abi.generic.PlainVtables
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.msvc.Msvc
 import ghicpp.abi.msvc.MsvcStructor
+import ghicpp.classStruct
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
+import ghicpp.isTrivialStub
 import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
@@ -234,7 +237,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
      * override's signature as its function now has it, named as it is, with `this` the table's class. Of
      * several overrides, the one whose function's signature has the surest source ([SourceType]), then the
      * signature most of them share, then the nearest, then the first class by name ([pickOverride]). A slot
-     * typed otherwise, by the stabs or by hand, stays. Returns how many slots it changed.
+     * typed otherwise, by the debug info or by hand, stays. Returns how many slots it changed.
      */
     fun typePureSlots(): Int {
         val found = mutableMapOf<VirtualSlot, MutableList<Override>>()
@@ -300,7 +303,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
 
     /**
      * Whether [slot] holds its ABI's pure virtual stub, typed as the stub is, taking nothing
-     * ([ghicpp.abi.VtableBuilder.addSlot]), or as [typePureSlots] typed it before: the stabs give a pure
+     * ([ghicpp.abi.VtableBuilder.addSlot]), or as [typePureSlots] typed it before: the debug info gives a pure
      * virtual they declare its `this`.
      */
     private fun holdsStub(slot: VirtualSlot): Boolean {
@@ -314,7 +317,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     /**
      * [slot]'s field, with the struct holding it: whatever struct is laid over its pointer, a vftable's own or
      * one edited by hand, where the field there is a function pointer. None where nothing such is laid, as over
-     * a gcc 2.x table the stabs type as a plain array.
+     * a gcc 2.x table the debug info types as a plain array.
      */
     private fun field(slot: VirtualSlot): Pair<Structure, DataTypeComponent>? {
         val pfn = pfn(slot) ?: return null
@@ -452,7 +455,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
 
 /** Types [this]'s pure virtual slots off their overrides ([VirtualSlots.typePureSlots]), counted to [sink]. */
 fun Program.typePureSlots(sink: DiagnosticSink) {
-    val typed = VirtualSlots(this, ClassHierarchy.of(this, ClassRecordSource.describedElsewhere(this))).typePureSlots()
+    val typed = VirtualSlots(this, ClassHierarchy.of(this)).typePureSlots()
     if (typed > 0) sink.debug("vftable-pure-slot-typed", count = typed.toLong())
 }
 
@@ -479,7 +482,7 @@ internal fun Program.slotDefinitionsOf(func: Function): Set<FunctionDefinition> 
 /** The fields of the laid vftables pointing at [func] or at a thunk to it. */
 private fun Program.slotFieldsOf(func: Function): List<DataTypeComponent> =
     (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).asSequence()
-        .flatMap { referenceManager.getReferencesTo(it).iterator().asSequence() }
+        .flatMap { referenceManager.getReferencesTo(it).seq }
         .mapNotNull { ref ->
             val table = listing.getDataContaining(ref.fromAddress)?.takeIf { it.dataType is Structure }
             val slot = table?.getPrimitiveAt(ref.fromAddress.subtract(table.address).toInt())

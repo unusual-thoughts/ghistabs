@@ -27,7 +27,7 @@ class ClassRecordSourceTest {
     }
 
     @Test
-    fun `a base recorded before its source was kept goes by the stabs' or RTTI's`() {
+    fun `a base recorded before its source was kept goes by the debug info's or RTTI's`() {
         val props = GProperties("record")
         val old = ClassHierarchyRecords(mapOf(3L to Entry(4, listOf(Base(1, null, false, Access.PUBLIC)))))
         GPropertiesFormat.encode(old, props)

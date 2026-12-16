@@ -42,6 +42,9 @@ import javax.swing.event.TreeExpansionEvent
 import javax.swing.event.TreeExpansionListener
 import javax.swing.tree.TreePath
 
+/** The window's help, a topic of the help this extension ships. */
+internal val CLASS_HIERARCHY_HELP = HelpLocation("GhiCpp", "GhiCpp_Class_Hierarchy")
+
 /**
  * The docked Class Hierarchy window: [ClassTreeRoot] over the current program, rebuilt off the
  * Swing thread when the program changes while the window shows. Double-click (or Enter) on a member
@@ -51,7 +54,7 @@ import javax.swing.tree.TreePath
  * symbol actions (Edit Function, …) work on them, and the Symbol Tree's own that suit a member are
  * here: Rename, Delete, Show References to, Set Primary, Pin.
  *
- * A [ClassRecordSource] tells another source's class record (the stabs import's) from the class pass's.
+ * A [ClassRecordSource] tells another source's class record (a debug-info import's) from the class pass's.
  *
  * Its toolbar ([addToolbarActions]) and popup actions ([addSelectionActions]) are in ClassActions.kt,
  * drag and drop in [ClassDnDHandler]. Below it here: going to and selecting nodes ([select], [openSelected]),
@@ -125,9 +128,10 @@ class ClassTree(plugin: Plugin) :
 
     /** The node a drop landed on, by its [steps], and the names of what was dropped, to show on the next rebuild. */
     private data class Reveal(val dest: List<Pair<String, Int>>, val names: List<String>)
+
     private var reveal: Reveal? = null
     private val builder = Executors.newSingleThreadExecutor {
-        Thread(it, "Stabs class hierarchy").apply {
+        Thread(it, "Class hierarchy").apply {
             isDaemon = true
         }
     }
@@ -138,7 +142,7 @@ class ClassTree(plugin: Plugin) :
 
     init {
         icon = CLASS_ICON
-        helpLocation = HelpLocation("Stabs", "Stabs_Class_Hierarchy")
+        helpLocation = CLASS_HIERARCHY_HELP
         addToToolbar()
         tool.addComponentProvider(this, false)
 
@@ -180,7 +184,7 @@ class ClassTree(plugin: Plugin) :
         program?.takeIf { isVisible }?.let { p ->
             status.text = "Reading classes…"
             builder.execute {
-                val result = runCatching { ClassHierarchy.of(p, ClassRecordSource.describedElsewhere(p)) }
+                val result = runCatching { ClassHierarchy.of(p) }
                 SwingUtilities.invokeLater {
                     if (gen != generation.get() || p !== program) return@invokeLater
                     result.onSuccess { show(p, it) }.onFailure {
@@ -339,14 +343,11 @@ fun GTreeNode.find(steps: List<Pair<String, Int>>): GTreeNode? =
 
 /** The status line under the tree: [hierarchy]'s classes counted by where they came from, then [staleNote]. */
 internal fun Program.statusLine(hierarchy: ClassHierarchy): String {
-    val byOrigin = hierarchy.classes.groupingBy { it.origin }.eachCount()
+    val bySource = hierarchy.classes.groupingBy { it.origin.source }.eachCount().entries.sortedByDescending { it.value }
     return buildString {
-        // By source: the stabs, else what the class's typeinfo, its vtable or, failing both, its
-        // namespace alone shows.
-        append(
-            Origin.entries.mapNotNull { origin -> byOrigin[origin]?.let { "$it ${origin.desc}" } }
-                .ifEmpty { listOf("no classes") }.joinToString(", "),
-        )
+        append(bySource.joinToString(", ") { (source, count) -> "$count from $source" }.ifEmpty { "no classes" })
+        val edited = hierarchy.classes.count { it.basesEdited }
+        if (edited > 0) append(", $edited edited by hand")
         val empty = hierarchy.classes.count(hierarchy::isEmpty)
         if (empty > 0) append(", $empty empty")
         staleNote()?.let { append(" ($it)") }
@@ -354,8 +355,8 @@ internal fun Program.statusLine(hierarchy: ClassHierarchy): String {
 }
 
 /**
- * The status line's caveat when [this]'s classes may be under-attributed. Another source but no record (stabs
- * imported before the record existed): its classes count as from typeinfo or vtables until it records them.
+ * The status line's caveat when [this]'s classes may be under-attributed. Another source but no record (debug
+ * info imported before the record existed): its classes count as from typeinfo or vtables until it records them.
  * RTTI but no record: analyzed before its class analyzer.
  */
 private fun Program.staleNote(): String? = if (areClassesRecorded()) {

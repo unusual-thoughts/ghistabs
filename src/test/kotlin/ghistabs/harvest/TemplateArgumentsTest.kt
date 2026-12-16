@@ -75,9 +75,10 @@ class TemplateArgumentsTest : AbstractGhidraHeadlessIntegrationTest() {
         harvestedName("Stack::Iter", struct(method("_ZN5StackIiLi4EE4IterC2Ev"))) mustBe "Stack<int,4>::Iter"
     }
 
-    @Test fun abbreviatedLeafIsNotAdopted() {
-        // `Ss` demangles to `std::string`, which is not `basic_string` with its arguments back.
-        harvestedName("basic_string", struct(method("_ZNSs5clearEv"))) mustBe "basic_string"
+    @Test fun abbreviatedLeafRegainsItsArguments() {
+        // Without standard replacements `Ss` demangles to `std::basic_string` with its arguments.
+        harvestedName("basic_string", struct(method("_ZNSs5clearEv"))) mustBe
+            "basic_string<char,std::char_traits<char>,std::allocator<char>>"
     }
 
     @Test fun plainClassIsUntouched() {

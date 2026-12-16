@@ -16,61 +16,57 @@ import kotlin.io.path.writeLines
 import kotlin.io.path.writeText
 
 /**
- * Javadoc for every module of a Ghidra install, off the `*-src.zip` each ships beside its jar, rather
- * than only the modules Ghidra's own `createJavadocs` takes in: those whose `build.gradle` applies
- * `gradle/javadoc.gradle`. The pages the install's own `docs/GhidraAPI_javadoc.zip` lacks are marked
+ * Javadoc for every module of a Ghidra install, built from the `*-src.zip` that each module ships beside
+ * its jar. Ghidra's own `createJavadocs` only takes in the modules whose `build.gradle` applies
+ * `gradle/javadoc.gradle`. The pages that the install's `docs/GhidraAPI_javadoc.zip` lacks are marked
  * unofficial ([unofficialPages]).
  */
 object GhidraJavadoc {
-    /** The JDK-only packages a few of Ghidra's GUI classes reach into. */
+    /** The JDK-only packages that a few of Ghidra's GUI classes use. */
     val ADD_EXPORTS = listOf("java.desktop/sun.awt=ALL-UNNAMED", "java.desktop/sun.swing=ALL-UNNAMED")
 
-    /** The stylesheets and scripts, from this build's resources, javadoc adds to every page. */
+    /** The stylesheets and scripts, from this build's resources, that javadoc adds to every page. */
     val STYLESHEETS = listOf("dark.css", "unofficial.css")
     const val PAGES_SCRIPT = "unofficial-pages.js"
     val SCRIPTS = listOf(PAGES_SCRIPT, "unofficial.js")
 
     /** Each source zip's module, as its path under `Ghidra/` names it: `Features/MicrosoftCodeAnalyzer`. */
-    fun sourceZips(install: Path): Map<Path, String> {
-        val ghidra = install.resolve("Ghidra")
-        return ghidra.walk().filter { it.name.endsWith("-src.zip") }.sorted()
+    fun sourceZips(install: Path): Map<Path, String> = install.resolve("Ghidra").let { ghidra ->
+        ghidra.walk().filter { it.name.endsWith("-src.zip") }.sorted()
             .associateWith { it.parent.parent.relativeTo(ghidra).invariantSeparatorsPathString }
     }
 
     /**
      * Every `.java` in [install]'s source zips into [into], and each one's module into [modules] as
-     * `path<TAB>module` lines. `module-info.java` is left out: the sources are documented unnamed.
+     * `path<TAB>module` lines. `module-info.java` is left out, since the sources are documented unnamed.
      */
-    fun extract(install: Path, into: Path, modules: Path) {
-        val lines = mutableListOf<String>()
-        for ((zip, module) in sourceZips(install)) {
+    fun extract(install: Path, into: Path, modules: Path) = modules.writeLines(
+        sourceZips(install).flatMap { (zip, module) ->
             ZipFile(zip.toFile()).use { z ->
-                for (entry in z.entries()) {
-                    if (entry.isDirectory || !entry.name.endsWith(".java") || entry.name.endsWith("module-info.java")) {
-                        continue
-                    }
-                    val to = into.resolve(entry.name).normalize()
-                    require(to.startsWith(into)) { "${entry.name} in $zip escapes $into" }
-                    to.parent.createDirectories()
-                    z.getInputStream(entry).use { input -> to.outputStream().use(input::copyTo) }
-                    lines += "${entry.name}\t$module"
-                }
+                z.entries().asSequence()
+                    .filter { !it.isDirectory && it.name.endsWith(".java") && !it.name.endsWith("module-info.java") }
+                    .map { entry ->
+                        val to = into.resolve(entry.name).normalize()
+                        require(to.startsWith(into)) { "${entry.name} in $zip escapes $into" }
+                        to.parent.createDirectories()
+                        z.getInputStream(entry).use { input -> to.outputStream().use(input::copyTo) }
+                        "${entry.name}\t$module"
+                    }.toList()
             }
-        }
-        modules.writeLines(lines)
-    }
+        },
+    )
 
     /** The page paths, from the doc root, of [zip]'s `api/` javadoc: Ghidra's published API. */
     fun officialPages(zip: Path): Set<String> = ZipFile(zip.toFile()).use { z ->
         z.entries().asSequence().map { it.name }
             .filter { it.startsWith("api/") && it.endsWith(".html") }
-            .mapTo(mutableSetOf()) { it.removePrefix("api/") }
+            .map { it.removePrefix("api/") }.toSet()
     }
 
     /**
-     * The source file a class or package page documents, by the page's path from the doc root:
-     * `a/b/Outer.Inner.html` is `a/b/Outer.java`, and a `package-summary.html` its directory. Null
-     * for any other page: the indexes, trees and uses.
+     * The source file that a class or package page documents, by the page's path from the doc root.
+     * `a/b/Outer.Inner.html` documents `a/b/Outer.java`, and a `package-summary.html` documents its
+     * directory. Any other page documents no source: the indexes, trees and uses.
      */
     fun sourceOf(page: String): String? {
         val dir = page.substringBeforeLast('/', "")
@@ -84,31 +80,24 @@ object GhidraJavadoc {
     }
 
     /**
-     * The class and package pages under [api] that [official] lacks, each to its module off [modules]
-     * (several, for a package split across modules), keyed as `unofficial.js` looks them up: the
-     * path from the doc root without `.html`.
+     * The class and package pages under [api] that [official] lacks, each with its module from [modules].
+     * A package split across modules names them all. Pages are keyed the way `unofficial.js` looks them
+     * up, by their path from the doc root without `.html`.
      */
     fun unofficialPages(api: Path, official: Set<String>, modules: Map<String, String>): Map<String, String> {
         val byDir = modules.entries.groupBy({ it.key.substringBeforeLast('/') + "/" }, { it.value })
+            .mapValues { (_, dirModules) -> dirModules.distinct().sorted().joinToString(", ") }
         return api.walk().filter { it.isRegularFile() && it.name.endsWith(".html") }
             .map { it.relativeTo(api).invariantSeparatorsPathString }
-            .filter { it !in official }
+            .filterNot { it in official }
             .mapNotNull { page ->
-                val source = sourceOf(page) ?: return@mapNotNull null
-                val module = if (source.endsWith(
-                        "/",
-                    )
-                ) {
-                    byDir[source]?.distinct()?.sorted()?.joinToString(", ")
-                } else {
-                    modules[source]
-                }
-                module?.let { page.removeSuffix(".html") to it }
+                sourceOf(page)?.let { if (it.endsWith('/')) byDir[it] else modules[it] }
+                    ?.let { page.removeSuffix(".html") to it }
             }
             .toMap(sortedMapOf())
     }
 
-    /** [pages] as the `window.ghidraUnofficial` [PAGES_SCRIPT] defines, each module named once. */
+    /** [pages] as the `window.ghidraUnofficial` that [PAGES_SCRIPT] defines, each module named once. */
     fun pagesScript(pages: Map<String, String>): String {
         val modules = pages.values.distinct().sorted()
         val index = modules.withIndex().associate { (i, m) -> m to i }
@@ -121,7 +110,7 @@ object GhidraJavadoc {
         }
     }
 
-    /** After javadoc ran: the real [PAGES_SCRIPT] over the stand-in it copied. */
+    /** Writes the real [PAGES_SCRIPT] over the stand-in that javadoc copied. */
     fun markUnofficial(api: Path, officialZip: Path, modules: Path) {
         val official = if (officialZip.exists()) officialPages(officialZip) else emptySet()
         val byFile = modules.readLines().associate { it.substringBefore('\t') to it.substringAfter('\t') }

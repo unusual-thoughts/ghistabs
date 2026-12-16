@@ -121,7 +121,7 @@ class VtableVirtualBaseIntegrationTest : AbstractGhidraHeadlessIntegrationTest()
         layRtti(vbaseOffset = 16)
         val program = builder.program
         val derived = program.runTransaction {
-            for (sym in program.symbolTable.symbolIterator.iterator().asSequence().toList()) {
+            for (sym in program.symbolTable.symbolIterator.seq.toList()) {
                 if (sym.name.startsWith("_Z")) program.applyDemangling(sym.address, sym.name)
             }
             fun struct(name: String, size: Int, vararg ints: Pair<Int, String>) = program.dataTypeManager.addDataType(
@@ -154,7 +154,7 @@ class VtableVirtualBaseIntegrationTest : AbstractGhidraHeadlessIntegrationTest()
         val program = builder.program
         val ctx = program.defaultContext()
         program.runTransaction {
-            for (sym in program.symbolTable.symbolIterator.iterator().asSequence().toList()) {
+            for (sym in program.symbolTable.symbolIterator.seq.toList()) {
                 if (sym.name.startsWith("_Z")) program.applyDemangling(sym.address, sym.name)
             }
             program.dataTypeManager.addDataType(

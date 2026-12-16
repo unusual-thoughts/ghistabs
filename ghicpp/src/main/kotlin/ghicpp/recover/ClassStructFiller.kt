@@ -17,13 +17,13 @@ import ghidrakt.diagnose.DiagnosticSink
 /**
  * Fills each class struct a class pass sized but left empty, off what the pass knows of the class: each
  * non-virtual base at its offset, then a `{vfptr}` at each of its vptrs, typed to that vftable's struct. A
- * vptr inside a base subobject replaces the base's, which is split around it as [BaseSplitter] splits a
- * stabs class's primary base. In between, the virtual bases ([VirtualBasePass]), so their vptrs split them
+ * vptr inside a base subobject replaces the base's, which is split around it as [BaseSplitter] splits an
+ * imported class's primary base. In between, the virtual bases ([VirtualBasePass]), so their vptrs split them
  * too. A vftable no analysis typed gets a struct, a slot per function, as `RecoverClassesFromRTTIScript`
  * makes one. Bases go first, so a class embeds its bases filled: a base with virtual bases as its
  * non-virtual part alone, its "self-base", which the deriving class's own virtual bases follow.
  *
- * The split is [VfptrModel.SPLIT_BASE]'s, as for the stabs import. Under [VfptrModel.INHERITED] a base
+ * The split is [VfptrModel.SPLIT_BASE]'s, as for the debug-info import. Under [VfptrModel.INHERITED] a base
  * subobject keeps its own `{vfptr}`, typed to the base's vftable, and the class adds one only where no
  * base holds its vptr.
  */
@@ -61,7 +61,7 @@ class ClassStructFiller(
     private fun ClassDecl.fillStruct(store: Stores): Boolean {
         val ns = ns?.toClass() ?: return false
         val struct = program.classStruct(ns) ?: return false
-        // Any struct with fields is another's, the stabs import's, the script's, a PDB's, or an earlier pass's.
+        // Any struct with fields is another's, the debug-info import's, the script's, a PDB's, or an earlier pass's.
         if (struct.numDefinedComponents > 0 || struct.isZeroLength) return false.also { struct.fillData(store) }
         val bases = bases.filterNot { it.isVirtual }
         for (base in bases) struct.placeBase(base, bases, ns)

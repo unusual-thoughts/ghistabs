@@ -1,6 +1,6 @@
 package ghicpp
 
-// C++ qualified names as plain strings, as gcc writes them demangled in stabs. These split a name into its
+// C++ qualified names as plain strings, as gcc writes them demangled in its debug info. These split a name into its
 // namespace and class segments, take a template's name and arguments apart, and give template arguments one
 // spelling. None of it needs Ghidra.
 
@@ -63,3 +63,18 @@ private val TEMPLATE_PUNCT = Regex("""\s*([<>,])\s*""")
  * like `short unsigned int` keep their spaces).
  */
 fun canonTemplateName(name: String): String = TEMPLATE_PUNCT.replace(name.trim()) { it.groupValues[1] }
+
+/**
+ * This qualified name as Ghidra's GNU demangler spells it, whatever spelled it: no space nor underscore around a
+ * template's `<`, `>` and `,`, and no suffix on an integer argument. DWARF names a template `A<B, 24>`, and Ghidra
+ * makes that `A<B,_24>` in a symbol name, where the demangler writes `A<B,24u>`. Ghidra names an anonymous
+ * namespace from DWARF by its offset, `anon_unknown.dwarf_1c6448`, where the demangler writes
+ * `(anonymous_namespace)`. A key to compare names by: it loses what tells `24` from `24u`, and one anonymous
+ * namespace from another.
+ */
+val String.spelled: String get() =
+    replace(SPACING, "$1").replace(INTEGER_SUFFIX, "$1").replace(DWARF_ANONYMOUS, "(anonymous_namespace)")
+
+private val SPACING = Regex("([,<>])[ _]+|[ _]+(?=[,>])")
+private val INTEGER_SUFFIX = Regex("""\b(\d+)(?:[uU][lL]{0,2}|[lL]{1,2})\b""")
+private val DWARF_ANONYMOUS = Regex("""\banon_unknown\.dwarf_\p{XDigit}+\b""")

@@ -1,6 +1,7 @@
 package ghicpp.abi.itanium
 
 import ghicpp.ClassNaming
+import ghidrakt.*
 import ghidrakt.test.mustBe
 import ghistabs.integration.FeatureFixtureTest
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -23,7 +24,7 @@ class TypeinfoReaderIntegrationTest : FeatureFixtureTest() {
 
     // Read off each fixture's own program: a lazy would keep the first fixture's addresses.
     val ztis get() =
-        program.symbolTable.symbolIterator.iterator().asSequence()
+        program.symbolTable.symbolIterator.seq
             .filter { it.isTypeinfo }
             .mapNotNull { Itanium.typeinfoClassOf(it.name)?.to(it.address) }
             .toMap()
