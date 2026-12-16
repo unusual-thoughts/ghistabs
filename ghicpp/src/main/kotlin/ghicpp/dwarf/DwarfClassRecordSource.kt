@@ -6,9 +6,11 @@ import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
 import ghicpp.ClassRecordSource
 import ghicpp.MemberAttrs
+import ghidra.app.util.bin.format.dwarf.DWARFImportOptions
 import ghidra.app.util.bin.format.dwarf.DWARFProgram
 import ghidra.app.util.bin.format.dwarf.sectionprovider.BaseSectionProvider
 import ghidra.app.util.bin.format.dwarf.sectionprovider.CompressedSectionProvider
+import ghidra.app.util.bin.format.dwarf.sectionprovider.DWARFSectionId
 import ghidra.app.util.bin.format.dwarf.sectionprovider.DWARFSectionProviderFactory
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
@@ -34,7 +36,7 @@ class DwarfClassRecordSource : ClassRecordSource {
      */
     private val Program.hasDwarfSections
         get() = CompressedSectionProvider(BaseSectionProvider(this)).use {
-            it.hasSection(*MINIMAL_DWARF_SECTIONS)
+            it.hasSection(*DWARFSectionId.MINIMAL_DWARF_SECTIONS)
         }
 
     override fun missingRecordHint(program: Program) =
@@ -82,7 +84,7 @@ class DwarfClassRecordSource : ClassRecordSource {
         fun Program.recordDwarfClasses(monitor: TaskMonitor): Count {
             // Null when the DWARF a stripped binary's build id or debug link names is nowhere to be found.
             val sections = DWARFSectionProviderFactory.createSectionProviderFor(this, monitor)
-            val count = sections?.let { dwarfProgram(it, monitor) }?.use { prog ->
+            val count = sections?.let { DWARFProgram(this, DWARFImportOptions(), it) }?.use { prog ->
                 prog.init(monitor)
                 DwarfClassReader(prog).run {
                     val old = readClassRecord().orEmpty()
