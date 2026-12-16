@@ -155,11 +155,13 @@ private val SUBSTITUTION = Regex("S([0-9A-Z]*)_")
 internal fun constructionVtableName(derived: String, offset: Long, base: String): String? {
     fun demangled(type: String) =
         Demangler.of(Itanium.TYPEINFO_NAME_PREFIX + type)?.originalDemangled?.substringAfter(" for ")
+
     val want = "construction vtable for ${demangled(base) ?: return null}-in-${demangled(derived) ?: return null}"
     fun renumbered(by: Int) = SUBSTITUTION.replace(base) { ref ->
         val index = ref.groupValues[1].let { if (it.isEmpty()) 0 else it.toInt(36) + 1 } + by
         if (index == 0) "S_" else "S${(index - 1).toString(36).uppercase()}_"
     }
+
     val shifts = if (SUBSTITUTION.containsMatchIn(base)) 0..derived.length else 0..0
     return shifts.asSequence()
         .map { "${Itanium.CONSTRUCTION_VTABLE_PREFIX}$derived${offset}_${renumbered(it)}" }
