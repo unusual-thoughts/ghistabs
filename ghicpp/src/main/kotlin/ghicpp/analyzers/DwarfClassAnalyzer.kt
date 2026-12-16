@@ -1,8 +1,8 @@
 package ghicpp.analyzers
 
 import ghicpp.dwarf.DwarfClassRecordSource
-import ghicpp.dwarf.dwarfClassesRecorded
-import ghicpp.dwarf.recordDwarfClasses
+import ghicpp.dwarf.DwarfClassRecordSource.dwarfClassesRecorded
+import ghicpp.dwarf.DwarfClassRecordSource.recordDwarfClasses
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
 import ghidra.app.services.AnalyzerType
