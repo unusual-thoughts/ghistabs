@@ -34,6 +34,6 @@ fun Program.splitOffTailJumpTarget(addr: Address): Function? {
         ?.intersect(outer.body)
         ?.takeUnless { it.isEmpty || it.contains(outer.entryPoint) }
         ?: return null
-    outer.setBody(outer.body.subtract(body))
+    outer.body = outer.body.subtract(body)
     return functionManager.createFunction(null, addr, body, SourceType.ANALYSIS)
 }
