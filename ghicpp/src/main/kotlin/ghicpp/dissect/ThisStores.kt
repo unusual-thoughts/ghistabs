@@ -63,6 +63,7 @@ val List<VptrStore>.classes: Set<ClassDecl> get() = own.mapTo(mutableSetOf()) { 
 val List<ObjectCall>.callees: Set<Function> get() = mapTo(mutableSetOf()) { it.callee }
 
 private typealias AllDissections = Map<Function, DissectionCache.Dissection>
+
 private fun AllDissections.storesTable(f: Function, cls: ClassDecl) = this[f]?.vptrStores?.any { it.cls == cls } == true
 
 /**

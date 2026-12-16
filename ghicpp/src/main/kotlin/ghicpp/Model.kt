@@ -266,6 +266,7 @@ data class MemberAttrs(
     }
 
     override fun isPrivate() = false
+
     companion object {
         const val MEMBERS = "Stabs Member Attributes"
 

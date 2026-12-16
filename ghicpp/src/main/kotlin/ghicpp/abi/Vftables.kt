@@ -54,7 +54,7 @@ fun Program.vftableStructAt(label: Symbol): Structure? {
         else -> return null
     }
     val ns = label.parentNamespace
-    val count = symbolTable.getSymbols(ns).iterator().asSequence().count { ClassNaming.isClassVftableLabel(it.name) }
+    val count = symbolTable.getSymbols(ns).seq.count { ClassNaming.isClassVftableLabel(it.name) }
     val category = ClassNaming.vftableCategory(ns)
     // The leaf may spell the class otherwise than the namespace does, so the name is matched as a suffix.
     val suffix = ClassNaming.vftableName(category.at("_${ClassNaming.VFTABLE}"), 0, count, base)
@@ -110,10 +110,10 @@ internal fun Program.slotPointers(vftable: Address): List<Address> {
  * as when Up is only ever built as a base.
  */
 internal fun Program.constructionSlotTargets(ns: Namespace): Set<Address> =
-    symbolTable.getChildren(ns.parentNamespace.symbol).iterator().asSequence()
+    symbolTable.getChildren(ns.parentNamespace.symbol).seq
         .filter { it.symbolType == SymbolType.NAMESPACE && it.name.startsWith("${ns.name}$CONSTRUCTION_INFIX") }
         .mapNotNull { it.`object` as? Namespace }
-        .flatMap { symbolTable.getSymbols(it).iterator().asSequence() }
+        .flatMap { symbolTable.getSymbols(it).seq }
         .filter { ClassNaming.isVftableLabel(it.name) }
         .flatMapTo(HashSet()) { slotTargets(it.address) }
 
@@ -122,10 +122,9 @@ internal fun Program.slotTargets(vftable: Address): Sequence<Address> =
     slotPointers(vftable).asSequence().mapNotNull { runCatching { pointerAt(it) }.getOrNull() }
 
 /** Where each of [ns]'s vftables sits: the primary and every `internal_vftable`, or each `vftable_for_<Base>`. */
-internal fun Program.vftablesOf(ns: Namespace): Sequence<Pair<Address, String>> =
-    symbolTable.getSymbols(ns).iterator().asSequence()
-        .filter { ClassNaming.isClassVftableLabel(it.name) }
-        .map { it.address to it.name }
+internal fun Program.vftablesOf(ns: Namespace): Sequence<Pair<Address, String>> = symbolTable.getSymbols(ns).seq
+    .filter { ClassNaming.isClassVftableLabel(it.name) }
+    .map { it.address to it.name }
 
 /** The composite laid at [at], within another (an Itanium `_ZTV`) or not. */
 private fun Program.laidAt(at: Address): Data? {

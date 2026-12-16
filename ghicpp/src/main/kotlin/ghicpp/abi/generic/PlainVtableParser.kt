@@ -506,12 +506,12 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
     }
 
     /** The classes of the plain `vftable` labels: the primary first, then its secondaries by their offsets. */
-    private fun readClasses(): List<PlainClass> = symbols.getSymbols(ClassNaming.VFTABLE).iterator().asSequence()
+    private fun readClasses(): List<PlainClass> = symbols.getSymbols(ClassNaming.VFTABLE).seq
         .filter { it.isPlain() }
         .groupBy { it.parentNamespace.id }
         .values.map { labels ->
             val ns = labels.first().parentNamespace
-            val secondaries = symbols.getSymbols(ns).iterator().asSequence()
+            val secondaries = symbols.getSymbols(ns).seq
                 .mapNotNull { sym -> ClassNaming.plainSubobjectOffset(sym.name)?.let { it to sym } }
                 .sortedBy { it.first }.map { it.second }
             PlainClass(ns, (labels + secondaries).map { PlainVtables.recordAt(program, it.address) })
@@ -564,7 +564,7 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         if (symbols.getSymbols(address).any { CxxAbi.ofVtableSymbol(it.name) != null }) return false
         val meta = runCatching { symbols.getSymbols(address - ptr) }.getOrNull().orEmpty()
         return meta.none { it.name == Msvc.VFTABLE_META_PTR } &&
-            symbols.getSymbols(parentNamespace).iterator().asSequence().none { it.name in RTTI_LABELS }
+            symbols.getSymbols(parentNamespace).seq.none { it.name in RTTI_LABELS }
     }
 
     /** Each function a slot holds, and the classes whose tables hold it. */

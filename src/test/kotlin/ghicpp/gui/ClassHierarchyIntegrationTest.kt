@@ -426,7 +426,7 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
     fun `member attributes are recorded with the class pass off`(fixture: String) {
         load(fixture) { buildClasses = false }
         // Circle::name, by whichever symbol spells it: `_ZNK6Circle4nameEv`, `name__C6Circle`, demangled.
-        val name = program.symbolTable.getAllSymbols(true).iterator().asSequence()
+        val name = program.symbolTable.getAllSymbols(true).seq
             .filter { it.getName(true).let { n -> "Circle" in n && "name" in n } }
             .firstNotNullOfOrNull { program.memberAttrs(it.address) }
         name mustBe MemberAttrs(Access.PUBLIC, VirtKind.VIRTUAL, isConst = true, source = SourceType.IMPORTED)
