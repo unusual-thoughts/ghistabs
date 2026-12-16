@@ -281,6 +281,7 @@ class MemberObjectPass(
                     it !in found.roles && it !in taken && it.takesThis()
                 }
             }.toSet()
+
             val base = NonPolymorphicClass()
             base.ctors += ctors.atZero { it.firstOrNull() }.ifEmpty { return null }
             base.dtors += dtors.atZero { it.lastOrNull() }.ifEmpty { return null }

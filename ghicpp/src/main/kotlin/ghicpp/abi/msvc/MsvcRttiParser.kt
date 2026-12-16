@@ -134,6 +134,7 @@ class MsvcRttiParser(private val program: Program, sink: DiagnosticSink) :
         fun ClassDecl.tables() = vftables.mapNotNull { r ->
             r.vfptrOffset(program)?.let { it to r.slots(program).size }
         }
+
         val at = vbases.takeIf { all -> all.none { it.cls.vbptrs.isNotEmpty() } }
             ?.let { all -> vbaseOffsetsByVftables(all.map { it.cls.tables() }, tables()) }
         val source = if (at != null) SourceType.ANALYSIS else SourceType.DEFAULT

@@ -115,6 +115,7 @@ class ClassTree(plugin: Plugin) :
 
     /** The node a drop landed on, by its [steps], and the names of what was dropped, to show on the next rebuild. */
     private data class Reveal(val dest: List<Pair<String, Int>>, val names: List<String>)
+
     private var reveal: Reveal? = null
     private val builder = Executors.newSingleThreadExecutor {
         Thread(it, "Class hierarchy").apply {

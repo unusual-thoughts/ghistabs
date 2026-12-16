@@ -40,6 +40,7 @@ data class PotentialVtable(val addr: Address, val slots: List<Address>, val refs
         pointers.map { (_, dst) -> dst },
         pointers.first().refs,
     )
+
     val range get() = AddressRangeImpl(addr, (slots.size * addr.pointerSize).toLong())
 }
 
