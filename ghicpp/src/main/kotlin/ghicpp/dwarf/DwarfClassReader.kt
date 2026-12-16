@@ -5,7 +5,10 @@ import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.writeMember
 import ghidra.app.util.bin.format.dwarf.*
 import ghidra.app.util.bin.format.dwarf.DWARFTag.*
-import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.*
+import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.DW_AT_accessibility
+import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.DW_AT_data_member_location
+import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.DW_AT_declaration
+import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.DW_AT_virtuality
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypePath
 import ghidra.program.model.data.Structure
