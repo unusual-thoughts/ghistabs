@@ -4,10 +4,11 @@
 CI runs integrationTest with -PignoreBaselines=true, so a counter that leaves its committed
 baseline does not stop the tests; it writes a shifted copy under build/test-output/shifted-baselines/,
 and the job's last step fails on it instead. This compares each shifted copy with the committed file
-it shifted from and prints, as Markdown, one table per fixture or scorecard case: counter, committed
-value, new value, delta, the delta led by ✅ or ❌ where the counter has a better direction (a
-scorecard's -tp up, its -fp or -fn down, an import counter that names what it degrades down), and for
-a scorecard, as extra columns on each attribute's first row, its precision and recall old → new.
+it shifted from and prints, as Markdown, one table per fixture or scorecard case, marking a move with
+✅ or ❌ where the counter has a better direction (a scorecard's -tp up, its -fp or -fn down, an import
+counter that names what it degrades down). An import table has a row per counter: committed value, new
+value, delta. A scorecard table has a row per attribute: its TP, FP and FN, precision and recall, each
+cell `committed ±change ✅`, the change in points for a percentage.
 With no shifted baselines it prints a one-line all-clear.
 
 With --since REF it compares committed baselines instead: each baseline file at REF against the same file
@@ -144,19 +145,49 @@ def fmt_pct(x):
     return "—" if x is None else f"{100 * x:.1f}%"
 
 
-def fmt_pts(old, new):
-    """The change in percentage points, coloured: precision and recall are better higher."""
-    if old is None or new is None:
-        return ""
-    if abs(new - old) < 5e-4:
-        return "0"
-    d = 100 * (new - old)
-    return f"{marker(d)} {'+' if d > 0 else ''}{d:.1f} pts"
-
-
 def fmt_ratio_move(old, new):
-    pts = fmt_pts(old, new)
-    return f"{fmt_pct(old)} → {fmt_pct(new)}" + (f" ({pts})" if pts else "")
+    """`old ±points ✅`: precision and recall are better higher; the old value alone when it held."""
+    if old is None or new is None:
+        return fmt_pct(old if new is None else new)
+    d = 100 * (new - old)
+    if abs(d) < 0.05:
+        return fmt_pct(old)
+    return f"{fmt_pct(old)} {d:+.1f} {marker(d)}"
+
+
+def fmt_count(name, old, new):
+    """A scorecard counter as `old ±delta ✅`, the old value alone when it held."""
+    if old is None and new is None:
+        return "—"
+    if old is None:
+        return f"new {new[0]}"
+    if new is None:
+        return f"{old[0]} removed"
+    d = new[0] - old[0]
+    if d == 0:
+        return f"{old[0]}"
+    return f"{old[0]} {d:+d} {marker(direction(name, old, new) * ((d > 0) - (d < 0)))}"
+
+
+SCORE_KINDS = ("tp", "fp", "fn")
+
+
+def render_scorecard(f):
+    """A scorecard's moved counters: one row per attribute, its TP, FP and FN, precision and recall in columns;
+    a counter that is no attribute's after the table, one per line."""
+    pr = {attr: rest for attr, *rest in precision_recall(f.committed, f.shifted, f.rows)}
+    lines = []
+    if pr:
+        lines += ["| Attribute | TP | FP | FN | Precision | Recall |", "|---|---:|---:|---:|---:|---:|"]
+        for attr, (p0, p1, r0, r1) in pr.items():
+            cells = [fmt_count(f"{attr}-{k}", f.committed.get(f"{attr}-{k}"), f.shifted.get(f"{attr}-{k}"))
+                     for k in SCORE_KINDS]
+            lines.append(f"| `{attr}` | {' | '.join(cells)} | {fmt_ratio_move(p0, p1)} | {fmt_ratio_move(r0, r1)} |")
+    others = [(n, o, w) for n, o, w in f.rows if not n.endswith(tuple(f"-{k}" for k in SCORE_KINDS))]
+    if others:
+        lines += [""] if lines else []
+        lines += [f"- `{n}`: {fmt_count(n, o, w)}" for n, o, w in others]
+    return lines
 
 
 def precision_recall(committed, shifted, rows):
@@ -353,7 +384,7 @@ def render(found, artifact=None, patch=None, since=None, max_instances=MAX_INSTA
     where = f"**{len(moved)}** baseline{'s' if len(moved) != 1 else ''}"
     if since:
         lines += ["", f"{what} moved in {where} committed since `{since}`. "
-                  "The Committed column is the value there, New the one committed now."]
+                  "In an import table, Committed is the value there and New the one committed now."]
     else:
         lines += ["", f"{what} moved in {where}. The job fails on them once the rest of it has run."]
     if artifact:
@@ -361,13 +392,19 @@ def render(found, artifact=None, patch=None, since=None, max_instances=MAX_INSTA
     if patch:
         lines.append(f"To commit them, download the `{patch}` artifact and run `git apply {PATCH_NAME}` "
                      "at the repository root.")
-    lines.append(f"{GOOD} marks a move for the better, {BAD} one for the worse.")
+    lines.append(f"{GOOD} marks a move for the better, {BAD} one for the worse. A scorecard cell is the committed "
+                 "value and its change, in points for a percentage.")
     for f in moved:
         any_targets = any(fmt_targets(o, n) for _, o, n in f.rows)
         pr = {attr: rest for attr, *rest in precision_recall(f.committed, f.shifted, f.rows)}
         lines += ["", f"### {f.kind}: `{f.label}`", ""]
         if not f.rows:
             lines += ["No counter moved.", "", *render_instances(f, max_instances, "in the PR's diff" if since else "in the patch")]
+            continue
+        if f.kind == "Scorecard":
+            lines += render_scorecard(f)
+            if f.added or f.removed:
+                lines += ["", *render_instances(f, max_instances, "in the PR's diff" if since else "in the patch")]
             continue
         header = "| Counter | Committed | New | Δ |" + (" Precision | Recall |" if pr else "") \
             + (" What moved |" if any_targets else "")
