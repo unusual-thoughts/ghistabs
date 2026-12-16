@@ -10,6 +10,10 @@ scorecard's -tp up, its -fp or -fn down, an import counter that names what it de
 a scorecard, as extra columns on each attribute's first row, its precision and recall old → new.
 With no shifted baselines it prints a one-line all-clear.
 
+With --since REF it compares committed baselines instead: each baseline file at REF against the same file
+in the working tree, so on a PR's merge commit (REF = HEAD^1, the base) it shows the baseline shifts the PR
+commits, whatever integrationTest wrote. CI posts that as one PR comment, updated on each run.
+
 Two layouts:
   * stabs import baselines: <root>/build/test-output/shifted-baselines/<fixture>-baseline.json against
     <root>/src/test/resources/baselines/, counters as {"counters": {name: {"min", "max", "degrades"}}}.
@@ -20,17 +24,21 @@ Two layouts:
     does; the summary lists them under its table, and the patch carries both files.
 
 Usage: baseline_summary.py [repo-root] [--artifact NAME] [--summary FILE] [--output FILE]
-                           [--patch DIR [--patch-artifact NAME]]
+                           [--patch DIR [--patch-artifact NAME]] [--since REF]
   --summary  append the Markdown there (CI passes $GITHUB_STEP_SUMMARY) instead of printing it
   --output   append `moved=<count>` there (CI passes $GITHUB_OUTPUT), so a later step can fail the job
   --patch    when a counter moved, write shifted-baselines.diff in DIR: every moved baseline's committed
              file turned into its shifted copy, ready for `git apply` at the repository root
+  --since    compare the baselines at git revision REF with the working tree's, not with shifted copies;
+             takes neither --artifact nor --patch
+  --comment  also write the Markdown to FILE, with fewer instances listed or cut short to fit a PR comment
 With --summary, it also prints one `::warning` workflow command per moved baseline, which GitHub shows
 as an annotation on the run and the PR.
 """
 import argparse
 import difflib
 import json
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -44,12 +52,21 @@ PATCH_NAME = "shifted-baselines.diff"
 MAX_TARGETS = 6
 # How many scorecard instances that came or went to list per case before eliding the rest.
 MAX_INSTANCES = 100
+# A GitHub comment's limit is 65536 characters; this leaves room for the marker the workflow adds.
+COMMENT_LIMIT = 65000
 
 
 def load(path):
     try:
-        return json.loads(path.read_text())
-    except (OSError, ValueError):
+        return parse(path.read_text())
+    except OSError:
+        return None
+
+
+def parse(text):
+    try:
+        return json.loads(text) if text is not None else None
+    except ValueError:
         return None
 
 
@@ -183,9 +200,13 @@ def moves(committed, shifted):
 
 def load_lines(path):
     try:
-        return [line for line in path.read_text().splitlines() if line]
+        return split_lines(path.read_text())
     except OSError:
         return []
+
+
+def split_lines(text):
+    return [line for line in (text or "").splitlines() if line]
 
 
 @dataclass
@@ -235,6 +256,61 @@ def collect(root):
     return found
 
 
+def git(root, *args):
+    return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True).stdout
+
+
+def show(root, ref, path):
+    """The text of path at git revision ref, or None when it has no such file."""
+    try:
+        return git(root, "show", f"{ref}:{path.as_posix()}")
+    except subprocess.CalledProcessError:
+        return None
+
+
+def read(path):
+    try:
+        return path.read_text()
+    except OSError:
+        return None
+
+
+def collect_since(root, ref):
+    """[Found] for every baseline that differs between git revision ref and the working tree.
+
+    A baseline the working tree lacks compares with nothing, so all its counters read as removed; one
+    that ref lacks reads as all new.
+    """
+    changed = git(root, "diff", "--name-only", "--no-renames", ref, "--",
+                  STABS_BASELINES.as_posix(), SCORECARD_BASELINES.as_posix()).splitlines()
+    stabs, cases = set(), set()
+    for name in map(Path, changed):
+        if name.parent == STABS_BASELINES and name.suffix == ".json":
+            stabs.add(name)
+        elif name.parent == SCORECARD_BASELINES:
+            if name.name.endswith(".instances.txt"):
+                cases.add(name.name.removesuffix(".instances.txt"))
+            elif name.suffix == ".json":
+                cases.add(name.stem)
+    found = []
+    for base in sorted(stabs):
+        label = base.name.removesuffix("-baseline.json").removesuffix(".json")
+        committed = stabs_counters(parse(show(root, ref, base)))
+        shifted = stabs_counters(parse(read(root / base)))
+        found.append(Found("Import baseline", label, moves(committed, shifted), committed, shifted, base, root / base))
+    for case in sorted(cases):
+        base = SCORECARD_BASELINES / f"{case}.json"
+        committed = scorecard_counters(parse(show(root, ref, base)))
+        shifted = scorecard_counters(parse(read(root / base)))
+        base_instances = SCORECARD_BASELINES / f"{case}.instances.txt"
+        was = split_lines(show(root, ref, base_instances))
+        now = split_lines(read(root / base_instances))
+        found.append(Found("Scorecard", case, moves(committed, shifted), committed, shifted, base, root / base,
+                           tuple(sorted(set(now) - set(was))), tuple(sorted(set(was) - set(now))),
+                           base_instances, root / base_instances))
+    return found
+
+
 def patch_text(root, found):
     """A unified diff, from each committed baseline to its shifted copy, that `git apply` takes."""
     out = []
@@ -258,20 +334,28 @@ def patch_text(root, found):
     return "".join(out)
 
 
-def render(found, artifact=None, patch=None):
-    lines = ["## Baseline counters"]
+def render(found, artifact=None, patch=None, since=None, max_instances=MAX_INSTANCES):
+    """The Markdown summary; with since, of the shifts committed since that revision, which fail nothing."""
+    lines = ["## Committed baseline shifts" if since else "## Baseline counters"]
     moved = [f for f in found if f.moved]
     if not moved:
-        lines += ["", "No baseline counter moved." if not found else
-                  "Shifted baselines were written, but no counter differs from the committed ones."]
+        if since:
+            lines += ["", f"No committed baseline counter moved since `{since}`."]
+        else:
+            lines += ["", "No baseline counter moved." if not found else
+                      "Shifted baselines were written, but no counter differs from the committed ones."]
         return "\n".join(lines) + "\n"
     total = sum(len(f.rows) for f in moved)
     instances = sum(len(f.added) + len(f.removed) for f in moved)
     what = f"**{total}** counter{'s' if total != 1 else ''}"
     if instances:
         what += f" and **{instances}** scorecard instance{'s' if instances != 1 else ''}"
-    lines += ["", f"{what} moved in **{len(moved)}** "
-              f"baseline{'s' if len(moved) != 1 else ''}. The job fails on them once the rest of it has run."]
+    where = f"**{len(moved)}** baseline{'s' if len(moved) != 1 else ''}"
+    if since:
+        lines += ["", f"{what} moved in {where} committed since `{since}`. "
+                  "The Committed column is the value there, New the one committed now."]
+    else:
+        lines += ["", f"{what} moved in {where}. The job fails on them once the rest of it has run."]
     if artifact:
         lines.append(f"The new baselines are in the `{artifact}` artifact.")
     if patch:
@@ -283,7 +367,7 @@ def render(found, artifact=None, patch=None):
         pr = {attr: rest for attr, *rest in precision_recall(f.committed, f.shifted, f.rows)}
         lines += ["", f"### {f.kind}: `{f.label}`", ""]
         if not f.rows:
-            lines += ["No counter moved.", "", *render_instances(f)]
+            lines += ["No counter moved.", "", *render_instances(f, max_instances, "in the PR's diff" if since else "in the patch")]
             continue
         header = "| Counter | Committed | New | Δ |" + (" Precision | Recall |" if pr else "") \
             + (" What moved |" if any_targets else "")
@@ -302,22 +386,35 @@ def render(found, artifact=None, patch=None):
                     row += " | |"
             lines.append(row + (f" {fmt_targets(old, new)} |" if any_targets else ""))
         if f.added or f.removed:
-            lines += ["", *render_instances(f)]
+            lines += ["", *render_instances(f, max_instances, "in the PR's diff" if since else "in the patch")]
     return "\n".join(lines) + "\n"
 
 
-def render_instances(f):
+def render_instances(f, max_instances=MAX_INSTANCES, rest="in the patch"):
     """A scorecard's instances that came (❌, a new miss) or went (✅, a miss fixed), folded."""
     moved = [(BAD, "+", line) for line in f.added] + [(GOOD, "−", line) for line in f.removed]
     # Sort by counter, then by instance, so that one counter's added and removed lines sit together.
     moved.sort(key=lambda m: (m[2].split(" ", 1)[0], m[2]))
     out = ["<details>", f"<summary>Instances: {len(f.added)} came, {len(f.removed)} went</summary>", ""]
-    for mark, sign, line in moved[:MAX_INSTANCES]:
+    for mark, sign, line in moved[:max_instances]:
         counter, _, what = line.partition(" ")
         out.append(f"- {mark} {sign} `{counter}` {what}")
-    if len(moved) > MAX_INSTANCES:
-        out.append(f"- … (+{len(moved) - MAX_INSTANCES} more, in the patch)")
+    if len(moved) > max_instances:
+        out.append(f"- … (+{len(moved) - max_instances} more, {rest})")
     return out + ["", "</details>"]
+
+
+def fit(render_with, limit, more):
+    """render_with(max_instances), made to fit limit characters: fewer instances listed, then cut at a line.
+
+    more is the note that replaces what a cut leaves out.
+    """
+    for max_instances in (MAX_INSTANCES, 20, 0):
+        text = render_with(max_instances)
+        if len(text) <= limit:
+            return text
+    note = f"\n\n_… cut to fit; {more}_\n"
+    return text[:text.rfind("\n", 0, limit - len(note))] + note
 
 
 def main(argv=None):
@@ -329,19 +426,32 @@ def main(argv=None):
     p.add_argument("--patch", type=Path, metavar="DIR",
                    help=f"write {PATCH_NAME} there when a counter moved: the committed baselines' diff to the shifted ones")
     p.add_argument("--patch-artifact", help="name of the artifact the patch is uploaded as, to point readers at")
+    p.add_argument("--since", metavar="REF",
+                   help="compare the baselines committed at this git revision with the working tree's")
+    p.add_argument("--comment", type=Path, metavar="FILE",
+                   help="also write the Markdown there, cut to fit a GitHub comment, to post on a PR")
+    p.add_argument("--comment-more", default="see the run summary for the whole list.",
+                   help="what a cut comment points readers at for the rest")
     args = p.parse_args(argv)
-    found = collect(args.root)
+    if args.since and (args.artifact or args.patch):
+        p.error("--since takes neither --artifact nor --patch")
+    found = collect_since(args.root, args.since) if args.since else collect(args.root)
     moved = sum(f.moved for f in found)
     if args.patch is not None and moved:
         args.patch.mkdir(parents=True, exist_ok=True)
         (args.patch / PATCH_NAME).write_text(patch_text(args.root, found))
-    text = render(found, args.artifact, args.patch_artifact if moved else None)
+    patch_artifact = args.patch_artifact if moved else None
+    text = render(found, args.artifact, patch_artifact, args.since)
+    if args.comment is not None:
+        args.comment.write_text(fit(lambda n: render(found, args.artifact, patch_artifact, args.since, n),
+                                    COMMENT_LIMIT, args.comment_more))
     if args.summary is None:
         sys.stdout.write(text)
     else:
         with args.summary.open("a") as out:
             out.write(text)
-        for f in found:
+        # Committed shifts are the PR's intent, not drift to warn about.
+        for f in found if not args.since else ():
             if f.moved:
                 names = ", ".join(name for name, _, _ in f.rows[:8]) + (" …" if len(f.rows) > 8 else "")
                 changed = f"{len(f.added) + len(f.removed)} instance(s) changed" if f.added or f.removed else ""

@@ -64,6 +64,60 @@ jobs:
             git diff --name-only FETCH_HEAD HEAD | pick_suites
           fi
 
+  # Posts the baseline shifts the PR commits (its baselines against its base's, not what integrationTest
+  # wrote) as one PR comment, edited in place on each run. Needs no build, so it lands within a minute.
+  committed-baselines:
+    if: github.event_name == 'pull_request' && github.event.action != 'labeled'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A PR checks out its merge commit: the first parent is the base, so HEAD^1 holds the base's baselines.
+          fetch-depth: 2
+          sparse-checkout: |
+            .github
+            src/test/resources/baselines
+            ghicpp/src/test/resources/ghicpp/scorecard/baselines
+
+      - name: Summarize committed baseline shifts
+        id: shifts
+        run: >-
+          python3 .github/scripts/baseline_summary.py --since HEAD^1
+          --summary "$GITHUB_STEP_SUMMARY" --output "$GITHUB_OUTPUT" --comment committed-baselines.md
+          --comment-more "the run summary has the whole list: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+      # Edits the comment an earlier run posted, found by its marker; posts one only once there is a shift
+      # to show. A fork's PR gets a read-only token, so a refused post does not fail the run.
+      - name: Post or update the PR comment
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MOVED: ${{ steps.shifts.outputs.moved }}
+          COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
+        run: |
+          marker='<!-- committed-baseline-shifts -->'
+          { echo "$marker"; cat committed-baselines.md; } > body.md
+          id=""
+          for page in $(seq 1 30); do
+            batch=$(gh api "$COMMENTS?per_page=100&page=$page")
+            [ "$(echo "$batch" | jq length)" = 0 ] && break
+            id=$(echo "$batch" | jq -r --arg m "$marker" \
+              '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($m)))][0].id // empty')
+            [ -n "$id" ] && break
+          done
+          if [ -n "$id" ]; then
+            jq -Rs '{body: .}' body.md | gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$id" --input - > /dev/null
+            echo "Updated comment $id."
+          elif [ "$MOVED" != 0 ]; then
+            jq -Rs '{body: .}' body.md | gh api -X POST "$COMMENTS" --input - > /dev/null
+            echo "Posted a comment."
+          else
+            echo "No committed shift and no earlier comment: nothing to post."
+          fi
+
   build:
     if: github.event.action != 'labeled' || github.event.label.name == 'run-all-integration'
     runs-on: ubuntu-26.04
