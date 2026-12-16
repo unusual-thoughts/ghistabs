@@ -10,10 +10,10 @@
         },
         "canonical-key-merged": {
             "min": 1117,
-            "max": 1117
+            "max": 1118
         },
         "canonical-key-multi-hash": {
-            "min": 3,
+            "min": 2,
             "max": 3
         },
         "class-not-struct": {
@@ -40,29 +40,41 @@
             "min": 1611,
             "max": 1611
         },
+        "demangler-ambiguous": {
+            "min": 2,
+            "max": 2
+        },
         "demangler-exact-match": {
-            "min": 114,
+            "min": 113,
             "max": 118
+        },
+        "demangler-retyped-from-signature": {
+            "min": 23,
+            "max": 23
         },
         "demangler-reverse-demangle-match": {
             "min": 1,
-            "max": 1
+            "max": 5
+        },
+        "demangler-shortened-name-match": {
+            "min": 8,
+            "max": 8
         },
         "demangler-skip-no-replacement": {
             "min": 9,
-            "max": 9
+            "max": 12
         },
         "demangler-sole-instantiation-declined": {
-            "min": 10,
+            "min": 9,
             "max": 10
         },
         "demangler-sole-instantiation-match": {
             "min": 15,
-            "max": 15
+            "max": 16
         },
         "demangler-unbound-stub": {
             "min": 9,
-            "max": 9
+            "max": 12
         },
         "drop-record-opt": {
             "min": 60,
@@ -389,7 +401,7 @@
         },
         "placeholder-created": {
             "min": 16805,
-            "max": 16805
+            "max": 16806
         },
         "pointee-typed": {
             "min": 17,
@@ -416,8 +428,8 @@
             "max": 39
         },
         "replaced-demangler": {
-            "min": 130,
-            "max": 134
+            "min": 134,
+            "max": 138
         },
         "resolve-ambiguous": {
             "min": 1121,

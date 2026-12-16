@@ -19,6 +19,7 @@ import ghidra.framework.options.Options
 import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
+import ghidrakt.*
 import ghidrakt.diagnose.AnalysisProbe
 import ghidrakt.diagnose.MessageLogSink
 import ghidrakt.diagnose.report
@@ -27,8 +28,8 @@ import ghidrakt.options.register
 
 /**
  * Class records and virtual members off the Itanium RTTI ([ItaniumRttiParser]), what [MsvcClassAnalyzer] does
- * for MSVC: on a gcc 3+ binary with no stabs, a stripped one included once [RttiSymbolAnalyzer] has put
- * its RTTI labels back. A binary another [ClassRecordSource] describes (one with stabs) gets its classes from it.
+ * for MSVC: on a gcc 3+ binary with no debug info, a stripped one included once [RttiSymbolAnalyzer] has put
+ * its RTTI labels back. A binary another [ClassRecordSource] describes gets its classes from it.
  *
  * After [VtableSweepAnalyzer], whose `vtable` labels it reads.
  */
@@ -48,15 +49,19 @@ class ItaniumClassAnalyzer :
     override fun canAnalyze(program: Program) =
         GnuDemangler().canDemangle(program) && !ClassRecordSource.describedElsewhere(program)
 
-    override fun registerOptions(options: Options, program: Program) = options.register(
-        VfptrModel.OPTION,
-        FILL_ARRAYS,
-        INLINED_CONSTRUCTORS,
-        DISCOVER_OPERATORS,
-        MEMBER_OBJECTS,
-        LOCAL_OBJECTS,
-        METHOD_SIZES,
-    )
+    /** Also has the GNU demangler spell its names as compiled ([demangleAsCompiled]), as the class records do. */
+    override fun registerOptions(options: Options, program: Program) {
+        options.register(
+            VfptrModel.OPTION,
+            FILL_ARRAYS,
+            INLINED_CONSTRUCTORS,
+            DISCOVER_OPERATORS,
+            MEMBER_OBJECTS,
+            LOCAL_OBJECTS,
+            METHOD_SIZES,
+        )
+        if (canAnalyze(program)) program.demangleAsCompiled()
+    }
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
         // Nothing to read without RTTI, and the pass would otherwise go over the classes another analyzer made.

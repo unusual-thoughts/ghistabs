@@ -20,7 +20,7 @@ import ghidrakt.diagnose.report
  * behind an rtti header) or gcc 2.x `_vt…` (the record behind a reserved entry), typed off the
  * functions its slots point at, with the class namespace and `vftable` label Ghidra's RTTI scripts
  * expect. Needs nothing but the symbol table and memory, so it earns its keep on a binary with no
- * stabs at all: every virtual call through such a table then resolves to a named slot.
+ * debug info at all: every virtual call through such a table then resolves to a named slot.
  *
  * What Ghidra does for the same tables without it, on a gcc binary:
  * - The Demangler analyzer turns `_ZTV3Foo` into a `DemangledAddressTable`: a `Foo::vtable` label,
@@ -35,11 +35,11 @@ import ghidrakt.diagnose.report
  *   tables. The script itself does not: it takes a struct already under `/ClassDataTypes` at an
  *   address point for one it processed (`RecoveredClassHelper.getFunctionsFromVftable`), so a class
  *   whose table is laid here gets no vftable, constructors or members from it, and its methods'
- *   `this` retyped to a near-empty placeholder. Run it with this analyzer off, and without stabs.
+ *   `this` retyped to a near-empty placeholder. Run it with this analyzer off, and without debug info.
  *
- * This is the one sweep. On a binary with stabs it has to come after the class pass, whose tables are
+ * This is the one sweep. On a binary with debug info it has to come after the class pass, whose tables are
  * typed off the declared virtuals and which it must leave alone ([ghicpp.abi.isVtableClaimed]
- * knows them by their labels). Its priority puts it after the Stabs Importer, and it does nothing on a
+ * knows them by their labels). Its priority puts it after the debug-info importer, and it does nothing on a
  * program already swept ([isVtablesSwept]) until an import claims tables and clears that.
  */
 class VtableSweepAnalyzer :
@@ -50,7 +50,7 @@ class VtableSweepAnalyzer :
         AnalyzerType.BYTE_ANALYZER,
     ) {
     init {
-        // After the Stabs Importer (LOW), whose classes claim their tables first, and after the analyzers
+        // After the debug-info importer (LOW), whose classes claim their tables first, and after the analyzers
         // that settle a function's signature, which a swept slot is typed off.
         priority = AnalysisPriority.LOW_PRIORITY.after().after()
         setDefaultEnablement(true)

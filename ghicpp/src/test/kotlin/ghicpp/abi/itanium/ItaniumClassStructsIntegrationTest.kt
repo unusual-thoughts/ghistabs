@@ -112,7 +112,7 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
 
     @Test
     fun `the window updates a class's field types from its own methods`() {
-        val diamond = ClassHierarchy.of(program, hasStabs = false).classes.single { it.qualifiedName == "Diamond" }
+        val diamond = ClassHierarchy.of(program).classes.single { it.qualifiedName == "Diamond" }
         program.methodsOf(program.resolve(diamond)!!).map { it.entryPoint }.sorted() mustBe
             program.methods("Diamond").filterNot { it.isThunk }.map { it.entryPoint }.sorted()
         program.runTransaction { program.updateFieldTypes(diamond, null, TaskMonitor.DUMMY) }
@@ -121,7 +121,7 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
 
     @Test
     fun `the window updates a class's field types from a method selected`() {
-        val label = ClassHierarchy.of(program, hasStabs = false).classes.single { it.qualifiedName == "Label" }
+        val label = ClassHierarchy.of(program).classes.single { it.qualifiedName == "Label" }
         val area = label.members.single { it.name.isAreaForRect() }
         program.runTransaction {
             program.updateFieldTypes(label, listOf(program.functionOf(area)!!), TaskMonitor.DUMMY)
@@ -133,7 +133,7 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
     fun `renaming a virtual slot renames every override of it, through a table for a base`() {
         val tx = program.startTransaction("rolled back")
         try {
-            val h = ClassHierarchy.of(program, hasStabs = false)
+            val h = ClassHierarchy.of(program)
             val slots = VirtualSlots(program, h)
             // `Rect::area`, after the two destructor slots: `Shape`'s pure one, `Circle`'s, and `Label`'s,
             // in its table for `Rect`.
@@ -165,7 +165,7 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
 
     @Test
     fun `the window lists a class's virtual functions by slot, then the rest by name`() {
-        val rect = ClassHierarchy.of(program, hasStabs = false).classes.single { it.qualifiedName == "Rect" }
+        val rect = ClassHierarchy.of(program).classes.single { it.qualifiedName == "Rect" }
         val functions = rect.members.filter { it.kind == ClassHierarchy.MemberKind.FUNCTION }
         // Its destructors, `area`, `name` (`Shape`'s, so not its own) and `perim`: slots 0, 1, 2 and 4.
         functions.mapNotNull { it.slot?.toString() } mustBe listOf("slot 0", "slot 1", "slot 2", "slot 4")
@@ -179,7 +179,7 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
     fun `renaming a destructor slot names each class's pair of destructors after its class`() {
         val tx = program.startTransaction("rolled back")
         try {
-            val h = ClassHierarchy.of(program, hasStabs = false)
+            val h = ClassHierarchy.of(program)
             val slots = VirtualSlots(program, h)
             fun cls(name: String) = h.classes.single { it.qualifiedName == name }
             // `Rect`'s complete destructor, slot 0: the deleting one, slot 1, goes with it, and `Circle`'s and

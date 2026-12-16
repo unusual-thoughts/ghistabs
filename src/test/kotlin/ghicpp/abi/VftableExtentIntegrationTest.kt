@@ -2,6 +2,7 @@ package ghicpp.abi
 
 import ghicpp.abi.itanium.Itanium
 import ghidra.program.model.data.Structure
+import ghidrakt.*
 import ghidrakt.test.mustBe
 import ghistabs.integration.FeatureFixtureTest
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -26,13 +27,13 @@ class VftableExtentIntegrationTest : FeatureFixtureTest() {
     @MethodSource("itaniumHellos")
     fun `a vftable struct stops before the next table`(fixture: String) {
         load(fixture)
-        val overruns = program.listing.getDefinedData(true).iterator().asSequence()
+        val overruns = program.listing.getDefinedData(true).seq
             .filter { (it.dataType as? Structure)?.name?.contains("_vftable") == true }
             .flatMap { data ->
                 program.symbolTable.getPrimarySymbolIterator(
                     program.addressFactory.getAddressSet(data.address.next(), data.maxAddress),
                     true,
-                ).iterator().asSequence()
+                ).seq
                     .map { "${data.dataType.name} at ${data.address} runs into ${it.name} at ${it.address}" }
             }.toList()
         overruns mustBe emptyList()

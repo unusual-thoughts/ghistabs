@@ -6,6 +6,7 @@ import ghistabs.build.registerHeadlessTest
 plugins {
     id("ghidra-module")
     id("ghidra-extension")
+    `java-test-fixtures`
 }
 
 dependencies {
@@ -17,6 +18,10 @@ dependencies {
     // AbstractGhidraHeadlessIntegrationTest and its harness, from the standard install paths.
     testImplementation(fileTree(ghidraInstallDir.resolve("Ghidra/Features/Base/lib")) { include("Base.jar") })
     testImplementation(fileTree(ghidraInstallDir.resolve("Ghidra/Test")) { include("**/lib/*.jar") })
+    // The scorecards' truths and snapshots, which the root project writes the truths with.
+    testFixturesApi(testFixtures(project(":ghidrakt")))
+    testFixturesImplementation(libs.kotlinx.serialization.json)
+    testFixturesImplementation(fileTree(ghidraInstallDir.resolve("Ghidra/Features/Base/lib")) { include("Base.jar") })
 }
 
 // The STL archives ship in data/typeinfo/msvc, where Ghidra lists them, and in the jar for builds that

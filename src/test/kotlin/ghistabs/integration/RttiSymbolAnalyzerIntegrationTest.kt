@@ -103,7 +103,7 @@ class RttiSymbolAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
      * The vftable sweep lays every VTT as its vtable pointers, each word commented with the vtable it points into.
      * `std::iostream`'s holds its own primary vtable, a sub-VTT for each of `istream` and `ostream` (their
      * construction vtable, then `ios` in it), then `ios` and `ostream` in `iostream`: the virtual `ios` is
-     * reached through `istream`, ahead of `ostream`.
+     * reached through `istream`, ahead of `ostream`. Each is spelled as compiled, `basic_ios<char, …>`.
      */
     @ParameterizedTest
     @MethodSource("strippedTwins")
@@ -124,15 +124,17 @@ class RttiSymbolAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
                 .toList()
         }
         comments.filterValues { it.isEmpty() || null in it }.keys mustBe emptySet()
+        fun std(name: String) = "basic_$name<char, std::char_traits<char> >"
+        val (ios, istream, ostream, iostream) = listOf("ios", "istream", "ostream", "iostream").map(::std)
         comments["TSd"]?.let { words ->
             words mustBe listOf(
-                "vtable for iostream",
-                "construction vtable for istream-in-iostream",
-                "vtable for ios-in-istream-in-iostream, in its construction vtable",
-                "construction vtable for ostream-in-iostream",
-                "vtable for ios-in-ostream-in-iostream, in its construction vtable",
-                "vtable for ios-in-iostream",
-                "vtable for ostream-in-iostream",
+                "vtable for $iostream",
+                "construction vtable for $istream-in-$iostream",
+                "vtable for $ios-in-$istream-in-$iostream, in its construction vtable",
+                "construction vtable for $ostream-in-$iostream",
+                "vtable for $ios-in-$ostream-in-$iostream, in its construction vtable",
+                "vtable for $ios-in-$iostream",
+                "vtable for $ostream-in-$iostream",
             )
         }
     }

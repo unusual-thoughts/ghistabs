@@ -45,10 +45,10 @@ class FootprintProbe : AbstractGhidraHeadlessIntegrationTest() {
                 mgr.startAnalysis(TaskMonitor.DUMMY)
                 mgr.waitForAnalysis(null, TaskMonitor.DUMMY)
             }
-            fun Function.dataRefs() = program.referenceManager.getReferencesTo(entryPoint).iterator().asSequence()
+            fun Function.dataRefs() = program.referenceManager.getReferencesTo(entryPoint).seq
                 .filter { program.listing.getInstructionAt(it.fromAddress) == null }
                 .map { it.fromAddress }.distinct().count()
-            val rows = program.functionManager.getFunctions(true).iterator().asSequence()
+            val rows = program.functionManager.functions
                 .filterNot { it.isExternal || it.isThunk }
                 .mapNotNull { f -> f.footprint()?.let { Triple(f, it, f.dataRefs()) } }
                 .filter { (_, fp, _) -> !fp.calls && !fp.storesOutside }

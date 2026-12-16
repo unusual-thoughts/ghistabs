@@ -134,6 +134,7 @@ class MsvcRttiParser(private val program: Program, sink: DiagnosticSink) :
         fun ClassDecl.tables() = vftables.mapNotNull { r ->
             r.vfptrOffset(program)?.let { it to r.slots(program).size }
         }
+
         val at = vbases.takeIf { all -> all.none { it.cls.vbptrs.isNotEmpty() } }
             ?.let { all -> vbaseOffsetsByVftables(all.map { it.cls.tables() }, tables()) }
         val source = if (at != null) SourceType.ANALYSIS else SourceType.DEFAULT
@@ -178,7 +179,7 @@ class MsvcRttiParser(private val program: Program, sink: DiagnosticSink) :
         for ((cls, vbtables) in program.findVbtables(uses, vbptrs)) (cls as RttiClass).vbtables += vbtables
     }
 
-    private fun labelled(name: String) = symbols.getSymbols(name).iterator().asSequence().distinctBy { it.address }
+    private fun labelled(name: String) = symbols.getSymbols(name).seq.distinctBy { it.address }
 
     private fun readHierarchies() = labelled(Msvc.CLASS_HIERARCHY_DESCRIPTOR).mapNotNull { sym ->
         runCatching {

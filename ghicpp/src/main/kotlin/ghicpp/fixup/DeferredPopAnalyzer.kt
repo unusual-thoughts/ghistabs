@@ -58,7 +58,7 @@ class DeferredPopAnalyzer :
         AnalyzerType.FUNCTION_ANALYZER,
     ) {
     init {
-        // After every pass that settles a callee's signature or convention — the Stabs Importer (LOW)
+        // After every pass that settles a callee's signature or convention — the debug-info importer (LOW)
         // and [StructReturnAnalyzer] — since an override freezes the callee's signature as it stands.
         priority = AnalysisPriority.LOW_PRIORITY.after().after().after()
         setSupportsOneTimeAnalysis()
