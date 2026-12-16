@@ -47,6 +47,9 @@ data class VirtualSlot(val table: Address, val label: String, val index: Int) : 
 /** The class that first declares [slot]: a base, or the slot's own class for a slot it adds. */
 fun VirtualSlots.introducedBy(slot: VirtualSlot): List<String>? = owner[root(slot).table]?.path
 
+/** Where [slot]'s pointer is, in its table. */
+fun VirtualSlots.entry(slot: VirtualSlot): Address? = byAddress[slot.table]?.pfns?.getOrNull(slot.index)
+
 /** How many functions and slot fields a rename changed, and what kept its old name, and why. */
 data class SlotRenames(val functions: Int, val fields: Int, val skipped: List<String>)
 
@@ -64,7 +67,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         hierarchy.classes.associate { c -> c.id to program.resolve(c)?.let(program::slotTablesOf).orEmpty() }
     internal val owner: Map<Address, ClassView> =
         hierarchy.classes.flatMap { c -> tables[c.id].orEmpty().map { it.address to c } }.toMap()
-    private val byAddress: Map<Address, SlotTable> = tables.values.flatten().associateBy { it.address }
+    internal val byAddress: Map<Address, SlotTable> = tables.values.flatten().associateBy { it.address }
 
     private val primaries by lazy { tables.values.flatten().filter { it.base == null } }
 
@@ -111,6 +114,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
                     getPrototypeString(false, false),
                     folded = owner.isEmpty() && (this in acrossSlots || isTrivialStub()),
                     introducedBy = introducedBy(slot),
+                    entry = entry(slot),
                 )
             }
         }
@@ -276,7 +280,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
      * a gcc 2.x table the debug info types as a plain array.
      */
     private fun field(slot: VirtualSlot): Pair<Structure, DataTypeComponent>? {
-        val pfn = pfn(slot) ?: return null
+        val pfn = entry(slot) ?: return null
         val top = program.listing.getDataContaining(pfn) ?: return null
         val laid = top.getPrimitiveAt(pfn.subtract(top.address).toInt())
             ?.takeIf { it.address == pfn && (it.dataType as? Pointer)?.dataType is FunctionDefinition } ?: return null
@@ -286,12 +290,9 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
 
     private fun definition(slot: VirtualSlot) = field(slot)?.second?.definition
 
-    /** Where [slot]'s pointer is. */
-    private fun pfn(slot: VirtualSlot): Address? = byAddress[slot.table]?.pfns?.getOrNull(slot.index)
-
     /** What [slot] points at, off memory. */
     private fun pointee(slot: VirtualSlot): Address? =
-        pfn(slot)?.let { runCatching { program.pointerAt(it) }.getOrNull() }
+        entry(slot)?.let { runCatching { program.pointerAt(it) }.getOrNull() }
 
     /**
      * The table of a base [table]'s slots begin with. For a table for a base `B`, the nearest ancestor's

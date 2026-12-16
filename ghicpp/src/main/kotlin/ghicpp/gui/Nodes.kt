@@ -334,8 +334,11 @@ class VftableNode(member: Member, slots: List<GTreeNode>) : MemberNode(member) {
     override fun isLeaf() = false
 }
 
-/** The slots of a vftable that the base at [path] first declares, the class's overrides among them. */
-class BaseSlotsNode(val path: List<String>, slots: List<GTreeNode>) : GTreeNode() {
+/**
+ * The slots of a vftable that the base at [path] first declares, the class's overrides among them, from
+ * [entry], where the first of them is in the table.
+ */
+class BaseSlotsNode(val path: List<String>, val entry: Address?, slots: List<GTreeNode>) : GTreeNode() {
     init {
         setChildren(slots)
     }
@@ -350,8 +353,8 @@ class BaseSlotsNode(val path: List<String>, slots: List<GTreeNode>) : GTreeNode(
     override fun hashCode() = identity.hashCode()
 }
 
-/** A slot's node, with the slot and the class that first declares it. */
-private class Slotted(val node: GTreeNode, val slot: VirtualSlot, val base: List<String>?)
+/** A slot's node, with the slot, where its pointer is, and the class that first declares it. */
+private class Slotted(val node: GTreeNode, val slot: VirtualSlot, val entry: Address?, val base: List<String>?)
 
 /**
  * [members], with each slotted function and each of [inherited] under the [VftableNode] of its table.
@@ -360,8 +363,8 @@ private class Slotted(val node: GTreeNode, val slot: VirtualSlot, val base: List
  */
 private fun bySlotTable(cls: ClassView?, members: List<Member>, inherited: List<InheritedSlot>): List<GTreeNode> {
     val slotted = members.filter { it.slot != null && it.kind >= MemberKind.FUNCTION }
-    val entries = slotted.mapNotNull { m -> m.slot?.let { Slotted(MemberNode(m), it, m.introducedBy) } } +
-        inherited.map { Slotted(InheritedSlotNode(it), it.slot, it.introducedBy) }
+    val entries = slotted.mapNotNull { m -> m.slot?.let { Slotted(MemberNode(m), it, m.entry, m.introducedBy) } } +
+        inherited.map { Slotted(InheritedSlotNode(it), it.slot, it.entry, it.introducedBy) }
     val labels = members.filter { it.kind == MemberKind.VTABLE }
     val tables = entries.groupBy { it.slot.table }.values.sortedBy { e -> e.minOf { it.slot } }.associate { inTable ->
         val slot = inTable.first().slot
@@ -389,7 +392,7 @@ private fun byBase(own: List<String>?, entries: List<Slotted>): List<GTreeNode> 
     fun Slotted.inherited() = base?.takeIf { it != own }
     val byBase = entries.filter { it.inherited() != null }.groupBy({ it.inherited() }, { it.node })
     return entries.distinctBy { it.inherited() ?: it }.map { e ->
-        e.inherited()?.let { BaseSlotsNode(it, byBase.getValue(it)) }
+        e.inherited()?.let { BaseSlotsNode(it, e.entry, byBase.getValue(it)) }
             ?: e.node
     }
 }
@@ -402,6 +405,7 @@ val GTreeNode.listingClass: ClassNode? get() =
 internal val GTreeNode.address: Address? get() = when (this) {
     is InheritedSlotNode -> inherited.address
     is MemberNode -> member.address
+    is BaseSlotsNode -> entry
     is ClassNode -> info?.address
     else -> null
 }

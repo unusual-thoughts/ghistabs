@@ -136,6 +136,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val slot: VirtualSlot? = null,
         /** The class that first declares [slot] ([VirtualSlots.introducedBy]). */
         val introducedBy: List<String>? = null,
+        /** Where [slot]'s pointer is, in its table ([VirtualSlots.entry]). */
+        val entry: Address? = null,
     ) {
         val label: String get() = (if (isOverloaded && parameters != null) name + parameters else name) +
             (variants.map { it.label } + listOfNotNull(msvcStructor?.label))
@@ -163,6 +165,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val folded: Boolean = false,
         /** The class that first declares [slot] ([VirtualSlots.introducedBy]). */
         val introducedBy: List<String>? = null,
+        /** Where [slot]'s pointer is, in its table ([VirtualSlots.entry]). */
+        val entry: Address? = null,
     ) {
         /** `Base::f`, by the class's own name: the tooltip has the rest. */
         val label: String get() = (ownerPath.lastOrNull()?.let { "$it::" }.orEmpty()) + name
@@ -369,7 +373,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
             return ClassHierarchy(
                 built.classes.map { c ->
                     val members = c.members.map { m ->
-                        m.slot?.let { m.copy(introducedBy = slots.introducedBy(it)) }
+                        m.slot?.let { m.copy(introducedBy = slots.introducedBy(it), entry = slots.entry(it)) }
                             ?: m
                     }
                     c.copy(members = members, inherited = slots.inheritedOf(c))

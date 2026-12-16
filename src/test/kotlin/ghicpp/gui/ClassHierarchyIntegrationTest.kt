@@ -629,6 +629,11 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         "Rect::perim" mustBeIn byBase["Rect"].orEmpty()
         // Shape's slots first, in slot order.
         names(primary.children).let { (it.indexOf("Shape") < it.indexOf("Rect")).mustBeTrue("$it") }
+        // Each base's group goes to where its first slot is in the table: Rect's at perim's, after Shape's.
+        val groups = primary.children.filterIsInstance<BaseSlotsNode>().associateBy { it.name }
+        val perim = hierarchy.cls("Label").inherited.single { it.name == "perim" }.entry ?: fail("perim has no slot")
+        groups.getValue("Rect").entry mustBe perim
+        (groups.getValue("Shape").entry ?: fail("Shape's group has no slot") < perim).mustBeTrue()
         // Nothing slotted is left directly under the class, and its other members still are.
         val loose = label.children.filter { n ->
             n is InheritedSlotNode || (n is MemberNode && n !is VftableNode && n.member.slot != null)
@@ -641,9 +646,9 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         names(rect.children).let { (it.indexOf("Shape") in 0 until it.indexOf("perim")).mustBeTrue("$it") }
 
         // Found again under the grouping, and the class still lists it.
-        val perim = hierarchy.cls("Rect").members.first { it.name == "perim" }
+        val ownPerim = hierarchy.cls("Rect").members.first { it.name == "perim" }
         val root = ClassTreeRoot(program.name, hierarchy)
-        (root.nodeAt(listOf(perim.address)) as? MemberNode)?.member mustBe perim
+        (root.nodeAt(listOf(ownPerim.address)) as? MemberNode)?.member mustBe ownPerim
     }
 
     companion object {
