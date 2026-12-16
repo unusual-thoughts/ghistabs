@@ -4,8 +4,8 @@ import ghicpp.*
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.writeMember
 import ghidra.app.util.bin.format.dwarf.*
-import ghidra.app.util.bin.format.dwarf.DWARFTag
-import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId
+import ghidra.app.util.bin.format.dwarf.DWARFTag.*
+import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.*
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypePath
 import ghidra.program.model.data.Structure
@@ -25,13 +25,11 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     /** The definitions of every class with a base or a member function, and of every class one names as a base. */
     private val classes: Map<String, DIEAggregate> by lazy {
         val defined = dwarf.allAggregates().asSequence()
-            .filter { it.tag in CLASS_TAGS && !it.hasAttribute(DWARFAttributeId.DW_AT_declaration) && it.name != null }
+            .filter { it.tag in CLASS_TAGS && !it.hasAttribute(DW_AT_declaration) && it.name != null }
             // A class defined by several CUs is one class: keep the fullest definition.
             .groupBy { it.key }
             .mapValues { (_, defs) -> defs.maxBy { it.headFragment.children.size } }
-        val described = defined.filterValues { cls ->
-            listOf(DWARFTag.DW_TAG_inheritance, DWARFTag.DW_TAG_subprogram).any { cls.getChildren(it).isNotEmpty() }
-        }
+        val described = defined.filterValues { it.hasChildren(DW_TAG_inheritance) || it.hasChildren(DW_TAG_subprogram) }
         generateSequence(described) { found ->
             val bases = found.values.flatMap { it.bases }.mapNotNull { it.baseClass() }
                 .mapNotNull { defined[it.key] }.associateBy { it.key }
@@ -101,7 +99,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
 
     /** Writes the attributes of each member function with code, and returns how many it wrote. */
     fun recordMembers(): Int = dwarf.allAggregates().asSequence()
-        .filter { it.tag == DWARFTag.DW_TAG_subprogram && it.declParent?.tag in CLASS_TAGS }
+        .filter { it.tag == DW_TAG_subprogram && it.declParent?.tag in CLASS_TAGS }
         .mapNotNull { fn -> fn.entry?.let { it to fn.memberAttrs() } }
         .distinctBy { it.first }
         .count { (at, attrs) ->
@@ -111,17 +109,18 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
             }
         }
 
-    private val DIEAggregate.bases
-        get() = getChildren(DWARFTag.DW_TAG_inheritance).map(program.dieContainer::getAggregate)
+    private fun DIEAggregate.hasChildren(tag: DWARFTag) = getChildren(tag).isNotEmpty()
+
+    private val DIEAggregate.bases get() = getChildren(DW_TAG_inheritance).map(program.dieContainer::getAggregate)
     private val DIEAggregate.entry get() = pcRange.takeUnless { it.isEmpty }?.let { program.getCodeAddress(it.from) }
 
     /** The class [this] `DW_TAG_inheritance` names, past typedefs and cv-qualifiers. */
     private fun DIEAggregate.baseClass() = typeRef?.unwrapped(WRAPPERS)?.takeIf { it.tag in CLASS_TAGS }
 
-    private fun DIEAggregate.unwrapTags(tags: Set<Any>) =
+    private fun DIEAggregate.unwrapTags(tags: Set<DWARFTag>) =
         generateSequence(this) { if (it.tag in tags) it.typeRef else null }
 
-    private fun DIEAggregate.unwrapped(tags: Set<Any>) = unwrapTags(tags).last()
+    private fun DIEAggregate.unwrapped(tags: Set<DWARFTag>) = unwrapTags(tags).last()
 
     private fun DIEAggregate.classNamespace(): GhidraClass? =
         program.getName(this).asNamespace(program.ghidraProgram).toClass()
@@ -130,7 +129,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     private fun DIEAggregate.baseOf(derived: DIEAggregate): ClassHierarchyRecords.Base {
         val type = baseClass()
         val ns = type?.let { namespaceOf(classes[it.key] ?: it) }
-        val isVirtual = getUnsignedLong(DWARFAttributeId.DW_AT_virtuality, 0) != 0L
+        val isVirtual = getUnsignedLong(DW_AT_virtuality, 0) != 0L
         return ClassHierarchyRecords.Base(
             ns?.id,
             if (ns == null) type?.name ?: typeRef?.name ?: "?" else null,
@@ -138,10 +137,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
             access(derived),
             when {
                 isVirtual -> null
-
-                else -> runCatching {
-                    parseDataMemberOffset(DWARFAttributeId.DW_AT_data_member_location, 0).toLong()
-                }.getOrNull()
+                else -> runCatching { parseDataMemberOffset(DW_AT_data_member_location, 0).toLong() }.getOrNull()
             },
         )
     }
@@ -151,19 +147,18 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
      * otherwise; in version 2, private for a base and public for a member, whatever the class's keyword. clang keeps
      * version 3's rule at every version.
      */
-    private fun DIEAggregate.access(owner: DIEAggregate?) =
-        when (getUnsignedLong(DWARFAttributeId.DW_AT_accessibility, 0)) {
-            1L -> Access.PUBLIC
-            2L -> Access.PROTECTED
-            3L -> Access.PRIVATE
-            else -> if (privateByDefault(owner)) Access.PRIVATE else Access.PUBLIC
-        }
+    private fun DIEAggregate.access(owner: DIEAggregate?) = when (getUnsignedLong(DW_AT_accessibility, 0)) {
+        1L -> Access.PUBLIC
+        2L -> Access.PROTECTED
+        3L -> Access.PRIVATE
+        else -> if (privateByDefault(owner)) Access.PRIVATE else Access.PUBLIC
+    }
 
     private fun DIEAggregate.privateByDefault(owner: DIEAggregate?) =
         if (compilationUnit.run { dwarfVersion < 3 && producer?.contains("clang") != true }) {
-            tag == DWARFTag.DW_TAG_inheritance
+            tag == DW_TAG_inheritance
         } else {
-            owner?.tag == DWARFTag.DW_TAG_class_type
+            owner?.tag == DW_TAG_class_type
         }
 
     /**
@@ -204,26 +199,26 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     /** A member function's attributes. Its `this` parameter points at a cv-qualified class when the method is. */
     private fun DIEAggregate.memberAttrs(): MemberAttrs {
         val self = functionParamList.firstOrNull()?.takeIf(DWARFUtil::isThisParam)
-        val pointee = self?.typeRef?.unwrapped(CV)?.takeIf { it.tag == DWARFTag.DW_TAG_pointer_type }?.typeRef
+        val pointee = self?.typeRef?.unwrapped(CV)?.takeIf { it.tag == DW_TAG_pointer_type }?.typeRef
         val quals = pointee?.unwrapTags(WRAPPERS)?.map { it.tag }?.toSet().orEmpty()
         val virt = when {
-            getUnsignedLong(DWARFAttributeId.DW_AT_virtuality, 0) != 0L -> VirtKind.VIRTUAL
+            getUnsignedLong(DW_AT_virtuality, 0) != 0L -> VirtKind.VIRTUAL
             self == null -> VirtKind.STATIC
             else -> VirtKind.NORMAL
         }
         return MemberAttrs(
             access(declParent),
             virt,
-            DWARFTag.DW_TAG_const_type in quals,
-            DWARFTag.DW_TAG_volatile_type in quals,
+            DW_TAG_const_type in quals,
+            DW_TAG_volatile_type in quals,
             SourceType.IMPORTED,
         )
     }
 
     companion object {
-        val CLASS_TAGS = setOf(DWARFTag.DW_TAG_class_type, DWARFTag.DW_TAG_structure_type, DWARFTag.DW_TAG_union_type)
-        val CV = setOf(DWARFTag.DW_TAG_const_type, DWARFTag.DW_TAG_volatile_type)
-        val WRAPPERS = CV + DWARFTag.DW_TAG_typedef
+        val CLASS_TAGS = setOf(DW_TAG_class_type, DW_TAG_structure_type, DW_TAG_union_type)
+        val CV = setOf(DW_TAG_const_type, DW_TAG_volatile_type)
+        val WRAPPERS = CV + DW_TAG_typedef
 
         /** The field name Ghidra's DWARF import gives a base subobject: `super_<Base>`. */
         const val GHIDRA_BASE_PREFIX = "super_"

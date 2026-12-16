@@ -1,5 +1,6 @@
 package ghidra.app.util.bin.format.dwarf
 
+import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId
 import ghidra.app.util.bin.format.dwarf.sectionprovider.DWARFSectionProvider
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
@@ -17,3 +18,10 @@ class DIEContainer(private val prog: DWARFProgram) {
 }
 
 val DWARFProgram.dieContainer get() = DIEContainer(this)
+
+fun DIEAggregate.hasAttribute(id: DWARFAttributeId) = hasAttribute(id.attribute)
+
+fun DIEAggregate.getUnsignedLong(id: DWARFAttributeId, defaultValue: Long) = getUnsignedLong(id.attribute, defaultValue)
+
+fun DIEAggregate.parseDataMemberOffset(id: DWARFAttributeId, defaultValue: Int) =
+    parseDataMemberOffset(id.attribute, defaultValue)
