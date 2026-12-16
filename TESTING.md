@@ -159,6 +159,11 @@ set to `all`, the default), and on a PR carrying the **`run-all-integration`** l
 starts the run. The `baselines` job always runs: it fails when any job failed or a counter left its
 committed baseline, and a skipped suite writes no shifted baselines, so it never counts as a move.
 
+On a PR, the `committed-baselines` job also posts the baseline shifts the PR itself commits, both
+ghistabs' import baselines and ghicpp's scorecards, against its base: one comment, edited in place on
+each run, posted only once the PR commits a shift. `baseline_summary.py --since <rev>` prints the same
+locally, e.g. `--since origin/main`.
+
 GitHub cancels whole runs, never one job, so to drop a slow suite, cancel the run once the other has
 finished: `baselines` still runs and checks the finished suite's results and baselines, and reports
 the cancelled one as a warning. It fails when every selected suite was cancelled.
