@@ -19,7 +19,7 @@ import ghidrakt.diagnose.*
 /**
  * Lays an Itanium typeinfo struct at every `_ZTI` symbol, then fills in the structs of the `__cxxabiv1`
  * typeinfo classes themselves, in place of the empty ones Ghidra made for their methods' `this`. After the
- * Stabs Importer, whose globals give some typeinfos their only `_ZTI` label.
+ * debug-info importer, whose globals give some typeinfos their only `_ZTI` label.
  */
 class TypeinfoLayoutAnalyzer :
     AbstractAnalyzer(NAME, "Lay structs at every gcc Itanium typeinfo `_ZTI` symbol", AnalyzerType.BYTE_ANALYZER) {
@@ -46,7 +46,7 @@ class TypeinfoLayoutAnalyzer :
         /** Lay a struct at every typeinfo symbol not already typed as one, into [registry]; returns how many. */
         fun Program.layTypeinfos(registry: DtmRegistry, sink: DiagnosticSink) = TypeinfoReader(this).run {
             buildList {
-                for (sym in symbolTable.symbolIterator.iterator().asSequence()
+                for (sym in symbolTable.symbolIterator.seq
                     .filter { it.isTypeinfo }
                     .distinctBy { it.address }
                     .filter { listing.getDataAt(it.address)?.dataType !is Structure }) {

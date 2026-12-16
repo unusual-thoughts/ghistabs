@@ -25,7 +25,7 @@ import ghidrakt.options.set
 /**
  * Lays the vtables no class claimed ([isVtableClaimed]), Itanium's and gcc 2.x's, typed off the functions
  * their slots point at, through a [VtableBuilder]. Needs only symbols and memory, so
- * [ghicpp.analyzers.VtableSweepAnalyzer] sweeps with or without stabs.
+ * [ghicpp.analyzers.VtableSweepAnalyzer] sweeps with or without debug info.
  */
 class VtableSweepPass(
     private val registry: DtmRegistry,
@@ -52,7 +52,7 @@ class VtableSweepPass(
     }
 
     /**
-     * Lays every vtable no class claimed, mostly those of libraries linked without stabs, then the gcc 2.x
+     * Lays every vtable no class claimed, mostly those of libraries linked without debug info, then the gcc 2.x
      * secondaries, construction vtables and VTTs. The slots are named and typed after their targets alone,
      * and no class struct is made. Returns how many primary vtables it laid, and marks the program swept.
      */
@@ -77,7 +77,7 @@ class VtableSweepPass(
                 degradation("vtable-swept-empty", qualified, "no function pointers", record.addressPoint)
                 continue
             }
-            // The class of its demangled `vtable` label, which a stabs import may have given a shortened name.
+            // The class of its demangled `vtable` label, which an import may have given a shortened name.
             val labelled = labelledClass(record.address)
             val leaf = labelled?.name ?: canonTemplateName(qualified.leafName)
             val ns = labelled ?: symtab.buildClassNamespaces(qualified.nameSegments)
@@ -85,7 +85,7 @@ class VtableSweepPass(
             val vftable = registry.getOrRegister<Structure>(path) {
                 StructureDataType(path.categoryPath, path.dataTypeName, 0, dtm)
             }
-            // Slots the stabs typed, for a class whose vtable they couldn't place, beat any read off targets.
+            // Slots the debug info typed, for a class whose vtable they couldn't place, beat any read off targets.
             if (vftable.numComponents == 0) {
                 builder.addSlots(vftable, path.categoryPath, targets, record.abi)
                 vftable.describeVxTable(leaf, ClassNaming.VFTABLE, record.abi.primaryVptrOffset)
@@ -98,7 +98,7 @@ class VtableSweepPass(
             if (record.abi.secondariesFollowPrimary) builder.laySecondaries(record, vftable, leaf, ns, SWEPT)
         }
         monitor.message = "Laying secondary and construction vtables, and VTTs"
-        // gcc 2.x secondaries of classes without stabs, untagged: there is no class struct to find a vptr in.
+        // gcc 2.x secondaries of classes without debug info, untagged: there is no class struct to find a vptr in.
         for (cls in builder.gcc2SecondaryVtables.keys) {
             builder.layGcc2Secondaries(
                 cls,
@@ -151,7 +151,7 @@ class VtableSweepPass(
     /**
      * Lays every VTT (`_ZTT`, ABI §2.6.2) as pointers, each commented with the vtable it points into
      * ([VttReader]): `construction vtable for Left-in-Diamond`. One that doesn't match its typeinfo is left
-     * alone, and so is a word already covered, which a stab-typed vftable running long can do.
+     * alone, and so is a word already covered, which a vftable the debug info typed running long can do.
      */
     private fun layVtts() {
         val symbols = symtab.symbolIterator.toList()

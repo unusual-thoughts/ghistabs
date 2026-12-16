@@ -11,6 +11,7 @@ import ghicpp.VirtKind
 import ghicpp.gui.Hues.*
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
+import ghicpp.hierarchy.basesStated
 import ghidra.program.model.address.Address
 import ghidra.program.model.symbol.SourceType
 import java.awt.*
@@ -21,9 +22,6 @@ import javax.swing.ImageIcon
 import javax.swing.JTree
 
 internal val CLASS_ICON: Icon = GIcon("icon.plugin.symboltree.node.class")
-
-// Green: bases the binary states (stabs, RTTI) or set by hand. Grey: guessed by analysis, or none known.
-private val SOLID_BASES = setOf(SourceType.IMPORTED, SourceType.USER_DEFINED)
 
 private val NAMESPACE_ICON: Icon = GIcon("icon.plugin.symboltree.node.namespace")
 private val ROOT_ICON: Icon = GIcon("icon.plugin.symboltree.node.category.classes.closed")
@@ -182,43 +180,46 @@ class ClassNode private constructor(
     /** Set on a class filed under the class it's declared in. */
     internal var isNested = false
 
-    // UNSOURCED only for a class the program has: a base with no class at all stays a plain class.
     private val kind get() = when {
         isNested -> Kind.NESTED
         edge?.isVirtual == true -> if (info?.isAbstract == true) Kind.VIRTUAL_ABSTRACT else Kind.VIRTUAL
         info?.isAbstract == true -> Kind.ABSTRACT
-        info?.origin == Origin.LIBRARY -> Kind.LIBRARY
-        info != null && info.origin.baseSource !in SOLID_BASES -> Kind.UNSOURCED
         else -> Kind.NORMAL
     }
 
-    override fun getIcon(expanded: Boolean): Icon = kind.icon
+    // A plain class shows where it comes from instead: orange for a library's, grey when its bases are guessed or
+    // unknown. A base with no class in the program stays a plain class.
+    override fun getIcon(expanded: Boolean): Icon = when {
+        kind != Kind.NORMAL -> kind.icon
+        info?.origin == Origin.LIBRARY -> LIBRARY_ICON
+        info != null && !info.basesStated -> UNSOURCED_ICON
+        else -> kind.icon
+    }
 
     override fun getToolTip(): String = buildString {
         append("<html>")
         append(escape(info?.qualifiedName ?: edge?.name.orEmpty()))
         // The typedef shortening pass renamed its struct; the namespace keeps the long spelling.
         info?.structName?.takeIf { it != info.name }?.let { append("<br>shortened: ").append(escape(it)) }
-        val origin = when (info?.origin) {
-            Origin.EDITED -> "bases set by hand"
-            Origin.STABS -> "from the stabs"
-            Origin.MSVC_RTTI -> "from its MSVC RTTI"
-            Origin.ITANIUM_RTTI -> "from its Itanium RTTI"
-            Origin.SWEPT_RTTI -> "from its typeinfo"
-            Origin.INFERRED -> "bases inferred from its constructors and vftables"
-            Origin.SWEPT -> "from its vtable: bases unknown"
-            Origin.NAMESPACE -> "from its namespace alone: bases unknown"
-            Origin.LIBRARY -> "only imported: bases unknown"
-            null -> "no class built for it: a plain struct, or only declared"
+        val bases = when {
+            info?.basesEdited == true -> "bases set by hand"
+            info?.origin?.baseSource == SourceType.ANALYSIS -> "bases inferred"
+            info?.origin?.baseSource == SourceType.DEFAULT -> "bases unknown"
+            else -> null
         }
-        append("<br>").append(origin)
-        if (kind !in setOf(Kind.NORMAL, Kind.UNSOURCED, Kind.LIBRARY)) {
-            append("<br>").append(if (inverted) kind.derivedLabel else kind.label)
-        }
+        val origin =
+            info?.origin?.let { "from ${it.source}" } ?: "no class built for it: a plain struct, or only declared"
+        append("<br>").append(listOfNotNull(origin, bases).joinToString(": "))
+        if (kind != Kind.NORMAL) append("<br>").append(if (inverted) kind.derivedLabel else kind.label)
         // Inverted, the clause is the derived class's: where that one holds the class above.
         edge?.offset?.let {
             append(if (inverted) "<br>holds it at 0x" else "<br>at offset 0x").append(it.toString(HEX))
         }
+        when (edge?.source) {
+            SourceType.ANALYSIS -> "inferred from the code"
+            SourceType.USER_DEFINED -> "set by hand"
+            else -> null
+        }?.let { append("<br>base ").append(it) }
         info?.size?.let { append("<br>size 0x").append(it.toString(HEX)) }
         info?.vftable?.let { append("<br>vftable at ").append(it) }
         if (info?.vftable == null) info?.typeinfo?.let { append("<br>typeinfo at ").append(it) }
@@ -364,23 +365,23 @@ private enum class Kind(
     val label: String,
     /** The same, said of a class derived from the one above it in the inverted tree. */
     val derivedLabel: String,
-    /** The hue, in degrees, the class icon's green turns to; grey when null. */
-    private val hue: Float?,
+    /** The hue, in degrees, the class icon's green turns to. */
+    private val hue: Float,
 ) {
     NORMAL("class", "class", GREEN.hue),
     ABSTRACT("abstract class", "abstract class", RED.hue),
     VIRTUAL("virtual base class", "derives virtually", BLUE.hue),
     VIRTUAL_ABSTRACT("virtual abstract base class", "abstract, derives virtually", MAGENTA.hue),
     NESTED("nested class", "nested class", YELLOW.hue),
-    UNSOURCED("class, bases from analysis or unknown", "class, bases from analysis or unknown", null),
-
-    // As its imported members.
-    LIBRARY("imported class", "imported class", ORANGE.hue),
     ;
 
     // Lazy: painting a themed icon needs the theme up, which a headless test that never draws skips.
     val icon: Icon by lazy { if (this == NORMAL) CLASS_ICON else CLASS_ICON.hueShifted(GREEN.hue, hue) }
 }
+
+// Orange as a library's imported members are.
+private val LIBRARY_ICON: Icon by lazy { CLASS_ICON.hueShifted(GREEN.hue, ORANGE.hue) }
+private val UNSOURCED_ICON: Icon by lazy { CLASS_ICON.hueShifted(GREEN.hue, null) }
 
 /** [this] icon with [recolor] applied to every pixel's colour channels, alpha kept. */
 private fun Icon.recolored(recolor: (Int, Int, Int) -> Triple<Int, Int, Int>): Icon {

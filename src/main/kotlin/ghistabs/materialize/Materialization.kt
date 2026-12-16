@@ -352,14 +352,17 @@ internal fun DataTypeRegistry.functionDefinition(
  */
 fun DataTypeRegistry.signatureParams(params: List<GlobalTypeDecl>, at: String): List<DataType> {
     val resolved = params.map { resolveRef(it) }
-    return resolved.dropLast(if (resolved.lastOrNull() is VoidDataType) 1 else 0).mapIndexed { i, dt ->
-        when (dt) {
-            null -> undef("function-param", "$at[$i]", detail = "void mid-list; substituted Undefined4 to keep arity")
-            is VoidDataType -> undef("function-param-void", "$at[$i]", params[i])
+    return resolved.dropLast(if (resolved.lastOrNull().isVoid) 1 else 0).mapIndexed { i, dt ->
+        when {
+            dt == null -> undef("function-param", "$at[$i]", detail = "void mid-list; Undefined4 keeps the arity")
+            dt.isVoid -> undef("function-param-void", "$at[$i]", params[i])
             else -> dt
         }
     }
 }
+
+/** Void, or a typedef of it, which a parameter can't be either. */
+private val DataType?.isVoid get() = ((this as? TypeDef)?.baseDataType ?: this) is VoidDataType
 
 /**
  * Build a FunctionDefinition (not yet added to DTM) from stab types. Resolves

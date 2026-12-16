@@ -31,7 +31,7 @@ class MethodConventionAnalyzer :
     ) {
     init {
         // After Decompiler Parameter ID (DATA_TYPE_PROPOGATION+2), whose commit this undoes, and after the
-        // Stabs Importer (LOW), so a restored `this` reaches an imported class type.
+        // debug-info importer (LOW), so a restored `this` reaches an imported class type.
         priority = AnalysisPriority.LOW_PRIORITY.after()
         setDefaultEnablement(true)
         setSupportsOneTimeAnalysis()
