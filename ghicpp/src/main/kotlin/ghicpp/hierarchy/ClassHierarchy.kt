@@ -20,6 +20,7 @@ import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.listing.VariableUtilities
 import ghidra.program.model.symbol.*
+import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.compat.*
 import kotlinx.serialization.Serializable
@@ -285,11 +286,12 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         cls.bases.isEmpty() && derivedOf(cls).isEmpty()
 
     companion object {
-        /** [program]'s classes. */
-        fun of(program: Program): ClassHierarchy = Builder(program).build()
+        /** [program]'s classes. Throws [ghidra.util.exception.CancelledException] once [monitor] is cancelled. */
+        fun of(program: Program, monitor: TaskMonitor = TaskMonitor.DUMMY): ClassHierarchy =
+            Builder(program, monitor).build()
     }
 
-    private class Builder(val program: Program) {
+    private class Builder(val program: Program, val monitor: TaskMonitor) {
         val symtab: SymbolTable = program.symbolTable
         val record = program.readClassRecord().orEmpty()
         val rtti = TypeinfoReader(program)
@@ -326,6 +328,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
             val idOf = canonical.flatMap { (ns, group) -> group.map { it.id to ns.id } }.toMap()
             val byPath = canonical.keys.associateBy { it.path }
             val classes = canonical.map { (ns, group) ->
+                monitor.checkCancelled()
                 val vftableLabel = primaryVftableLabel(ns)
                 val vftable = vftableLabel?.address
                 val path = ns.path
@@ -362,7 +365,12 @@ data class ClassHierarchy(val classes: List<ClassView>) {
             }
             val built = ClassHierarchy(classes.sortedBy { it.qualifiedName })
             val slots = VirtualSlots(program, built)
-            return ClassHierarchy(built.classes.map { it.copy(inherited = slots.inheritedOf(it)) })
+            return ClassHierarchy(
+                built.classes.map {
+                    monitor.checkCancelled()
+                    it.copy(inherited = slots.inheritedOf(it))
+                },
+            )
         }
 
         fun basesOf(ns: GhidraClass, typeinfo: Address?, classIds: Map<Long, Long>, idOf: (List<String>) -> Long?) =
