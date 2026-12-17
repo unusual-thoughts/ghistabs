@@ -27,6 +27,7 @@ import ghidra.program.util.ProgramLocation
 import ghidra.util.HelpLocation
 import ghidra.util.Msg
 import ghidra.util.task.SwingUpdateManager
+import ghidra.util.task.TaskMonitorAdapter
 import java.awt.BorderLayout
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
@@ -183,7 +184,12 @@ class ClassTree(plugin: Plugin) :
         program?.takeIf { isVisible }?.let { p ->
             status.text = "Reading classes…"
             builder.execute {
-                val result = runCatching { ClassHierarchy.of(p) }
+                // A rebuild asked for since this one supersedes it: analysis asks for one every few seconds.
+                val superseded = object : TaskMonitorAdapter(true) {
+                    override fun isCancelled() = gen != generation.get()
+                }
+                if (superseded.isCancelled) return@execute
+                val result = runCatching { ClassHierarchy.of(p, superseded) }
                 SwingUtilities.invokeLater {
                     if (gen != generation.get() || p !== program) return@invokeLater
                     result.onSuccess { show(p, it) }.onFailure {

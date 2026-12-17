@@ -103,17 +103,22 @@ internal fun Program.slotPointers(vftable: Address): List<Address> {
     return offsets.takeWhile { it.add(defaultPointerSize - 1L) <= laid.maxAddress }.toList()
 }
 
+/** The namespaces of the program's construction vtables ([constructionSlotTargets]), by their parent's id. */
+internal fun Program.constructionNamespaces(): Map<Long, List<Namespace>> = symbolTable.definedSymbols.seq
+    .filter { it.symbolType == SymbolType.NAMESPACE && CONSTRUCTION_INFIX in it.name }
+    .groupBy({ it.parentNamespace.id }, { it.`object` as Namespace })
+
 /**
- * What the slots of [ns]'s construction vtables point at. The sweep lays `_ZTC4Both0_2Up` in an `Up-in-Both`
- * namespace beside Both. It holds Up's virtual functions even where the binary has no vtable of Up's own,
- * as when Up is only ever built as a base.
+ * What the slots of [ns]'s construction vtables point at, of the [construction] namespaces. The sweep lays
+ * `_ZTC4Both0_2Up` in an `Up-in-Both` namespace beside Both. It holds Up's virtual functions even where the
+ * binary has no vtable of Up's own, as when Up is only ever built as a base.
  */
-internal fun Program.constructionSlotTargets(ns: Namespace): Set<Address> = ns.parentNamespace.children
-    .filter { it.name.startsWith("${ns.name}$CONSTRUCTION_INFIX") }
-    .mapNotNull { it.asPlainNamespace() }
-    .flatMap { it.children }
-    .filter { ClassNaming.isVftableLabel(it.name) }
-    .flatMapTo(HashSet()) { slotTargets(it.address) }
+internal fun Program.constructionSlotTargets(ns: Namespace, construction: Map<Long, List<Namespace>>): Set<Address> =
+    construction[ns.parentNamespace.id].orEmpty().asSequence()
+        .filter { it.name.startsWith("${ns.name}$CONSTRUCTION_INFIX") }
+        .flatMap { it.children }
+        .filter { ClassNaming.isVftableLabel(it.name) }
+        .flatMapTo(HashSet()) { slotTargets(it.address) }
 
 /** What [vftable]'s slots point at, empty and pure virtual ones among them ([slotPointers]). */
 internal fun Program.slotTargets(vftable: Address): Sequence<Address> =
