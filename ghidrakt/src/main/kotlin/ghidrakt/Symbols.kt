@@ -28,6 +28,19 @@ fun Namespace.nestedNamespaces(): Sequence<Namespace> = generateSequence(listOf(
     level.flatMap { ns -> ns.children.mapNotNull { it.asNamespace() } }.ifEmpty { null }
 }.flatten()
 
+/**
+ * [this] class as a plain namespace again, with its name, parent, symbols and nested namespaces. Ghidra converts a
+ * namespace to a class, but has no conversion back.
+ */
+fun GhidraClass.toNamespace(): Namespace {
+    val (name, parent, source) = Triple(name, parentNamespace, symbol.source)
+    symbol.setName("$name@${symbol.id}", source)
+    val ns = symbol.program.symbolTable.createNameSpace(parent, name, source)
+    children.toList().forEach { it.setNamespace(ns) }
+    symbol.delete()
+    return ns
+}
+
 /** Creates a hierarchy of namespaces, named [parts], in [parent] or Global namespace, with [sourceType],
  *  the final of which will be a [GhidraClass].
  *
