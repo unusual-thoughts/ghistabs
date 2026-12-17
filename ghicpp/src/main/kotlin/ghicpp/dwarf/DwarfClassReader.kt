@@ -168,7 +168,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     private fun structOf(cls: DIEAggregate): Structure? {
         val path = dwarf.getName(cls).asDataTypePath()
         val unCat = dwarf.uncategorizedRootDNI.organizationalCategoryPath
-        val moved = DWARFSourceInfo.create(cls)?.filename()?.takeIf { unCat.isAncestorOrSelf(path.categoryPath) }?.let {
+        val moved = DWARFSourceInfo.create(cls)?.filename()?.takeIf { path.categoryPath.isAncestorOrSelf(unCat) }?.let {
             val rest = path.categoryPath.pathElements.drop(unCat.pathElements.size)
             val file = CategoryPath(dwarf.rootDNI.asCategoryPath(), it)
             DataTypePath(if (rest.isEmpty()) file else CategoryPath(file, rest), path.dataTypeName)
