@@ -93,7 +93,7 @@ object Msvc : CxxAbi {
 
     /** Off the class's Class Hierarchy Descriptor, which the RTTI analyzer labels in its namespace. */
     override fun basesOf(program: Program, cls: Namespace): List<BaseDecl>? =
-        program.symbolTable.getSymbols(cls).firstOrNull { it.name == CLASS_HIERARCHY_DESCRIPTOR }?.let { chd ->
+        cls.children.firstOrNull { it.name == CLASS_HIERARCHY_DESCRIPTOR }?.let { chd ->
             runCatching { directBases(Rtti3Model(program, chd.address, DataValidationOptions()).baseClassArray()) }
                 .getOrNull()
         }

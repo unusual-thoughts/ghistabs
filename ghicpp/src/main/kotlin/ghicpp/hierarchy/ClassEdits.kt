@@ -248,12 +248,12 @@ fun Program.moveIntoClass(func: Function, path: String): GhidraClass {
     return cls
 }
 
-fun Program.resolve(cls: ClassView) = symbolTable.getSymbol(cls.id)?.`object` as? GhidraClass
+fun Program.resolve(cls: ClassView) = symbolTable.getSymbol(cls.id)?.asClass()
 
 /** The functions [ns] holds, its thunks and imports aside. */
-internal fun Program.methodsOf(ns: GhidraClass): List<Function> = symbolTable.getSymbols(ns)
+internal fun Program.methodsOf(ns: GhidraClass): List<Function> = ns.children
     .filter { it.symbolType == SymbolType.FUNCTION && !it.isExternal }
-    .mapNotNull { functionManager.getFunctionAt(it.address)?.takeUnless(Function::isThunk) }
+    .mapNotNull { functionManager.getFunctionAt(it.address)?.takeUnless(Function::isThunk) }.toList()
 
 /** The function at [m]'s address, when it is a function member. */
 internal fun Program.functionOf(m: Member): Function? = m.takeIf { it.kind == MemberKind.FUNCTION }
@@ -303,7 +303,7 @@ fun Program.renameClass(hierarchy: ClassHierarchy, cls: ClassView, newName: Stri
     val selfBase = struct?.let { dataTypeManager.getDataType(ClassUtils.getBaseClassDataTypePath(it)) }
     // The namespace, and the categories filed by its path (`/ClassDataTypes/…/Old`, `…/Old/!internal`).
     skipped += relocateNamespace(ns, ns.parentNamespace, newName)
-    for (sym in symbolTable.getSymbols(ns).filter { it.name in structors }) {
+    for (sym in ns.children.filter { it.name in structors }.toList()) {
         attempt(sym.name) { sym.setName(sym.name.replaceFirst(old, newName), SourceType.USER_DEFINED) }
     }
 
@@ -395,7 +395,7 @@ private fun Program.renameInDerived(
 fun Program.relocateNamespace(ns: Namespace, newParent: Namespace, newName: String = ns.name): List<String> {
     val oldPath = ns.path
     // Each class at or under it, with its struct and its path now.
-    val classes = (sequenceOf(ns) + ns.nestedNamespaces()).filterIsInstance<GhidraClass>()
+    val classes = ns.nestedNamespaces().filterIsInstance<GhidraClass>()
         .map { it to structOf(it) }.toList()
     val oldPaths = classes.associate { (c, _) -> c.id to c.path }
 
@@ -459,7 +459,3 @@ private fun Program.moveCategory(category: Category, to: List<String>) {
 private fun Program.structOf(cls: GhidraClass): Structure? =
     readClassRecord().orEmpty()[cls.id]?.structId?.let(dataTypeManager::getDataType) as? Structure
         ?: VariableUtilities.findExistingClassStruct(cls, dataTypeManager)
-
-private fun Namespace.nestedNamespaces(): Sequence<Namespace> = symbol.program.symbolTable.getChildren(symbol).seq
-    .mapNotNull { it.`object` as? Namespace }
-    .flatMap { sequenceOf(it) + it.nestedNamespaces() }

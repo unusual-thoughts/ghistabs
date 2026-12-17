@@ -54,7 +54,7 @@ class DeferredPopUnknownPurgeIntegrationTest : AbstractGhidraHeadlessIntegration
                 stackPurgeSize = 0
             }
             HighFunction.findOverrideSpace(function(CALLER))?.let { space ->
-                program.symbolTable.getSymbols(space).forEach { it.delete() }
+                space.children.toList().forEach { it.delete() }
             }
             // ProgramBuilder's transactions run ambient auto-analysis, this analyzer included: rewind it.
             analyzerBookmarks().forEach { program.bookmarkManager.removeBookmark(it) }
@@ -71,7 +71,7 @@ class DeferredPopUnknownPurgeIntegrationTest : AbstractGhidraHeadlessIntegration
             DeferredPopAnalyzer().added(program, program.memory.loadedAndInitializedAddressSet, TaskMonitor.DUMMY, log)
         }
         log.toString().mustNot("tries no override") { "override" in this }
-        val overrides = HighFunction.findOverrideSpace(function(CALLER))?.let { program.symbolTable.getSymbols(it) }
+        val overrides = HighFunction.findOverrideSpace(function(CALLER))?.children
         (overrides?.count() ?: 0) mustBe 0
         analyzerBookmarks().map { it.category } mustBe emptyList()
     }

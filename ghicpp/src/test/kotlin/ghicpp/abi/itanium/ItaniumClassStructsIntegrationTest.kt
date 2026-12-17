@@ -66,7 +66,7 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
     @Test
     fun `an abstract class's vtable is found though its destructor slots are 0`() {
         val shape = program.symbolTable.getNamespace("Shape", program.globalNamespace)
-        val labels = program.symbolTable.getSymbols(shape).map { it.name }
+        val labels = shape.children.map { it.name }.toList()
         (ClassNaming.VFTABLE in labels).mustBeTrue("no vftable among $labels")
     }
 

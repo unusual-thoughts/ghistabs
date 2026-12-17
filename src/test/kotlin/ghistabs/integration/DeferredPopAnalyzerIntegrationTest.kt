@@ -73,7 +73,7 @@ class DeferredPopAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
         program.runTransaction("rewind ambient analysis") {
             listOf(DEFERRED, BALANCED, STRAY).forEach { at ->
                 HighFunction.findOverrideSpace(function(at))?.let { space ->
-                    program.symbolTable.getSymbols(space).forEach { it.delete() }
+                    space.children.toList().forEach { it.delete() }
                 }
             }
             SpecExtension(program).run {
@@ -157,7 +157,7 @@ class DeferredPopAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     }
 
     private fun overrides(at: String) = HighFunction.findOverrideSpace(function(at))?.let { space ->
-        program.symbolTable.getSymbols(space).associate {
+        space.children.associate {
             it.address.toString() to (HighFunctionDBUtil.readOverride(it)!!.dataType as FunctionSignature)
         }
     } ?: emptyMap()

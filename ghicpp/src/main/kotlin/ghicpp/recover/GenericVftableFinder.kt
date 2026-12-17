@@ -227,12 +227,12 @@ class GenericVftableFinder(
                 ?.let { d -> (0 until d.numComponents).mapNotNull { d.getComponent(it).value as? Address } }
                 ?: continue
             label.delete()
-            for (sym in symtab.getSymbols(seeded)) {
+            for (sym in seeded.children.toList()) {
                 runCatching { sym.setNamespace(ns) }.onFailure {
                     warn("vftable-regroup-member", "${sym.name} into ${ns.name}: $it", sym.address)
                 }
             }
-            if (!symtab.getSymbols(seeded).hasNext()) seeded.symbol.delete()
+            if (seeded.children.none()) seeded.symbol.delete()
             val secondary = ClassNaming.plainSecondaryLabel(offset)
             symtab.createLabel(at, secondary, ns, SEEDED)
             listing.clearCodeUnits(at, at, false)

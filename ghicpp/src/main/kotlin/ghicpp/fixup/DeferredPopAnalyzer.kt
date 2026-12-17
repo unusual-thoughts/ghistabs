@@ -249,7 +249,7 @@ private fun Program.override(caller: Function, call: Address, extra: Int) = runC
 
 private fun Program.removeOverrides(f: Function, calls: Set<Address>) {
     val space = HighFunction.findOverrideSpace(f) ?: return
-    symbolTable.getSymbols(space).filter { it.address in calls }.forEach { it.delete() }
+    space.children.filter { it.address in calls }.toList().forEach { it.delete() }
 }
 
 /** [model] re-encoded under [name], popping [extra] more bytes. See [derivedConventionXml]. */
@@ -272,7 +272,7 @@ private class EspWalk(private val program: Program, private val f: Function) {
 
     /** Call sites already overridden, ours from an earlier run included, with what their convention pops. */
     private val overridden: Map<Address, Int> = HighFunction.findOverrideSpace(f)?.let { space ->
-        program.symbolTable.getSymbols(space).mapNotNull { sym ->
+        space.children.mapNotNull { sym ->
             (HighFunctionDBUtil.readOverride(sym)?.dataType as? FunctionSignature)
                 ?.callingConventionName
                 ?.let { program.compilerSpec.getCallingConvention(it) }?.extrapop

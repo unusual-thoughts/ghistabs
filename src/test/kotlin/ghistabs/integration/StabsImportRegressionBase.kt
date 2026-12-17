@@ -606,7 +606,7 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
     @Test
     fun constantsOnlyClassLandsInItsNamespace() {
         val cls = program.symbolTable.getSymbols("ctype_base")
-            .firstOrNull { it.symbolType == ghidra.program.model.symbol.SymbolType.CLASS }
+            .firstOrNull { it.isClass }
         assumeTrue(cls != null, "Skipping: ctype_base class namespace absent")
         cls!!.parentNamespace.name.mustBe(
             "std",

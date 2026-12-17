@@ -14,7 +14,6 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.Symbol
-import ghidra.program.model.symbol.SymbolType
 import ghidrakt.*
 
 // A class's vftables as laid and labelled, read back: which label is the primary, the struct over each, where
@@ -54,7 +53,7 @@ fun Program.vftableStructAt(label: Symbol): Structure? {
         else -> return null
     }
     val ns = label.parentNamespace
-    val count = symbolTable.getSymbols(ns).seq.count { ClassNaming.isClassVftableLabel(it.name) }
+    val count = ns.children.count { ClassNaming.isClassVftableLabel(it.name) }
     val category = ClassNaming.vftableCategory(ns)
     // The leaf may spell the class otherwise than the namespace does, so the name is matched as a suffix.
     val suffix = ClassNaming.vftableName(category.at("_${ClassNaming.VFTABLE}"), 0, count, base)
@@ -109,20 +108,19 @@ internal fun Program.slotPointers(vftable: Address): List<Address> {
  * namespace beside Both. It holds Up's virtual functions even where the binary has no vtable of Up's own,
  * as when Up is only ever built as a base.
  */
-internal fun Program.constructionSlotTargets(ns: Namespace): Set<Address> =
-    symbolTable.getChildren(ns.parentNamespace.symbol).seq
-        .filter { it.symbolType == SymbolType.NAMESPACE && it.name.startsWith("${ns.name}$CONSTRUCTION_INFIX") }
-        .mapNotNull { it.`object` as? Namespace }
-        .flatMap { symbolTable.getSymbols(it).seq }
-        .filter { ClassNaming.isVftableLabel(it.name) }
-        .flatMapTo(HashSet()) { slotTargets(it.address) }
+internal fun Program.constructionSlotTargets(ns: Namespace): Set<Address> = ns.parentNamespace.children
+    .filter { it.name.startsWith("${ns.name}$CONSTRUCTION_INFIX") }
+    .mapNotNull { it.asPlainNamespace() }
+    .flatMap { it.children }
+    .filter { ClassNaming.isVftableLabel(it.name) }
+    .flatMapTo(HashSet()) { slotTargets(it.address) }
 
 /** What [vftable]'s slots point at, empty and pure virtual ones among them ([slotPointers]). */
 internal fun Program.slotTargets(vftable: Address): Sequence<Address> =
     slotPointers(vftable).asSequence().mapNotNull { runCatching { pointerAt(it) }.getOrNull() }
 
 /** Where each of [ns]'s vftables sits: the primary and every `internal_vftable`, or each `vftable_for_<Base>`. */
-internal fun Program.vftablesOf(ns: Namespace): Sequence<Pair<Address, String>> = symbolTable.getSymbols(ns).seq
+internal fun Program.vftablesOf(ns: Namespace): Sequence<Pair<Address, String>> = ns.children
     .filter { ClassNaming.isClassVftableLabel(it.name) }
     .map { it.address to it.name }
 

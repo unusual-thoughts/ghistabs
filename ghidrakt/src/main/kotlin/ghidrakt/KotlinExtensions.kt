@@ -7,6 +7,10 @@ fun String.removePrefixOrNull(prefix: String): String? = when {
     else -> null
 }
 
+/**
+ * This iterator as a lazy [Sequence], copying nothing. Many Ghidra iterators are also [Iterable], so a bare
+ * [asSequence] call is ambiguous between the two overloads; [seq] picks the [Iterator] one.
+ */
 val <T, I : Iterator<T>> I.seq get() = asSequence()
 
 fun <T> List<T>.startsWith(head: List<T>) = size >= head.size && subList(0, head.size) == head

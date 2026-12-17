@@ -569,7 +569,7 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         .groupBy { it.parentNamespace.id }
         .values.map { labels ->
             val ns = labels.first().parentNamespace
-            val secondaries = symbols.getSymbols(ns).seq
+            val secondaries = ns.children
                 .mapNotNull { sym -> ClassNaming.plainSubobjectOffset(sym.name)?.let { it to sym } }
                 .sortedBy { it.first }.map { it.second }
             PlainClass(ns, (labels + secondaries).map { PlainVtables.recordAt(program, it.address) })
@@ -622,7 +622,7 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         if (symbols.getSymbols(address).any { CxxAbi.ofVtableSymbol(it.name) != null }) return false
         val meta = runCatching { symbols.getSymbols(address - ptr) }.getOrNull().orEmpty()
         return meta.none { it.name == Msvc.VFTABLE_META_PTR } &&
-            symbols.getSymbols(parentNamespace).seq.none { it.name in RTTI_LABELS }
+            parentNamespace.children.none { it.name in RTTI_LABELS }
     }
 
     /** Each function a slot holds, and the classes whose tables hold it. */

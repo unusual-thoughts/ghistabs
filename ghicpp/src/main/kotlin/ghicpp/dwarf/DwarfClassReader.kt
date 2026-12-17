@@ -14,7 +14,6 @@ import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.Symbol
-import ghidra.program.model.symbol.SymbolType
 import ghidrakt.*
 
 internal class DwarfClassReader(private val dwarf: DWARFProgram) {
@@ -42,11 +41,8 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     /** The program's namespaces that Ghidra's DWARF import didn't make, by [spelled] qualified name. */
     private val demangled: Map<String, List<Namespace>> by lazy {
         val dwarfIds = classes.values.mapTo(HashSet()) { dwarf.getName(it).asNamespace(program).id }
-        generateSequence(listOf(program.globalNamespace.symbol)) { level ->
-            level.flatMap { ns -> table.getChildren(ns).seq.filter { it.isNamespace } }.ifEmpty { null }
-        }.flatten().drop(1)
+        program.globalNamespace.nestedNamespaces().drop(1)
             .filter { !it.isExternal && it.id !in dwarfIds }
-            .map { it.getObject() as Namespace }
             .groupBy { it.getName(true).spelled }
     }
 
@@ -66,18 +62,16 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
 
     /** Moves every symbol and nested namespace in [this] namespace into [into], then deletes it. */
     private fun Namespace.foldInto(into: Namespace) {
-        for (s in table.getSymbols(this).seq.toList()) {
+        for (s in children.toList()) {
             val twin = table.getSymbols(s.name, into).firstOrNull { it.standsFor(s) }
             when {
                 twin == null -> runCatching { s.setNamespace(into) }
-                s.isNamespace -> (s.getObject() as Namespace).foldInto(twin.getObject() as Namespace)
+                s.isNamespace -> twin.asNamespace()?.let { s.asNamespace()?.foldInto(it) }
                 else -> s.delete()
             }
         }
-        if (!table.getSymbols(this).hasNext()) symbol.delete()
+        if (children.none()) symbol.delete()
     }
-
-    val Symbol.isNamespace get() = symbolType == SymbolType.NAMESPACE || symbolType == SymbolType.CLASS
 
     /** Whether [this] symbol, in the namespace another folds into, is [s]'s: the same namespace, or at its address. */
     private fun Symbol.standsFor(s: Symbol) = when {
