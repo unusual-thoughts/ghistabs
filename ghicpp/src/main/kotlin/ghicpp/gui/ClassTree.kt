@@ -105,7 +105,7 @@ class ClassTree(plugin: Plugin) :
     internal var shown: ClassHierarchy? = null
         private set
     internal var memberKinds: Set<MemberKind> = MemberKind.entries.toSet()
-    internal var inverted = false
+    internal var inverted = true
     internal var expandAll = false
     internal var showEmpty = false
     internal var showInherited = false

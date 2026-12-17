@@ -497,6 +497,7 @@ private fun ClassTree.addDirectionAndNavigateToggles() {
                 }
             }
         }.apply {
+            isSelected = inverted
             showDirection()
             helpLocation = CLASS_HIERARCHY_HELP
         },
