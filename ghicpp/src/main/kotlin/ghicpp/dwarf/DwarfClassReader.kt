@@ -10,6 +10,7 @@ import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypePath
 import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
+import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
@@ -102,6 +103,28 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
                 if (it) program.writeMember(at, attrs)
             }
         }
+
+    /**
+     * Turns back into plain namespaces the class namespaces that the DWARF describes only as namespaces, other than
+     * the [recorded] classes, and returns how many it turned. Ghidra's demangler makes a class of the namespace of a
+     * function it takes for a `__thiscall`, as when a free function returns a struct through a hidden pointer. Each
+     * function left with `__thiscall` in such a namespace goes back to the default convention.
+     */
+    fun restoreNamespaces(recorded: Set<Long>): Int {
+        val paths = dwarf.allAggregates().asSequence()
+            .filter { it.tag == DW_TAG_namespace || it.tag in CLASS_TAGS }
+            .groupBy({ dwarf.getName(it).namespacePath.asFormattedString() }, { it.tag })
+            .filterValues { tags -> tags.all { it == DW_TAG_namespace } }.keys
+        val classes = paths.mapNotNull { program.namespaceAt(it.split(Namespace.DELIMITER)) as? GhidraClass }
+            .filter { it.id !in recorded }
+        val convention = program.compilerSpec.defaultCallingConvention.name
+        for (ns in classes) {
+            ns.toNamespace().children.mapNotNull { it.`object` as? Function }
+                .filter { it.callingConventionName == THISCALL }
+                .forEach { runCatching { it.setCallingConvention(convention) } }
+        }
+        return classes.size
+    }
 
     private fun DIEAggregate.hasChildren(tag: DWARFTag) = getChildren(tag).isNotEmpty()
 
