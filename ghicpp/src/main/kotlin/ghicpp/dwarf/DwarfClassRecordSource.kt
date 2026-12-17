@@ -65,10 +65,11 @@ class DwarfClassRecordSource : ClassRecordSource {
             getOptions(ClassHierarchyRecords.CATEGORY)[RECORDED].takeIf { it >= 0 }
 
         /**
-         * How many classes and member functions [recordDwarfClasses] recorded, and whether it wrote the class record
-         * ([first]) or only added to one another source, the stabs import, had written.
+         * How many classes and member functions [recordDwarfClasses] recorded, whether it wrote the class record
+         * ([first]) or only added to one another source, the stabs import, had written, and how many class namespaces
+         * it turned back into namespaces.
          */
-        data class Count(val classes: Int, val members: Int, val first: Boolean = true)
+        data class Count(val classes: Int, val members: Int, val first: Boolean = true, val namespaces: Int = 0)
 
         /**
          * Records the classes [this] program's DWARF describes, as the stabs import records its own: each class's
@@ -90,7 +91,7 @@ class DwarfClassRecordSource : ClassRecordSource {
                     val old = readClassRecord().orEmpty()
                     val entries = classEntries().filterKeys { it !in old }
                     if (entries.isNotEmpty()) writeClassRecord(old + entries)
-                    Count(entries.size, recordMembers(), first = old.isEmpty())
+                    Count(entries.size, recordMembers(), old.isEmpty(), restoreNamespaces(old.keys + entries.keys))
                 }
             } ?: Count(0, 0)
             getOptions(ClassHierarchyRecords.CATEGORY)[RECORDED] = if (count.first) count.classes else 0
