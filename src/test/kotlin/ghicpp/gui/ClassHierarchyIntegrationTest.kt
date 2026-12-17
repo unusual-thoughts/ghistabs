@@ -137,19 +137,23 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         }
         if (fixture == "hello_elf_gcc295") diamond.count { it.kind == MemberKind.THUNK } mustBe 1
 
+        // The members straight under a class, and its typeinfo under its whole vtable.
+        fun GTreeNode.listed() = children.filterIsInstance<MemberNode>().flatMap { n ->
+            listOf(n.member) + (n as? VtableNode)?.children.orEmpty().map { (it as MemberNode).member }
+        }.toSet()
         val node = ClassTreeRoot(program.name, hierarchy).children.single { it.name == "Circle" }
         node.children.first().name mustBe "Shape"
         // Its virtual functions under its vftable, the rest in its order.
         (node as ClassNode).memberNodes().map { it.member }.toSet() mustBe circle.toSet()
-        node.children.filterIsInstance<MemberNode>().map { it.member } mustBe circle.filter { it.slot == null }
+        node.listed() mustBe circle.filter { it.slot == null }.toSet()
         // Under a base, a class shows only its own bases.
         node.children.first().children.none { it is MemberNode }.mustBeTrue()
         ClassTreeRoot(program.name, hierarchy, memberKinds = emptySet()).children.single { it.name == "Circle" }
             .children.none { it is MemberNode }.mustBeTrue()
         // Only the kinds shown: here its vtable and typeinfo, not its functions.
         ClassTreeRoot(program.name, hierarchy, memberKinds = setOf(MemberKind.VTABLE, MemberKind.ABI))
-            .children.single { it.name == "Circle" }.children.filterIsInstance<MemberNode>()
-            .map { it.member } mustBe circle.filter { it.kind == MemberKind.VTABLE || it.kind == MemberKind.ABI }
+            .children.single { it.name == "Circle" }.listed() mustBe
+            circle.filter { it.kind == MemberKind.VTABLE || it.kind == MemberKind.ABI }.toSet()
     }
 
     @ParameterizedTest
@@ -629,6 +633,11 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         "Rect::perim" mustBeIn byBase["Rect"].orEmpty()
         // Shape's slots first, in slot order.
         names(primary.children).let { (it.indexOf("Shape") < it.indexOf("Rect")).mustBeTrue("$it") }
+        // Each base's group goes to where its first slot is in the table: Rect's at perim's, after Shape's.
+        val groups = primary.children.filterIsInstance<BaseSlotsNode>().associateBy { it.name }
+        val perim = hierarchy.cls("Label").inherited.single { it.name == "perim" }.entry ?: fail("perim has no slot")
+        groups.getValue("Rect").entry mustBe perim
+        (groups.getValue("Shape").entry ?: fail("Shape's group has no slot") < perim).mustBeTrue()
         // Nothing slotted is left directly under the class, and its other members still are.
         val loose = label.children.filter { n ->
             n is InheritedSlotNode || (n is MemberNode && n !is VftableNode && n.member.slot != null)
@@ -641,9 +650,28 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         names(rect.children).let { (it.indexOf("Shape") in 0 until it.indexOf("perim")).mustBeTrue("$it") }
 
         // Found again under the grouping, and the class still lists it.
-        val perim = hierarchy.cls("Rect").members.first { it.name == "perim" }
+        val ownPerim = hierarchy.cls("Rect").members.first { it.name == "perim" }
         val root = ClassTreeRoot(program.name, hierarchy)
-        (root.nodeAt(listOf(perim.address)) as? MemberNode)?.member mustBe perim
+        (root.nodeAt(listOf(ownPerim.address)) as? MemberNode)?.member mustBe ownPerim
+    }
+
+    @ParameterizedTest
+    @MethodSource("hellos")
+    fun `a class's typeinfo goes under its whole vtable`(fixture: String) {
+        load(fixture)
+        val hierarchy = ClassHierarchy.of(program)
+        val circle = hierarchy.cls("Circle")
+        val whole = circle.members.firstOrNull { it.kind == MemberKind.VTABLE && it.name == "vtable" }
+        assumeTrue(whole != null, "no whole vtable")
+        val typeinfo = circle.members.filter { it.kind == MemberKind.ABI && it.name.startsWith("typeinfo") }
+        typeinfo.isNotEmpty().mustBeTrue("typeinfo beside ${whole?.name}")
+        val node = ClassTreeRoot(program.name, hierarchy).children.single { it.name == "Circle" } as ClassNode
+        val vtable = node.children.filterIsInstance<VtableNode>().single()
+        vtable.member mustBe whole
+        vtable.children.map { (it as MemberNode).member } mustBe typeinfo
+        node.children.filterIsInstance<MemberNode>().none { it.member in typeinfo }.mustBeTrue()
+        val root = ClassTreeRoot(program.name, hierarchy)
+        (root.nodeAt(listOf(typeinfo.first().address)) as? MemberNode)?.member mustBe typeinfo.first()
     }
 
     companion object {

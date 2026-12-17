@@ -141,6 +141,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val slot: VirtualSlot? = null,
         /** The class that first declares [slot] ([VirtualSlots.introducedBy]). */
         val introducedBy: List<String>? = null,
+        /** Where [slot]'s pointer is, in its table ([VirtualSlots.entry]). */
+        val entry: Address? = null,
     ) {
         val label: String get() = (if (isOverloaded && parameters != null) name + parameters else name) +
             (variants.map { it.label } + listOfNotNull(msvcStructor?.label))
@@ -168,6 +170,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val folded: Boolean = false,
         /** The class that first declares [slot] ([VirtualSlots.introducedBy]). */
         val introducedBy: List<String>? = null,
+        /** Where [slot]'s pointer is, in its table ([VirtualSlots.entry]). */
+        val entry: Address? = null,
     ) {
         /** `Base::f`, by the class's own name: the tooltip has the rest. */
         val label: String get() = (ownerPath.lastOrNull()?.let { "$it::" }.orEmpty()) + name
@@ -378,7 +382,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 built.classes.map { c ->
                     monitor.checkCancelled()
                     val members = c.members.map { m ->
-                        m.slot?.let { m.copy(introducedBy = slots.introducedBy(it)) }
+                        m.slot?.let { m.copy(introducedBy = slots.introducedBy(it), entry = slots.entry(it)) }
                             ?: m
                     }
                     c.copy(members = members, inherited = slots.inheritedOf(c))
@@ -583,7 +587,9 @@ private val VTABLE_LABELS = setOf(
     "VTT",
     "construction-vtable",
 )
-private val ABI_LABELS = setOf(ClassNaming.TYPEINFO, "typeinfo-name")
+
+/** The typeinfo labels: the ABI objects a class's whole `vtable` points at, besides its vftables. */
+internal val ABI_LABELS = setOf(ClassNaming.TYPEINFO, "typeinfo-name")
 
 /**
  * These symbols less the labels that only spell again a member they sit on: a function's mangled
