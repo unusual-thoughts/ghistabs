@@ -171,6 +171,8 @@ class ClassTree(plugin: Plugin) :
         program?.takeIf { isVisible }?.let { p ->
             status.text = "Reading classes…"
             builder.execute {
+                // A rebuild queued since this one supersedes it: analysis asks for one every few seconds.
+                if (gen != generation.get()) return@execute
                 val result = runCatching { ClassHierarchy.of(p) }
                 SwingUtilities.invokeLater {
                     if (gen != generation.get() || p !== program) return@invokeLater

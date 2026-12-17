@@ -391,13 +391,15 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         fun vftableStructOf(ns: GhidraClass, label: Symbol?): Structure? = label?.let(program::vftableStructAt)
             ?: program.dataTypeManager.getDataType(ClassNaming.vftablePath(ns)) as? Structure
 
+        val construction by lazy { program.constructionNamespaces() }
+
         // A program with MSVC RTTI, whose class pass names its structors `Foo`, `~Foo` and the deleting ones.
         val isMsvc by lazy { typeDescriptorByClass.isNotEmpty() }
 
         /** [ns]'s members, and its [imports]: the same class's namespaces under the libraries it's imported from. */
         fun membersOf(ns: Namespace, imports: List<Namespace> = emptyList()): List<Member> {
             val slots by lazy { program.slotsOf(ns) }
-            val virtuals by lazy { slots.keys + program.constructionSlotTargets(ns) }
+            val virtuals by lazy { slots.keys + program.constructionSlotTargets(ns, construction) }
             val (symbols, aliases) = (listOf(ns) + imports).flatMap { symtab.getSymbols(it) }
                 .withoutRepeats { it.labelKind() == MemberKind.LABEL }
             val members = symbols.mapNotNull { sym ->
