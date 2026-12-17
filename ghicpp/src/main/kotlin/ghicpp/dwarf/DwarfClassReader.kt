@@ -141,10 +141,11 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     }
 
     /**
-     * Replaces each empty `/Demangler` struct with the struct Ghidra's DWARF import made for the same class, and returns
-     * how many it replaced. The DWARF import spells a template's name as DWARF does, with an underscore for each space:
-     * `A<B,_C<D>_>`. The demangler writes `A<B,C<D>>`, finds no struct by that name, and types the `this` of the class's
-     * methods with an empty placeholder of its own. A name that several DWARF structs share keeps its placeholder.
+     * Replaces each empty `/Demangler` struct with the struct Ghidra's DWARF import made for the same class, and
+     * returns how many it replaced. The DWARF import spells a template's name as DWARF does, with an underscore for
+     * each space: `A<B,_C<D>_>`. The demangler writes `A<B,C<D>>`, finds no struct by that name, and types the `this`
+     * of the class's methods with an empty placeholder of its own. A name that several DWARF structs share keeps its
+     * placeholder.
      */
     fun replaceDemanglerStubs(): Int {
         val bySpelling = defined.entries
