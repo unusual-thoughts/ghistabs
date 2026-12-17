@@ -375,7 +375,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
         fun basesOf(ns: GhidraClass, typeinfo: Address?, classIds: Map<Long, Long>, idOf: (List<String>) -> Long?) =
             (edits[ns.id] ?: record[ns.id])?.bases?.map { base ->
-                val name = base.namespaceId?.let { (symtab.getSymbol(it)?.`object` as? Namespace)?.qualifiedName }
+                val name = base.namespaceId?.let { symtab.getSymbol(it)?.asNamespace()?.qualifiedName }
                     ?: base.name ?: "?"
                 BaseRef(name, base.namespaceId?.let(classIds::get), base)
             } ?: typeinfo?.let(rtti::basesOf).orEmpty().map {
@@ -385,7 +385,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         fun classNamespaces(): Sequence<GhidraClass> = symtab.classNamespaces.asSequence()
 
         // The primary: `vftable` while the class has one table, else whichever `vftable_for_<Base>` it is.
-        fun primaryVftableLabel(ns: Namespace): Symbol? = symtab.getSymbols(ns).seq
+        fun primaryVftableLabel(ns: Namespace): Symbol? = ns.children
             .filter { ClassNaming.isClassVftableLabel(it.name) }
             .firstOrNull { program.isPrimaryVftable(it) }
 
@@ -408,7 +408,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         fun membersOf(ns: Namespace, imports: List<Namespace> = emptyList()): List<Member> {
             val slots by lazy { program.slotsOf(ns) }
             val virtuals by lazy { slots.keys + program.constructionSlotTargets(ns, construction) }
-            val (symbols, aliases) = (listOf(ns) + imports).flatMap { symtab.getSymbols(it) }
+            val (symbols, aliases) = (listOf(ns) + imports).flatMap { it.children }
                 .withoutRepeats { it.labelKind() == MemberKind.LABEL }
             val members = symbols.mapNotNull { sym ->
                 when (sym.symbolType) {

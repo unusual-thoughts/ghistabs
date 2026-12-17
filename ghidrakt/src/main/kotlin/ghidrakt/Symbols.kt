@@ -4,15 +4,29 @@ import ghidra.app.util.NamespaceUtils
 import ghidra.app.util.SymbolPath
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
-import ghidra.program.model.symbol.Namespace
-import ghidra.program.model.symbol.SourceType
-import ghidra.program.model.symbol.Symbol
-import ghidra.program.model.symbol.SymbolTable
+import ghidra.program.model.symbol.*
 
 val Symbol.qualifiedName: String get() = getName(true)
 val Namespace.qualifiedName: String get() = getName(true)
 fun Namespace.toClass(): GhidraClass? = this as? GhidraClass
     ?: runCatching { NamespaceUtils.convertNamespaceToClass(this) }.getOrNull()
+
+/**
+ * The symbols directly in [this] namespace, nested namespaces and classes included, read lazily ([seq]). Each read
+ * queries the program's symbol table again. Take [Sequence.toList] first to move or delete the symbols it yields.
+ */
+val Namespace.children get() = symbol.program.symbolTable.getSymbols(this).seq
+val Symbol.isPlainNamespace get() = symbolType == SymbolType.NAMESPACE
+val Symbol.isClass get() = symbolType == SymbolType.CLASS
+val Symbol.isNamespace get() = isPlainNamespace || isClass
+fun Symbol.asPlainNamespace() = takeIf { it.isPlainNamespace }?.`object` as? Namespace
+fun Symbol.asClass() = takeIf { it.isClass }?.`object` as? GhidraClass
+fun Symbol.asNamespace() = takeIf { it.isNamespace }?.`object` as? Namespace
+
+/** [this] namespace, then every namespace and class nested in it, level by level. */
+fun Namespace.nestedNamespaces(): Sequence<Namespace> = generateSequence(listOf(this)) { level ->
+    level.flatMap { ns -> ns.children.mapNotNull { it.asNamespace() } }.ifEmpty { null }
+}.flatten()
 
 /** Creates a hierarchy of namespaces, named [parts], in [parent] or Global namespace, with [sourceType],
  *  the final of which will be a [GhidraClass].

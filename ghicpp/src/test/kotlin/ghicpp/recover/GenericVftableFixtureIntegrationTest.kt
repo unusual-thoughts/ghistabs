@@ -68,7 +68,7 @@ class GenericVftableFixtureIntegrationTest : AbstractGhidraHeadlessIntegrationTe
         .mapNotNull { sym -> ClassNaming.plainSubobjectOffset(sym.name)?.let { sym to it } }
         .filter { (sym, _) -> sym.parentNamespace.name.startsWith(GenericVftableFinder.SEEDED_CLASS_PREFIX) }
         .associate { (sym, offset) ->
-            val primary = program.symbolTable.getSymbols(sym.parentNamespace).seq
+            val primary = sym.parentNamespace.children
                 .first { it.name == ClassNaming.VFTABLE }
             sym.address.subtract(program.imageBase) to (primary.address.subtract(program.imageBase) to offset)
         }
@@ -120,8 +120,8 @@ class GenericVftableFixtureIntegrationTest : AbstractGhidraHeadlessIntegrationTe
     @Test
     fun `a class derives from the one whose table its constructor's call stores or whose slots it shares`() {
         val symbols = program.symbolTable
-        fun table(id: Long?) = id?.let { symbols.getSymbol(it) }?.let { cls ->
-            symbols.getSymbols(cls.`object` as Namespace).seq
+        fun table(id: Long?) = id?.let { symbols.getSymbol(it)?.asNamespace() }?.let { cls ->
+            cls.children
                 .first { it.name == ClassNaming.VFTABLE }.address.subtract(program.imageBase)
         }
         val bases = program.readClassRecord().orEmpty().entries

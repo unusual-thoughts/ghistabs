@@ -143,7 +143,7 @@ class ItaniumRttiParser(private val program: Program, private val sink: Diagnost
         )
     }
 
-    private fun vtableLabels(ns: Namespace, names: Set<String>) = symbols.getSymbols(ns).seq
+    private fun vtableLabels(ns: Namespace, names: Set<String>) = ns.children
         .filter { it.name in names }.map { Itanium.recordAt(program, it.address) }
 
     /** Each function a vtable slot holds, and the classes whose tables hold it. */

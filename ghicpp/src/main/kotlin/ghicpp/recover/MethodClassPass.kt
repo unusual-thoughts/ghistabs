@@ -114,9 +114,7 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
     /** Each recorded class, with its non-virtual base at offset 0, the one it shares its address with. */
     val bases by lazy {
         val records = program.readClassRecord().orEmpty()
-        val classes = records.keys.mapNotNull { id ->
-            (symbols.getSymbol(id)?.`object` as? GhidraClass)?.let { id to it }
-        }.toMap()
+        val classes = records.keys.mapNotNull { id -> symbols.getSymbol(id)?.asClass()?.let { id to it } }.toMap()
         classes.map { (id, cls) ->
             val base = records.getValue(id).bases.firstOrNull { !it.isVirtual && (it.offset ?: 0L) == 0L }
             cls to base?.namespaceId?.let(classes::get)

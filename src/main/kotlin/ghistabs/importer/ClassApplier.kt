@@ -14,7 +14,9 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
 import ghidra.program.model.listing.*
 import ghidra.program.model.listing.Function
-import ghidra.program.model.symbol.*
+import ghidra.program.model.symbol.SourceType
+import ghidra.program.model.symbol.Symbol
+import ghidra.program.model.symbol.SymbolUtilities
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.compat.*
@@ -330,7 +332,7 @@ class ClassApplier(
             // The demangler files the method under its mangled (long) scope; [ns] is the shortened one.
             val long = func.parentNamespace as? GhidraClass
             func.parentNamespace = ns
-            if (long != null && symtab.getSymbols(long).none()) long.symbol.delete()
+            if (long != null && long.children.none()) long.symbol.delete()
         }
 
         // The x86gcc cspec routes `this` as the first stack argument (MSVC's x86win routes it via
@@ -701,8 +703,7 @@ internal fun Program.rehomeOntoShortenedClasses(shortener: TemplateNameShortener
     if (shortener.isEmpty) return
     // The demangler files a member under a plain namespace of the long name. Where the short-named class
     // stands beside it, that namespace is the same class: make it one, so it is rehomed with the rest.
-    for (ns in symbolTable.definedSymbols.seq.filter { it.symbolType == SymbolType.NAMESPACE }
-        .map { it.`object` as Namespace }.toList()) {
+    for (ns in symbolTable.definedSymbols.seq.mapNotNull { it.asPlainNamespace() }.toList()) {
         val short = shortener.shortenedNestedOrNull(ns.name) ?: continue
         if (symbolTable.getNamespace(short, ns.parentNamespace) is GhidraClass) {
             NamespaceUtils.convertNamespaceToClass(ns)
@@ -720,11 +721,11 @@ internal fun Program.rehomeOntoShortenedClasses(shortener: TemplateNameShortener
             continue
         }
         refileClassDataTypes(longPath, short)
-        for (sym in symbolTable.getSymbols(long).filter { it.isPrimary }) {
+        for (sym in long.children.filter { it.isPrimary }.toList()) {
             val category = if (moveOnto(sym, target)) "typedef-shorten-rehomed" else "typedef-shorten-rehome-skip"
             sink.debug(category, "${sym.qualifiedName} -> $short")
         }
-        if (symbolTable.getSymbols(long).none()) long.symbol.delete()
+        if (long.children.none()) long.symbol.delete()
     }
 }
 

@@ -171,7 +171,7 @@ object Itanium : CxxAbi {
 
     /** Off the class's typeinfo object, labelled `typeinfo` in its namespace. */
     override fun basesOf(program: Program, cls: Namespace): List<BaseDecl>? {
-        val zti = program.symbolTable.getSymbols(cls).firstOrNull { it.name == ClassNaming.TYPEINFO } ?: return null
+        val zti = cls.children.firstOrNull { it.name == ClassNaming.TYPEINFO } ?: return null
         return TypeinfoReader(program).basesOf(zti.address)
     }
 
