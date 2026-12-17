@@ -105,8 +105,9 @@ internal fun Program.slotPointers(vftable: Address): List<Address> {
 
 /** The namespaces of the program's construction vtables ([constructionSlotTargets]), by their parent's id. */
 internal fun Program.constructionNamespaces(): Map<Long, List<Namespace>> = symbolTable.definedSymbols.seq
-    .filter { it.symbolType == SymbolType.NAMESPACE && CONSTRUCTION_INFIX in it.name }
-    .groupBy({ it.parentNamespace.id }, { it.`object` as Namespace })
+    .filter { CONSTRUCTION_INFIX in it.name }
+    .mapNotNull { it.asPlainNamespace() }
+    .groupBy { it.parentNamespace.id }
 
 /**
  * What the slots of [ns]'s construction vtables point at, of the [construction] namespaces. The sweep lays
