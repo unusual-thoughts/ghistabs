@@ -61,7 +61,7 @@ class NotVftableIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     @AfterEach
     fun tearDown() = builder.dispose()
 
-    private fun hierarchy() = ClassHierarchy.of(program, hasStabs = false)
+    private fun hierarchy() = ClassHierarchy.of(program)
 
     private fun seeded() = hierarchy().classes.single { it.vftable == builder.addr(TABLE) }
 
