@@ -566,7 +566,9 @@ private val VTABLE_LABELS = setOf(
     "VTT",
     "construction-vtable",
 )
-private val ABI_LABELS = setOf(ClassNaming.TYPEINFO, "typeinfo-name")
+
+/** The typeinfo labels: the ABI objects a class's whole `vtable` points at, besides its vftables. */
+internal val ABI_LABELS = setOf(ClassNaming.TYPEINFO, "typeinfo-name")
 
 /**
  * These symbols less the labels that only spell again a member they sit on: a function's mangled
