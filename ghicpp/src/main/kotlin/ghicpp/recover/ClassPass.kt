@@ -8,7 +8,7 @@ import ghicpp.MemberAttrs.Companion.recordPlaced
 import ghicpp.abi.slots
 import ghicpp.dissect.*
 import ghicpp.hierarchy.syncLaidSlots
-import ghicpp.hierarchy.typePureSlots
+import ghicpp.hierarchy.typeAndCommentSlots
 import ghidra.framework.options.Options
 import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.listing.BookmarkType
@@ -131,7 +131,7 @@ class ClassPass(
         program.syncLaidSlots(placed.map { it.first })
         writeRecords(read.recorded)
         monitor.message = "Typing pure virtual slots"
-        program.typePureSlots(this)
+        program.typeAndCommentSlots(this)
         Result(read.recorded.size, owners.size - shared, moved, shared, named, sizes.size, filled)
             .also { it.found = found }
     }

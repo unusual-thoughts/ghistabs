@@ -62,7 +62,7 @@ data class SlotRenames(val functions: Int, val fields: Int, val skipped: List<St
  * Where a slot is, and what it holds, is read off memory by the ABI's geometry, laid or not; its name and
  * type are its field's ([field]), in whatever struct is laid over it, edited or not.
  */
-class VirtualSlots(private val program: Program, private val hierarchy: ClassHierarchy) {
+class VirtualSlots(internal val program: Program, internal val hierarchy: ClassHierarchy) {
     private val tables: Map<Long, List<SlotTable>> =
         hierarchy.classes.associate { c -> c.id to program.resolve(c)?.let(program::slotTablesOf).orEmpty() }
     internal val owner: Map<Address, ClassView> =
@@ -247,7 +247,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             dtm.getDataType(category, it).let { dt -> dt == null || (again && dt == old) }
         }
         val def = FunctionDefinitionDataType(category, name, typed[chosen], dtm)
-        val comment = TYPED_OFF + from.qualifiedName
+        val comment = slotComment(declarerIn(field.comment), TYPED_OFF + from.qualifiedName)
         if (again) {
             if (old.name != name) old.name = name
             old.replaceWith(def)
@@ -272,21 +272,14 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             pointee(slot)?.let { program.holdsPureVirtualStub(it, PlainVtables::isPureVirtualStub) } == true
     }
 
-    private fun isTypedOff(field: DataTypeComponent) = field.comment?.startsWith(TYPED_OFF) == true
+    private fun isTypedOff(field: DataTypeComponent) = slotNote(field.comment)?.startsWith(TYPED_OFF) == true
 
     /**
      * [slot]'s field, with the struct holding it: whatever struct is laid over its pointer, a vftable's own or
      * one edited by hand, where the field there is a function pointer. None where nothing such is laid, as over
      * a gcc 2.x table the debug info types as a plain array.
      */
-    private fun field(slot: VirtualSlot): Pair<Structure, DataTypeComponent>? {
-        val pfn = entry(slot) ?: return null
-        val top = program.listing.getDataContaining(pfn) ?: return null
-        val laid = top.getPrimitiveAt(pfn.subtract(top.address).toInt())
-            ?.takeIf { it.address == pfn && (it.dataType as? Pointer)?.dataType is FunctionDefinition } ?: return null
-        val struct = laid.parent?.dataType as? Structure ?: return null
-        return struct to struct.getComponent(laid.componentIndex)
-    }
+    private fun field(slot: VirtualSlot) = entry(slot)?.let(program::slotFieldAt)
 
     private fun definition(slot: VirtualSlot) = field(slot)?.second?.definition
 
@@ -403,17 +396,65 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     }
 
     private companion object {
-        /** How the comment of a pure virtual slot [typePureSlots] typed begins. */
-        const val TYPED_OFF = "pure virtual, typed off "
-
         fun forBase(table: SlotTable): String? = table.base
     }
 }
 
-/** Types [this]'s pure virtual slots off their overrides ([VirtualSlots.typePureSlots]), counted to [sink]. */
-fun Program.typePureSlots(sink: DiagnosticSink) {
-    val typed = VirtualSlots(this, ClassHierarchy.of(this)).typePureSlots()
+/**
+ * Opens the comment of each slot of these classes' vftables with the class that first declares it
+ * ([introducedBy]): `declared by Shape`, then what the comment said, the address it was laid pointing at
+ * ([ghicpp.abi.VtableBuilder.addSlot]) or how [typePureSlots] typed it. A comment written otherwise, by hand
+ * or by the debug info, stays. How many comments it changed.
+ */
+fun VirtualSlots.commentDeclarers(): Int = hierarchy.classes.flatMap(::slotsOf).count { slot ->
+    val pfn = entry(slot) ?: return@count false
+    val field = program.slotFieldAt(pfn)?.second ?: return@count false
+    val note = slotNote(field.comment)
+    val laid = runCatching { "${program.pointerAt(pfn)}" }.getOrNull()
+    val declarer = introducedBy(slot)?.joinToString("::")
+    val comment = slotComment(declarer, note)
+    val ours = note == null || note.startsWith(TYPED_OFF) || note == laid
+    (ours && declarer != null && field.comment != comment).also { if (it) field.comment = comment }
+}
+
+/** How a slot's comment naming the class that first declares it ([commentDeclarers]) begins. */
+private const val DECLARED_BY = "declared by "
+private const val NOTE_SEPARATOR = "; "
+private const val TYPED_OFF = "pure virtual, typed off "
+
+/** The class [comment] names as first declaring its slot ([commentDeclarers]), if it names one. */
+private fun declarerIn(comment: String?) =
+    comment?.takeIf { it.startsWith(DECLARED_BY) }?.removePrefix(DECLARED_BY)?.substringBefore(NOTE_SEPARATOR)
+
+/** What [comment] says past the class it names ([declarerIn]): the whole of it, when it names none. */
+private fun slotNote(comment: String?) =
+    if (declarerIn(comment) == null) comment else comment?.substringAfter(NOTE_SEPARATOR, "")?.ifEmpty { null }
+
+private fun slotComment(declarer: String?, note: String?) =
+    listOfNotNull(declarer?.let { DECLARED_BY + it }, note).joinToString(NOTE_SEPARATOR).ifEmpty { null }
+
+/**
+ * The field laid over the slot pointer at [pfn], with the struct holding it: whatever struct is laid there,
+ * a vftable's own or one edited by hand, where the field there is a function pointer. None where nothing such
+ * is laid, as over a gcc 2.x table the debug info types as a plain array.
+ */
+private fun Program.slotFieldAt(pfn: Address): Pair<Structure, DataTypeComponent>? {
+    val top = listing.getDataContaining(pfn) ?: return null
+    val laid = top.getPrimitiveAt(pfn.subtract(top.address).toInt())
+        ?.takeIf { it.address == pfn && (it.dataType as? Pointer)?.dataType is FunctionDefinition } ?: return null
+    val struct = laid.parent?.dataType as? Structure ?: return null
+    return struct to struct.getComponent(laid.componentIndex)
+}
+
+/**
+ * Types [this]'s pure virtual slots off their overrides ([VirtualSlots.typePureSlots]), counted to [sink], then
+ * names in each slot's comment the class that first declares it ([VirtualSlots.commentDeclarers]).
+ */
+fun Program.typeAndCommentSlots(sink: DiagnosticSink) {
+    val slots = VirtualSlots(this, ClassHierarchy.of(this))
+    val typed = slots.typePureSlots()
     if (typed > 0) sink.debug("vftable-pure-slot-typed", count = typed.toLong())
+    slots.commentDeclarers()
 }
 
 /** Every function [ns]'s vtables hold, a thunk's target with it, by its first slot, the primary table's first. */
@@ -461,7 +502,7 @@ internal fun Program.syncLaidSlots(funcs: Collection<Function>): Int {
     val changed = funcs.sumOf { func ->
         val laid = (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).map { "$it" }
         slotFieldsOf(func).count { field ->
-            val def = field.definition?.takeIf { field.comment in laid } ?: return@count false
+            val def = field.definition?.takeIf { slotNote(field.comment) in laid } ?: return@count false
             val before = field.fieldName to def.getPrototypeString(true)
             // An overload, or a function in two slots of one table, takes a `_1` suffix, as the table was laid.
             // The definition, which tables share, takes the function's name alone.

@@ -239,7 +239,7 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
         val def = (slot.dataType as Pointer).dataType as FunctionDefinition
         def.getPrototypeString(true).slotOnly() mustBe "double __thiscall vfun1(Shape * this)"
         slot.fieldName.slotOnly() mustBe "vfun1"
-        slot.comment.slotOnly() mustBe "pure virtual, typed off Circle::vfun1"
+        slot.comment.slotOnly() mustBe "declared by Shape; pure virtual, typed off Circle::vfun1"
     }
 
     @Test
