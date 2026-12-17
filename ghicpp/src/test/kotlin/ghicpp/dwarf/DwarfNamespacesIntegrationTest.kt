@@ -1,6 +1,8 @@
 package ghicpp.dwarf
 
+import ghicpp.spelled
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
@@ -13,7 +15,8 @@ import java.io.File
 
 /**
  * `features/crypto.cc` built by gcc 13 with DWARF 5. Ghidra's demangler takes `CryptoPP::SHA512_AlgorithmProvider()`,
- * which returns a `std::string` through a hidden pointer, for a `__thiscall`, and makes a class of `CryptoPP`.
+ * which returns a `std::string` through a hidden pointer, for a `__thiscall`, and makes a class of `CryptoPP`. It
+ * also finds no struct for a template the DWARF spells `A<B,_C>_>`, and types its methods' `this` with an empty one.
  */
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -45,5 +48,15 @@ class DwarfNamespacesIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         ns.children.mapNotNull { it.`object` as? ghidra.program.model.listing.Function }
             .filter { it.callingConventionName == "__thiscall" }.map { it.name }.toList() mustBe emptyList()
         (program.namespaceAt(listOf("CryptoPP", "Integer")) is GhidraClass) mustBe true
+    }
+
+    @Test
+    fun `a template method's this points at the DWARF struct of its class, not an empty demangler placeholder`() {
+        val cls = "CryptoPP::AdditiveCipherTemplate<CryptoPP::AbstractPolicyHolder<" +
+            "CryptoPP::AdditiveCipherAbstractPolicy,CryptoPP::OFB_ModePolicy>>"
+        program.functionManager.getFunctions(true).asSequence()
+            .filter { it.parentNamespace.getName(true).spelled == cls }
+            .mapNotNull { f -> (f.parameters.firstOrNull { it.isAutoParameter }?.dataType as? Pointer)?.dataType }
+            .map { it.categoryPath.pathElements.first() }.toSet() mustBe setOf("DWARF")
     }
 }
