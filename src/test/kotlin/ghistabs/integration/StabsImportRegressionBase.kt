@@ -9,7 +9,7 @@ import ghicpp.abi.isPrimaryVftable
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.itanium.isTypeinfo
 import ghicpp.abi.prevailingAbi
-import ghicpp.abi.vftableStructAt
+import ghicpp.abi.vftableStruct
 import ghicpp.abi.vtableCandidates
 import ghicpp.eh.gcc.sjlj.SjljLsda
 import ghicpp.eh.gcc.sjlj.SjljLsdaPass
@@ -1305,7 +1305,7 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
         val bad = labels.mapNotNull { label ->
             val ns = label.parentSymbol.name
             val addr = label.address
-            val vft = program.vftableStructAt(label)?.takeIf { it.numComponents > 0 }
+            val vft = label.vftableStruct()?.takeIf { it.numComponents > 0 }
                 // libstdc++ links without stabs, so its classes carry a label and no struct. There is
                 // no declared slot 0 to measure a basing against, which is this test's whole
                 // mechanism; whether every label gets a struct is a separate question.
@@ -2319,14 +2319,14 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
     private fun primaryVftables(): Map<String, Structure> {
         val renamed = program.symbolTable.symbolIterator.seq
             .filter { it.isPrimaryVftableLabel() }
-            .mapNotNull { program.vftableStructAt(it) }
+            .mapNotNull { it.vftableStruct() }
         return (filledVftables().filter { it.name.endsWith("_vftable") } + renamed)
             .filter { it.numComponents > 0 }
             .associateBy { it.name.substringBeforeLast("_vftable") }
     }
 
     private fun Symbol.isPrimaryVftableLabel() = ClassNaming.isClassVftableLabel(name) &&
-        program.memory.getBlock(address) != null && program.isPrimaryVftable(this)
+        program.memory.getBlock(address) != null && isPrimaryVftable()
 
     /** Every `<Class>_vftable…` that got slots, one copy per name (the fullest). */
     private fun filledVftables() = program.dataTypeManager.allDataTypes.asSequence()

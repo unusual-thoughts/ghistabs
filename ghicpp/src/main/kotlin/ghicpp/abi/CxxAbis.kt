@@ -81,7 +81,7 @@ fun CxxAbi.Companion.mangledBy(name: String): CxxAbi? = when {
     else -> null
 }
 
-/** The class whose own vtable [sym] is, demangled, and its ABI; null for a secondary or any other symbol. */
-fun primaryVtableOf(sym: Symbol): Pair<String, CxxAbi>? = CxxAbi.ofVtableSymbol(sym.name)
-    ?.takeIf { it.isPrimaryTableSymbol(sym) }
-    ?.let { abi -> Demangler.of(sym.name)?.let(abi::demangledVtableClass)?.let { it to abi } }
+/** The class whose own vtable [this] is, demangled, and its ABI; null for a secondary or any other symbol. */
+fun Symbol.primaryVtable(): Pair<String, CxxAbi>? = CxxAbi.ofVtableSymbol(name)
+    ?.takeIf { it.isPrimaryTableSymbol(this) }
+    ?.let { abi -> Demangler.of(name)?.let(abi::demangledVtableClass)?.let { it to abi } }

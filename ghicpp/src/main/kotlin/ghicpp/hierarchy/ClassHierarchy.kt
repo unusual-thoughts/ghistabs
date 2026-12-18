@@ -356,7 +356,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                     typeinfo = typeinfo ?: typeDescriptor,
                     structId = struct?.let(program.dataTypeManager::getID)?.takeIf { it >= 0 },
                     structName = struct?.name,
-                    isAbstract = program.vftablesOf(ns).any { (addr, _) -> hasPureVirtualSlot(addr, rttiAbi) },
+                    isAbstract = ns.vftables.any { (addr, _) -> hasPureVirtualSlot(addr, rttiAbi) },
                     members = membersOf(ns, group - ns),
                     bases = basesOf(ns, typeinfo, idOf) { path -> byPath[path]?.id },
                     size = struct?.takeUnless { it.isZeroLength }?.length?.toLong(),
@@ -364,13 +364,14 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 )
             }
             val built = ClassHierarchy(classes.sortedBy { it.qualifiedName })
-            val slots = VirtualSlots(program, built)
-            return ClassHierarchy(
-                built.classes.map {
-                    monitor.checkCancelled()
-                    it.copy(inherited = slots.inheritedOf(it))
-                },
-            )
+            return VirtualSlots(program, built).run {
+                ClassHierarchy(
+                    built.classes.map {
+                        monitor.checkCancelled()
+                        it.copy(inherited = it.inheritedSlots())
+                    },
+                )
+            }
         }
 
         fun basesOf(ns: GhidraClass, typeinfo: Address?, classIds: Map<Long, Long>, idOf: (List<String>) -> Long?) =
@@ -387,7 +388,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         // The primary: `vftable` while the class has one table, else whichever `vftable_for_<Base>` it is.
         fun primaryVftableLabel(ns: Namespace): Symbol? = ns.children
             .filter { ClassNaming.isClassVftableLabel(it.name) }
-            .firstOrNull { program.isPrimaryVftable(it) }
+            .firstOrNull { it.isPrimaryVftable() }
 
         // By the id the import recorded: typedef shortening may have renamed it, or it sits under a CU's
         // category (crypto_mi's `/dll.cpp/multi/ECP`), and Ghidra's lookup goes by name and scope.
@@ -396,7 +397,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 ?: VariableUtilities.findExistingClassStruct(ns, program.dataTypeManager)
 
         // Renamed once the class has several, so found off its label rather than by `<Class>_vftable`.
-        fun vftableStructOf(ns: GhidraClass, label: Symbol?): Structure? = label?.let(program::vftableStructAt)
+        fun vftableStructOf(ns: GhidraClass, label: Symbol?): Structure? = label?.vftableStruct()
             ?: program.dataTypeManager.getDataType(ClassNaming.vftablePath(ns)) as? Structure
 
         val construction by lazy { program.constructionNamespaces() }
@@ -406,8 +407,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
         /** [ns]'s members, and its [imports]: the same class's namespaces under the libraries it's imported from. */
         fun membersOf(ns: Namespace, imports: List<Namespace> = emptyList()): List<Member> {
-            val slots by lazy { program.slotsOf(ns) }
-            val virtuals by lazy { slots.keys + program.constructionSlotTargets(ns, construction) }
+            val slots by lazy { ns.slots() }
+            val virtuals by lazy { slots.keys + ns.constructionSlotTargets(construction) }
             val (symbols, aliases) = (listOf(ns) + imports).flatMap { it.children }
                 .withoutRepeats { it.labelKind() == MemberKind.LABEL }
             val members = symbols.mapNotNull { sym ->
