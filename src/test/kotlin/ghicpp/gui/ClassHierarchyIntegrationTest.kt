@@ -556,12 +556,13 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
     fun `every class's table slot for a virtual function implements it, laid as a struct or not`(fixture: String) {
         load(fixture)
         val hierarchy = ClassHierarchy.of(program)
-        val slots = VirtualSlots(program, hierarchy)
-        val name = hierarchy.cls("Shape").members.first { it.name == "name" }
-        val func = program.functionManager.getFunctionAt(name.address)
-        val implementing = slots.implementing(func).toSet()
-        val holders = hierarchy.classes.filter { c -> slots.slotsOf(c).any { it in implementing } }.map { it.name }
-        holders.containsAll(listOf("Shape", "Circle", "Rect", "Label")).mustBeTrue("holders: $holders")
+        VirtualSlots(program, hierarchy).apply {
+            val name = hierarchy.cls("Shape").members.first { it.name == "name" }
+            val func = program.functionManager.getFunctionAt(name.address)
+            val implementing = func.implementingSlots().toSet()
+            val holders = hierarchy.classes.filter { c -> c.slots.any { it in implementing } }.map { it.name }
+            holders.containsAll(listOf("Shape", "Circle", "Rect", "Label")).mustBeTrue("holders: $holders")
+        }
     }
 
     /**

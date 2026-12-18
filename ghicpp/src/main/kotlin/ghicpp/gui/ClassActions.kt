@@ -25,7 +25,6 @@ import ghidra.program.model.symbol.SymbolType
 import ghidra.program.util.FunctionSignatureFieldLocation
 import ghidra.util.HTMLUtilities
 import ghidra.util.Msg
-import ghidra.util.task.MonitoredRunnable
 import ghidra.util.task.TaskLauncher
 import ghidrakt.*
 import resources.Icons
@@ -106,7 +105,7 @@ private fun ClassTree.addClassActions() {
         object : DockingAction("Apply Class Slot Names to Vftables", owner) {
             override fun actionPerformed(context: ActionContext?) {
                 val cls = selectedClass ?: return
-                applySlotNames { it.slotsOf(cls) }
+                applySlotNames { cls.slots }
             }
         }.apply {
             popupMenuData = MenuData(arrayOf("Apply Slot Names to Vftables..."), PROCESS_ICON, "2")
@@ -146,7 +145,7 @@ private fun ClassTree.addMemberActions() {
                 val p = program ?: return
                 val funcs = selectedMethods().map { it.first }
                 val changed = p.runTransaction("Apply signature to vftables") {
-                    funcs.sumOf { p.applySignatureToSlots(it) }
+                    funcs.sumOf { it.applySignatureToSlots() }
                 }
                 tool.statusInfo = "Applied ${funcs.size} signature(s) to $changed vftable slot definition(s)"
             }
@@ -154,7 +153,7 @@ private fun ClassTree.addMemberActions() {
             popupMenuData = MenuData(arrayOf("Apply Signature to Vftables..."), PROCESS_ICON)
             popupWhen {
                 selectedMethods().let { sel ->
-                    sel.isNotEmpty() && sel.all { (f, _) -> program?.slotDefinitionsOf(f)?.isNotEmpty() == true }
+                    sel.isNotEmpty() && sel.all { (f, _) -> f.slotDefinitions().isNotEmpty() }
                 }
             }
         },
@@ -162,10 +161,10 @@ private fun ClassTree.addMemberActions() {
     addLocalAction(
         object : DockingAction("Apply Slot Names to Vftables", owner) {
             override fun actionPerformed(context: ActionContext?) =
-                applySlotNames { slots -> selectedMethods().flatMap { (f, _) -> slots.slotsOf(f) } }
+                applySlotNames { selectedMethods().flatMap { (f, _) -> f.slots } }
         }.apply {
             popupMenuData = MenuData(arrayOf("Apply Slot Names to Vftables..."), PROCESS_ICON)
-            popupWhen { hasSlots(selectedMethods()) }
+            popupWhen { selectedMethods().hasSlots() }
         },
     )
     addLocalAction(
@@ -175,7 +174,7 @@ private fun ClassTree.addMemberActions() {
             }
         }.apply {
             popupMenuData = MenuData(arrayOf("Rename Virtual Slot"), "1")
-            popupWhen { selectedMethods().let { it.size == 1 && hasSlots(it) } }
+            popupWhen { selectedMethods().let { it.size == 1 && it.hasSlots() } }
         },
     )
     addLocalAction(
@@ -289,16 +288,13 @@ private fun memberSymbols(context: ActionContext): List<Symbol> =
  */
 private fun ClassTree.updateFieldTypes(targets: List<Pair<ClassView, List<Function>?>>) {
     val p = program ?: return
-    TaskLauncher.launchModal(
-        "Update Field Types",
-        MonitoredRunnable { monitor ->
-            p.runTransaction("Update field types") {
-                for ((cls, methods) in targets) {
-                    if (!monitor.isCancelled) p.updateFieldTypes(cls, methods, monitor)
-                }
+    TaskLauncher.launchModal("Update Field Types") { monitor ->
+        p.runTransaction("Update field types") {
+            for ((cls, methods) in targets) {
+                if (!monitor.isCancelled) p.updateFieldTypes(cls, methods, monitor)
             }
-        },
-    )
+        }
+    }
 }
 
 /** The selected members' functions with their classes, when they are all functions; empty otherwise. */
@@ -307,12 +303,12 @@ private fun ClassTree.selectedMethods(): List<Pair<Function, ClassView>> {
     return selectedMembers.map { (m, cls) -> (p.functionOf(m) ?: return emptyList()) to cls }
 }
 
-/** Whether every one of [methods] is in a vftable. */
-private fun ClassTree.hasSlots(methods: List<Pair<Function, ClassView>>) =
-    methods.isNotEmpty() && methods.all { (f, _) -> program?.slotDefinitionsOf(f)?.isNotEmpty() == true }
+/** Whether every one of [this] is in a vftable. */
+private fun List<Pair<Function, ClassView>>.hasSlots() =
+    isNotEmpty() && all { (f, _) -> f.slotDefinitions().isNotEmpty() }
 
 /** Names the slots [of] picks after the functions they hold. */
-private fun ClassTree.applySlotNames(of: (VirtualSlots) -> List<VirtualSlot>) {
+private fun ClassTree.applySlotNames(of: VirtualSlots.() -> List<VirtualSlot>) {
     val p = program ?: return
     val h = shown ?: return
     val done = p.runTransaction("Apply slot names to vftables") { VirtualSlots(p, h).run { applyNames(of(this)) } }
@@ -329,8 +325,8 @@ private fun ClassTree.renameSlot(func: Function) {
     val dialog = InputDialog("Rename Virtual Slot", "New name:", func.name)
     tool.showDialog(dialog, this)
     val name = dialog.value?.trim()?.takeUnless { dialog.isCanceled || it.isEmpty() } ?: return
-    val done = runCatching {
-        p.runTransaction("Rename virtual slot ${func.name}") { VirtualSlots(p, h).rename(func, name) }
+    val done = VirtualSlots(p, h).runCatching {
+        p.runTransaction("Rename virtual slot ${func.name}") { func.rename(name) }
     }
         .getOrElse { return Msg.showError(this, component, "Rename Virtual Slot", it.message) }
     tool.statusInfo = "Renamed ${done.functions} function(s) and ${done.fields} vftable slot(s)"
@@ -355,7 +351,7 @@ private fun ClassTree.createStruct(cls: ClassView): Long? {
     }
 }
 
-/** Ask for [cls]'s new name, then [renameClass]: a name Ghidra refuses changes nothing. */
+/** Ask for [node]'s new name, then [renameClass]: a name Ghidra refuses changes nothing. */
 private fun ClassTree.renameNamespace(node: NamespaceNode) {
     val p = program ?: return
     val ns = p.namespaceAt(node.path) ?: return

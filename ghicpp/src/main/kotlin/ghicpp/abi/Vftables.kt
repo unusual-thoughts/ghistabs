@@ -20,44 +20,43 @@ import ghidrakt.*
 // each one's slots are, and which functions the linker folded across them. [VtableBuilder] lays and labels them.
 
 /**
- * Whether [label], one of a class's vftable labels, marks its primary table. Once there are several, the
+ * Whether [this], one of a class's vftable labels, marks its primary table. Once there are several, the
  * record says: an Itanium primary's header is `vtable`, not `internal_vtable`; a gcc 2.x primary has its
  * class's own `_vt` symbol; an MSVC one's complete object locator gives offset 0.
  */
-fun Program.isPrimaryVftable(label: Symbol): Boolean =
-    msvcSubobjectOffset(label.address)?.let { it == 0 } ?: when (label.name) {
+fun Symbol.isPrimaryVftable(): Boolean = program.msvcSubobjectOffset(address)?.let { it == 0 }
+    ?: when (name) {
         ClassNaming.VFTABLE -> true
 
         ClassNaming.vftableLabel(internal = true) -> false
 
-        else -> listing.getDataBefore(label.address)?.takeIf { it.maxAddress.next() == label.address }
-            ?.let { symbolTable.getSymbols(it.address) }.orEmpty()
-            .any { it.name == ClassNaming.VTABLE && it.parentNamespace == label.parentNamespace } ||
-            symbolTable.getSymbols(label.address).any {
+        else -> program.listing.getDataBefore(address)?.takeIf { it.maxAddress.next() == address }
+            ?.let { program.symbolTable.getSymbols(it.address) }.orEmpty()
+            .any { it.name == ClassNaming.VTABLE && it.parentNamespace == parentNamespace } ||
+            program.symbolTable.getSymbols(address).any {
                 CxxAbi.ofVtableSymbol(it.name)?.isPrimaryTableSymbol(it) == true
             }
     }
 
 /**
- * The struct of the table [label] marks: the one laid there, or for gcc 2.x, which lays none, the one
+ * The struct of the table [this] marks: the one laid there, or for gcc 2.x, which lays none, the one
  * [ClassNaming.vftableName] names for a primary among as many tables as its class has labels:
  * `<leaf>_vftable_for_<Base>` for `vftable_for_<Base>`, and for `vftable`, `<leaf>_vftable` when it is the
  * class's only table, else Ghidra's numbered fallback.
  */
-fun Program.vftableStructAt(label: Symbol): Structure? {
-    (listing.getDataAt(label.address)?.dataType as? Structure)?.takeIf { "_${ClassNaming.VFTABLE}" in it.name }
+fun Symbol.vftableStruct(): Structure? {
+    (program.listing.getDataAt(address)?.dataType as? Structure)?.takeIf { "_${ClassNaming.VFTABLE}" in it.name }
         ?.let { return it }
     val base = when {
-        label.name.startsWith(ClassNaming.VFTABLE_FOR) -> label.name.removePrefix(ClassNaming.VFTABLE_FOR)
-        label.name == ClassNaming.VFTABLE -> null
+        name.startsWith(ClassNaming.VFTABLE_FOR) -> name.removePrefix(ClassNaming.VFTABLE_FOR)
+        name == ClassNaming.VFTABLE -> null
         else -> return null
     }
-    val ns = label.parentNamespace
-    val count = ns.children.count { ClassNaming.isClassVftableLabel(it.name) }
-    val category = ClassNaming.vftableCategory(ns)
+    val count = parentNamespace.children.count { ClassNaming.isClassVftableLabel(it.name) }
+    val category = ClassNaming.vftableCategory(parentNamespace)
     // The leaf may spell the class otherwise than the namespace does, so the name is matched as a suffix.
     val suffix = ClassNaming.vftableName(category.at("_${ClassNaming.VFTABLE}"), 0, count, base)
-    return dataTypeManager.getCategory(category)?.dataTypes.orEmpty().filterIsInstance<Structure>()
+    return program.dataTypeManager.getCategory(category)?.dataTypes.orEmpty().filterIsInstance<Structure>()
         .firstOrNull { it.name.endsWith(suffix) }
 }
 
@@ -77,14 +76,13 @@ fun Program.isVtableClaimed(record: VtableRecord): Boolean = symbolTable.getSymb
 internal class SlotTable(val address: Address, val label: String, val pfns: List<Address>, val base: String?)
 
 /**
- * Each of [ns]'s vftables, at its vftable labels ([vftablesOf]). Its slots run as far as what is laid at
+ * Each of [this]'s vftables, at its vftable labels ([vftables]). Its slots run as far as what is laid at
  * its label, which the debug info, the class pass or the user sized, else as far as its ABI reads them off
  * memory ([functionSlots]).
  */
-internal fun Program.slotTablesOf(ns: Namespace): List<SlotTable> =
-    vftablesOf(ns).distinctBy { it.first }.map { (at, label) ->
-        SlotTable(at, label, slotPointers(at), baseOfTable(at, label))
-    }.toList()
+internal fun Namespace.slotTables(): List<SlotTable> = vftables.distinctBy { it.first }.map { (at, label) ->
+    SlotTable(at, label, symbol.program.slotPointers(at), symbol.program.baseOfTable(at, label))
+}.toList()
 
 /**
  * The base the vftable at [at], labelled [label], is for: by the name of the struct laid there
@@ -95,7 +93,7 @@ private fun Program.baseOfTable(at: Address, label: String): String? =
     laidAt(at)?.dataType?.name?.substringAfter("_" + ClassNaming.VFTABLE_FOR, "")?.takeIf { it.isNotEmpty() }
         ?: label.removePrefix(ClassNaming.VFTABLE_FOR).takeIf { it != label && it.isNotEmpty() }
 
-/** Where the pointers of the vftable at [vftable] are ([slotTablesOf]). */
+/** Where the pointers of the vftable at [vftable] are ([slotTables]). */
 internal fun Program.slotPointers(vftable: Address): List<Address> {
     val abi = CxxAbi.ofVftable(this, vftable)
     val offsets = abi.slotOffsets(defaultPointerSize).map(vftable::add)
@@ -104,23 +102,23 @@ internal fun Program.slotPointers(vftable: Address): List<Address> {
 }
 
 /**
- * What the slots of [ns]'s construction vtables point at. The sweep lays `_ZTC4Both0_2Up` in an `Up-in-Both`
+ * What the slots of [this]'s construction vtables point at. The sweep lays `_ZTC4Both0_2Up` in an `Up-in-Both`
  * namespace beside Both. It holds Up's virtual functions even where the binary has no vtable of Up's own,
  * as when Up is only ever built as a base.
  */
-internal fun Program.constructionSlotTargets(ns: Namespace): Set<Address> = ns.parentNamespace.children
-    .filter { it.name.startsWith("${ns.name}$CONSTRUCTION_INFIX") }
+internal fun Namespace.constructionSlotTargets(): Set<Address> = parentNamespace.children
+    .filter { it.name.startsWith("$name$CONSTRUCTION_INFIX") }
     .mapNotNull { it.asPlainNamespace() }
     .flatMap { it.children }
     .filter { ClassNaming.isVftableLabel(it.name) }
-    .flatMapTo(HashSet()) { slotTargets(it.address) }
+    .flatMapTo(HashSet()) { symbol.program.slotTargets(it.address) }
 
 /** What [vftable]'s slots point at, empty and pure virtual ones among them ([slotPointers]). */
 internal fun Program.slotTargets(vftable: Address): Sequence<Address> =
     slotPointers(vftable).asSequence().mapNotNull { runCatching { pointerAt(it) }.getOrNull() }
 
-/** Where each of [ns]'s vftables sits: the primary and every `internal_vftable`, or each `vftable_for_<Base>`. */
-internal fun Program.vftablesOf(ns: Namespace): Sequence<Pair<Address, String>> = ns.children
+/** Where each of [this]'s vftables sits: the primary and every `internal_vftable`, or each `vftable_for_<Base>`. */
+internal val Namespace.vftables: Sequence<Pair<Address, String>> get() = children
     .filter { ClassNaming.isClassVftableLabel(it.name) }
     .map { it.address to it.name }
 
