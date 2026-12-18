@@ -178,7 +178,10 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     }
 
     /** Every slot of the virtual function [this]'s: the slots overriding what its own do, and theirs. */
-    fun Function.implementingSlots(): List<VirtualSlot> {
+    fun Function.implementingSlots(): List<VirtualSlot> = sameAs(slots)
+
+    /** Every slot overriding the slot one of [slots] overrides, [slots] among them. */
+    private fun sameAs(slots: List<VirtualSlot>): List<VirtualSlot> {
         val roots = slots.map { it.root() }.toSet()
         return allSlots.filter { it.root() in roots }
     }
@@ -225,7 +228,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val id = dtm.getID(struct)
         val ordinal = struct.getComponentContaining(offset)?.ordinal ?: return emptyList()
         return allSlots.filter { slot ->
-            field(slot)?.let { (laid, f) -> f.ordinal == ordinal && dtm.getID(laid) == id } == true
+            slot.field()?.let { (laid, f) -> f.ordinal == ordinal && dtm.getID(laid) == id } == true
         }
     }
 
@@ -236,7 +239,9 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
      */
     fun targetsAt(struct: Structure, offset: Int): List<Function> {
         val at = slotsAt(struct, offset)
-        return at.mapNotNull(::target).ifEmpty { sameAs(at).mapNotNull(::target) }.distinctBy { it.entryPoint }
+        return at.mapNotNull {
+            it.target()
+        }.ifEmpty { sameAs(at).mapNotNull { it.target() } }.distinctBy { it.entryPoint }
     }
 
     /**
@@ -249,9 +254,9 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         require(at.isNotEmpty()) { "No vftable of a known class is laid with ${struct.name} there" }
         val same = sameAs(at)
         // The clicked table's own function first: a slot it fills is the one meant, whatever else shares it.
-        (at + same).firstNotNullOfOrNull(::target)?.let { return rename(it, newName) }
+        (at + same).firstNotNullOfOrNull { it.target() }?.let { return it.rename(newName) }
         val skipped = mutableListOf<String>()
-        return SlotRenames(0, same.count { nameSlot(it, newName, skipped) }, skipped)
+        return SlotRenames(0, same.count { it.nameSlot(newName, skipped) }, skipped)
     }
 
     /** Names each of [slots] after the function it holds, when that function has a name of its own. */
@@ -473,8 +478,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val deleting = variant?.isDeleting ?: (own.index % 2 == 1)
         val partner = VirtualSlot(own.table, own.label, if (deleting) own.index - 1 else own.index + 1)
         if (partner.index < 0 || owner[own.table]?.slots?.contains(partner) != true) return emptyList()
-        val root = partner.root()
-        return allSlots.filter { it.root() == root }
+        return sameAs(listOf(partner))
     }
 
     /**
