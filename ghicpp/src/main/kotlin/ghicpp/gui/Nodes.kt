@@ -31,7 +31,8 @@ private val ROOT_ICON: Icon = GIcon("icon.plugin.symboltree.node.category.classe
 
 /**
  * The program's classes, filed by namespace, with their members of the [memberKinds] shown, and with
- * [showInherited] the slots their vftables fill with a base's function among them. A class's virtual
+ * [showInherited] the slots their vftables fill with a base's function among them, and with [showUnfilled] those
+ * no function fills. A class's virtual
  * functions go under the vftable that holds them, by the base that first declares each slot
  * ([VftableNode], [BaseSlotsNode]). [inverted],
  * files only the basal classes, each expanding into the classes derived from it: a class with several
@@ -44,6 +45,7 @@ class ClassTreeRoot(
     val inverted: Boolean = false,
     val showEmpty: Boolean = false,
     val showInherited: Boolean = false,
+    val showUnfilled: Boolean = false,
 ) : GTreeNode() {
     init {
         val filed = (if (inverted) hierarchy.classes.filter(hierarchy::isBasal) else hierarchy.classes)
@@ -52,6 +54,7 @@ class ClassTreeRoot(
             it.path to ClassNode(hierarchy, it, inverted).also { n ->
                 n.memberKinds = memberKinds
                 n.showInherited = showInherited
+                n.showUnfilled = showUnfilled
             }
         }
         val folders = mutableMapOf<List<String>, NamespaceNode>()
@@ -149,6 +152,7 @@ class ClassNode private constructor(
             ClassNode(hierarchy, it.cls, it.clause, true).also { n ->
                 n.memberKinds = memberKinds
                 n.showInherited = showInherited
+                n.showUnfilled = showUnfilled
             }
         }
     } else {
@@ -160,6 +164,9 @@ class ClassNode private constructor(
 
     /** Whether it lists the slots a base's function fills, as its root shows them. */
     internal var showInherited = false
+
+    /** Whether it lists the slots no function fills, as its root shows them. */
+    internal var showUnfilled = false
 
     /** Its members' nodes, under its vftables' too: its bases and nested classes left out. */
     fun memberNodes(): List<MemberNode> {
@@ -186,8 +193,8 @@ class ClassNode private constructor(
     private fun inheritedOf() = info?.inherited?.takeIf { showInherited && (edge == null || inverted) }.orEmpty()
 
     // Shown with the functions: a slot with no function is listed where its function would be.
-    private fun unfilledOf() =
-        info?.unfilled?.takeIf { (edge == null || inverted) && MemberKind.FUNCTION in memberKinds }.orEmpty()
+    private fun unfilledOf() = info?.unfilled
+        ?.takeIf { showUnfilled && (edge == null || inverted) && MemberKind.FUNCTION in memberKinds }.orEmpty()
 
     override fun generateChildren(): List<GTreeNode> =
         linked() + nested + bySlotTable(info, membersOf(), inheritedOf(), unfilledOf())
@@ -252,7 +259,7 @@ class ClassNode private constructor(
 
     override fun isLeaf() =
         (if (inverted) info?.let(hierarchy::derivedOf).isNullOrEmpty() else info?.bases.isNullOrEmpty()) &&
-            membersOf().isEmpty() && inheritedOf().isEmpty() && nested.isEmpty()
+            membersOf().isEmpty() && inheritedOf().isEmpty() && unfilledOf().isEmpty() && nested.isEmpty()
 
     // Two bases of one class can share a name (a direct and an indirect `Base`); never merge them. But
     // a node is its filtered clone, which the tree finds again by equals to keep it selected once the
@@ -360,6 +367,26 @@ class UnfilledSlotNode(val unfilled: UnfilledSlot) : GTreeNode() {
     private val identity = Any()
     override fun equals(other: Any?) = other is UnfilledSlotNode && other.identity === identity
     override fun hashCode() = identity.hashCode()
+}
+
+/**
+ * [members] with [inherited] and [unfilled] among them by slot: each before the first function that has no slot
+ * or a later one, so the virtual functions read as the vftable lays them.
+ */
+private fun withInherited(
+    members: List<Member>,
+    inherited: List<InheritedSlot>,
+    unfilled: List<UnfilledSlot>,
+): List<GTreeNode> {
+    val nodes = members.map(::MemberNode)
+    val slots = inherited.map { it.slot to InheritedSlotNode(it) } + unfilled.map { it.slot to UnfilledSlotNode(it) }
+    if (slots.isEmpty()) return nodes
+    fun before(s: VirtualSlot) = members.indexOfFirst {
+        it.kind >= MemberKind.FUNCTION && (it.slot == null || it.slot > s)
+    }.let { if (it < 0) members.size else it }
+    val placed = nodes.mapIndexed { i, n -> i * 2 + 1 to n } +
+        slots.sortedBy { it.first }.map { (s, n) -> before(s) * 2 to n }
+    return placed.sortedBy { it.first }.map { it.second }
 }
 
 /**
@@ -675,7 +702,7 @@ internal val INHERITED_ICON: Icon by lazy {
 }
 
 /** A virtual function's icon struck through, as a slot holding no function's ([UnfilledSlot]). */
-private val UNFILLED_ICON: Icon by lazy {
+internal val UNFILLED_ICON: Icon by lazy {
     MultiIconBuilder(memberIcon(MemberKind.FUNCTION, MemberAttrs(virt = VirtKind.VIRTUAL), false))
         .addCenteredIcon(GIcon("icon.decompiler.action.slash")).build()
 }

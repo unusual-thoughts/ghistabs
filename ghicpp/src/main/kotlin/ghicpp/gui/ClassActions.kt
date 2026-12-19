@@ -476,6 +476,19 @@ private fun ClassTree.addViewToggles() {
         },
     )
     addLocalAction(
+        object : ToggleDockingAction("Show Unfilled Slots", owner) {
+            override fun actionPerformed(context: ActionContext?) {
+                showUnfilled = isSelected
+                reshow()
+            }
+        }.apply {
+            toolBarData = ToolBarData(UNFILLED_ICON, null)
+            description = "Also show each vftable slot no function fills: a pure or deleted virtual, or a null slot, " +
+                "in slot order among the virtual functions"
+            helpLocation = CLASS_HIERARCHY_HELP
+        },
+    )
+    addLocalAction(
         object : ToggleDockingAction("Show Empty Classes", owner) {
             override fun actionPerformed(context: ActionContext?) {
                 showEmpty = isSelected
