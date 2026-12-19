@@ -16,6 +16,7 @@ import ghicpp.hierarchy.VirtualSlot
 import ghicpp.hierarchy.basesStated
 import ghidra.program.model.address.Address
 import ghidra.program.model.symbol.SourceType
+import resources.MultiIconBuilder
 import java.awt.*
 import java.awt.image.BufferedImage
 import java.util.concurrent.ConcurrentHashMap
@@ -316,7 +317,7 @@ class InheritedSlotNode(val inherited: InheritedSlot) : GTreeNode() {
 
 /**
  * A slot of the class's vftable that holds no function ([UnfilledSlot]): a pure or a deleted virtual, or a null
- * slot. It shows as a virtual function badged "0", so that it can be renamed like one.
+ * slot. It shows as a virtual function struck through, so that it can be renamed like one.
  */
 class UnfilledSlotNode(val unfilled: UnfilledSlot) : GTreeNode() {
     override fun getName() = unfilled.name
@@ -613,9 +614,10 @@ internal val INHERITED_ICON: Icon by lazy {
     }
 }
 
-/** A virtual function's icon badged "0", as a slot holding no function's ([UnfilledSlot]). */
+/** A virtual function's icon struck through, as a slot holding no function's ([UnfilledSlot]). */
 private val UNFILLED_ICON: Icon by lazy {
-    memberIcon(MemberKind.FUNCTION, MemberAttrs(virt = VirtKind.VIRTUAL), false).badged("0")
+    MultiIconBuilder(memberIcon(MemberKind.FUNCTION, MemberAttrs(virt = VirtKind.VIRTUAL), false))
+        .addCenteredIcon(GIcon("icon.decompiler.action.slash")).build()
 }
 
 /** A virtual function's icon badged "f", as a folded stub's in each class holding it ([InheritedSlot.folded]). */
