@@ -121,7 +121,7 @@ class VirtualBasePass(private val program: Program, private val abi: CxxAbi, sin
     private fun Structure.takeAcceptable() = takeUnless { it.isZeroLength }
 
     /** [cls]'s non-empty struct, by [lookup]. */
-    private fun structFor(cls: ClassDecl) = lookup(cls).firstNotNullOfOrNull { it.takeAcceptable() }
+    internal fun structFor(cls: ClassDecl) = lookup(cls).firstNotNullOfOrNull { it.takeAcceptable() }
 
     /**
      * What may be [cls]'s struct, empty or not: by its namespace, then where a class pass files it
