@@ -104,6 +104,9 @@ class ClassStructFiller(
     /** Puts [vfptr] in place of the untyped `{vfptr}` at [at], this struct's own or a base subobject's. */
     private fun Structure.typeVfptr(at: Int, ns: GhidraClass, vfptr: () -> DataType): Boolean {
         val untyped = vfptrAt(at)?.takeIf { (it.dataType as? Pointer)?.dataType !is Structure } ?: return false
+        // Ghidra's DWARF import packs a struct whose fields sit where packing puts them. Unpacked, the struct keeps
+        // its offsets while a split puts two fields in place of one.
+        isPackingEnabled = false
         val holder = getComponentContaining(at)?.takeIf { it.isBaseField() }
         return when {
             holder == null -> runCatching {
