@@ -243,16 +243,13 @@ class ClassTree(plugin: Plugin) :
     /** The selected members, each with the class listing it. */
     internal val selectedMembers: List<Pair<Member, ClassView>> get() =
         tree.selectionPaths.orEmpty().mapNotNull { path ->
-            val member = (path.lastPathComponent as? MemberNode)?.member ?: return@mapNotNull null
-            (path.parentPath?.lastPathComponent as? ClassNode)?.info?.let { member to it }
+            (path.lastPathComponent as? MemberNode)?.let { node -> node.listingClass?.info?.let { node.member to it } }
         }
 
     /** The base function the selected member overrides, under the class listing it. */
     internal val selectedOverridden: Member? get() {
-        val path = tree.selectionPath ?: return null
-        val member = (path.lastPathComponent as? MemberNode)?.member ?: return null
-        val cls = (path.parentPath?.lastPathComponent as? ClassNode)?.info ?: return null
-        return shown?.overridden(cls, member)
+        val node = tree.selectionPath?.lastPathComponent as? MemberNode ?: return null
+        return node.listingClass?.info?.let { shown?.overridden(it, node.member) }
     }
 
     /** The node of the method the selected inherited slot holds, among the members of the class defining it. */

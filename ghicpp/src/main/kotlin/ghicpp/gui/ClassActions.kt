@@ -391,12 +391,10 @@ internal fun ClassTree.addToolbarActions() {
     addDirectionAndNavigateToggles()
 }
 
-// A toggle per kind of member: functions with their thunks and the labels, vtables, and typeinfo with the
-// other ABI objects. Each shows its first kind's icon.
+// A toggle per kind of member: functions with their thunks and the labels. Each shows its first kind's icon.
+// The vtables and the RTTI always show.
 private val MEMBER_TOGGLES = listOf(
     "Functions and Labels" to setOf(MemberKind.FUNCTION, MemberKind.THUNK, MemberKind.LABEL),
-    "Vtables" to setOf(MemberKind.VTABLE),
-    "Typeinfo" to setOf(MemberKind.ABI),
 )
 
 /** Refresh, and what the tree shows: each kind of member, empty classes, everything expanded. */

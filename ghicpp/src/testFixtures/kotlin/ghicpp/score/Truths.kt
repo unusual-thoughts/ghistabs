@@ -142,7 +142,7 @@ fun Program.snapshot(fixture: String): Snapshot {
         struct.takeUnless { it.isZeroLength }?.let { cls.id to leafFields(it) }
     }.toMap()
     val vtables = hierarchy.classes.flatMap { cls ->
-        cls.members.filter { it.kind == MemberKind.VTABLE && it.library == null }.map { m ->
+        cls.members.filter { it.kind < MemberKind.RTTI && it.library == null }.map { m ->
             VtableExtent(m.address.offset, nextSymbolAfter(m.address).offset, cls.id)
         }
     }.distinct()

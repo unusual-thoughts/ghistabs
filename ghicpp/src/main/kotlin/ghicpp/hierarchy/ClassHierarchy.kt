@@ -141,7 +141,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
         /** The program's own function or label: a vtable, typeinfo or import stays where its name files it. */
         val isMovable: Boolean get() =
-            symbolId != null && library == null && kind != MemberKind.VTABLE && kind != MemberKind.ABI
+            symbolId != null && library == null && kind >= MemberKind.FUNCTION
     }
 
     /**
@@ -166,13 +166,26 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
     enum class MemberKind {
         /**
-         * A vtable: our `vftable` / `internal_vftable` / `vftable_for_<Base>` and their `construction-`
-         * spellings, or the demangler's `vtable`, `VTT`, `construction-vtable`.
+         * A table of virtual function pointers: our `vftable` / `internal_vftable` / `vftable_for_<Base>`, and their
+         * `construction-` spellings.
+         */
+        VFTABLE,
+
+        /**
+         * A whole Itanium vtable, header first, its vftables labelled apart: the demangler's `vtable` (`_ZTV`)
+         * and `construction-vtable` (`_ZTC`), and our `internal_` spellings.
          */
         VTABLE,
 
-        /** Any other Itanium special name (`_ZT*`, `_ZG*`): `typeinfo`, `typeinfo-name`, guard variables. */
-        ABI,
+        /** An Itanium VTT (`_ZTT`), the vtable pointers a class's structors hand its bases. */
+        VTT,
+
+        /**
+         * A run-time type information object: an Itanium `typeinfo` (`_ZTI`) or `typeinfo-name` (`_ZTS`), an MSVC
+         * `RTTI_` record or the meta pointer before a vftable. Any other Itanium special name too, such as a guard
+         * variable (`_ZG`).
+         */
+        RTTI,
         FUNCTION,
         THUNK,
 
@@ -200,7 +213,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val structName: String?,
         /** A slot of any of its vftables holds `__cxa_pure_virtual` (gcc 2.x: `__pure_virtual`, MSVC: `_purecall`). */
         val isAbstract: Boolean,
-        /** Its functions and labels: vtables first, then the other ABI objects, then the rest by name. */
+        /** Its functions and labels: vftables first, then the whole vtables, VTTs and RTTI, then the rest by name. */
         val members: List<Member>,
         /** Its direct bases, in declaration order. */
         val bases: List<BaseRef>,
@@ -501,13 +514,11 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 .firstNotNullOfOrNull { CxxAbi.mangledBy(it.name)?.to(it.name) } ?: (null to name)
             val special = (abi as? Itanium)?.specialName(mangled)
             return when {
-                name.startsWith(MSVC_RTTI_PREFIX) || name == Msvc.VFTABLE_META_PTR -> MemberKind.ABI
-
-                name in VTABLE_LABELS || ClassNaming.isVftableLabel(name) || special == SpecialName.VTABLE ->
-                    MemberKind.VTABLE
-
-                name in ABI_LABELS || special != null -> MemberKind.ABI
-
+                name.startsWith(MSVC_RTTI_PREFIX) || name == Msvc.VFTABLE_META_PTR -> MemberKind.RTTI
+                ClassNaming.isVftableLabel(name) -> MemberKind.VFTABLE
+                name == VTT || mangled.startsWith(VTT_PREFIX) -> MemberKind.VTT
+                name in VTABLE_LABELS || special == SpecialName.VTABLE -> MemberKind.VTABLE
+                name in RTTI_LABELS || special != null -> MemberKind.RTTI
                 else -> MemberKind.LABEL
             }
         }
@@ -528,8 +539,8 @@ private fun SymbolTable.msvcStructorOf(sym: Symbol, ns: Namespace, isMsvc: Boole
     getSymbols(sym.address).firstNotNullOfOrNull { MsvcStructor.ofMangled(it.name) }
         ?: MsvcStructor.ofName(sym.name, ns.name).takeIf { isMsvc }
 
-// Vtables, then the other ABI objects, then the virtual functions by slot, then the rest, functions and labels
-// mixed, by name, as the Symbol Tree.
+// Vftables, then the whole vtables, VTTs and RTTI, then the virtual functions by slot, then the rest, functions
+// and labels mixed, by name, as the Symbol Tree.
 private val MEMBER_ORDER = compareBy<ClassHierarchy.Member>(
     { minOf(it.kind, ClassHierarchy.MemberKind.FUNCTION) },
     // Virtual by the debug info with no slot found: after those with one.
@@ -548,10 +559,12 @@ private val VTABLE_LABELS = setOf(
     ClassNaming.vtableLabel(internal = false),
     ClassNaming.vtableLabel(internal = true),
     ClassNaming.vtableLabel(internal = true, construction = true),
-    "VTT",
     "construction-vtable",
 )
-private val ABI_LABELS = setOf(ClassNaming.TYPEINFO, "typeinfo-name")
+private const val VTT = "VTT"
+private const val VTT_PREFIX = "_ZTT"
+
+private val RTTI_LABELS = setOf(ClassNaming.TYPEINFO, "typeinfo-name")
 
 /**
  * These symbols less the labels that only spell again a member they sit on: a function's mangled
