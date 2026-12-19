@@ -29,6 +29,8 @@ import ghidra.util.task.MonitoredRunnable
 import ghidra.util.task.TaskLauncher
 import ghidrakt.*
 import java.awt.event.MouseEvent
+import java.util.Collections
+import java.util.WeakHashMap
 import java.util.*
 import javax.swing.SwingUtilities
 
@@ -127,7 +129,7 @@ private data class SlotField(val struct: Structure, val offset: Int) : SlotPick 
 private data class SlotFunction(val func: Function) : SlotPick {
     override val name: String get() = func.name
 
-    override fun slotsIn(slots: VirtualSlots) = slots.slotsOf(func)
+    override fun slotsIn(slots: VirtualSlots) = with(slots) { func.slots }
 }
 
 /** The vftable field [token] is, if it is one. */
@@ -141,7 +143,7 @@ private fun slotFieldOf(token: ClangToken?): SlotField? {
 private val DecompilerActionContext.slotField get() = slotFieldOf(tokenAtCursor)
 
 private val DecompilerActionContext.slotPick: SlotPick?
-    get() = slotField ?: namedFunction()?.takeIf { program.slotDefinitionsOf(it).isNotEmpty() }?.let(::SlotFunction)
+    get() = slotField ?: namedFunction()?.takeIf { it.slotDefinitions().isNotEmpty() }?.let(::SlotFunction)
 
 /** The function Move Function into Class moves: the one named under the cursor, else the decompiled one. */
 private val DecompilerActionContext.movable get() = namedFunction() ?: function
@@ -167,7 +169,7 @@ private fun Plugin.renameSlot(ctx: DecompilerActionContext) {
     val done = ctx.componentProvider.withSlots("Rename Virtual Slot", "Rename virtual slot $old") { slots ->
         when (pick) {
             is SlotField -> slots.renameField(pick.struct, pick.offset, newName)
-            is SlotFunction -> slots.rename(pick.func, newName)
+            is SlotFunction -> with(slots) { pick.func.rename(newName) }
         }
     } ?: return
     tool.statusInfo = "Renamed ${done.functions} function(s) and ${done.fields} vftable slot(s)"
@@ -195,10 +197,10 @@ private fun Plugin.updateSlotSignature(ctx: DecompilerActionContext) {
     val pick = ctx.slotPick ?: return
     val changed = ctx.componentProvider.withSlots("Update Slot Signature", "Apply signature to vftables") { slots ->
         val funcs = when (pick) {
-            is SlotField -> pick.slotsIn(slots).mapNotNull(slots::target).distinct()
+            is SlotField -> with(slots) { pick.slotsIn(slots).mapNotNull { it.target() }.distinct() }
             is SlotFunction -> listOf(pick.func)
         }
-        funcs.sumOf { ctx.program.applySignatureToSlots(it) }
+        funcs.sumOf { it.applySignatureToSlots() }
     } ?: return
     tool.statusInfo = "Applied the signature to $changed vftable slot definition(s)"
 }
