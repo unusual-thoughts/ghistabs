@@ -6,6 +6,7 @@ import docking.widgets.tree.support.GTreeRenderer
 import generic.theme.GColor
 import generic.theme.GIcon
 import ghicpp.Access
+import ghicpp.ClassNaming
 import ghicpp.MemberAttrs
 import ghicpp.VirtKind
 import ghicpp.gui.Hues.*
@@ -169,8 +170,7 @@ class ClassNode private constructor(
 
     private fun inheritedOf() = info?.inherited?.takeIf { showInherited && (edge == null || inverted) }.orEmpty()
 
-    override fun generateChildren(): List<GTreeNode> =
-        linked() + withRtti(withInherited(membersOf(), inheritedOf())) + nested
+    override fun generateChildren(): List<GTreeNode> = linked() + nested + byKind(membersOf(), inheritedOf())
 
     private val qualifiers get() = edge?.let { e ->
         listOfNotNull("virtual".takeIf { e.isVirtual }, e.access?.takeIf { it != Access.PUBLIC }?.name?.lowercase())
@@ -341,10 +341,23 @@ class RttiNode(objects: List<GTreeNode>) : GTreeNode() {
     override fun hashCode() = identity.hashCode()
 }
 
-/** [nodes] with the RTTI ones gathered in one [RttiNode], where the first is. */
-private fun withRtti(nodes: List<GTreeNode>): List<GTreeNode> {
-    val rtti = nodes.filter { (it as? MemberNode)?.member?.isRtti == true }
-    return nodes.mapNotNull { n -> if (n in rtti) RttiNode(rtti).takeIf { n === rtti.first() } else n }
+/**
+ * [members], with [inherited] among them by slot, in this order: the primary vftable, the secondary ones,
+ * the internal ones, the RTTI ([RttiNode]), then the functions and the labels.
+ */
+private fun byKind(members: List<Member>, inherited: List<InheritedSlot>): List<GTreeNode> {
+    val rtti = members.filter { it.isRtti }
+    val rest = members.filter { it.kind >= MemberKind.FUNCTION }.sortedBy { it.kind == MemberKind.LABEL }
+    return members.filter { it.kind == MemberKind.VFTABLE }.sortedBy { vftableRank(it.name) }.map(::MemberNode) +
+        listOfNotNull(rtti.takeIf { it.isNotEmpty() }?.let { RttiNode(it.map(::MemberNode)) }) +
+        withInherited(rest, inherited)
+}
+
+/** Where a vftable labelled [name] goes among a class's: the primary first, then the secondary, then the internal. */
+private fun vftableRank(name: String) = when {
+    name == ClassNaming.VFTABLE -> 0
+    name.startsWith(ClassNaming.INTERNAL_PREFIX) -> 2
+    else -> 1
 }
 
 /** A whole vtable, a VTT or an RTTI object ([RttiNode]). */

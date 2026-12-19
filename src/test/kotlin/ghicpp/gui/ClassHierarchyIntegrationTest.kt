@@ -142,8 +142,8 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
             .filterIsInstance<MemberNode>().map { it.member }.toSet()
         val node = ClassTreeRoot(program.name, hierarchy).children.single { it.name == "Circle" }
         node.children.first().name mustBe "Shape"
-        // Its members in its order, its RTTI in one group.
-        (node as ClassNode).memberNodes().map { it.member } mustBe circle
+        // All its members, its RTTI in one group.
+        (node as ClassNode).memberNodes().map { it.member }.toSet() mustBe circle.toSet()
         // Under a base, a class shows only its own bases.
         node.children.first().children.none { it is MemberNode }.mustBeTrue()
         ClassTreeRoot(program.name, hierarchy, memberKinds = emptySet()).children.single { it.name == "Circle" }
@@ -629,6 +629,40 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         node.children.filterIsInstance<MemberNode>().none { it.member in typeInfo }.mustBeTrue()
         val root = ClassTreeRoot(program.name, hierarchy)
         (root.nodeAt(listOf(typeInfo.first().address)) as? MemberNode)?.member mustBe typeInfo.first()
+    }
+
+    @ParameterizedTest
+    @MethodSource("hellos")
+    fun `a class lists its classes, nested classes, vftables, RTTI, functions, then labels`(fixture: String) {
+        load(fixture)
+        val hierarchy = ClassHierarchy.of(program)
+        fun rank(n: GTreeNode, cls: ClassNode): Int = when {
+            n is ClassNode && n.edge == null -> 1
+
+            n is ClassNode -> 0
+
+            n is MemberNode && n.member.kind == MemberKind.VFTABLE -> when {
+                n.name == ClassNaming.VFTABLE -> 2
+                n.name.startsWith(ClassNaming.INTERNAL_PREFIX) -> 4
+                else -> 3
+            }
+
+            n is RttiNode -> 5
+
+            n is MemberNode && n.member.kind == MemberKind.LABEL -> 7
+
+            n is MemberNode -> 6
+
+            else -> fail("unexpected ${n.name} under ${cls.name}")
+        }
+        for (inverted in listOf(false, true)) {
+            val root = ClassTreeRoot(program.name, hierarchy, inverted = inverted)
+            for (c in hierarchy.classes) {
+                val node = root.nodeOf(c) ?: continue
+                val ranks = node.children.map { rank(it, node) }
+                ranks mustBe ranks.sorted()
+            }
+        }
     }
 
     companion object {
