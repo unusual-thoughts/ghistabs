@@ -336,10 +336,6 @@ class VftableNode(member: Member, slots: List<GTreeNode>) : MemberNode(member) {
     override fun isLeaf() = false
 }
 
-/** The class whose members [this] is among, above any vftable and base grouping it. */
-val GTreeNode.listingClass: ClassNode? get() =
-    generateSequence(parent) { it.parent }.firstNotNullOfOrNull { it as? ClassNode }
-
 /**
  * A class's RTTI: its RTTI objects (an Itanium `typeinfo` and `typeinfo-name`, MSVC's `RTTI_` records)
  * and its tables that are no vftable of its own (`vtable`, `VTT`, `construction-vtable`).
@@ -430,6 +426,10 @@ private fun byBase(own: List<String>?, entries: List<Slotted>): List<GTreeNode> 
 
 /** A whole vtable, a VTT or an RTTI object ([RttiNode]). */
 private val Member.isRtti get() = kind == MemberKind.VTABLE || kind == MemberKind.VTT || kind == MemberKind.RTTI
+
+/** The class whose members [this] is among, above any vftable and base grouping it. */
+val GTreeNode.listingClass: ClassNode? get() =
+    generateSequence(parent) { it.parent }.firstNotNullOfOrNull { it as? ClassNode }
 
 /** Where going to [node] goes. */
 internal val GTreeNode.address: Address? get() = when (this) {

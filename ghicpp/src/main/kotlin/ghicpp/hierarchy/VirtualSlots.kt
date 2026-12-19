@@ -113,6 +113,18 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     )
 
     /**
+     * [this] with what its vftables say of its virtual functions: the class that first declares each one's
+     * slot and where its pointer is ([ClassHierarchy.Member.introducedBy], [ClassHierarchy.Member.entry]),
+     * and the base functions its tables hold that it doesn't override ([ClassView.inherited]).
+     */
+    fun ClassView.withSlots() = copy(
+        members = members.map { m ->
+            m.slot?.let { m.copy(introducedBy = it.introducedBy(), entry = it.pfn) } ?: m
+        },
+        inherited = inheritedSlots(),
+    )
+
+    /**
      * The slots of [this]'s tables that hold a function of another class's, a base's it doesn't override,
      * in slot order, each function once: none empty or pure virtual ([target]).
      */

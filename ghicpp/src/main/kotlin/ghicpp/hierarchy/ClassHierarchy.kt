@@ -389,14 +389,10 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                     basesEdited = ns.id in edits,
                 )
             }.sortedBy { it.qualifiedName }
-            return VirtualSlots(program, ClassHierarchy(classes)).run {
-                ClassHierarchy(
-                    classes.map {
-                        monitor.checkCancelled()
-                        it.enrich()
-                    },
-                )
-            }
+            return VirtualSlots(program, ClassHierarchy(classes)).run { ClassHierarchy(classes.map {
+                monitor.checkCancelled()
+
+                it.withSlots() }) }
         }
 
         fun basesOf(ns: GhidraClass, typeinfo: Address?, classIds: Map<Long, Long>, idOf: (List<String>) -> Long?) =
