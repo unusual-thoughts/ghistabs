@@ -48,10 +48,11 @@ operator fun AddressSetView.plus(addrs: AddressSetView): AddressSet = union(addr
 operator fun AddressSetView.plus(range: AddressRange): AddressSet = union(AddressSet(range))
 operator fun AddressSetView.plus(addr: Address): AddressSet = union(AddressSet(addr))
 
+/** The runs of [range] that none of [this] (in address order) covers; [action] sees each of [this] as it is passed. */
 fun Iterable<AddressRange>.gapsIn(range: AddressRange, action: (AddressRange) -> Unit = { }) = sequence {
     var start = range.minAddress
     for (r in this@gapsIn) {
-        action(r)
+        action(start..r.maxAddress)
         (start..<r.minAddress).takeIf { it.length > 0 }?.let { yield((it)) }
         if (r.maxAddress >= range.maxAddress) return@sequence
         start = r.maxAddress.next()
@@ -60,12 +61,9 @@ fun Iterable<AddressRange>.gapsIn(range: AddressRange, action: (AddressRange) ->
 }
 
 fun Iterable<AddressRange>.monitoredGapsIn(range: AddressRange, monitor: TaskMonitor? = null) = gapsIn(range) {
-    monitor?.progress = it.minAddress - range.minAddress
+    monitor?.checkCancelled()
+    monitor?.progress += it.length
 }
-
-/** The addresses of [this] below [at]: how far through [this] a walk in address order is at [at]. */
-fun AddressSetView.addressesBefore(at: Address): Long =
-    if (at <= minAddress) 0 else intersectRange(minAddress, at.previous()).numAddresses
 
 /**
  * Addresses with no program behind them: each space by its name, 64 bits wide, the unnamed one [DEFAULT].
