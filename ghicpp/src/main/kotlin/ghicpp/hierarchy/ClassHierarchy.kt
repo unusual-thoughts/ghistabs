@@ -226,7 +226,10 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val structName: String?,
         /** A slot of any of its vftables holds `__cxa_pure_virtual` (gcc 2.x: `__pure_virtual`, MSVC: `_purecall`). */
         val isAbstract: Boolean,
-        /** Its functions and labels: vftables first, then the whole vtables, VTTs and RTTI, then the rest by name. */
+        /**
+         * Its functions and labels: vftables first, then the whole vtables, VTTs and RTTI, then the virtual functions,
+         * then the constructors and destructors, then the rest by name.
+         */
         val members: List<Member>,
         /** Its direct bases, in declaration order. */
         val bases: List<BaseRef>,
@@ -393,7 +396,6 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 ClassHierarchy(
                     classes.map {
                         monitor.checkCancelled()
-
                         it.withSlots()
                     },
                 )
@@ -490,7 +492,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
             val overloaded = filled.filter { it.parameters != null }.groupingBy { it.name }.eachCount()
                 .filterValues { it > 1 }.keys
             return filled.map { if (it.name in overloaded) it.copy(isOverloaded = true) else it }
-                .sortedWith(MEMBER_ORDER)
+                .sortedWith(memberOrder(ns.name))
         }
 
         /**
@@ -572,18 +574,29 @@ private fun SymbolTable.msvcStructorOf(sym: Symbol, ns: Namespace, isMsvc: Boole
     getSymbols(sym.address).firstNotNullOfOrNull { MsvcStructor.ofMangled(it.name) }
         ?: MsvcStructor.ofName(sym.name, ns.name).takeIf { isMsvc }
 
-// Vftables, then the whole vtables, VTTs and RTTI, then the virtual functions by slot, then the rest, functions
-// and labels mixed, by name, as the Symbol Tree.
-private val MEMBER_ORDER = compareBy<ClassHierarchy.Member>(
-    { minOf(it.kind, ClassHierarchy.MemberKind.FUNCTION) },
-    // Virtual by the debug info with no slot found: after those with one.
-    { it.slot == null && it.attrs?.virt != VirtKind.VIRTUAL },
-).thenBy(nullsLast()) { it.slot }
-    .thenBy { it.name }
-    .thenBy { it.parameters }
-    .thenBy { it.variants.firstOrNull() }
-    .thenBy { it.label }
-    .thenBy { it.address }
+// Vftables, then the whole vtables, VTTs and RTTI, then the virtual functions by slot, then the constructors and the
+// destructors of the class [className], then the rest, functions and labels mixed, by name, as the Symbol Tree.
+private fun memberOrder(className: String): Comparator<ClassHierarchy.Member> {
+    fun ClassHierarchy.Member.isVirtual() = slot != null || attrs?.virt == VirtKind.VIRTUAL
+    fun ClassHierarchy.Member.structorRank() = when (name) {
+        className -> 0
+        "~$className" -> 1
+        else -> (variants.firstOrNull() ?: msvcStructor)?.let { if (it.isDestructor) 1 else 0 } ?: 2
+    }
+    return compareBy<ClassHierarchy.Member>(
+        { minOf(it.kind, ClassHierarchy.MemberKind.FUNCTION) },
+        { !it.isVirtual() },
+        // A virtual destructor keeps its slot's place.
+        { if (it.isVirtual()) 0 else it.structorRank() },
+    )
+        // Virtual by the debug info with no slot found: after those with one.
+        .thenBy(nullsLast()) { it.slot }
+        .thenBy { it.name }
+        .thenBy { it.parameters }
+        .thenBy { it.variants.firstOrNull() }
+        .thenBy { it.label }
+        .thenBy { it.address }
+}
 
 // The demangler's labels for Itanium special names, for when only those are left (the mangled names go
 // through [Itanium.specialName]). A static data member (`_ZN…E`)

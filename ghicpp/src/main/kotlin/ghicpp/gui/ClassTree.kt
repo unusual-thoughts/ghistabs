@@ -110,6 +110,7 @@ class ClassTree(plugin: Plugin) :
         add(status, BorderLayout.SOUTH)
     }
 
+    @Volatile
     internal var program: Program? = null
         private set
 
@@ -184,15 +185,18 @@ class ClassTree(plugin: Plugin) :
         program?.takeIf { isVisible }?.let { p ->
             status.text = "Reading classes…"
             builder.execute {
-                // A rebuild asked for since this one supersedes it: analysis asks for one every few seconds.
-                val superseded = object : TaskMonitorAdapter(true) {
-                    override fun isCancelled() = gen != generation.get()
+                // Analysis asks for a rebuild every few seconds, so a started one runs on and shows.
+                if (gen != generation.get()) return@execute
+                val closed = object : TaskMonitorAdapter(true) {
+                    override fun isCancelled() = p !== program
                 }
-                if (superseded.isCancelled) return@execute
-                val result = runCatching { ClassHierarchy.of(p, superseded) }
+                val result = runCatching { ClassHierarchy.of(p, closed) }
                 SwingUtilities.invokeLater {
-                    if (gen != generation.get() || p !== program) return@invokeLater
-                    result.onSuccess { show(p, it) }.onFailure {
+                    if (p !== program) return@invokeLater
+                    result.onSuccess {
+                        show(p, it)
+                        if (gen != generation.get()) status.text = "Reading classes…"
+                    }.onFailure {
                         Msg.error(this, "Class hierarchy failed: ${it.message}", it)
                         status.text = "Failed: ${it.message}"
                     }
