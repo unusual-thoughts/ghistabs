@@ -14,6 +14,7 @@ import ghicpp.abi.msvc.MsvcStructor
 import ghicpp.classStruct
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
+import ghicpp.hierarchy.VirtualSlots.Companion.declarerIn
 import ghicpp.isTrivialStub
 import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.model.address.Address
@@ -43,7 +44,6 @@ data class VirtualSlot(val table: Address, val label: String, val index: Int) : 
 
     override fun toString() = "slot $index" + name?.let { " of $it" }.orEmpty()
 }
-
 private val SlotTable.slots get() = pfns.indices.map { VirtualSlot(address, label, it) }
 
 /** How many functions and slot fields a rename changed, and what kept its old name, and why. */
@@ -104,6 +104,13 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         }
     }
 
+    fun ClassView.enrich() = copy(
+        members = members.map { m ->
+            m.slot?.let { m.copy(introducedBy = it.introducedBy(), entry = it.pfn) } ?: m
+        },
+        inherited = inheritedSlots(),
+    )
+
     /**
      * The slots of [this]'s tables that hold a function of another class's, a base's it doesn't override,
      * in slot order, each function once: none empty or pure virtual ([target]).
@@ -120,6 +127,8 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
                     slot,
                     getPrototypeString(false, false),
                     folded = owner.isEmpty() && (this in acrossSlots || isTrivialStub()),
+                    introducedBy = slot.introducedBy(),
+                    entry = slot.pfn,
                 )
             }
         }
@@ -255,7 +264,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             dtm.getDataType(category, it).let { dt -> dt == null || (again && dt == old) }
         }
         val def = FunctionDefinitionDataType(category, name, typed[chosen], dtm)
-        val comment = TYPED_OFF + from.qualifiedName
+        val comment = slotComment(declarerIn(field.comment), TYPED_OFF + from.qualifiedName)
         if (again) {
             if (old.name != name) old.name = name
             old.replaceWith(def)
@@ -280,21 +289,14 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             pointee()?.let { program.holdsPureVirtualStub(it, PlainVtables::isPureVirtualStub) } == true
     }
 
-    private fun DataTypeComponent.isTypedOff() = comment?.startsWith(TYPED_OFF) == true
+    private fun DataTypeComponent.isTypedOff() = slotNote(comment)?.startsWith(TYPED_OFF) == true
 
     /**
      * [this]'s field, with the struct holding it: whatever struct is laid over its pointer, a vftable's own or
      * one edited by hand, where the field there is a function pointer. None where nothing such is laid, as over
      * a gcc 2.x table the debug info types as a plain array.
      */
-    private fun VirtualSlot.field(): Pair<Structure, DataTypeComponent>? {
-        val pfn = pfn ?: return null
-        val top = program.listing.getDataContaining(pfn) ?: return null
-        val laid = top.getPrimitiveAt(pfn.subtract(top.address).toInt())
-            ?.takeIf { it.address == pfn && (it.dataType as? Pointer)?.dataType is FunctionDefinition } ?: return null
-        val struct = laid.parent?.dataType as? Structure ?: return null
-        return struct to struct.getComponent(laid.componentIndex)
-    }
+    private fun VirtualSlot.field() = pfn?.let(program::slotFieldAt)
 
     private fun VirtualSlot.definition() = field()?.second?.definition
 
@@ -405,16 +407,64 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         return allSlots.filter { it.root() == root }
     }
 
-    private companion object {
-        /** How the comment of a pure virtual slot [typePureSlots] typed begins. */
-        const val TYPED_OFF = "pure virtual, typed off "
+    /**
+     * Opens the comment of each slot of these classes' vftables with the class that first declares it
+     * ([introducedBy]): `declared by Shape`, then what the comment said, the address it was laid pointing at
+     * ([ghicpp.abi.VtableBuilder.addSlot]) or how [typePureSlots] typed it. A comment written otherwise, by hand
+     * or by the debug info, stays. How many comments it changed.
+     */
+    fun commentDeclarers(): Int = allSlots.count { slot ->
+        val pfn = slot.pfn ?: return@count false
+        val field = program.slotFieldAt(pfn)?.second ?: return@count false
+        val note = slotNote(field.comment)
+        val laid = runCatching { "${program.pointerAt(pfn)}" }.getOrNull()
+        val declarer = slot.introducedBy()?.joinToString("::")
+        val comment = slotComment(declarer, note)
+        val ours = note == null || note.startsWith(TYPED_OFF) || note == laid
+        (ours && declarer != null && field.comment != comment).also { if (it) field.comment = comment }
+    }
+
+    companion object {
+        /** How a slot's comment naming the class that first declares it ([commentDeclarers]) begins. */
+        private const val DECLARED_BY = "declared by "
+        private const val NOTE_SEPARATOR = "; "
+        private const val TYPED_OFF = "pure virtual, typed off "
+
+        /** The class [comment] names as first declaring its slot ([commentDeclarers]), if it names one. */
+        private fun declarerIn(comment: String?) =
+            comment?.takeIf { it.startsWith(DECLARED_BY) }?.removePrefix(DECLARED_BY)?.substringBefore(NOTE_SEPARATOR)
+
+        /** What [comment] says past the class it names ([declarerIn]): the whole of it, when it names none. */
+        internal fun slotNote(comment: String?) =
+            if (declarerIn(comment) == null) comment else comment?.substringAfter(NOTE_SEPARATOR, "")?.ifEmpty { null }
+
+        private fun slotComment(declarer: String?, note: String?) =
+            listOfNotNull(declarer?.let { DECLARED_BY + it }, note).joinToString(NOTE_SEPARATOR).ifEmpty { null }
     }
 }
 
-/** Types [this]'s pure virtual slots off their overrides ([VirtualSlots.typePureSlots]), counted to [sink]. */
-fun Program.typePureSlots(sink: DiagnosticSink) {
-    val typed = VirtualSlots(this, ClassHierarchy.of(this)).typePureSlots()
+/**
+ * The field laid over the slot pointer at [pfn], with the struct holding it: whatever struct is laid there,
+ * a vftable's own or one edited by hand, where the field there is a function pointer. None where nothing such
+ * is laid, as over a gcc 2.x table the debug info types as a plain array.
+ */
+private fun Program.slotFieldAt(pfn: Address): Pair<Structure, DataTypeComponent>? {
+    val top = listing.getDataContaining(pfn) ?: return null
+    val laid = top.getPrimitiveAt(pfn.subtract(top.address).toInt())
+        ?.takeIf { it.address == pfn && (it.dataType as? Pointer)?.dataType is FunctionDefinition } ?: return null
+    val struct = laid.parent?.dataType as? Structure ?: return null
+    return struct to struct.getComponent(laid.componentIndex)
+}
+
+/**
+ * Types [this]'s pure virtual slots off their overrides ([VirtualSlots.typePureSlots]), counted to [sink], then
+ * names in each slot's comment the class that first declares it ([VirtualSlots.commentDeclarers]).
+ */
+fun Program.typeAndCommentSlots(sink: DiagnosticSink) {
+    val slots = VirtualSlots(this, ClassHierarchy.of(this))
+    val typed = slots.typePureSlots()
     if (typed > 0) sink.debug("vftable-pure-slot-typed", count = typed.toLong())
+    slots.commentDeclarers()
 }
 
 /** Every function [this]'s vtables hold, a thunk's target with it, by its first slot, the primary table's first. */
@@ -461,7 +511,7 @@ internal fun Program.syncLaidSlots(funcs: Collection<Function>): Int {
     val changed = funcs.sumOf { func ->
         val laid = (listOf(func.entryPoint) + func.getFunctionThunkAddresses(false).orEmpty()).map { "$it" }
         func.slotFields().count { field ->
-            val def = field.definition?.takeIf { field.comment in laid } ?: return@count false
+            val def = field.definition?.takeIf { VirtualSlots.slotNote(field.comment) in laid } ?: return@count false
             val before = field.fieldName to def.getPrototypeString(true)
             // An overload, or a function in two slots of one table, takes a `_1` suffix, as the table was laid.
             // The definition, which tables share, takes the function's name alone.
