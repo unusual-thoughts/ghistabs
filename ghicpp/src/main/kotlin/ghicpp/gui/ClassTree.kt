@@ -268,6 +268,10 @@ class ClassTree(plugin: Plugin) :
             (path.lastPathComponent as? MemberNode)?.let { node -> node.listingClass?.info?.let { node.member to it } }
         }
 
+    /** The selected slot that holds no function, when it is the only node selected. */
+    internal val selectedUnfilled: UnfilledSlot? get() =
+        tree.selectionPaths?.singleOrNull()?.let { (it.lastPathComponent as? UnfilledSlotNode)?.unfilled }
+
     /** The base function the selected member overrides, under the class listing it. */
     internal val selectedOverridden: Member? get() {
         val node = tree.selectionPath?.lastPathComponent as? MemberNode ?: return null

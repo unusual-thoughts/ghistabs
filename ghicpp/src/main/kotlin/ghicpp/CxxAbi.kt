@@ -189,8 +189,11 @@ interface VtableLayout {
     /** Where the vptr into this record sits in the complete object, if the record says: Itanium's `-offset_to_top`. */
     fun vfptrOffsetOf(record: VtableRecord, program: Program): Long? = null
 
-    /** Whether [name] is the runtime function this ABI points a pure virtual's slot at. */
+    /** Whether [name] is the runtime function this ABI points a pure or a deleted virtual's slot at. */
     fun isPureVirtualStub(name: String): Boolean
+
+    /** Whether [name] is the runtime function this ABI points a deleted virtual's slot at. */
+    fun isDeletedVirtualStub(name: String) = false
 
     /** How many slots a virtual destructor takes. */
     val destructorSlots: Int get() = 1

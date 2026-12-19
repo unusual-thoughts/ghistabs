@@ -36,6 +36,8 @@ object PlainVtables : CxxAbi {
 
     override fun isPureVirtualStub(name: String) = abis.any { it.isPureVirtualStub(name) }
 
+    override fun isDeletedVirtualStub(name: String) = abis.any { it.isDeletedVirtualStub(name) }
+
     override fun isProbablyMangled(name: String) = CxxAbi.mangledBy(name) != null
 
     override fun structorOf(mangled: String, className: String?) = CxxAbi.structorOf(mangled)

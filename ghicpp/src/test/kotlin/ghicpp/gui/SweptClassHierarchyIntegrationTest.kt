@@ -115,12 +115,19 @@ class SweptClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     }
 
     @Test
-    fun `a plain vtable's class is abstract when a slot holds any ABI's pure virtual stub`() {
+    fun `a plain vtable's class is abstract when a slot holds any ABI's pure virtual stub, not a deleted one's`() {
         program.runTransaction("seed") {
             // As GenericVftableFinder seeds them: a `vftable` label in the class's namespace on a table of
             // code pointers, with no vtable symbol of any ABI's, so the stub's name alone says.
-            val stubs = listOf("__pure_virtual" to 0x402060, "_purecall" to 0x402070, "_ZN3Bar1fEv" to 0x402010)
-            for ((stub, at) in stubs.take(2)) builder.createEmptyFunction(stub, hex(at), 1, VoidDataType.dataType)
+            val stubs = listOf(
+                "__pure_virtual" to 0x402060,
+                "_purecall" to 0x402070,
+                "_ZN3Bar1fEv" to 0x402010,
+                "__cxa_deleted_virtual" to 0x402080,
+            )
+            for ((stub, at) in stubs.filter { it.first != "_ZN3Bar1fEv" }) {
+                builder.createEmptyFunction(stub, hex(at), 1, VoidDataType.dataType)
+            }
             for ((i, stub) in stubs.withIndex()) {
                 val table = 0x401300 + i * 0x10
                 builder.setBytes(hex(table), le(0x402010) + le(stub.second))
@@ -134,6 +141,7 @@ class SweptClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest
         cls("P0").isAbstract.mustBeTrue("P0's second slot is gcc 2.x's __pure_virtual")
         cls("P1").isAbstract.mustBeTrue("P1's second slot is MSVC's _purecall")
         cls("P2").isAbstract.mustBeFalse()
+        cls("P3").isAbstract.mustBeFalse("P3's second slot is a deleted virtual, which leaves P3 instantiable")
     }
 
     @Test

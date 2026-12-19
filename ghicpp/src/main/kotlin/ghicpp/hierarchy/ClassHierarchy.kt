@@ -177,6 +177,21 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val label: String get() = (ownerPath.lastOrNull()?.let { "$it::" }.orEmpty()) + name
     }
 
+    /**
+     * A slot of one of a class's vftables that holds no function: a pure or a deleted virtual's stub, or null.
+     * [name] is its field's, [note] what its comment says past the class first declaring it.
+     */
+    @Serializable
+    data class UnfilledSlot(
+        val name: String,
+        val slot: VirtualSlot,
+        val note: String? = null,
+        /** The class that first declares [slot] ([VirtualSlots.introducedBy]). */
+        val introducedBy: List<String>? = null,
+        /** Where [slot]'s pointer is, in its table ([VirtualSlots.pfn]). */
+        val entry: Address? = null,
+    )
+
     enum class MemberKind {
         /**
          * A table of virtual function pointers: our `vftable` / `internal_vftable` / `vftable_for_<Base>`, and their
@@ -224,7 +239,10 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         /** The struct laid for it, by datatype id, and its name (shorter, once typedef shortening ran). */
         val structId: Long?,
         val structName: String?,
-        /** A slot of any of its vftables holds `__cxa_pure_virtual` (gcc 2.x: `__pure_virtual`, MSVC: `_purecall`). */
+        /**
+         * A slot of any of its vftables holds `__cxa_pure_virtual` (gcc 2.x: `__pure_virtual`, MSVC: `_purecall`).
+         * A slot holding `__cxa_deleted_virtual` doesn't count.
+         */
         val isAbstract: Boolean,
         /**
          * Its functions and labels: vftables first, then the whole vtables, VTTs and RTTI, then the virtual functions,
@@ -237,6 +255,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val size: Long? = null,
         /** The slots of its vftables a base's function fills, in slot order, each function once. */
         val inherited: List<InheritedSlot> = emptyList(),
+        /** The slots of its vftables that hold no function, in slot order ([UnfilledSlot]). */
+        val unfilled: List<UnfilledSlot> = emptyList(),
         /** Its bases are set by hand ([ghicpp.ClassHierarchyRecords.EDITS]), over whatever its origin says. */
         val basesEdited: Boolean = false,
     ) {
@@ -559,9 +579,12 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         }
 
         // A class's RTTI names its tables' ABI before their labels do: an MSVC type descriptor, an Itanium typeinfo.
+        // A deleted virtual's stub doesn't make its class abstract: the class can still be instantiated.
         fun hasPureVirtualSlot(vftable: Address, known: CxxAbi? = null): Boolean {
             val abi = known ?: CxxAbi.ofVftable(program, vftable)
-            return program.slotTargets(vftable).any { program.holdsPureVirtualStub(it, abi::isPureVirtualStub) }
+            return program.slotTargets(vftable).any {
+                program.holdsPureVirtualStub(it) { n -> abi.isPureVirtualStub(n) && !abi.isDeletedVirtualStub(n) }
+            }
         }
     }
 }

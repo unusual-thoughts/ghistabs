@@ -16,6 +16,7 @@ import ghicpp.hierarchy.VirtualSlot
 import ghicpp.hierarchy.basesStated
 import ghidra.program.model.address.Address
 import ghidra.program.model.symbol.SourceType
+import resources.MultiIconBuilder
 import java.awt.*
 import java.awt.image.BufferedImage
 import java.util.concurrent.ConcurrentHashMap
@@ -184,7 +185,12 @@ class ClassNode private constructor(
 
     private fun inheritedOf() = info?.inherited?.takeIf { showInherited && (edge == null || inverted) }.orEmpty()
 
-    override fun generateChildren(): List<GTreeNode> = linked() + nested + bySlotTable(info, membersOf(), inheritedOf())
+    // Shown with the functions: a slot with no function is listed where its function would be.
+    private fun unfilledOf() =
+        info?.unfilled?.takeIf { (edge == null || inverted) && MemberKind.FUNCTION in memberKinds }.orEmpty()
+
+    override fun generateChildren(): List<GTreeNode> =
+        linked() + nested + bySlotTable(info, membersOf(), inheritedOf(), unfilledOf())
 
     private val qualifiers get() = edge?.let { e ->
         listOfNotNull("virtual".takeIf { e.isVirtual }, e.access?.takeIf { it != Access.PUBLIC }?.name?.lowercase())
@@ -337,6 +343,40 @@ class VftableNode(member: Member, slots: List<GTreeNode>) : MemberNode(member) {
 }
 
 /**
+ * A slot of the class's vftable that holds no function ([UnfilledSlot]): a pure or a deleted virtual, or a null
+ * slot. It shows as a virtual function struck through, so that it can be renamed like one.
+ */
+class UnfilledSlotNode(val unfilled: UnfilledSlot) : GTreeNode() {
+    override fun getName() = unfilled.name
+    override fun getIcon(expanded: Boolean): Icon = UNFILLED_ICON
+    override fun getToolTip(): String = buildString {
+        append("<html>").append(escape(unfilled.note ?: "no function"))
+        append("<br>").append(escape(unfilled.slot.toString()))
+        unfilled.entry?.let { append("<br>at ").append(it) }
+    }
+
+    override fun isLeaf() = true
+
+    private val identity = Any()
+    override fun equals(other: Any?) = other is UnfilledSlotNode && other.identity === identity
+    override fun hashCode() = identity.hashCode()
+}
+
+/**
+ * [members] with [inherited] and [unfilled] among them by slot: each before the first function that has no slot
+ * or a later one, so the virtual functions read as the vftable lays them.
+ */
+private fun withInherited(members: List<Member>, inherited: List<InheritedSlot>): List<GTreeNode> {
+    val nodes = members.map(::MemberNode)
+    if (inherited.isEmpty()) return nodes
+    fun before(s: InheritedSlot) = members.indexOfFirst {
+        it.kind >= MemberKind.FUNCTION && (it.slot == null || it.slot > s.slot)
+    }.let { if (it < 0) members.size else it }
+    val placed = nodes.mapIndexed { i, n -> i * 2 + 1 to n } + inherited.map { before(it) * 2 to InheritedSlotNode(it) }
+    return placed.sortedBy { it.first }.map { it.second }
+}
+
+/**
  * A class's RTTI: its RTTI objects (an Itanium `typeinfo` and `typeinfo-name`, MSVC's `RTTI_` records)
  * and its tables that are no vftable of its own (`vtable`, `VTT`, `construction-vtable`).
  */
@@ -382,7 +422,8 @@ private class Slotted(val node: GTreeNode, val slot: VirtualSlot, val entry: Add
  * this order: the primary vftable, the secondary ones, the internal ones, the RTTI ([RttiNode]),
  * then the functions no vftable holds and the labels.
  */
-private fun bySlotTable(cls: ClassView?, members: List<Member>, inherited: List<InheritedSlot>): List<GTreeNode> {
+private fun bySlotTable(cls: ClassView?, members: List<Member>, inherited: List<InheritedSlot>,    unfilled: List<UnfilledSlot>,
+): List<GTreeNode> {
     val slotted = members.filter { it.slot != null && it.kind >= MemberKind.FUNCTION }
     val entries = slotted.mapNotNull { m -> m.slot?.let { Slotted(MemberNode(m), it, m.entry, m.introducedBy) } } +
         inherited.map { Slotted(InheritedSlotNode(it), it.slot, it.entry, it.introducedBy) }
@@ -434,6 +475,7 @@ val GTreeNode.listingClass: ClassNode? get() =
 /** Where going to [node] goes. */
 internal val GTreeNode.address: Address? get() = when (this) {
     is InheritedSlotNode -> inherited.address
+    is UnfilledSlotNode -> unfilled.entry
     is MemberNode -> member.address
     is BaseSlotsNode -> entry
     is ClassNode -> info?.address
@@ -639,6 +681,12 @@ internal val INHERITED_ICON: Icon by lazy {
         val rgb = Color.HSBtoRGB(hue, sat * (1 - INHERITED_MUTE.toFloat()), v)
         Triple(rgb shr 16 and 0xff, rgb shr 8 and 0xff, rgb and 0xff)
     }
+}
+
+/** A virtual function's icon struck through, as a slot holding no function's ([UnfilledSlot]). */
+private val UNFILLED_ICON: Icon by lazy {
+    MultiIconBuilder(memberIcon(MemberKind.FUNCTION, MemberAttrs(virt = VirtKind.VIRTUAL), false))
+        .addCenteredIcon(GIcon("icon.decompiler.action.slash")).build()
 }
 
 /** A virtual function's icon badged "f", as a folded stub's in each class holding it ([InheritedSlot.folded]). */
