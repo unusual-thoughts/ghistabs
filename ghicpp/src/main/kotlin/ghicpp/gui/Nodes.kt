@@ -10,7 +10,6 @@ import ghicpp.ClassNaming
 import ghicpp.MemberAttrs
 import ghicpp.VirtKind
 import ghicpp.gui.Hues.*
-import ghicpp.hierarchy.ABI_LABELS
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghicpp.hierarchy.VirtualSlot
@@ -337,90 +336,6 @@ class VftableNode(member: Member, slots: List<GTreeNode>) : MemberNode(member) {
     override fun isLeaf() = false
 }
 
-/**
- * A class's whole Itanium `vtable` ([ClassNaming.VTABLE]), drawn as the ABI object it is, holding the
- * typeinfo objects that its header points at.
- */
-class VtableNode(member: Member, typeinfo: List<GTreeNode>) : MemberNode(member) {
-    init {
-        setChildren(typeinfo)
-    }
-
-    override fun getIcon(expanded: Boolean): Icon = memberIcon(MemberKind.ABI, member.attrs, member.library != null)
-    override fun isLeaf() = false
-}
-
-/**
- * The slots of a vftable that the base at [path] first declares, the class's overrides among them, from
- * [entry], where the first of them is in the table.
- */
-class BaseSlotsNode(val path: List<String>, val entry: Address?, slots: List<GTreeNode>) : GTreeNode() {
-    init {
-        setChildren(slots)
-    }
-
-    override fun getName() = path.joinToString("::")
-    override fun getIcon(expanded: Boolean): Icon = CLASS_ICON
-    override fun getToolTip() = "<html>slots first declared by " + escape(name)
-    override fun isLeaf() = false
-
-    private val identity = Any()
-    override fun equals(other: Any?) = other is BaseSlotsNode && other.identity === identity
-    override fun hashCode() = identity.hashCode()
-}
-
-/** A slot's node, with the slot, where its pointer is, and the class that first declares it. */
-private class Slotted(val node: GTreeNode, val slot: VirtualSlot, val entry: Address?, val base: List<String>?)
-
-/**
- * [members], with each slotted function and each of [inherited] under the [VftableNode] of its table.
- * A labelled table takes the place of its label among the members. A table with no label comes after
- * the vtables and ABI objects. The typeinfo objects go under the class's whole `vtable` ([VtableNode]).
- */
-private fun bySlotTable(cls: ClassView?, members: List<Member>, inherited: List<InheritedSlot>): List<GTreeNode> {
-    val slotted = members.filter { it.slot != null && it.kind >= MemberKind.FUNCTION }
-    val entries = slotted.mapNotNull { m -> m.slot?.let { Slotted(MemberNode(m), it, m.entry, m.introducedBy) } } +
-        inherited.map { Slotted(InheritedSlotNode(it), it.slot, it.entry, it.introducedBy) }
-    val labels = members.filter { it.kind == MemberKind.VTABLE }
-    val tables = entries.groupBy { it.slot.table }.values.sortedBy { e -> e.minOf { it.slot } }.associate { inTable ->
-        val slot = inTable.first().slot
-        val label = labels.firstOrNull { it.address == slot.table } ?: labels.firstOrNull { it.name == slot.label }
-        (label ?: Member(slot.label, slot.table, MemberKind.VTABLE)) to
-            byBase(cls?.path, inTable.sortedBy { it.slot.index })
-    }
-    val unlabelled = tables.filterKeys { it !in labels }.map { (m, slots) -> VftableNode(m, slots) }
-    val whole = members.firstOrNull { it.kind == MemberKind.VTABLE && it.name == ClassNaming.VTABLE }
-    val typeinfo = members.filter { whole != null && it.kind == MemberKind.ABI && it.name in ABI_LABELS }
-    val lastAbi = members.indexOfLast { it.kind < MemberKind.FUNCTION && it !in typeinfo }
-    return buildList {
-        if (lastAbi < 0) addAll(unlabelled)
-        for ((i, m) in members.withIndex()) {
-            if (m in slotted || m in typeinfo) continue
-            add(
-                when (m) {
-                    in tables -> VftableNode(m, tables.getValue(m))
-                    whole -> VtableNode(m, typeinfo.map(::MemberNode))
-                    else -> MemberNode(m)
-                },
-            )
-            if (i == lastAbi) addAll(unlabelled)
-        }
-    }
-}
-
-/**
- * [entries] in slot order, those a base first declares gathered under its [BaseSlotsNode] where the
- * first of them is. The slots that the class at [own] adds, and those of an unknown base, stay as they are.
- */
-private fun byBase(own: List<String>?, entries: List<Slotted>): List<GTreeNode> {
-    fun Slotted.inherited() = base?.takeIf { it != own }
-    val byBase = entries.filter { it.inherited() != null }.groupBy({ it.inherited() }, { it.node })
-    return entries.distinctBy { it.inherited() ?: it }.map { e ->
-        e.inherited()?.let { BaseSlotsNode(it, e.entry, byBase.getValue(it)) }
-            ?: e.node
-    }
-}
-
 /** The class whose members [this] is among, above any vftable and base grouping it. */
 val GTreeNode.listingClass: ClassNode? get() =
     generateSequence(parent) { it.parent }.firstNotNullOfOrNull { it as? ClassNode }
@@ -515,10 +430,6 @@ private fun byBase(own: List<String>?, entries: List<Slotted>): List<GTreeNode> 
 
 /** A whole vtable, a VTT or an RTTI object ([RttiNode]). */
 private val Member.isRtti get() = kind == MemberKind.VTABLE || kind == MemberKind.VTT || kind == MemberKind.RTTI
-
-/** The class whose members [this] is among, above any vftable and base grouping it. */
-val GTreeNode.listingClass: ClassNode? get() =
-    generateSequence(parent) { it.parent }.firstNotNullOfOrNull { it as? ClassNode }
 
 /** Where going to [node] goes. */
 internal val GTreeNode.address: Address? get() = when (this) {

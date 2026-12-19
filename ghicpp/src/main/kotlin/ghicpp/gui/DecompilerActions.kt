@@ -5,12 +5,7 @@ import docking.action.DockingAction
 import docking.action.MenuData
 import docking.widgets.dialogs.InputDialog
 import docking.widgets.dialogs.InputWithChoicesDialog
-import ghicpp.hierarchy.ClassHierarchy
-import ghicpp.hierarchy.VirtualSlot
-import ghicpp.hierarchy.VirtualSlots
-import ghicpp.hierarchy.applySignatureToSlots
-import ghicpp.hierarchy.moveIntoClass
-import ghicpp.hierarchy.slotDefinitionsOf
+import ghicpp.hierarchy.*
 import ghidra.app.decompiler.ClangFieldToken
 import ghidra.app.decompiler.ClangFuncNameToken
 import ghidra.app.decompiler.ClangToken
@@ -34,8 +29,7 @@ import ghidra.util.task.MonitoredRunnable
 import ghidra.util.task.TaskLauncher
 import ghidrakt.*
 import java.awt.event.MouseEvent
-import java.util.Collections
-import java.util.WeakHashMap
+import java.util.*
 import javax.swing.SwingUtilities
 
 // The decompiler's own popup groups: "Rename Field" is the variable group's third ("02"), "Rename Function"

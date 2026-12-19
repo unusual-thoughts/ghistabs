@@ -6,7 +6,6 @@ import docking.action.DockingAction
 import docking.action.MenuData
 import docking.action.ToggleDockingAction
 import docking.action.ToolBarData
-import docking.widgets.OptionDialog
 import docking.widgets.dialogs.InputDialog
 import generic.theme.GIcon
 import ghicpp.hierarchy.*
@@ -159,7 +158,7 @@ private fun ClassTree.addMemberActions() {
                 val p = program ?: return
                 val funcs = selectedMethods().map { it.first }
                 val applied = p.runTransaction("Apply signature to vftables") {
-                    funcs.map { it.getName(true) to it.applySignatureToSlots(it) }
+                    funcs.map { it.getName(true) to it.applySignatureToSlots() }
                 }
                 Msg.showInfo(this, component, "Apply Signature to Vftables", signaturesResult(applied))
             }
