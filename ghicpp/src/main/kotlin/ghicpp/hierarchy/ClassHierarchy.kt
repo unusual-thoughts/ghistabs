@@ -20,6 +20,7 @@ import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.listing.VariableUtilities
 import ghidra.program.model.symbol.*
+import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.compat.*
 import kotlinx.serialization.Serializable
@@ -301,11 +302,12 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         cls.bases.isEmpty() && derivedOf(cls).isEmpty()
 
     companion object {
-        /** [program]'s classes. */
-        fun of(program: Program): ClassHierarchy = Builder(program).build()
+        /** [program]'s classes. Throws [ghidra.util.exception.CancelledException] once [monitor] is cancelled. */
+        fun of(program: Program, monitor: TaskMonitor = TaskMonitor.DUMMY): ClassHierarchy =
+            Builder(program, monitor).build()
     }
 
-    private class Builder(val program: Program) {
+    private class Builder(val program: Program, val monitor: TaskMonitor) {
         val symtab: SymbolTable = program.symbolTable
         val record = program.readClassRecord().orEmpty()
         val rtti = TypeinfoReader(program)
@@ -342,6 +344,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
             val idOf = canonical.flatMap { (ns, group) -> group.map { it.id to ns.id } }.toMap()
             val byPath = canonical.keys.associateBy { it.path }
             val classes = canonical.map { (ns, group) ->
+                monitor.checkCancelled()
                 val vftableLabel = primaryVftableLabel(ns)
                 val vftable = vftableLabel?.address
                 val path = ns.path
@@ -378,7 +381,12 @@ data class ClassHierarchy(val classes: List<ClassView>) {
             }
             val built = ClassHierarchy(classes.sortedBy { it.qualifiedName })
             return VirtualSlots(program, built).run {
-                ClassHierarchy(built.classes.map { it.copy(inherited = it.inheritedSlots()) })
+                ClassHierarchy(
+                    built.classes.map {
+                        monitor.checkCancelled()
+                        it.copy(inherited = it.inheritedSlots())
+                    },
+                )
             }
         }
 
@@ -408,13 +416,15 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         fun vftableStructOf(ns: GhidraClass, label: Symbol?): Structure? = label?.vftableStruct()
             ?: program.dataTypeManager.getDataType(ClassNaming.vftablePath(ns)) as? Structure
 
+        val construction by lazy { program.constructionNamespaces() }
+
         // A program with MSVC RTTI, whose class pass names its structors `Foo`, `~Foo` and the deleting ones.
         val isMsvc by lazy { typeDescriptorByClass.isNotEmpty() }
 
         /** [ns]'s members, and its [imports]: the same class's namespaces under the libraries it's imported from. */
         fun membersOf(ns: Namespace, imports: List<Namespace> = emptyList()): List<Member> {
             val slots by lazy { ns.slots() }
-            val virtuals by lazy { slots.keys + ns.constructionSlotTargets() }
+            val virtuals by lazy { slots.keys + ns.constructionSlotTargets(construction) }
             val (symbols, aliases) = (listOf(ns) + imports).flatMap { it.children }
                 .withoutRepeats { it.labelKind() == MemberKind.LABEL }
             val members = symbols.mapNotNull { sym ->

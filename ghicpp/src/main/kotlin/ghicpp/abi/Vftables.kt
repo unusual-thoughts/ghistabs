@@ -101,17 +101,23 @@ internal fun Program.slotPointers(vftable: Address): List<Address> {
     return offsets.takeWhile { it.add(defaultPointerSize - 1L) <= laid.maxAddress }.toList()
 }
 
-/**
- * What the slots of [this]'s construction vtables point at. The sweep lays `_ZTC4Both0_2Up` in an `Up-in-Both`
- * namespace beside Both. It holds Up's virtual functions even where the binary has no vtable of Up's own,
- * as when Up is only ever built as a base.
- */
-internal fun Namespace.constructionSlotTargets(): Set<Address> = parentNamespace.children
-    .filter { it.name.startsWith("$name$CONSTRUCTION_INFIX") }
+/** The namespaces of the program's construction vtables ([constructionSlotTargets]), by their parent's id. */
+internal fun Program.constructionNamespaces(): Map<Long, List<Namespace>> = symbolTable.definedSymbols.seq
+    .filter { CONSTRUCTION_INFIX in it.name }
     .mapNotNull { it.asPlainNamespace() }
-    .flatMap { it.children }
-    .filter { ClassNaming.isVftableLabel(it.name) }
-    .flatMapTo(HashSet()) { symbol.program.slotTargets(it.address) }
+    .groupBy { it.parentNamespace.id }
+
+/**
+ * What the slots of [this]'s construction vtables point at, of the [construction] namespaces. The sweep lays
+ * `_ZTC4Both0_2Up` in an `Up-in-Both` namespace beside Both. It holds Up's virtual functions even where the
+ * binary has no vtable of Up's own, as when Up is only ever built as a base.
+ */
+internal fun Namespace.constructionSlotTargets(construction: Map<Long, List<Namespace>>): Set<Address> =
+    construction[parentNamespace.id].orEmpty().asSequence()
+        .filter { it.name.startsWith("$name$CONSTRUCTION_INFIX") }
+        .flatMap { it.children }
+        .filter { ClassNaming.isVftableLabel(it.name) }
+        .flatMapTo(HashSet()) { symbol.program.slotTargets(it.address) }
 
 /** What [vftable]'s slots point at, empty and pure virtual ones among them ([slotPointers]). */
 internal fun Program.slotTargets(vftable: Address): Sequence<Address> =
