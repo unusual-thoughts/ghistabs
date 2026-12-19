@@ -161,7 +161,7 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
         val def = (slot.dataType as Pointer).dataType as FunctionDefinition
         def.getPrototypeString(true) mustBe "undefined __thiscall vfun2_00011c48(Shape * this)"
         slot.fieldName mustBe "vfun2_00011c48"
-        slot.comment mustBe "pure virtual, typed off Circle::vfun2_00011c48"
+        slot.comment mustBe "declared by Shape; pure virtual, typed off Circle::vfun2_00011c48"
     }
 
     @Test
