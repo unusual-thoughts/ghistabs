@@ -4,7 +4,7 @@ import ghicpp.*
 import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.abi.*
 import ghicpp.abi.itanium.*
-import ghicpp.hierarchy.typePureSlots
+import ghicpp.hierarchy.typeAndCommentSlots
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.data.Structure
@@ -60,7 +60,7 @@ class VtableSweepPass(
         monitor.message = "Finding vtables no class claimed"
         val unclaimed = symtab.symbolIterator
             .mapNotNull { sym ->
-                primaryVtableOf(sym)?.let { (cls, abi) ->
+                sym.primaryVtable()?.let { (cls, abi) ->
                     program.definedVtableRecord(sym.address, abi)?.let { cls to it }
                 }
             }
@@ -110,7 +110,7 @@ class VtableSweepPass(
         }
         layConstructionVtables()
         layVtts()
-        program.typePureSlots(this)
+        program.typeAndCommentSlots(this)
         program.markVtablesSwept()
         return laid
     }

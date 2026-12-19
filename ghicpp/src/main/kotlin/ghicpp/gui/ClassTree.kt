@@ -27,6 +27,7 @@ import ghidra.program.util.ProgramLocation
 import ghidra.util.HelpLocation
 import ghidra.util.Msg
 import ghidra.util.task.SwingUpdateManager
+import ghidra.util.task.TaskMonitorAdapter
 import java.awt.BorderLayout
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
@@ -97,6 +98,7 @@ class ClassTree(plugin: Plugin) :
         add(status, BorderLayout.SOUTH)
     }
 
+    @Volatile
     internal var program: Program? = null
         private set
 
@@ -105,10 +107,11 @@ class ClassTree(plugin: Plugin) :
     internal var shown: ClassHierarchy? = null
         private set
     internal var memberKinds: Set<MemberKind> = MemberKind.entries.toSet()
-    internal var inverted = false
+    internal var inverted = true
     internal var expandAll = false
     internal var showEmpty = false
     internal var showInherited = false
+    internal var showUnfilled = false
     internal lateinit var navigateIncoming: ToggleDockingAction
     internal lateinit var navigateOutgoing: ToggleDockingAction
     internal var lastLocation: ProgramLocation? = null
@@ -171,10 +174,18 @@ class ClassTree(plugin: Plugin) :
         program?.takeIf { isVisible }?.let { p ->
             status.text = "Reading classes…"
             builder.execute {
-                val result = runCatching { ClassHierarchy.of(p) }
+                // Analysis asks for a rebuild every few seconds, so a started one runs on and shows.
+                if (gen != generation.get()) return@execute
+                val closed = object : TaskMonitorAdapter(true) {
+                    override fun isCancelled() = p !== program
+                }
+                val result = runCatching { ClassHierarchy.of(p, closed) }
                 SwingUtilities.invokeLater {
-                    if (gen != generation.get() || p !== program) return@invokeLater
-                    result.onSuccess { show(p, it) }.onFailure {
+                    if (p !== program) return@invokeLater
+                    result.onSuccess {
+                        show(p, it)
+                        if (gen != generation.get()) status.text = "Reading classes…"
+                    }.onFailure {
                         Msg.error(this, "Class hierarchy failed: ${it.message}", it)
                         status.text = "Failed: ${it.message}"
                     }
@@ -194,7 +205,7 @@ class ClassTree(plugin: Plugin) :
     internal fun reshow() {
         val p = program ?: return
         val h = shown ?: return
-        val root = ClassTreeRoot(p.name, h, memberKinds, inverted, showEmpty, showInherited)
+        val root = ClassTreeRoot(p.name, h, memberKinds, inverted, showEmpty, showInherited, showUnfilled)
         tree.replaceRoot(root)
         if (expandAll) tree.expandAll()
         reveal?.let { (steps, names) ->
@@ -243,16 +254,17 @@ class ClassTree(plugin: Plugin) :
     /** The selected members, each with the class listing it. */
     internal val selectedMembers: List<Pair<Member, ClassView>> get() =
         tree.selectionPaths.orEmpty().mapNotNull { path ->
-            val member = (path.lastPathComponent as? MemberNode)?.member ?: return@mapNotNull null
-            (path.parentPath?.lastPathComponent as? ClassNode)?.info?.let { member to it }
+            (path.lastPathComponent as? MemberNode)?.let { node -> node.listingClass?.info?.let { node.member to it } }
         }
+
+    /** The selected slot that holds no function, when it is the only node selected. */
+    internal val selectedUnfilled: UnfilledSlot? get() =
+        tree.selectionPaths?.singleOrNull()?.let { (it.lastPathComponent as? UnfilledSlotNode)?.unfilled }
 
     /** The base function the selected member overrides, under the class listing it. */
     internal val selectedOverridden: Member? get() {
-        val path = tree.selectionPath ?: return null
-        val member = (path.lastPathComponent as? MemberNode)?.member ?: return null
-        val cls = (path.parentPath?.lastPathComponent as? ClassNode)?.info ?: return null
-        return shown?.overridden(cls, member)
+        val node = tree.selectionPath?.lastPathComponent as? MemberNode ?: return null
+        return node.listingClass?.info?.let { shown?.overridden(it, node.member) }
     }
 
     /** The node of the method the selected inherited slot holds, among the members of the class defining it. */

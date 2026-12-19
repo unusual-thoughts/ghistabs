@@ -134,16 +134,17 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
         val tx = program.startTransaction("rolled back")
         try {
             val h = ClassHierarchy.of(program)
-            val slots = VirtualSlots(program, h)
-            // `Rect::area`, after the two destructor slots: `Shape`'s pure one, `Circle`'s, and `Label`'s,
-            // in its table for `Rect`.
-            val area = slots.target(slots.slotsOf(h.classes.single { it.qualifiedName == "Rect" })[2])!!
-            slots.rename(area, "area").functions mustBe 3
-            for (cls in listOf("Circle", "Rect", "Label")) {
-                slots.target(slots.slotsOf(h.classes.single { it.qualifiedName == cls })[2])!!.name mustBe "area"
+            VirtualSlots(program, h).apply {
+                // `Rect::area`, after the two destructor slots: `Shape`'s pure one, `Circle`'s, and `Label`'s,
+                // in its table for `Rect`.
+                val area = h.classes.single { it.qualifiedName == "Rect" }.slots[2].target()!!
+                area.rename("area").functions mustBe 3
+                for (cls in listOf("Circle", "Rect", "Label")) {
+                    h.classes.single { it.qualifiedName == cls }.slots[2].target()!!.name mustBe "area"
+                }
+                val shape = program.dataTypeManager.getDataType("/ClassDataTypes/Shape/Shape_vftable") as Structure
+                shape.getComponent(2).fieldName mustBe "area"
             }
-            val shape = program.dataTypeManager.getDataType("/ClassDataTypes/Shape/Shape_vftable") as Structure
-            shape.getComponent(2).fieldName mustBe "area"
         } finally {
             program.endTransaction(tx, false)
         }
@@ -180,19 +181,20 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
         val tx = program.startTransaction("rolled back")
         try {
             val h = ClassHierarchy.of(program)
-            val slots = VirtualSlots(program, h)
             fun cls(name: String) = h.classes.single { it.qualifiedName == name }
-            // `Rect`'s complete destructor, slot 0: the deleting one, slot 1, goes with it, and `Circle`'s and
-            // `Label`'s; `Shape`'s two are 0, so only their fields are named.
-            val dtor = slots.target(slots.slotsOf(cls("Rect"))[0])!!
-            slots.rename(dtor, "~").skipped mustBe emptyList()
-            for (name in listOf("Rect", "Circle", "Label")) {
-                slots.slotsOf(cls(name)).take(2).map { slots.target(it)!!.name } mustBe listOf("~$name", "~$name")
+            VirtualSlots(program, h).apply {
+                // `Rect`'s complete destructor, slot 0: the deleting one, slot 1, goes with it, and `Circle`'s and
+                // `Label`'s; `Shape`'s two are 0, so only their fields are named.
+                val dtor = cls("Rect").slots[0].target()!!
+                dtor.rename("~").skipped mustBe emptyList()
+                for (name in listOf("Rect", "Circle", "Label")) {
+                    cls(name).slots.take(2).map { it.target()!!.name } mustBe listOf("~$name", "~$name")
+                }
+                val shape = program.dataTypeManager.getDataType("/ClassDataTypes/Shape/Shape_vftable") as Structure
+                shape.definedComponents.take(2).map { it.fieldName } mustBe listOf("~Shape", "~Shape_1")
+                // Now a destructor, it takes no other name.
+                runCatching { dtor.rename("dispose") }.isFailure.mustBeTrue()
             }
-            val shape = program.dataTypeManager.getDataType("/ClassDataTypes/Shape/Shape_vftable") as Structure
-            shape.definedComponents.take(2).map { it.fieldName } mustBe listOf("~Shape", "~Shape_1")
-            // Now a destructor, it takes no other name.
-            runCatching { slots.rename(dtor, "dispose") }.isFailure.mustBeTrue()
         } finally {
             program.endTransaction(tx, false)
         }

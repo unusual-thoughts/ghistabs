@@ -17,6 +17,8 @@ class ItaniumTest {
             .map(Itanium::isPureVirtualStub) mustBe listOf(true, true, true, true)
         listOf("_cxa_pure_virtual", "cxa_pure_virtual", "_purecall").map(Itanium::isPureVirtualStub) mustBe
             listOf(false, false, false)
+        listOf("__cxa_deleted_virtual", "___cxa_deleted_virtual", "__cxa_pure_virtual")
+            .map(Itanium::isDeletedVirtualStub) mustBe listOf(true, true, false)
     }
 
     @Test
