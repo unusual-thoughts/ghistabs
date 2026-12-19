@@ -75,6 +75,19 @@ class PureSlotsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `a slot's comment names the class that first declares it, and typing the pure slots again keeps it`() {
+        program.runTransaction { VirtualSlots(program, hierarchy).typePureSlots() }
+        program.runTransaction { VirtualSlots(program, hierarchy).commentDeclarers() } mustBe 3
+        comment("A", "A_vftable") mustBe "declared by A; pure virtual, typed off D::f"
+        // D's override keeps the address it was laid pointing at.
+        comment("D", "D_vftable_for_A") mustBe "declared by A; ${builder.addr(D_F)}"
+        comment("C", "C_vftable_for_A") mustBe "declared by A; pure virtual, typed off D::f"
+        program.runTransaction { VirtualSlots(program, hierarchy).typePureSlots() } mustBe 0
+        program.runTransaction { VirtualSlots(program, hierarchy).commentDeclarers() } mustBe 0
+        comment("C", "C_vftable_for_A") mustBe "declared by A; pure virtual, typed off D::f"
+    }
+
+    @Test
     fun `typing the pure slots again changes nothing, and follows an override's signature once it changes`() {
         program.runTransaction { VirtualSlots(program, hierarchy).typePureSlots() }
         val types = program.dataTypeManager.getDataTypeCount(true)
