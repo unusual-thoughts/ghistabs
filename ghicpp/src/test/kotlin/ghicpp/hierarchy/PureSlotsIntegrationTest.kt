@@ -77,14 +77,58 @@ class PureSlotsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     @Test
     fun `a slot's comment names the class that first declares it, and typing the pure slots again keeps it`() {
         program.runTransaction { VirtualSlots(program, hierarchy).typePureSlots() }
-        program.runTransaction { VirtualSlots(program, hierarchy).commentDeclarers() } mustBe 3
-        comment("A", "A_vftable") mustBe "declared by A; pure virtual, typed off D::f"
+        program.runTransaction { VirtualSlots(program, hierarchy).commentDeclarers() } mustBe 2
+        // A declares the slot of its own table, which so names no class.
+        comment("A", "A_vftable") mustBe "pure virtual, typed off D::f"
         // D's override keeps the address it was laid pointing at.
         comment("D", "D_vftable_for_A") mustBe "declared by A; ${builder.addr(D_F)}"
         comment("C", "C_vftable_for_A") mustBe "declared by A; pure virtual, typed off D::f"
         program.runTransaction { VirtualSlots(program, hierarchy).typePureSlots() } mustBe 0
         program.runTransaction { VirtualSlots(program, hierarchy).commentDeclarers() } mustBe 0
         comment("C", "C_vftable_for_A") mustBe "declared by A; pure virtual, typed off D::f"
+    }
+
+    @Test
+    fun `a pure slot left untyped says so in place of the address it was laid pointing at`() {
+        program.runTransaction { VirtualSlots(program, hierarchy).commentDeclarers() }
+        comment("A", "A_vftable") mustBe "pure virtual"
+        comment("C", "C_vftable_for_A") mustBe "declared by A; pure virtual"
+    }
+
+    @Test
+    fun `renaming a pure slot renames its overrides and every table's field`() {
+        val pure = VirtualSlot(builder.addr(A_TABLE), ClassNaming.VFTABLE, 0)
+        val done = program.runTransaction { VirtualSlots(program, hierarchy).run { pure.rename("g") } }
+        done mustBe SlotRenames(functions = 1, fields = 3, skipped = emptyList())
+        val tables = listOf("A" to "A_vftable", "C" to "C_vftable_for_A", "D" to "D_vftable_for_A")
+        tables.map { (c, t) -> slot(c, t).first } mustBe listOf("g", "g", "g")
+        program.functionManager.getFunctionAt(builder.addr(D_F)).name mustBe "g"
+    }
+
+    @Test
+    fun `a null slot is named after its class's destructor where an override is one, else it is a lost primary's`() {
+        program.runTransaction {
+            builder.createEmptyFunction("~M", M_DTOR, 1, VoidDataType.dataType)
+            builder.setBytes(M_TABLE, builder.addr(M_DTOR).offset.toInt().le())
+            val (n, m, l) = listOf("N<int>", "M", "L").map { classNamed(it) }
+            program.functionManager.getFunctionAt(builder.addr(M_DTOR)).parentNamespace = m
+            layTable(n, N_TABLE, ClassNaming.VFTABLE, "N<int>_vftable", NULL)
+            // M's table names its base without template arguments.
+            layTable(m, M_TABLE, ClassNaming.vftableForLabel("N"), "M_vftable_for_N", M_DTOR)
+            layTable(l, L_TABLE, ClassNaming.VFTABLE, "L_vftable", NULL)
+            hierarchy = ClassHierarchy(
+                hierarchy.classes + view(n, emptyList()) + view(l, emptyList()) +
+                    view(m, listOf(BaseRef("N<int>", n.id, false, Access.PUBLIC, 0))),
+            )
+            VirtualSlots(program, hierarchy).nameNullSlots() mustBe 2
+            VirtualSlots(program, hierarchy).nameNullSlots() mustBe 0
+            VirtualSlots(program, hierarchy).commentDeclarers()
+        }
+        slot("N<int>", "N<int>_vftable").first mustBe "~N<int>"
+        comment("N<int>", "N<int>_vftable") mustBe "abstract destructor"
+        comment("M", "M_vftable_for_N") mustBe "declared by N<int>; ${builder.addr(M_DTOR)}"
+        slot("L", "L_vftable").first mustBe "slot"
+        comment("L", "L_vftable") mustBe "lost primary"
     }
 
     @Test
@@ -178,5 +222,10 @@ class PureSlotsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         const val A_TABLE = "0x402000"
         const val C_TABLE = "0x402010"
         const val D_TABLE = "0x402020"
+        const val M_DTOR = "0x401200"
+        const val NULL = "0x0"
+        const val N_TABLE = "0x402030"
+        const val M_TABLE = "0x402040"
+        const val L_TABLE = "0x402050"
     }
 }

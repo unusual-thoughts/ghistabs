@@ -173,6 +173,21 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val label: String get() = (ownerPath.lastOrNull()?.let { "$it::" }.orEmpty()) + name
     }
 
+    /**
+     * A slot of one of a class's vftables that holds no function: a pure or a deleted virtual's stub, or null.
+     * [name] is its field's, [note] what its comment says past the class first declaring it.
+     */
+    @Serializable
+    data class UnfilledSlot(
+        val name: String,
+        val slot: VirtualSlot,
+        val note: String? = null,
+        /** The class that first declares [slot] ([VirtualSlots.introducedBy]). */
+        val introducedBy: List<String>? = null,
+        /** Where [slot]'s pointer is, in its table ([VirtualSlots.pfn]). */
+        val entry: Address? = null,
+    )
+
     enum class MemberKind {
         /**
          * A table of virtual function pointers: our `vftable` / `internal_vftable` / `vftable_for_<Base>`, and their
@@ -236,6 +251,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val size: Long? = null,
         /** The slots of its vftables a base's function fills, in slot order, each function once. */
         val inherited: List<InheritedSlot> = emptyList(),
+        /** The slots of its vftables that hold no function, in slot order ([UnfilledSlot]). */
+        val unfilled: List<UnfilledSlot> = emptyList(),
         /** Its bases are set by hand ([ghicpp.ClassHierarchyRecords.EDITS]), over whatever its origin says. */
         val basesEdited: Boolean = false,
     ) {
