@@ -25,7 +25,10 @@ object Itanium : CxxAbi {
     override fun isPureVirtualStub(name: String) = name.removePrefix("_").let { it in PURE_VIRTUAL_STUBS } ||
         name in PURE_VIRTUAL_STUBS
 
-    private val PURE_VIRTUAL_STUBS = setOf("__cxa_pure_virtual", "__cxa_deleted_virtual")
+    override fun isDeletedVirtualStub(name: String) = name == DELETED_VIRTUAL || name == "_$DELETED_VIRTUAL"
+
+    private const val DELETED_VIRTUAL = "__cxa_deleted_virtual"
+    private val PURE_VIRTUAL_STUBS = setOf("__cxa_pure_virtual", DELETED_VIRTUAL)
 
     // Special-name prefixes (ABI §5.1.4). Cygwin's PE loader prepends another `_`: `__ZTV…`.
 

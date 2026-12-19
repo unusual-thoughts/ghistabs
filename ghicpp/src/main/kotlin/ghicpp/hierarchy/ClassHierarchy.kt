@@ -220,7 +220,10 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         /** The struct laid for it, by datatype id, and its name (shorter, once typedef shortening ran). */
         val structId: Long?,
         val structName: String?,
-        /** A slot of any of its vftables holds `__cxa_pure_virtual` (gcc 2.x: `__pure_virtual`, MSVC: `_purecall`). */
+        /**
+         * A slot of any of its vftables holds `__cxa_pure_virtual` (gcc 2.x: `__pure_virtual`, MSVC: `_purecall`).
+         * A slot holding `__cxa_deleted_virtual` doesn't count.
+         */
         val isAbstract: Boolean,
         /**
          * Its functions and labels: vftables first, then the whole vtables, VTTs and RTTI, then the virtual functions,
@@ -545,9 +548,12 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         }
 
         // A class's RTTI names its tables' ABI before their labels do: an MSVC type descriptor, an Itanium typeinfo.
+        // A deleted virtual's stub doesn't make its class abstract: the class can still be instantiated.
         fun hasPureVirtualSlot(vftable: Address, known: CxxAbi? = null): Boolean {
             val abi = known ?: CxxAbi.ofVftable(program, vftable)
-            return program.slotTargets(vftable).any { program.holdsPureVirtualStub(it, abi::isPureVirtualStub) }
+            return program.slotTargets(vftable).any {
+                program.holdsPureVirtualStub(it) { n -> abi.isPureVirtualStub(n) && !abi.isDeletedVirtualStub(n) }
+            }
         }
     }
 }
