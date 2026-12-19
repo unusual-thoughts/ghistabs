@@ -14,6 +14,7 @@ import ghidrakt.options.BoolOption
 import ghidrakt.options.get
 import ghidrakt.options.set
 import ghidrakt.pointerAt
+import java.util.TreeSet
 import kotlin.ranges.rangeTo
 
 /**
@@ -49,6 +50,24 @@ class RttiSymbolPass(
             .groupBy({ (_, dst) -> dst }) { (src, _) -> src }
     }
 
+    /** Every class typeinfo in the data blocks, labelled or not. */
+    private val typeinfos: List<TypeInfoRecord> by lazy {
+        val names = MemoNull(::className)
+        sitesByTarget.flatMap { (target, sites) ->
+            val name = names(target) ?: return@flatMap emptyList()
+            sites.mapNotNull { site -> site.plusWords(-1)?.takeIf { it.pointsToDataOrImport() } }
+                .map { typeinfo -> TypeInfoRecord(typeinfo, target, name) }
+        }.filter { Demangler.of(Itanium.TYPEINFO_PREFIX + it.name) != null }
+    }
+
+    /** Where each of [typeinfos] ends. */
+    private val typeinfoEnds: TreeSet<Address> by lazy {
+        val rtti = TypeinfoReader(program)
+        typeinfos.mapNotNullTo(TreeSet()) { ti ->
+            rtti.structFor(ti.address)?.let { ti.address.plusOrNull(it.length.toLong()) }
+        }
+    }
+
     /** The NUL-terminated class name at [addr], or null if what is there can't be one. */
     private fun className(addr: Address): String? =
         program.cStringAt(addr, 0..MAX_TYPE_NAME)?.takeIf(Itanium.CLASS_TYPE_NAME::matches)
@@ -63,13 +82,6 @@ class RttiSymbolPass(
 
     /** Labels every class typeinfo, its name, and its vtable that lack one; returns how many vtables. */
     fun run(): Int {
-        val names = MemoNull(::className)
-        val typeinfos = sitesByTarget.flatMap { (target, sites) ->
-            val name = names(target) ?: return@flatMap emptyList()
-            sites.mapNotNull { site -> site.plusWords(-1)?.takeIf { it.pointsToDataOrImport() } }
-                .map { typeinfo -> TypeInfoRecord(typeinfo, target, name) }
-        }.filter { Demangler.of(Itanium.TYPEINFO_PREFIX + it.name) != null }
-
         if (itaniumUnproven && typeinfos.none { Itanium.ITANIUM_ONLY_NAME.matches(it.name) }) return 0
 
         // A name two typeinfos claim can't say which is the class's own; neither is labelled.
@@ -147,7 +159,7 @@ class RttiSymbolPass(
      * the typeinfo says where they are; returns how many.
      */
     private fun labelVtables(tops: Map<TypeInfoRecord, Address>, rtti: TypeinfoReader): Int =
-        tops.map { (ti, top) -> Triple(ti, top, program.recordStart(top)) }
+        tops.map { (ti, top) -> Triple(ti, top, headerStart(top)) }
             .filter { (ti, _, start) -> label(start, Itanium.VTABLE_PREFIX + ti.name) }
             .count { (ti, top, start) ->
                 val vbaseStart = recordStart(top, ti.address, rtti)
@@ -161,12 +173,21 @@ class RttiSymbolPass(
                 }
             }
 
-    /** Where the record whose `offset_to_top` is at [top] starts, given the [typeinfo] its rtti word holds. */
-    private fun recordStart(top: Address, typeinfo: Address, rtti: TypeinfoReader): Address {
-        val start = program.recordStart(top)
-        val lowest = rtti.virtualBasesOf(typeinfo).minOfOrNull { it.offset }
-        return lowest?.let { top.plusWords(2)?.plusOrNull(it) }?.takeIf { it < start } ?: start
+    /**
+     * Where the record whose `offset_to_top` is at [top] starts ([Program.recordStart]), or at [vbase] if that
+     * is lower, but never inside a typeinfo in front of it. A vmi typeinfo ends in its bases' `offset_flags`
+     * words, and a small one such as 0x802 reads as a vbase offset.
+     */
+    private fun headerStart(top: Address, vbase: Address? = null): Address {
+        val start = listOfNotNull(program.recordStart(top), vbase).min()
+        return typeinfoEnds.floor(top)?.takeIf { it > start } ?: start
     }
+
+    /** Where the record whose `offset_to_top` is at [top] starts, given the [typeinfo] its rtti word holds. */
+    private fun recordStart(top: Address, typeinfo: Address, rtti: TypeinfoReader) = headerStart(
+        top,
+        rtti.virtualBasesOf(typeinfo).minOfOrNull { it.offset }?.let { top.plusWords(2)?.plusOrNull(it) },
+    )
 
     /** Labels [addr] with [name] unless anything named it already; whether it did. */
     private fun label(addr: Address, name: String): Boolean {

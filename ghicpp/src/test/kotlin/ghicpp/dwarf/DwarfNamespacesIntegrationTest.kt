@@ -5,6 +5,7 @@ import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
+import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
@@ -58,5 +59,13 @@ class DwarfNamespacesIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             .filter { it.parentNamespace.getName(true).spelled == cls }
             .mapNotNull { f -> (f.parameters.firstOrNull { it.isAutoParameter }?.dataType as? Pointer)?.dataType }
             .map { it.categoryPath.pathElements.first() }.toSet() mustBe setOf("DWARF")
+    }
+
+    // A vtable can follow a vmi typeinfo, whose last word is a base's small offset_flags, such as 0x802.
+    @Test
+    fun `no vtable is labelled again in front of the symbol the binary gives it`() {
+        program.symbolTable.getAllSymbols(true)
+            .filter { it.source == SourceType.ANALYSIS && it.name.startsWith("_ZTV") }
+            .map { "${it.name} at ${it.address}" } mustBe emptyList()
     }
 }
