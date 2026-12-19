@@ -38,6 +38,8 @@ import javax.swing.JComponent
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.SwingUtilities
+import javax.swing.event.TreeExpansionEvent
+import javax.swing.event.TreeExpansionListener
 
 /** The window's help, a topic of the help this extension ships. */
 internal val CLASS_HIERARCHY_HELP = HelpLocation("GhiCpp", "GhiCpp_Class_Hierarchy")
@@ -84,6 +86,16 @@ class ClassTree(plugin: Plugin) :
                     openSelected()
                 }
             }
+        })
+        // A class with one vftable opens onto its slots, its bases' groups open too.
+        addTreeExpansionListener(object : TreeExpansionListener {
+            override fun treeExpanded(e: TreeExpansionEvent) {
+                val table = (e.path.lastPathComponent as? ClassNode)?.loneVftable() ?: return
+                expandPath(table)
+                table.children.filterIsInstance<BaseSlotsNode>().forEach(::expandPath)
+            }
+
+            override fun treeCollapsed(e: TreeExpansionEvent) = Unit
         })
         addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
