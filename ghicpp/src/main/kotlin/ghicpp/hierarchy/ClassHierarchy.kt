@@ -64,6 +64,9 @@ data class ClassHierarchy(val classes: List<ClassView>) {
              */
             val ITANIUM_RTTI = Origin("Itanium RTTI", SourceType.IMPORTED)
 
+            /** Recorded off the debug info of its runtime, beside its archive ([ghicpp.stl.StlApplier]). */
+            val ARCHIVE = Origin("the runtime's debug info", SourceType.IMPORTED)
+
             /**
              * Recorded by the class pass with no debug info nor RTTI to go by: its bases are guesses, off what its
              * constructors call and the slots its vftables share with others'.
@@ -85,7 +88,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
             /** Described by the installed [ghicpp.ClassRecordSource] named [source]. */
             fun described(source: String) = Origin(source, SourceType.IMPORTED)
 
-            private val found = setOf(MSVC_RTTI, ITANIUM_RTTI, INFERRED, SWEPT_RTTI, SWEPT, NAMESPACE_ALONE, LIBRARY)
+            private val found =
+                setOf(MSVC_RTTI, ARCHIVE, ITANIUM_RTTI, INFERRED, SWEPT_RTTI, SWEPT, NAMESPACE_ALONE, LIBRARY)
         }
     }
 
@@ -366,6 +370,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 val rttiAbi = Msvc.takeIf { typeDescriptor != null } ?: Itanium.takeIf { typeinfo != null }
                 val origin = when {
                     typeDescriptor != null && ns.id in record -> Origin.MSVC_RTTI
+                    record[ns.id]?.archive != null -> Origin.ARCHIVE
                     ns.id in record && describer != null -> Origin.described(describer.name)
                     typeinfo != null && ns.id in record -> Origin.ITANIUM_RTTI
                     ns.id in record -> Origin.INFERRED
@@ -517,16 +522,26 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
         /**
          * What the program shows of a member function the debug info doesn't describe: its cv-qualifiers off its
-         * mangled name (Itanium `_ZNK…`/`_ZNV…`, gcc 2.x `__C…`), virtual when one of its class's vtables
-         * holds it ([virtuals]). Neither says its access, nor static from plain.
+         * mangled name (Itanium `_ZNK…`/`_ZNV…`, gcc 2.x `__C…`, MSVC `?…`), virtual when one of its class's
+         * vtables holds it ([virtuals]). An MSVC name also says its access, and virtual or static: an
+         * imported one's is the name it was imported by.
          */
         fun Function.derivedAttrs(virtuals: Set<Address>): MemberAttrs {
-            val demangled = symtab.getSymbols(entryPoint)
-                .firstNotNullOfOrNull { Demangler.of(it.name) as? DemangledFunction }
+            val names = symtab.getSymbols(entryPoint).map { it.name } +
+                listOfNotNull(externalLocation?.originalImportedName)
+            val msvc = names.firstNotNullOfOrNull { Demangler.ofMsvc(it) as? DemangledFunction }
+            val demangled = msvc ?: names.firstNotNullOfOrNull { Demangler.of(it) as? DemangledFunction }
             // Ghidra's GNU parser flags a trailing const but not volatile, so read both off the text.
             val qualifiers = demangled?.originalDemangled?.substringAfterLast(')').orEmpty().split(' ')
+            val virt = when {
+                entryPoint in virtuals || msvc?.isVirtual == true -> VirtKind.VIRTUAL
+                msvc?.isStatic == true -> VirtKind.STATIC
+                msvc != null -> VirtKind.NORMAL
+                else -> null
+            }
             return MemberAttrs(
-                virt = VirtKind.VIRTUAL.takeIf { entryPoint in virtuals },
+                access = msvc?.visibility?.let { v -> Access.entries.firstOrNull { it.name.equals(v, true) } },
+                virt = virt,
                 isConst = "const" in qualifiers,
                 isVolatile = "volatile" in qualifiers,
             )
