@@ -66,10 +66,16 @@ class DwarfClassRecordSource : ClassRecordSource {
 
         /**
          * How many classes and member functions [recordDwarfClasses] recorded, whether it wrote the class record
-         * ([first]) or only added to one another source, the stabs import, had written, and how many class namespaces
-         * it turned back into namespaces.
+         * ([first]) or only added to one another source, the stabs import, had written, how many class namespaces it
+         * turned back into namespaces, and how many empty demangler structs it replaced with DWARF ones.
          */
-        data class Count(val classes: Int, val members: Int, val first: Boolean = true, val namespaces: Int = 0)
+        data class Count(
+            val classes: Int,
+            val members: Int,
+            val first: Boolean = true,
+            val namespaces: Int = 0,
+            val stubs: Int = 0,
+        )
 
         /**
          * Records the classes [this] program's DWARF describes, as the stabs import records its own: each class's
@@ -91,7 +97,8 @@ class DwarfClassRecordSource : ClassRecordSource {
                     val old = readClassRecord().orEmpty()
                     val entries = classEntries().filterKeys { it !in old }
                     if (entries.isNotEmpty()) writeClassRecord(old + entries)
-                    Count(entries.size, recordMembers(), old.isEmpty(), restoreNamespaces(old.keys + entries.keys))
+                    val namespaces = restoreNamespaces(old.keys + entries.keys)
+                    Count(entries.size, recordMembers(), old.isEmpty(), namespaces, replaceDemanglerStubs())
                 }
             } ?: Count(0, 0)
             getOptions(ClassHierarchyRecords.CATEGORY)[RECORDED] = if (count.first) count.classes else 0
