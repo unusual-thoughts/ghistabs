@@ -311,7 +311,6 @@ private fun ClassTree.updateFieldTypes(targets: List<Pair<ClassView, List<Functi
             }
             val text = fieldTypesResult(retyped, monitor.isCancelled)
             Swing.runLater { Msg.showInfo(this, component, "Update Field Types", text) }
-
         }
     }
 }
