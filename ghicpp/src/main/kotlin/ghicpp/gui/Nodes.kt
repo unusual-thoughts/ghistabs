@@ -363,20 +363,6 @@ class UnfilledSlotNode(val unfilled: UnfilledSlot) : GTreeNode() {
 }
 
 /**
- * [members] with [inherited] and [unfilled] among them by slot: each before the first function that has no slot
- * or a later one, so the virtual functions read as the vftable lays them.
- */
-private fun withInherited(members: List<Member>, inherited: List<InheritedSlot>): List<GTreeNode> {
-    val nodes = members.map(::MemberNode)
-    if (inherited.isEmpty()) return nodes
-    fun before(s: InheritedSlot) = members.indexOfFirst {
-        it.kind >= MemberKind.FUNCTION && (it.slot == null || it.slot > s.slot)
-    }.let { if (it < 0) members.size else it }
-    val placed = nodes.mapIndexed { i, n -> i * 2 + 1 to n } + inherited.map { before(it) * 2 to InheritedSlotNode(it) }
-    return placed.sortedBy { it.first }.map { it.second }
-}
-
-/**
  * A class's RTTI: its RTTI objects (an Itanium `typeinfo` and `typeinfo-name`, MSVC's `RTTI_` records)
  * and its tables that are no vftable of its own (`vtable`, `VTT`, `construction-vtable`).
  */
@@ -422,11 +408,16 @@ private class Slotted(val node: GTreeNode, val slot: VirtualSlot, val entry: Add
  * this order: the primary vftable, the secondary ones, the internal ones, the RTTI ([RttiNode]),
  * then the functions no vftable holds and the labels.
  */
-private fun bySlotTable(cls: ClassView?, members: List<Member>, inherited: List<InheritedSlot>,    unfilled: List<UnfilledSlot>,
+private fun bySlotTable(
+    cls: ClassView?,
+    members: List<Member>,
+    inherited: List<InheritedSlot>,
+    unfilled: List<UnfilledSlot>,
 ): List<GTreeNode> {
     val slotted = members.filter { it.slot != null && it.kind >= MemberKind.FUNCTION }
     val entries = slotted.mapNotNull { m -> m.slot?.let { Slotted(MemberNode(m), it, m.entry, m.introducedBy) } } +
-        inherited.map { Slotted(InheritedSlotNode(it), it.slot, it.entry, it.introducedBy) }
+        inherited.map { Slotted(InheritedSlotNode(it), it.slot, it.entry, it.introducedBy) } +
+        unfilled.map { Slotted(UnfilledSlotNode(it), it.slot, it.entry, it.introducedBy) }
     val labels = members.filter { it.kind == MemberKind.VFTABLE }
     val tables = entries.groupBy { it.slot.table }.values.sortedBy { e -> e.minOf { it.slot } }.associate { inTable ->
         val slot = inTable.first().slot
