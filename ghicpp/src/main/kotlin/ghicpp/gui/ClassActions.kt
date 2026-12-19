@@ -170,11 +170,12 @@ private fun ClassTree.addMemberActions() {
     addLocalAction(
         object : DockingAction("Rename Virtual Slot", owner) {
             override fun actionPerformed(context: ActionContext?) {
-                selectedMethods().singleOrNull()?.let { (f, _) -> renameSlot(f) }
+                selectedUnfilled?.let { u -> renameSlot(u.name) { u.slot.rename(it) } }
+                    ?: selectedMethods().singleOrNull()?.let { (f, _) -> renameSlot(f.name) { f.rename(it) } }
             }
         }.apply {
             popupMenuData = MenuData(arrayOf("Rename Virtual Slot"), "1")
-            popupWhen { selectedMethods().let { it.size == 1 && it.hasSlots() } }
+            popupWhen { selectedUnfilled != null || selectedMethods().let { it.size == 1 && it.hasSlots() } }
         },
     )
     addLocalAction(
@@ -318,15 +319,18 @@ private fun ClassTree.applySlotNames(of: VirtualSlots.() -> List<VirtualSlot>) {
     }
 }
 
-/** Ask for [func]'s slot's new name, then rename the slot, and every function that implements it. */
-private fun ClassTree.renameSlot(func: Function) {
+/**
+ * Asks for a new name for the slot named [current], then renames that slot and every function implementing it with
+ * [rename].
+ */
+private fun ClassTree.renameSlot(current: String, rename: VirtualSlots.(String) -> SlotRenames) {
     val p = program ?: return
     val h = shown ?: return
-    val dialog = InputDialog("Rename Virtual Slot", "New name:", func.name)
+    val dialog = InputDialog("Rename Virtual Slot", "New name:", current)
     tool.showDialog(dialog, this)
     val name = dialog.value?.trim()?.takeUnless { dialog.isCanceled || it.isEmpty() } ?: return
     val done = VirtualSlots(p, h).runCatching {
-        p.runTransaction("Rename virtual slot ${func.name}") { func.rename(name) }
+        p.runTransaction("Rename virtual slot $current") { rename(name) }
     }
         .getOrElse { return Msg.showError(this, component, "Rename Virtual Slot", it.message) }
     tool.statusInfo = "Renamed ${done.functions} function(s) and ${done.fields} vftable slot(s)"
@@ -433,6 +437,19 @@ private fun ClassTree.addViewToggles() {
             toolBarData = ToolBarData(INHERITED_ICON, null)
             description = "Also show, muted, each vftable slot a class leaves to its base's function " +
                 "(Base::f), in slot order among its own virtual functions; pure virtual slots left out"
+            helpLocation = CLASS_HIERARCHY_HELP
+        },
+    )
+    addLocalAction(
+        object : ToggleDockingAction("Show Unfilled Slots", owner) {
+            override fun actionPerformed(context: ActionContext?) {
+                showUnfilled = isSelected
+                reshow()
+            }
+        }.apply {
+            toolBarData = ToolBarData(UNFILLED_ICON, null)
+            description = "Also show each vftable slot no function fills: a pure or deleted virtual, or a null slot, " +
+                "in slot order among the virtual functions"
             helpLocation = CLASS_HIERARCHY_HELP
         },
     )

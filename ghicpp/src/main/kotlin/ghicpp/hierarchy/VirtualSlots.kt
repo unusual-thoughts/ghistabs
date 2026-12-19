@@ -11,6 +11,7 @@ import ghicpp.abi.generic.PlainVtables
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.msvc.Msvc
 import ghicpp.abi.msvc.MsvcStructor
+import ghicpp.canonTemplateName
 import ghicpp.classStruct
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
@@ -114,6 +115,16 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             m.slot?.let { m.copy(introducedBy = it.introducedBy(), entry = it.pfn) } ?: m
         },
         inherited = inheritedSlots(),
+        unfilled = slots.sorted().mapNotNull { slot ->
+            val field = slot.field()?.second?.takeIf { slot.target() == null } ?: return@mapNotNull null
+            ClassHierarchy.UnfilledSlot(
+                field.fieldName ?: field.defaultFieldName,
+                slot,
+                slotNote(field.comment),
+                slot.introducedBy(),
+                slot.pfn,
+            )
+        },
     )
 
     /**
@@ -190,6 +201,18 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
                 .onSuccess { functions++ }.onFailure { skipped += "${f.qualifiedName}: ${it.message}" }
         }
         return SlotRenames(functions, slots.count { it.nameSlot(newName, skipped) }, skipped)
+    }
+
+    /**
+     * Renames the virtual slot [this] is one of to [newName], as [Function.rename] does from a function holding it.
+     * A slot no table fills with a function, such as a pure virtual no class overrides, has only its fields renamed.
+     */
+    fun VirtualSlot.rename(newName: String): SlotRenames {
+        val root = root()
+        val slots = allSlots.filter { it.root() == root }
+        slots.firstNotNullOfOrNull { it.target() }?.let { return it.rename(newName) }
+        val skipped = mutableListOf<String>()
+        return SlotRenames(0, slots.count { it.nameSlot(newName, skipped) }, skipped)
     }
 
     /** Names each of [slots] after the function it holds, when that function has a name of its own. */
@@ -316,9 +339,12 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             return cls.baseAt(offset)?.primary()
         }
         if (base != null) {
-            val ancestors = hierarchy.ancestorsOf(cls)
+            val ancestors = hierarchy.ancestorsOf(cls).toList()
+            // A table names its base without template arguments while that tells the class's tables apart.
+            val named = ancestors.firstOrNull { it.name == base }
+                ?: ancestors.singleOrNull { canonTemplateName(it.name).substringBefore('<') == base }
             return ancestors.firstNotNullOfOrNull { a -> a.vftables.firstOrNull { it.base == base } }
-                ?: ancestors.firstOrNull { it.name == base }?.primary()
+                ?: named?.primary()
         }
         val others = cls.vftables.mapNotNull { it.base }.toSet()
         return cls.bases.mapNotNull(hierarchy::get).firstOrNull { it.name !in others && it.primary() != null }
@@ -413,27 +439,71 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     }
 
     /**
-     * Opens the comment of each slot of these classes' vftables with the class that first declares it
-     * ([introducedBy]): `declared by Shape`, then what the comment said, the address it was laid pointing at
-     * ([ghicpp.abi.VtableBuilder.addSlot]) or how [typePureSlots] typed it. A comment written otherwise, by hand
-     * or by the debug info, stays. How many comments it changed.
+     * Opens the comment of each slot of these classes' vftables with the base that first declares it
+     * ([introducedBy]): `declared by Shape`. The rest is what the comment said: the address it was laid pointing
+     * at ([ghicpp.abi.VtableBuilder.addSlot]), how [typePureSlots] typed it, or why it is null ([nameNullSlots]).
+     * A slot laid pointing at a pure or a deleted virtual's stub says so in place of the address. A slot its own
+     * table's class declares names no class. A comment written otherwise, by hand or by the debug info, stays.
+     * How many comments it changed.
      */
     fun commentDeclarers(): Int = allSlots.count { slot ->
         val pfn = slot.pfn ?: return@count false
         val field = program.slotFieldAt(pfn)?.second ?: return@count false
         val note = slotNote(field.comment)
         val laid = runCatching { "${program.pointerAt(pfn)}" }.getOrNull()
-        val declarer = slot.introducedBy()?.joinToString("::")
-        val comment = slotComment(declarer, note)
-        val ours = note == null || note.startsWith(TYPED_OFF) || note == laid
-        (ours && declarer != null && field.comment != comment).also { if (it) field.comment = comment }
+        val declarer = slot.introducedBy()?.takeIf { it != owner[slot.table]?.path }?.joinToString("::")
+        val ours = note == null || note == laid || note.startsWith(TYPED_OFF) || note in OUR_NOTES
+        val comment = slotComment(declarer, if (note == laid) slot.stubNote() ?: note else note)
+        (ours && field.comment != comment).also { if (it) field.comment = comment }
     }
+
+    /** What [this] says in place of the address it was laid pointing at, when that is a pure or a deleted virtual. */
+    private fun VirtualSlot.stubNote(): String? {
+        val at = pointee() ?: return null
+        return when {
+            program.holdsPureVirtualStub(at, PlainVtables::isDeletedVirtualStub) -> DELETED_VIRTUAL
+            program.holdsPureVirtualStub(at, PlainVtables::isPureVirtualStub) -> PURE_VIRTUAL
+            else -> null
+        }
+    }
+
+    /**
+     * Names each null slot still as laid, and says in its comment why it is null. Returns how many it changed.
+     *
+     * gcc leaves a virtual destructor's slots null in an abstract class's vtable and in a construction vtable.
+     * Such a slot takes the destructor name of its table's class, as an override's slot does. gcc also nulls a
+     * slot whose only definition comes from a lost primary base: a virtual base another class took as its primary.
+     */
+    fun nameNullSlots(): Int = allSlots.count { slot ->
+        val laid = slot.pointee()?.takeIf { it.offset == 0L }?.toString() ?: return@count false
+        slot.field()?.second?.comment?.let(::slotNote)?.takeIf { it == laid || it in OUR_NOTES } ?: return@count false
+        val cls = owner[slot.table] ?: return@count false
+        val destructor = slot.overriders().let { o ->
+            o.any { it.isDestructor() } || (o.isEmpty() && cls.isAbstract && slot.index < vtableAbi.destructorSlots)
+        }
+        val renamed = destructor && slot.nameSlot(vtableAbi.slotDestructorName(cls.name), mutableListOf())
+        val field = slot.field()?.second ?: return@count renamed
+        val comment = slotComment(declarerIn(field.comment), if (destructor) ABSTRACT_DESTRUCTOR else LOST_PRIMARY)
+        val commented = field.comment != comment
+        if (commented) field.comment = comment
+        renamed || commented
+    }
+
+    /** The slots holding a function that override [this], however far down. */
+    private fun VirtualSlot.overriders() = allSlots.filter { s -> s.target() != null && this in s.overridden() }
 
     companion object {
         /** How a slot's comment naming the class that first declares it ([commentDeclarers]) begins. */
         private const val DECLARED_BY = "declared by "
         private const val NOTE_SEPARATOR = "; "
         private const val TYPED_OFF = "pure virtual, typed off "
+        private const val PURE_VIRTUAL = "pure virtual"
+        private const val DELETED_VIRTUAL = "deleted virtual"
+        private const val ABSTRACT_DESTRUCTOR = "abstract destructor"
+        private const val LOST_PRIMARY = "lost primary"
+
+        /** The notes a slot's comment takes in place of the address it was laid pointing at. */
+        private val OUR_NOTES = setOf(PURE_VIRTUAL, DELETED_VIRTUAL, ABSTRACT_DESTRUCTOR, LOST_PRIMARY)
 
         /** The class [comment] names as first declaring its slot ([commentDeclarers]), if it names one. */
         private fun declarerIn(comment: String?) =
@@ -462,13 +532,15 @@ private fun Program.slotFieldAt(pfn: Address): Pair<Structure, DataTypeComponent
 }
 
 /**
- * Types [this]'s pure virtual slots off their overrides ([VirtualSlots.typePureSlots]), counted to [sink], then
- * names in each slot's comment the class that first declares it ([VirtualSlots.commentDeclarers]).
+ * Types [this]'s pure virtual slots off their overrides ([VirtualSlots.typePureSlots]), counted to [sink], names its
+ * null slots ([VirtualSlots.nameNullSlots]), then names in each slot's comment the class that first declares it
+ * ([VirtualSlots.commentDeclarers]).
  */
 fun Program.typeAndCommentSlots(sink: DiagnosticSink) {
     val slots = VirtualSlots(this, ClassHierarchy.of(this))
     val typed = slots.typePureSlots()
     if (typed > 0) sink.debug("vftable-pure-slot-typed", count = typed.toLong())
+    slots.nameNullSlots()
     slots.commentDeclarers()
 }
 
