@@ -3,17 +3,8 @@ package ghicpp.ooa
 import ghicpp.abi.generic.PlainVtables
 import ghicpp.abi.holdsPureVirtualStub
 import ghicpp.abi.msvc.Msvc
-import ghicpp.abi.slotTablesOf
-import ghicpp.dissect.CalledObject
-import ghicpp.dissect.DECOMPILE_TIMEOUT_SECONDS
-import ghicpp.dissect.ObjectCall
-import ghicpp.dissect.PointerInto
-import ghicpp.dissect.constantAddress
-import ghicpp.dissect.decompileEach
-import ghicpp.dissect.objectCalls
-import ghicpp.dissect.offsetFrom
-import ghicpp.dissect.pointerInto
-import ghicpp.dissect.thisVariable
+import ghicpp.abi.slotTables
+import ghicpp.dissect.*
 import ghicpp.takesThisAt
 import ghicpp.thisAt
 import ghicpp.thisStorage
@@ -29,19 +20,10 @@ import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.data.VoidDataType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
-import ghidra.program.model.pcode.HighFunction
-import ghidra.program.model.pcode.HighFunctionDBUtil
-import ghidra.program.model.pcode.HighVariable
-import ghidra.program.model.pcode.PcodeOp
-import ghidra.program.model.pcode.Varnode
+import ghidra.program.model.pcode.*
 import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
-import ghidrakt.asCallAddr
-import ghidrakt.asConstant
-import ghidrakt.get
-import ghidrakt.orThunked
-import ghidrakt.pointerAt
-import ghidrakt.rolledBack
+import ghidrakt.*
 import java.io.Writer
 
 /**
@@ -148,7 +130,7 @@ class OoFactExporter(private val program: Program, private val monitor: TaskMoni
     /** Each vftable our analyzers labelled, by its address point, to where each of its slots is. */
     private val vftables: Map<Address, List<Address>> by lazy {
         program.symbolTable.classNamespaces.asSequence()
-            .flatMap { program.slotTablesOf(it) }
+            .flatMap { it.slotTables() }
             .associate { it.address to it.pfns }
     }
 
