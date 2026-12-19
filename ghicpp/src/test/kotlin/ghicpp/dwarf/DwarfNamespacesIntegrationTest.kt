@@ -3,6 +3,7 @@ package ghicpp.dwarf
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
+import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
@@ -45,5 +46,13 @@ class DwarfNamespacesIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         ns.children.mapNotNull { it.`object` as? ghidra.program.model.listing.Function }
             .filter { it.callingConventionName == "__thiscall" }.map { it.name }.toList() mustBe emptyList()
         (program.namespaceAt(listOf("CryptoPP", "Integer")) is GhidraClass) mustBe true
+    }
+
+    // A vtable can follow a vmi typeinfo, whose last word is a base's small offset_flags, such as 0x802.
+    @Test
+    fun `no vtable is labelled again in front of the symbol the binary gives it`() {
+        program.symbolTable.getAllSymbols(true)
+            .filter { it.source == SourceType.ANALYSIS && it.name.startsWith("_ZTV") }
+            .map { "${it.name} at ${it.address}" } mustBe emptyList()
     }
 }
