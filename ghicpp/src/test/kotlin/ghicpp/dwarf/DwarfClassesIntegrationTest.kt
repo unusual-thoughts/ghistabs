@@ -107,10 +107,11 @@ abstract class DwarfClassesIntegrationTest(private val fixture: String) : Abstra
             val struct = id?.let(program.dataTypeManager::getDataType) as Structure
             return struct.definedComponents.associate { it.offset to it.fieldName.orEmpty() }
         }
-        fields("Diamond").filterKeys { it in setOf(0, 16, 32) } mustBe
-            mapOf(0 to "_base_Left", 16 to "_base_Right", 32 to "_base_Named")
+        // Each vptr is split out of the base holding it, so a split base's fields follow the vptr.
+        fields("Diamond").filterKeys { it in setOf(8, 16, 40) } mustBe
+            mapOf(8 to "_base_Left", 16 to "_base_Right", 40 to "_base_Named")
         fields("Shape")[0] mustBe ClassUtils.VFPTR
-        fields("Circle")[0] mustBe "_base_"
+        fields("Circle")[8] mustBe "_base_"
     }
 
     @Test
@@ -124,6 +125,7 @@ abstract class DwarfClassesIntegrationTest(private val fixture: String) : Abstra
         vfptrs("Shape") mustBe mapOf(0 to "Shape_vftable")
         vfptrs("Circle") mustBe mapOf(0 to "Circle_vftable")
         vfptrs("Label") mustBe mapOf(0 to "Label_vftable_for_Rect", 32 to "Label_vftable_for_Named")
+        vfptrs("Diamond") mustBe mapOf(0 to "Diamond_vftable_for_Left", 32 to "Diamond_vftable_for_Named")
     }
 
     companion object {
