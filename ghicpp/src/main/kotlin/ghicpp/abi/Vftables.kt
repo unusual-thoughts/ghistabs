@@ -108,16 +108,16 @@ internal fun Program.constructionNamespaces(): Map<Long, List<Namespace>> = symb
     .groupBy { it.parentNamespace.id }
 
 /**
- * What the slots of [this]'s construction vtables point at. The sweep lays `_ZTC4Both0_2Up` in an `Up-in-Both`
- * namespace beside Both. It holds Up's virtual functions even where the binary has no vtable of Up's own,
- * as when Up is only ever built as a base.
+ * What the slots of [this]'s construction vtables point at, of the [construction] namespaces. The sweep lays
+ * `_ZTC4Both0_2Up` in an `Up-in-Both` namespace beside Both. It holds Up's virtual functions even where the
+ * binary has no vtable of Up's own, as when Up is only ever built as a base.
  */
-internal fun Namespace.constructionSlotTargets(): Set<Address> = parentNamespace.children
-    .filter { it.name.startsWith("$name$CONSTRUCTION_INFIX") }
-    .mapNotNull { it.asPlainNamespace() }
-    .flatMap { it.children }
-    .filter { ClassNaming.isVftableLabel(it.name) }
-    .flatMapTo(HashSet()) { symbol.program.slotTargets(it.address) }
+internal fun Namespace.constructionSlotTargets(construction: Map<Long, List<Namespace>>): Set<Address> =
+    construction[parentNamespace.id].orEmpty().asSequence()
+        .filter { it.name.startsWith("$name$CONSTRUCTION_INFIX") }
+        .flatMap { it.children }
+        .filter { ClassNaming.isVftableLabel(it.name) }
+        .flatMapTo(HashSet()) { symbol.program.slotTargets(it.address) }
 
 /** What [vftable]'s slots point at, empty and pure virtual ones among them ([slotPointers]). */
 internal fun Program.slotTargets(vftable: Address): Sequence<Address> =
