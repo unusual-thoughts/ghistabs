@@ -59,6 +59,7 @@ data class SlotRenames(val functions: Int, val fields: Int, val skipped: List<St
  * Where a slot is, and what it holds, is read off memory by the ABI's geometry, laid or not; its name and
  * type are its field's ([field]), in whatever struct is laid over it, edited or not.
  */
+// One public query or edit per slot question the class tree and the decompiler ask.
 @Suppress("TooManyFunctions")
 class VirtualSlots(private val program: Program, private val hierarchy: ClassHierarchy) {
     /** Each class's vftables, by its id. */
@@ -177,7 +178,10 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     }
 
     /** Every slot of the virtual function [this]'s: the slots overriding what its own do, and theirs. */
-    fun Function.implementingSlots(): List<VirtualSlot> {
+    fun Function.implementingSlots(): List<VirtualSlot> = sameAs(slots)
+
+    /** Every slot overriding the slot one of [slots] overrides, [slots] among them. */
+    private fun sameAs(slots: List<VirtualSlot>): List<VirtualSlot> {
         val roots = slots.map { it.root() }.toSet()
         return allSlots.filter { it.root() in roots }
     }
@@ -213,6 +217,46 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         slots.firstNotNullOfOrNull { it.target() }?.let { return it.rename(newName) }
         val skipped = mutableListOf<String>()
         return SlotRenames(0, slots.count { it.nameSlot(newName, skipped) }, skipped)
+    }
+
+    /**
+     * The slots whose field is [struct]'s at [offset], in every table laid with [struct]: the slot a call the
+     * decompiler shows through `vptr->field` goes through.
+     */
+    fun slotsAt(struct: Structure, offset: Int): List<VirtualSlot> {
+        val dtm = program.dataTypeManager
+        val id = dtm.getID(struct)
+        val ordinal = struct.getComponentContaining(offset)?.ordinal ?: return emptyList()
+        return allSlots.filter { slot ->
+            slot.field()?.let { (laid, f) -> f.ordinal == ordinal && dtm.getID(laid) == id } == true
+        }
+    }
+
+    /**
+     * The functions the slot whose field is [struct]'s at [offset] ([slotsAt]) holds, each once, in the tables laid
+     * with [struct]; where those hold none, empty or pure virtual, the overrides of it the tables deriving from
+     * them hold.
+     */
+    fun targetsAt(struct: Structure, offset: Int): List<Function> {
+        val at = slotsAt(struct, offset)
+        return at.mapNotNull {
+            it.target()
+        }.ifEmpty { sameAs(at).mapNotNull { it.target() } }.distinctBy { it.entryPoint }
+    }
+
+    /**
+     * Renames the slot whose field is [struct]'s at [offset] ([slotsAt]) to [newName], and the same slot in
+     * every table, overriding it or overridden by it: as [rename] does, off a function one of them holds, else,
+     * each being empty or pure virtual, its fields alone. Throws where no laid table types a slot with that field.
+     */
+    fun renameField(struct: Structure, offset: Int, newName: String): SlotRenames {
+        val at = slotsAt(struct, offset)
+        require(at.isNotEmpty()) { "No vftable of a known class is laid with ${struct.name} there" }
+        val same = sameAs(at)
+        // The clicked table's own function first: a slot it fills is the one meant, whatever else shares it.
+        (at + same).firstNotNullOfOrNull { it.target() }?.let { return it.rename(newName) }
+        val skipped = mutableListOf<String>()
+        return SlotRenames(0, same.count { it.nameSlot(newName, skipped) }, skipped)
     }
 
     /** Names each of [slots] after the function it holds, when that function has a name of its own. */
@@ -434,8 +478,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val deleting = variant?.isDeleting ?: (own.index % 2 == 1)
         val partner = VirtualSlot(own.table, own.label, if (deleting) own.index - 1 else own.index + 1)
         if (partner.index < 0 || owner[own.table]?.slots?.contains(partner) != true) return emptyList()
-        val root = partner.root()
-        return allSlots.filter { it.root() == root }
+        return sameAs(listOf(partner))
     }
 
     /**
