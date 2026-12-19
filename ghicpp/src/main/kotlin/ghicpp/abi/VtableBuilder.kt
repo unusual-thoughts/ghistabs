@@ -77,7 +77,7 @@ class VtableBuilder(
             program.labelVtable(record.address, label, ns, source)
         }
         record.header?.let {
-            program.listing.setComment(record.address, CommentType.PLATE, "Vtable header for ${ns.qualifiedName}")
+            program.listing.setComment(record.address, CommentType.PLATE, "Vtable for ${ns.qualifiedName}")
             program.forceCreateData(record.address, registry.resolveLayout(it))
         }
         for ((addr, comment) in record.abi.headerComments(record, virtualBases)) {

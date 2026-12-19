@@ -60,7 +60,7 @@ class VtableSweepPass(
         monitor.message = "Finding vtables no class claimed"
         val unclaimed = symtab.symbolIterator
             .mapNotNull { sym ->
-                primaryVtableOf(sym)?.let { (cls, abi) ->
+                sym.primaryVtable()?.let { (cls, abi) ->
                     program.definedVtableRecord(sym.address, abi)?.let { cls to it }
                 }
             }

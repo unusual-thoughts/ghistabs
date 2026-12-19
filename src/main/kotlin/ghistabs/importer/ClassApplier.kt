@@ -596,7 +596,7 @@ class ClassApplier(
     private val vtableByClass: Map<String, VtableRecord?> by lazy {
         buildMap {
             for (sym in symtab.symbolIterator) {
-                val (cls, abi) = primaryVtableOf(sym) ?: continue
+                val (cls, abi) = sym.primaryVtable() ?: continue
                 if (cls !in this) put(cls, program.definedVtableRecord(sym.address, abi))
             }
         }

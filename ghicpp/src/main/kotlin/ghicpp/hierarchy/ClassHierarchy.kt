@@ -150,7 +150,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
         /** The program's own function or label: a vtable, typeinfo or import stays where its name files it. */
         val isMovable: Boolean get() =
-            symbolId != null && library == null && kind != MemberKind.VTABLE && kind != MemberKind.ABI
+            symbolId != null && library == null && kind >= MemberKind.FUNCTION
     }
 
     /**
@@ -179,13 +179,26 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
     enum class MemberKind {
         /**
-         * A vtable: our `vftable` / `internal_vftable` / `vftable_for_<Base>` and their `construction-`
-         * spellings, or the demangler's `vtable`, `VTT`, `construction-vtable`.
+         * A table of virtual function pointers: our `vftable` / `internal_vftable` / `vftable_for_<Base>`, and their
+         * `construction-` spellings.
+         */
+        VFTABLE,
+
+        /**
+         * A whole Itanium vtable, header first, its vftables labelled apart: the demangler's `vtable` (`_ZTV`)
+         * and `construction-vtable` (`_ZTC`), and our `internal_` spellings.
          */
         VTABLE,
 
-        /** Any other Itanium special name (`_ZT*`, `_ZG*`): `typeinfo`, `typeinfo-name`, guard variables. */
-        ABI,
+        /** An Itanium VTT (`_ZTT`), the vtable pointers a class's structors hand its bases. */
+        VTT,
+
+        /**
+         * A run-time type information object: an Itanium `typeinfo` (`_ZTI`) or `typeinfo-name` (`_ZTS`), an MSVC
+         * `RTTI_` record or the meta pointer before a vftable. Any other Itanium special name too, such as a guard
+         * variable (`_ZG`).
+         */
+        RTTI,
         FUNCTION,
         THUNK,
 
@@ -213,7 +226,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val structName: String?,
         /** A slot of any of its vftables holds `__cxa_pure_virtual` (gcc 2.x: `__pure_virtual`, MSVC: `_purecall`). */
         val isAbstract: Boolean,
-        /** Its functions and labels: vtables first, then the other ABI objects, then the rest by name. */
+        /** Its functions and labels: vftables first, then the whole vtables, VTTs and RTTI, then the rest by name. */
         val members: List<Member>,
         /** Its direct bases, in declaration order. */
         val bases: List<BaseRef>,
@@ -369,7 +382,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                     typeinfo = typeinfo ?: typeDescriptor,
                     structId = struct?.let(program.dataTypeManager::getID)?.takeIf { it >= 0 },
                     structName = struct?.name,
-                    isAbstract = program.vftablesOf(ns).any { (addr, _) -> hasPureVirtualSlot(addr, rttiAbi) },
+                    isAbstract = ns.vftables.any { (addr, _) -> hasPureVirtualSlot(addr, rttiAbi) },
                     members = membersOf(ns, group - ns),
                     bases = basesOf(ns, typeinfo, idOf) { path -> byPath[path]?.id },
                     size = struct?.takeUnless { it.isZeroLength }?.length?.toLong(),
@@ -377,17 +390,11 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 )
             }
             val built = ClassHierarchy(classes.sortedBy { it.qualifiedName })
-            val slots = VirtualSlots(program, built)
-            return ClassHierarchy(
-                built.classes.map { c ->
+            return VirtualSlots(program, built).run {
+                ClassHierarchy(built.classes.map {
                     monitor.checkCancelled()
-                    val members = c.members.map { m ->
-                        m.slot?.let { m.copy(introducedBy = slots.introducedBy(it), entry = slots.entry(it)) }
-                            ?: m
-                    }
-                    c.copy(members = members, inherited = slots.inheritedOf(c))
-                },
-            )
+                    it.copy(inherited = it.inheritedSlots()) })
+            }
         }
 
         fun basesOf(ns: GhidraClass, typeinfo: Address?, classIds: Map<Long, Long>, idOf: (List<String>) -> Long?) =
@@ -404,7 +411,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         // The primary: `vftable` while the class has one table, else whichever `vftable_for_<Base>` it is.
         fun primaryVftableLabel(ns: Namespace): Symbol? = ns.children
             .filter { ClassNaming.isClassVftableLabel(it.name) }
-            .firstOrNull { program.isPrimaryVftable(it) }
+            .firstOrNull { it.isPrimaryVftable() }
 
         // By the id the import recorded: typedef shortening may have renamed it, or it sits under a CU's
         // category (crypto_mi's `/dll.cpp/multi/ECP`), and Ghidra's lookup goes by name and scope.
@@ -413,7 +420,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 ?: VariableUtilities.findExistingClassStruct(ns, program.dataTypeManager)
 
         // Renamed once the class has several, so found off its label rather than by `<Class>_vftable`.
-        fun vftableStructOf(ns: GhidraClass, label: Symbol?): Structure? = label?.let(program::vftableStructAt)
+        fun vftableStructOf(ns: GhidraClass, label: Symbol?): Structure? = label?.vftableStruct()
             ?: program.dataTypeManager.getDataType(ClassNaming.vftablePath(ns)) as? Structure
 
         val construction by lazy { program.constructionNamespaces() }
@@ -423,8 +430,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
         /** [ns]'s members, and its [imports]: the same class's namespaces under the libraries it's imported from. */
         fun membersOf(ns: Namespace, imports: List<Namespace> = emptyList()): List<Member> {
-            val slots by lazy { program.slotsOf(ns) }
-            val virtuals by lazy { slots.keys + program.constructionSlotTargets(ns, construction) }
+            val slots by lazy { ns.slots() }
+            val virtuals by lazy { slots.keys + ns.constructionSlotTargets(construction) }
             val (symbols, aliases) = (listOf(ns) + imports).flatMap { it.children }
                 .withoutRepeats { it.labelKind() == MemberKind.LABEL }
             val members = symbols.mapNotNull { sym ->
@@ -537,13 +544,11 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 .firstNotNullOfOrNull { CxxAbi.mangledBy(it.name)?.to(it.name) } ?: (null to name)
             val special = (abi as? Itanium)?.specialName(mangled)
             return when {
-                name.startsWith(MSVC_RTTI_PREFIX) || name == Msvc.VFTABLE_META_PTR -> MemberKind.ABI
-
-                name in VTABLE_LABELS || ClassNaming.isVftableLabel(name) || special == SpecialName.VTABLE ->
-                    MemberKind.VTABLE
-
-                name in ABI_LABELS || special != null -> MemberKind.ABI
-
+                name.startsWith(MSVC_RTTI_PREFIX) || name == Msvc.VFTABLE_META_PTR -> MemberKind.RTTI
+                ClassNaming.isVftableLabel(name) -> MemberKind.VFTABLE
+                name == VTT || mangled.startsWith(VTT_PREFIX) -> MemberKind.VTT
+                name in VTABLE_LABELS || special == SpecialName.VTABLE -> MemberKind.VTABLE
+                name in RTTI_LABELS || special != null -> MemberKind.RTTI
                 else -> MemberKind.LABEL
             }
         }
@@ -564,8 +569,8 @@ private fun SymbolTable.msvcStructorOf(sym: Symbol, ns: Namespace, isMsvc: Boole
     getSymbols(sym.address).firstNotNullOfOrNull { MsvcStructor.ofMangled(it.name) }
         ?: MsvcStructor.ofName(sym.name, ns.name).takeIf { isMsvc }
 
-// Vtables, then the other ABI objects, then the virtual functions by slot, then the rest, functions and labels
-// mixed, by name, as the Symbol Tree.
+// Vftables, then the whole vtables, VTTs and RTTI, then the virtual functions by slot, then the rest, functions
+// and labels mixed, by name, as the Symbol Tree.
 private val MEMBER_ORDER = compareBy<ClassHierarchy.Member>(
     { minOf(it.kind, ClassHierarchy.MemberKind.FUNCTION) },
     // Virtual by the debug info with no slot found: after those with one.
@@ -584,12 +589,12 @@ private val VTABLE_LABELS = setOf(
     ClassNaming.vtableLabel(internal = false),
     ClassNaming.vtableLabel(internal = true),
     ClassNaming.vtableLabel(internal = true, construction = true),
-    "VTT",
     "construction-vtable",
 )
+private const val VTT = "VTT"
+private const val VTT_PREFIX = "_ZTT"
 
-/** The typeinfo labels: the ABI objects a class's whole `vtable` points at, besides its vftables. */
-internal val ABI_LABELS = setOf(ClassNaming.TYPEINFO, "typeinfo-name")
+internal val RTTI_LABELS = setOf(ClassNaming.TYPEINFO, "typeinfo-name")
 
 /**
  * These symbols less the labels that only spell again a member they sit on: a function's mangled

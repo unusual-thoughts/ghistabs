@@ -108,7 +108,7 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         load(fixture)
         val hierarchy = ClassHierarchy.of(program)
         val circle = hierarchy.cls("Circle").members
-        circle.first().kind mustBe MemberKind.VTABLE
+        circle.first().kind mustBe MemberKind.VFTABLE
         circle.single { it.name == "name" }.kind mustBe MemberKind.FUNCTION
         // A static data member is a label, with the stabs' attributes, mangled or not.
         val count = hierarchy.cls("Shape").members.single { it.name == "count" }
@@ -137,23 +137,21 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         }
         if (fixture == "hello_elf_gcc295") diamond.count { it.kind == MemberKind.THUNK } mustBe 1
 
-        // The members straight under a class, and its typeinfo under its whole vtable.
-        fun GTreeNode.listed() = children.filterIsInstance<MemberNode>().flatMap { n ->
-            listOf(n.member) + (n as? VtableNode)?.children.orEmpty().map { (it as MemberNode).member }
-        }.toSet()
+        // The members straight under a class, and its RTTI under its group.
+        fun GTreeNode.listed() = (children + children.filterIsInstance<RttiNode>().flatMap { it.children })
+            .filterIsInstance<MemberNode>().map { it.member }.toSet()
         val node = ClassTreeRoot(program.name, hierarchy).children.single { it.name == "Circle" }
         node.children.first().name mustBe "Shape"
-        // Its virtual functions under its vftable, the rest in its order.
+        // All its members, its RTTI in one group.
         (node as ClassNode).memberNodes().map { it.member }.toSet() mustBe circle.toSet()
-        node.listed() mustBe circle.filter { it.slot == null }.toSet()
         // Under a base, a class shows only its own bases.
         node.children.first().children.none { it is MemberNode }.mustBeTrue()
         ClassTreeRoot(program.name, hierarchy, memberKinds = emptySet()).children.single { it.name == "Circle" }
             .children.none { it is MemberNode }.mustBeTrue()
-        // Only the kinds shown: here its vtable and typeinfo, not its functions.
-        ClassTreeRoot(program.name, hierarchy, memberKinds = setOf(MemberKind.VTABLE, MemberKind.ABI))
+        // Only the kinds shown: here its tables and RTTI, not its functions.
+        ClassTreeRoot(program.name, hierarchy, memberKinds = TABLES_AND_RTTI)
             .children.single { it.name == "Circle" }.listed() mustBe
-            circle.filter { it.kind == MemberKind.VTABLE || it.kind == MemberKind.ABI }.toSet()
+            circle.filter { it.kind in TABLES_AND_RTTI }.toSet()
     }
 
     @ParameterizedTest
@@ -319,7 +317,7 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         program.memberSource(area) mustBe "stabs"
         area.isMovable.mustBeTrue()
         // A vtable's or typeinfo's label names its class, so it doesn't drag.
-        circle.members.filter { it.kind == MemberKind.VTABLE || it.kind == MemberKind.ABI }.none { it.isMovable }
+        circle.members.filter { it.kind in TABLES_AND_RTTI }.none { it.isMovable }
             .mustBeTrue()
         program.runTransaction("move") { program.moveMember(area, named) }
 
@@ -562,12 +560,13 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
     fun `every class's table slot for a virtual function implements it, laid as a struct or not`(fixture: String) {
         load(fixture)
         val hierarchy = ClassHierarchy.of(program)
-        val slots = VirtualSlots(program, hierarchy)
-        val name = hierarchy.cls("Shape").members.first { it.name == "name" }
-        val func = program.functionManager.getFunctionAt(name.address)
-        val implementing = slots.implementing(func).toSet()
-        val holders = hierarchy.classes.filter { c -> slots.slotsOf(c).any { it in implementing } }.map { it.name }
-        holders.containsAll(listOf("Shape", "Circle", "Rect", "Label")).mustBeTrue("holders: $holders")
+        VirtualSlots(program, hierarchy).apply {
+            val name = hierarchy.cls("Shape").members.first { it.name == "name" }
+            val func = program.functionManager.getFunctionAt(name.address)
+            val implementing = func.implementingSlots().toSet()
+            val holders = hierarchy.classes.filter { c -> c.slots.any { it in implementing } }.map { it.name }
+            holders.containsAll(listOf("Shape", "Circle", "Rect", "Label")).mustBeTrue("holders: $holders")
+        }
     }
 
     /**
@@ -674,7 +673,64 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         (root.nodeAt(listOf(typeinfo.first().address)) as? MemberNode)?.member mustBe typeinfo.first()
     }
 
+    @ParameterizedTest
+    @MethodSource("hellos")
+    fun `a class's RTTI goes in one group, its whole vtable among it`(fixture: String) {
+        load(fixture)
+        val hierarchy = ClassHierarchy.of(program)
+        val circle = hierarchy.cls("Circle")
+        val typeInfo = circle.members.filter {
+            it.kind in TABLES_AND_RTTI && it.kind != MemberKind.VFTABLE
+        }
+        val node = ClassTreeRoot(program.name, hierarchy).children.single { it.name == "Circle" } as ClassNode
+        val groups = node.children.filterIsInstance<RttiNode>()
+        if (typeInfo.isEmpty()) {
+            groups mustBe emptyList()
+            return
+        }
+        groups.single().children.map { (it as MemberNode).member } mustBe typeInfo
+        node.children.filterIsInstance<MemberNode>().none { it.member in typeInfo }.mustBeTrue()
+        val root = ClassTreeRoot(program.name, hierarchy)
+        (root.nodeAt(listOf(typeInfo.first().address)) as? MemberNode)?.member mustBe typeInfo.first()
+    }
+
+    @ParameterizedTest
+    @MethodSource("hellos")
+    fun `a class lists its classes, nested classes, vftables, RTTI, functions, then labels`(fixture: String) {
+        load(fixture)
+        val hierarchy = ClassHierarchy.of(program)
+        fun rank(n: GTreeNode, cls: ClassNode): Int = when {
+            n is ClassNode && n.edge == null -> 1
+
+            n is ClassNode -> 0
+
+            n is MemberNode && n.member.kind == MemberKind.VFTABLE -> when {
+                n.name == ClassNaming.VFTABLE -> 2
+                n.name.startsWith(ClassNaming.INTERNAL_PREFIX) -> 4
+                else -> 3
+            }
+
+            n is RttiNode -> 5
+
+            n is MemberNode && n.member.kind == MemberKind.LABEL -> 7
+
+            n is MemberNode -> 6
+
+            else -> fail("unexpected ${n.name} under ${cls.name}")
+        }
+        for (inverted in listOf(false, true)) {
+            val root = ClassTreeRoot(program.name, hierarchy, inverted = inverted)
+            for (c in hierarchy.classes) {
+                val node = root.nodeOf(c) ?: continue
+                val ranks = node.children.map { rank(it, node) }
+                ranks mustBe ranks.sorted()
+            }
+        }
+    }
+
     companion object {
+        private val TABLES_AND_RTTI = setOf(MemberKind.VFTABLE, MemberKind.VTABLE, MemberKind.VTT, MemberKind.RTTI)
+
         @JvmStatic
         fun hellos() = stabsHellos()
     }

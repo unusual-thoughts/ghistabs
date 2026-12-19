@@ -188,7 +188,7 @@ class ScorerTest {
                     10,
                     "Shape",
                     Origin.NAMESPACE_ALONE,
-                    members = listOf(Member("RTTI_Type_Descriptor", DetachedAddresses.at(0x500), MemberKind.ABI)),
+                    members = listOf(Member("RTTI_Type_Descriptor", DetachedAddresses.at(0x500), MemberKind.RTTI)),
                 ),
                 cls(11, "Klass_100", Origin.INFERRED, 0x100, abstract = true),
                 cls(12, "Klass_120", Origin.INFERRED, 0x120, bases = listOf(base("Klass_100", 11))),

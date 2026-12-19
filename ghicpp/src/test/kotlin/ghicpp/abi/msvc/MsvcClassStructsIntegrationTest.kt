@@ -208,7 +208,7 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
         val f = program.functionManager.getFunctions(true).single { it.getName(true).slotOnly() == "Core::vfun1" }
         program.runTransaction {
             f.setReturnType(IntegerDataType.dataType, SourceType.USER_DEFINED)
-            program.applySignatureToSlots(f) mustBe 1
+            f.applySignatureToSlots() mustBe 1
         }
         for (table in listOf("Core_vftable", "Up_vftable_for_Core")) {
             (program.secondSlot(table) as FunctionDefinition).returnType.name mustBe "int"
@@ -245,12 +245,13 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
     @Test
     fun `renaming a virtual slot renames every override of it and its field in every vftable`() = program.rolledBack {
         val h = ClassHierarchy.of(program)
-        val slots = VirtualSlots(program, h)
-        // `Rect::area`, the second slot of `Rect`'s table: `Shape`'s pure `area`, `Circle`'s and `Label`'s too.
-        val area = slots.target(slots.slotsOf(h.classes.single { it.qualifiedName == "Rect" })[1])!!
-        val done = slots.rename(area, "area")
-        done.skipped mustBe emptyList()
-        done.functions mustBe 3
+        VirtualSlots(program, h).apply {
+            // `Rect::area`, the second slot of `Rect`'s table: `Shape`'s pure `area`, `Circle`'s and `Label`'s too.
+            val area = h.classes.single { it.qualifiedName == "Rect" }.slots[1].target()!!
+            val done = area.rename("area")
+            done.skipped mustBe emptyList()
+            done.functions mustBe 3
+        }
         for (table in listOf("Shape_vftable", "Circle_vftable", "Rect_vftable", "Label_vftable_for_Rect")) {
             program.classStruct(table).getComponent(1).fieldName mustBe "area"
         }
@@ -263,16 +264,17 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
     fun `applying slot names names a class's slots, or a method's, after the functions they hold`() =
         program.rolledBack {
             val h = ClassHierarchy.of(program)
-            val slots = VirtualSlots(program, h)
-            val rect = h.classes.single { it.qualifiedName == "Rect" }
-            // `Rect::perim`, its fourth slot, inherited by `Label`.
-            val perim = slots.target(slots.slotsOf(rect)[3])!!
-            perim.setName("perim", SourceType.USER_DEFINED)
-            slots.applyNames(slots.slotsOf(rect)).fields mustBe 1
-            program.classStruct("Rect_vftable").getComponent(3).fieldName mustBe "perim"
-            program.classStruct("Label_vftable_for_Rect").getComponent(3).fieldName.slotOnly() mustBe "vfun3"
-            slots.applyNames(slots.slotsOf(perim)).fields mustBe 1
-            program.classStruct("Label_vftable_for_Rect").getComponent(3).fieldName mustBe "perim"
+            VirtualSlots(program, h).apply {
+                val rect = h.classes.single { it.qualifiedName == "Rect" }
+                // `Rect::perim`, its fourth slot, inherited by `Label`.
+                val perim = rect.slots[3].target()!!
+                perim.setName("perim", SourceType.USER_DEFINED)
+                applyNames(rect.slots).fields mustBe 1
+                program.classStruct("Rect_vftable").getComponent(3).fieldName mustBe "perim"
+                program.classStruct("Label_vftable_for_Rect").getComponent(3).fieldName.slotOnly() mustBe "vfun3"
+                applyNames(perim.slots).fields mustBe 1
+                program.classStruct("Label_vftable_for_Rect").getComponent(3).fieldName mustBe "perim"
+            }
         }
 
     @Test
@@ -296,13 +298,14 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
     @Test
     fun `renaming a destructor slot names each class's scalar deleting destructor`() = program.rolledBack {
         val h = ClassHierarchy.of(program)
-        val slots = VirtualSlots(program, h)
-        fun cls(name: String) = h.classes.single { it.qualifiedName == name }
-        val dtor = slots.target(slots.slotsOf(cls("Rect"))[0])!!
-        slots.rename(dtor, "~Rect").skipped mustBe emptyList()
-        for (name in listOf("Rect", "Circle", "Label")) {
-            // cl folds some classes' into one, outside any class: named the same, all the same.
-            slots.target(slots.slotsOf(cls(name))[0])!!.name mustBe "`scalar_deleting_destructor'"
+        VirtualSlots(program, h).apply {
+            fun cls(name: String) = h.classes.single { it.qualifiedName == name }
+            val dtor = cls("Rect").slots[0].target()!!
+            dtor.rename("~Rect").skipped mustBe emptyList()
+            for (name in listOf("Rect", "Circle", "Label")) {
+                // cl folds some classes' into one, outside any class: named the same, all the same.
+                cls(name).slots[0].target()!!.name mustBe "`scalar_deleting_destructor'"
+            }
         }
         program.classStruct("Shape_vftable").getComponent(0).fieldName mustBe "`scalar_deleting_destructor'"
     }

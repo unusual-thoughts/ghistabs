@@ -132,7 +132,7 @@ object Itanium : CxxAbi {
 
     override fun looksLikeVtable(symbolName: String) = symbolName.trimDoubleUnderscore().startsWith(VTABLE_PREFIX)
 
-    /** Templates have no closed form; [ghicpp.abi.primaryVtableOf] finds those. */
+    /** Templates have no closed form; [ghicpp.abi.primaryVtable] finds those. */
     override fun vtableCandidates(className: String) = mangleClassName(className).let {
         listOf(
             "$VTABLE_PREFIX$it",

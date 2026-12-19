@@ -161,20 +161,9 @@ class ClassNode private constructor(
     /** Whether it lists the slots a base's function fills, as its root shows them. */
     internal var showInherited = false
 
-    /** Its members' nodes, under its vftables' too: its bases and nested classes left out. */
-    fun memberNodes(): List<MemberNode> {
-        fun under(n: GTreeNode): List<MemberNode> = when (n) {
-            is VftableNode -> listOf(n) + n.children.flatMap(::under)
-            is VtableNode -> listOf(n) + n.children.flatMap(::under)
-            is BaseSlotsNode -> n.children.flatMap(::under)
-            is MemberNode -> listOf(n)
-            else -> emptyList()
-        }
-        return children.flatMap(::under)
-    }
-
-    /** Its vftable, when it lists exactly one. */
-    fun loneVftable(): VftableNode? = children.filterIsInstance<VftableNode>().singleOrNull()
+    /** Its members' nodes, its RTTI group's too: its bases and nested classes left out. */
+    fun memberNodes(): List<MemberNode> =
+        children.flatMap { if (it is RttiNode) it.children else listOf(it) }.filterIsInstance<MemberNode>()
 
     // Normally only the class filed under its namespace lists its members: under a base, they'd repeat.
     // Inverted, only the basal classes are filed, so every class lists them.
@@ -185,7 +174,7 @@ class ClassNode private constructor(
 
     private fun inheritedOf() = info?.inherited?.takeIf { showInherited && (edge == null || inverted) }.orEmpty()
 
-    override fun generateChildren(): List<GTreeNode> = linked() + bySlotTable(info, membersOf(), inheritedOf()) + nested
+    override fun generateChildren(): List<GTreeNode> = linked() + nested + byKind(membersOf(), inheritedOf())
 
     private val qualifiers get() = edge?.let { e ->
         listOfNotNull("virtual".takeIf { e.isVirtual }, e.access?.takeIf { it != Access.PUBLIC }?.name?.lowercase())
@@ -425,6 +414,51 @@ private fun byBase(own: List<String>?, entries: List<Slotted>): List<GTreeNode> 
 val GTreeNode.listingClass: ClassNode? get() =
     generateSequence(parent) { it.parent }.firstNotNullOfOrNull { it as? ClassNode }
 
+/**
+ * A class's RTTI: its RTTI objects (an Itanium `typeinfo` and `typeinfo-name`, MSVC's `RTTI_` records)
+ * and its tables that are no vftable of its own (`vtable`, `VTT`, `construction-vtable`).
+ */
+class RttiNode(objects: List<GTreeNode>) : GTreeNode() {
+    init {
+        setChildren(objects)
+    }
+
+    override fun getName() = "RTTI"
+    override fun getIcon(expanded: Boolean): Icon = memberKindIcon(MemberKind.RTTI)
+    override fun getToolTip() = "<html>the class's RTTI, and its tables that are not vftables"
+    override fun isLeaf() = false
+
+    private val identity = Any()
+    override fun equals(other: Any?) = other is RttiNode && other.identity === identity
+    override fun hashCode() = identity.hashCode()
+}
+
+/**
+ * [members], with [inherited] among them by slot, in this order: the primary vftable, the secondary ones,
+ * the internal ones, the RTTI ([RttiNode]), then the functions and the labels.
+ */
+private fun byKind(members: List<Member>, inherited: List<InheritedSlot>): List<GTreeNode> {
+    val rtti = members.filter { it.isRtti }
+    val rest = members.filter { it.kind >= MemberKind.FUNCTION }.sortedBy { it.kind == MemberKind.LABEL }
+    return members.filter { it.kind == MemberKind.VFTABLE }.sortedBy { vftableRank(it.name) }.map(::MemberNode) +
+        listOfNotNull(rtti.takeIf { it.isNotEmpty() }?.let { RttiNode(it.map(::MemberNode)) }) +
+        withInherited(rest, inherited)
+}
+
+/** Where a vftable labelled [name] goes among a class's: the primary first, then the secondary, then the internal. */
+private fun vftableRank(name: String) = when {
+    name == ClassNaming.VFTABLE -> 0
+    name.startsWith(ClassNaming.INTERNAL_PREFIX) -> 2
+    else -> 1
+}
+
+/** A whole vtable, a VTT or an RTTI object ([RttiNode]). */
+private val Member.isRtti get() = kind == MemberKind.VTABLE || kind == MemberKind.VTT || kind == MemberKind.RTTI
+
+/** The class whose members [this] is among, above any group holding it. */
+val GTreeNode.listingClass: ClassNode? get() =
+    generateSequence(parent) { it.parent }.firstNotNullOfOrNull { it as? ClassNode }
+
 /** Where going to [node] goes. */
 internal val GTreeNode.address: Address? get() = when (this) {
     is InheritedSlotNode -> inherited.address
@@ -455,11 +489,14 @@ enum class Hues(val hue: Float) {
 /** The icon a [kind] of member is drawn with, untinted. */
 internal fun memberKindIcon(kind: MemberKind): Icon = MEMBER_ICONS.getValue(kind).first
 
-// The Symbol Tree's own icons, but for the ABI's objects: a table for a vtable, an info sign for the rest.
-// Each with the hue, in degrees, it is drawn in, which a tint turns from.
+// One icon per kind: the Symbol Tree's own, but for the ABI's objects: a table for a vftable, a struct for a
+// whole vtable, which is its header and its vftables, an array for a VTT, an info sign for RTTI. Each with the
+// hue, in degrees, it is drawn in, which a tint turns from.
 private val MEMBER_ICONS: Map<MemberKind, Pair<Icon, Float>> = mapOf(
-    MemberKind.VTABLE to (GIcon("icon.table") to TEAL.hue),
-    MemberKind.ABI to (GIcon("icon.information") to TEAL.hue),
+    MemberKind.VFTABLE to (GIcon("icon.table") to TEAL.hue),
+    MemberKind.VTABLE to (GIcon("icon.plugin.composite.editor.provider.structure") to TEAL.hue),
+    MemberKind.VTT to (GIcon("icon.plugin.composite.editor.array") to TEAL.hue),
+    MemberKind.RTTI to (GIcon("icon.information") to TEAL.hue),
     MemberKind.FUNCTION to (GIcon("icon.plugin.symboltree.node.function") to MAGENTA.hue),
     MemberKind.THUNK to (GIcon("icon.plugin.symboltree.node.function.thunk") to MAGENTA.hue),
     MemberKind.LABEL to (GIcon("icon.plugin.symboltree.node.code") to GREEN.hue),
