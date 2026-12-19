@@ -200,7 +200,8 @@ class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     /**
      * gcc 12's `tinyxml2::MemPool` in xmltest: abstract, its destructor slots left 0 and the rest
      * `__cxa_pure_virtual`, an import. `{0, &_ZTI…, 0, 0, pure, pure}`, then a word that holds the same
-     * address relocated against a data import, a typeinfo's vptr: not a slot.
+     * address relocated against a data import, a typeinfo's vptr: not a slot. The null destructor slots take
+     * Pool's destructor name.
      */
     @Test
     fun laysAnAbstractClassOfNullsAndImports() {
@@ -220,7 +221,7 @@ class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
         val vftable = program.dataTypeManager.getDataType(ClassNaming.vftableCategory(listOf("Pool")), "Pool_vftable")
         vftable.mustNotBeNull("no Pool_vftable swept")
         (vftable as Structure).definedComponents.map { it.fieldName }
-            .mustBe(listOf("slot", "slot_1", "__cxa_pure_virtual", "__cxa_pure_virtual_1"))
+            .mustBe(listOf("~Pool", "~Pool_1", "__cxa_pure_virtual", "__cxa_pure_virtual_1"))
     }
 
     /** `__class_type_info`'s vtable in a dynamic link is the shared library's: only its label is here. */

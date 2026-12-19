@@ -111,6 +111,7 @@ class ClassTree(plugin: Plugin) :
     internal var expandAll = false
     internal var showEmpty = false
     internal var showInherited = false
+    internal var showUnfilled = false
     internal lateinit var navigateIncoming: ToggleDockingAction
     internal lateinit var navigateOutgoing: ToggleDockingAction
     internal var lastLocation: ProgramLocation? = null
@@ -204,7 +205,7 @@ class ClassTree(plugin: Plugin) :
     internal fun reshow() {
         val p = program ?: return
         val h = shown ?: return
-        val root = ClassTreeRoot(p.name, h, memberKinds, inverted, showEmpty, showInherited)
+        val root = ClassTreeRoot(p.name, h, memberKinds, inverted, showEmpty, showInherited, showUnfilled)
         tree.replaceRoot(root)
         if (expandAll) tree.expandAll()
         reveal?.let { (steps, names) ->
@@ -255,6 +256,10 @@ class ClassTree(plugin: Plugin) :
         tree.selectionPaths.orEmpty().mapNotNull { path ->
             (path.lastPathComponent as? MemberNode)?.let { node -> node.listingClass?.info?.let { node.member to it } }
         }
+
+    /** The selected slot that holds no function, when it is the only node selected. */
+    internal val selectedUnfilled: UnfilledSlot? get() =
+        tree.selectionPaths?.singleOrNull()?.let { (it.lastPathComponent as? UnfilledSlotNode)?.unfilled }
 
     /** The base function the selected member overrides, under the class listing it. */
     internal val selectedOverridden: Member? get() {
