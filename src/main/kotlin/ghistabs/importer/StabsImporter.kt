@@ -1,7 +1,7 @@
 package ghistabs.importer
 
 import ghicpp.hierarchy.typeAndCommentSlots
-import ghicpp.recover.VtableSweepPass.Companion.markVtablesSwept
+import ghicpp.recover.GccVftableLayoutPass.Companion.markVftablesLaid
 import ghidrakt.*
 import ghistabs.harvest.Harvest
 import ghistabs.harvest.Harvester
@@ -104,8 +104,8 @@ internal fun ImportContext<*>.runOnRecords(stabs: StabReader.Result): ImportResu
             if (options.buildClasses) program.typeAndCommentSlots(this)
         }
     }
-    // The class pass claimed its tables: a sweep from before this import has more to leave alone now.
-    program.markVtablesSwept(false)
+    // The class pass claimed its tables: a layout run from before this import has more to leave alone now.
+    program.markVftablesLaid(false)
 
     // Pass D — publish the line map, then point it at local sources if any root was given
     val sourceMapEntries = program.runTransaction("Stabs: publish source map") {
@@ -129,7 +129,7 @@ internal fun ImportContext<*>.runOnRecords(stabs: StabReader.Result): ImportResu
 
 /**
  * What needs the stabs' symbols applied first, in the order each depends on. The ABI passes that lay
- * typeinfos, sweep vtables, place virtual bases and type the SJLJ contexts are their own analyzers, which
+ * typeinfos, lay vftables, place virtual bases and type the SJLJ contexts are their own analyzers, which
  * run after this import and read what it left in the program.
  */
 private fun ImportContext<*>.applyAfterSymbols(registry: DataTypeRegistry) {

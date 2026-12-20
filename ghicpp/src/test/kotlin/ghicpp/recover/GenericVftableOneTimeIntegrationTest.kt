@@ -20,7 +20,7 @@ import org.junit.jupiter.api.*
 import java.io.File
 
 /**
- * A one-time run of *Vftables from pointer tables* is followed by one of *Method classes from this* when that is
+ * A one-time run of *Vftables and classes from pointer tables* is followed by one of *Method classes from this* when that is
  * enabled, as auto-analysis follows the other, and by none when it is disabled. The program is
  * [GenericVftableFixtureIntegrationTest]'s, analyzed whole; each one-time test takes the method class guesses
  * back out first.

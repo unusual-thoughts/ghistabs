@@ -1,9 +1,9 @@
 package ghistabs.integration
 
 import ghicpp.ClassNaming
-import ghicpp.analyzers.VtableSweepAnalyzer
-import ghicpp.recover.VtableSweepPass
-import ghicpp.recover.VtableSweepPass.Companion.isVtablesSwept
+import ghicpp.analyzers.GccVftableLayoutAnalyzer
+import ghicpp.recover.GccVftableLayoutPass
+import ghicpp.recover.GccVftableLayoutPass.Companion.areVftablesLaid
 import ghidra.app.util.NamespaceUtils
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.database.ProgramBuilder
@@ -26,14 +26,14 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
- * [VtableSweepAnalyzer] over one hand-built Itanium record, `_ZTV3Foo` = `{0, &_ZTI3Foo, Foo::a,
+ * [GccVftableLayoutAnalyzer] over one hand-built Itanium record, `_ZTV3Foo` = `{0, &_ZTI3Foo, Foo::a,
  * Foo::b}`, with no stabs to describe `Foo`: the symbols alone must give it a two-slot
  * `Foo_vftable` at the address point. With stab sections present it must leave the table to the
- * stabs import, and it must not sweep a program twice. A scoped class's tables go where Ghidra's class
+ * stabs import, and it must not lay a program twice. A scoped class's tables go where Ghidra's class
  * scripts read its namespace back from.
  */
 @Tag("integration")
-class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class GccVftableLayoutAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 
@@ -50,7 +50,7 @@ class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
 
     @BeforeEach
     fun setUp() {
-        builder = ProgramBuilder("vtable-sweep", ProgramBuilder._X86, "gcc", this)
+        builder = ProgramBuilder("vftable-layout", ProgramBuilder._X86, "gcc", this)
         builder.setExecute(builder.createMemory(".text", hex(fooA), 0x200), true)
         builder.createEmptyFunction("_ZN3Foo1aEv", hex(fooA), 1, VoidDataType.dataType)
         builder.createEmptyFunction("_ZN3Foo1bEv", hex(fooB), 1, VoidDataType.dataType)
@@ -69,18 +69,18 @@ class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     private fun Program.fooVftable() =
         dataTypeManager.getDataType(ClassNaming.vftableCategory(listOf("Foo")), "Foo_vftable") as? Structure
 
-    private fun runAnalyzer() = program.runTransaction("vtable-sweep") {
-        VtableSweepAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
+    private fun runAnalyzer() = program.runTransaction("vftable-layout") {
+        GccVftableLayoutAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
     }
 
     @Test
     fun laysAVtableFromSymbolsAlone() {
-        val analyzer = VtableSweepAnalyzer()
+        val analyzer = GccVftableLayoutAnalyzer()
         analyzer.must("a program with no stabs must be analyzable") { canAnalyze(program) }
         runAnalyzer().mustBe(true)
 
         val vftable = program.fooVftable()
-        vftable.mustNotBeNull("no Foo_vftable swept")
+        vftable.mustNotBeNull("no Foo_vftable laid")
         vftable!!.definedComponents.map { it.fieldName }.mustBe(listOf("a", "b"))
 
         program.listing.getDataAt(addressPoint)?.dataType?.name.mustBe("Foo_vftable")
@@ -89,11 +89,11 @@ class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
         // ANALYSIS, not IMPORTED: a class laying this table later has to be able to claim it.
         label.source.mustBe(SourceType.ANALYSIS)
 
-        program.must("the sweep must mark the program swept") { isVtablesSwept }
-        analyzer.mustNot("a swept program must not be swept again") { canAnalyze(program) }
+        program.must("the layout pass must mark the program laid") { areVftablesLaid }
+        analyzer.mustNot("a laid program must not be laid again") { canAnalyze(program) }
     }
 
-    /** The label a class's own `VtableRecord.lay` leaves is the claim: the sweep must not lay that table again. */
+    /** The label a class's own `VtableRecord.lay` leaves is the claim: the layout pass must not lay that table again. */
     @Test
     fun leavesATableAClassLaid() {
         program.runTransaction("class-pass") {
@@ -101,17 +101,17 @@ class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
             program.symbolTable.createLabel(addressPoint, ClassNaming.VFTABLE, ns, SourceType.IMPORTED)
         }
         runAnalyzer().mustBe(true)
-        program.fooVftable().mustBe(null, "swept a table a class had claimed")
+        program.fooVftable().mustBe(null, "laid a table a class had claimed")
     }
 
-    /** Stabs not imported yet are no reason to wait: the import, once it runs, has the table swept again. */
+    /** Stabs not imported yet are no reason to wait: the import, once it runs, has the table laid again. */
     @Test
-    fun sweepsWithoutWaitingForTheStabsImport() {
+    fun laysWithoutWaitingForTheStabsImport() {
         builder.createMemory(".stab", "0x403000", 4)
         builder.createMemory(".stabstr", "0x404000", 4)
 
         runAnalyzer().mustBe(true)
-        program.fooVftable().mustNotBeNull("not swept ahead of the stabs import")
+        program.fooVftable().mustNotBeNull("not laid ahead of the stabs import")
     }
 
     /** An MSVC-built PE is not gcc's, however its symbols read: the Demangler analyzer's own test. */
@@ -119,11 +119,11 @@ class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     fun leavesAWindowsProgramAlone() {
         val msvc = ProgramBuilder("msvc", ProgramBuilder._X86, "windows", this)
         try {
-            VtableSweepAnalyzer().mustNot("a windows program must not be analyzable") { canAnalyze(msvc.program) }
+            GccVftableLayoutAnalyzer().mustNot("a windows program must not be analyzable") { canAnalyze(msvc.program) }
         } finally {
             msvc.dispose()
         }
-        VtableSweepAnalyzer().must("a gcc program must be analyzable") { canAnalyze(program) }
+        GccVftableLayoutAnalyzer().must("a gcc program must be analyzable") { canAnalyze(program) }
     }
 
     /**
@@ -219,7 +219,7 @@ class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
         runAnalyzer().mustBe(true)
 
         val vftable = program.dataTypeManager.getDataType(ClassNaming.vftableCategory(listOf("Pool")), "Pool_vftable")
-        vftable.mustNotBeNull("no Pool_vftable swept")
+        vftable.mustNotBeNull("no Pool_vftable laid")
         (vftable as Structure).definedComponents.map { it.fieldName }
             .mustBe(listOf("~Pool", "~Pool_1", "__cxa_pure_virtual", "__cxa_pure_virtual_1"))
     }
@@ -229,9 +229,9 @@ class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     fun leavesAnImportedVtable() {
         builder.createLabel(hex(externalBlock()), "_ZTVN10__cxxabiv117__class_type_infoE")
         val sink = CountingSink()
-        val sweeper = VtableSweepPass(DtmRegistry(program.dataTypeManager), program, sink)
-        program.runTransaction("sweep") { sweeper.run(TaskMonitor.DUMMY) }.mustBe(1)
-        sink.counts["vtable-swept-empty"].mustBe(null, "swept the import")
+        val layoutPass = GccVftableLayoutPass(DtmRegistry(program.dataTypeManager), program, sink)
+        program.runTransaction("layout") { layoutPass.run(TaskMonitor.DUMMY) }.mustBe(1)
+        sink.counts["vftable-laid-empty"].mustBe(null, "laid the import")
     }
 
     /** What `RecoveredClassHelper.getClassNamespace` makes of [vftable]'s category. */

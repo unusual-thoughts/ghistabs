@@ -14,7 +14,7 @@ import ghidrakt.options.BoolOption
 import ghidrakt.options.get
 import ghidrakt.options.set
 import ghidrakt.pointerAt
-import java.util.TreeSet
+import java.util.*
 import kotlin.ranges.rangeTo
 
 /**
@@ -29,14 +29,13 @@ import kotlin.ranges.rangeTo
  * PE section order, `_ZTC` before `_ZTV`, settles the rest; an ambiguous one is left. Only data blocks are
  * read, and an address already named is left alone, so an unstripped binary is untouched.
  */
-class RttiSymbolPass(
+class TypeinfoLabelPass(
     private val program: Program,
     sink: DiagnosticSink,
     /** With no mangled symbol to tell the ABI by, go ahead only on a name only Itanium spells. */
     private val itaniumUnproven: Boolean = false,
 ) : DiagnosticSink by sink {
     private val ptr = program.defaultPointerSize
-    private val space = program.addressFactory.defaultAddressSpace
     private val memory = program.memory
     private val dtm = program.dataTypeManager
 
@@ -203,7 +202,7 @@ class RttiSymbolPass(
         private const val MAX_TYPE_NAME = 4096
 
         /**
-         * [run] once, on a binary that may be Itanium, for [ghicpp.analyzers.RttiSymbolAnalyzer].
+         * [run] once, on a binary that may be Itanium, for [ghicpp.analyzers.ItaniumLabelAnalyzer].
          * Returns how many vtables were labelled.
          */
         fun runOnce(program: Program, sink: DiagnosticSink): Int {
@@ -211,7 +210,7 @@ class RttiSymbolPass(
             program[RTTI_SYMBOLS_RESTORED] = true
             val abi = program.symbolTable.prevailingAbi()
             if (abi != null && abi != Itanium) return 0
-            return RttiSymbolPass(program, sink, itaniumUnproven = abi == null).run()
+            return TypeinfoLabelPass(program, sink, itaniumUnproven = abi == null).run()
         }
     }
 }

@@ -370,7 +370,7 @@
         </TR>
 
         <TR>
-          <TD><B>Vftables from pointer tables</B></TD>
+          <TD><B>Vftables and classes from pointer tables</B></TD>
           <TD>Off by default. For a program whose RTTI no class analyzer reads, absent or in an
           unknown format. Finds vtables by their shape: a run of words pointing at functions,
           beginning at one whose address code takes, ending at the next such word, a symbol, data
@@ -398,7 +398,7 @@
           member object or base its class's struct lays at an offset into it, or an object built with
           a recorded constructor. Where callers pass several classes it
           goes to the one they all lead to through bases at offset 0, and nowhere if none does. Runs
-          after the class passes, <I>Vftables from pointer tables</I> included, and leaves an Analysis bookmark on each guess. A run
+          after the class passes, <I>Vftables and classes from pointer tables</I> included, and leaves an Analysis bookmark on each guess. A run
           right after another, with nothing changed between, returns at once.</TD>
         </TR>
       </TABLE>
@@ -406,8 +406,8 @@
 
     <H3><A name="GhiCpp_Runtime_Labels"></A>Runtime functions worth labelling</H3>
 
-    <P>The class analyzers (<I>MSVC RTTI classes</I>, <I>Itanium RTTI classes</I> and <I>Vftables
-    from pointer tables</I>), and the Class Hierarchy window, know a few runtime functions by name.
+    <P>The class analyzers (<I>MSVC RTTI classes</I>, <I>Itanium RTTI classes</I> and <I>Vftables and
+    classes from pointer tables</I>), and the Class Hierarchy window, know a few runtime functions by name.
     An import or a symbol names them already. In a stripped program with the runtime linked in,
     they are unnamed <CODE>FUN_&hellip;</CODE>, so label them before running the analyzers, or
     rerun the analyzers once they are labelled. A call through a thunk counts as a call to the
@@ -444,7 +444,7 @@
           class, nor a slot two tables share. The Class Hierarchy window shows a class abstract by
           it, and the slots' override chains skip it. Unlabelled, the stub is taken for a virtual
           method, and moved into the base the classes holding it share, if they have one.
-          <I>Vftables from pointer tables</I> takes the tables holding it in the same slot for a
+          <I>Vftables and classes from pointer tables</I> takes the tables holding it in the same slot for a
           base's and its derived classes', and infers wrong bases off it. No class shows
           abstract.</TD>
         </TR>

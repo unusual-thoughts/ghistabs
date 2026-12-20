@@ -1,7 +1,7 @@
 package ghicpp.analyzers
 
-import ghicpp.recover.VtableSweepPass
-import ghicpp.recover.VtableSweepPass.Companion.isVtablesSwept
+import ghicpp.recover.GccVftableLayoutPass
+import ghicpp.recover.GccVftableLayoutPass.Companion.areVftablesLaid
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
 import ghidra.app.services.AnalyzerType
@@ -37,12 +37,12 @@ import ghidrakt.diagnose.report
  *   whose table is laid here gets no vftable, constructors or members from it, and its methods'
  *   `this` retyped to a near-empty placeholder. Run it with this analyzer off, and without debug info.
  *
- * This is the one sweep. On a binary with debug info it has to come after the class pass, whose tables are
+ * This is the one layout run. On a binary with debug info it has to come after the class pass, whose tables are
  * typed off the declared virtuals and which it must leave alone ([ghicpp.abi.isVtableClaimed]
  * knows them by their labels). Its priority puts it after the debug-info importer, and it does nothing on a
- * program already swept ([isVtablesSwept]) until an import claims tables and clears that.
+ * program already laid ([areVftablesLaid]) until an import claims tables and clears that.
  */
-class VtableSweepAnalyzer :
+class GccVftableLayoutAnalyzer :
     AbstractAnalyzer(
         NAME,
         "Lay a typed <Class>_vftable at every gcc C++ vtable symbol: Itanium `_ZTV…` (gcc 3 and later) " +
@@ -51,7 +51,7 @@ class VtableSweepAnalyzer :
     ) {
     init {
         // After the debug-info importer (LOW), whose classes claim their tables first, and after the analyzers
-        // that settle a function's signature, which a swept slot is typed off.
+        // that settle a function's signature, which a laid slot is typed off.
         priority = AnalysisPriority.LOW_PRIORITY.after().after()
         setDefaultEnablement(true)
         setSupportsOneTimeAnalysis()
@@ -62,15 +62,15 @@ class VtableSweepAnalyzer :
      * compiler Ghidra recognised as gcc (MinGW, Cygwin), or anything not built for Windows. An MSVC PE
      * has no `_ZTV`/`_vt` symbols to find, so this only saves the symbol walk.
      */
-    override fun canAnalyze(program: Program) = !program.isVtablesSwept && GnuDemangler().canDemangle(program)
+    override fun canAnalyze(program: Program) = !program.areVftablesLaid && GnuDemangler().canDemangle(program)
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
-        if (program.isVtablesSwept) return false
+        if (program.areVftablesLaid) return false
 
         // The log only, at INFO and up: no bookmarks. Every table laid would get an Analysis one, and its
         // label and struct already mark it; what goes wrong (an empty table) is a WARN, so it is logged.
         val sink = AnalysisProbe.sinkFor(program, MessageLogSink(log, originator = NAME))
-        val laid = VtableSweepPass(DtmRegistry(program.dataTypeManager), program, sink).run(monitor)
+        val laid = GccVftableLayoutPass(DtmRegistry(program.dataTypeManager), program, sink).run(monitor)
         if (laid > 0) report("laid $laid vtable(s)")
         return true
     }
