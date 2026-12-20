@@ -6,11 +6,14 @@
 	console one — which writes past the mordant terminal and strands progress-bar frames — is swapped
 	for BarSinkAppender. `packages` is what lets log4j find that class; it has no plugin descriptor.
 
-	`logFilename` is set by LoggingInitialization before it reads this file.
+	`logFilename` is set by LoggingInitialization before it reads this file. LoggingInitialization
+	swaps the `detail` and `script` root refs for its own log files, and reports an error for either one
+	it cannot find, so `script` is a Null placeholder for the script log it installs.
 -->
 <Configuration monitorInterval="30" packages="ghistabs.cli">
 	<Appenders>
 		<BarSink name="bar"/>
+		<Null name="script"/>
 		<RollingFile
 			name="detail"
 			fileName="${sys:logFilename}"
@@ -27,6 +30,7 @@
 		<Root level="ALL">
 			<AppenderRef ref="bar" level="INFO"/>
 			<AppenderRef ref="detail" level="DEBUG"/>
+			<AppenderRef ref="script" level="DEBUG"/>
 		</Root>
 	</Loggers>
 </Configuration>

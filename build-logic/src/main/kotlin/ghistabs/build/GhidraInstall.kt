@@ -64,6 +64,9 @@ val Project.ghidraVersion: String get() = extra.getOrCreate("GHIDRA_VERSION") {
  */
 val Project.ghidraJavaVersion: Int get() = ghidraProperty("application.java.compiler").toInt()
 
+/** The oldest Java the install's launcher accepts, so the oldest a CLI built against it runs on. */
+val Project.ghidraJavaMin: Int get() = ghidraProperty("application.java.min").toInt()
+
 private val Project.ghidraPropertyFile get() = ghidraInstallDir.resolve("Ghidra/application.properties")
 
 private val Project.ghidraProperties get() = Properties().apply { ghidraPropertyFile.inputStream().use(::load) }
