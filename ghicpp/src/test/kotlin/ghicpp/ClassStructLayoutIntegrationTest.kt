@@ -200,6 +200,41 @@ class ClassStructLayoutIntegrationTest : AbstractGhidraHeadlessIntegrationTest()
         unplaced() mustBe emptyList()
     }
 
+    /**
+     * A base with no vftable of its own in the binary, as a template only built into deriving classes, keeps the vptr
+     * its own base holds: a class split around it reaches two bases down, and the middle base's fields past the vptr
+     * stay.
+     */
+    @Test
+    fun `a split around a vptr two bases down keeps the fields of both bases`() {
+        val middle = edit {
+            val inner = add(
+                StructureDataType(CategoryPath("/ClassDataTypes/Inner"), "Inner", 8).apply {
+                    replaceAtOffset(0, PointerDataType.dataType, 4, ClassUtils.VFPTR, null)
+                    replaceAtOffset(4, DWordDataType.dataType, 4, "a", null)
+                },
+            )
+            add(
+                StructureDataType(CategoryPath("/ClassDataTypes/Middle"), "Middle", 12).apply {
+                    replaceAtOffset(0, inner, 8, ClassNaming.baseFieldName(false, "Inner", 1), null)
+                    replaceAtOffset(8, DWordDataType.dataType, 4, "b", null)
+                },
+            )
+        }
+        val derived = edit {
+            add(StructureDataType(CategoryPath("/ClassDataTypes/Derived"), "Derived", 12)).also {
+                val laid = it.replaceAtOffset(0, middle, 12, ClassNaming.baseFieldName(false, "Middle", 1), null)
+                BaseSplitter(DtmRegistry(program.dataTypeManager), sink)
+                    .splitBase(it, listOf("Derived"), 0, laid, PointerDataType.dataType) mustBe true
+            }
+        }
+        fun Structure.leaves(base: Int = 0): List<Pair<Int, String>> = definedComponents.flatMap { c ->
+            (c.dataType as? Structure)?.leaves(base + c.offset) ?: listOf(base + c.offset to c.fieldName.orEmpty())
+        }
+        derived.leaves() mustBe listOf(0 to ClassUtils.VFPTR, 4 to "a", 8 to "b")
+        sink.lines.filter { it.tag == "fields-run-unshared" } mustBe emptyList()
+    }
+
     @Test
     fun `a member laid past a base's first own field reaches the class split around its vptr`() {
         // The base's constructor stores one field at +4, after the empty run of a base of its own, before the member
