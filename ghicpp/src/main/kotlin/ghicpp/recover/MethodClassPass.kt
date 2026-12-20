@@ -172,11 +172,10 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
                 calls += thisCalls(f, made, ctors, methods[f]).filter { it.callee in candidates }
             }
             val guesses = MethodClassGuesser(bases, known).guess(calls.filter { it.callee in candidates })
-            monitor.initialize(guesses.size.toLong(), "Moving methods into their guessed classes")
-            val placed = guesses.filter { (f, guess) ->
-                monitor.increment()
-                place(f, guess, round)
-            }
+            val placed = guesses.entries.monitored(
+                monitor,
+                "Moving methods into their guessed classes",
+            ).filter { (f, guess) -> place(f, guess, round) }.associateBy({ it.key }) { it.value }
             if (placed.isEmpty()) break
             perRound += placed.size
             candidates -= placed.keys

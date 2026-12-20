@@ -2,6 +2,7 @@ package ghistabs.harvest
 
 import ghidra.util.task.TaskMonitor
 import ghidrakt.diagnose.DiagnosticSink
+import ghidrakt.monitored
 import ghistabs.parse.GlobalTypeId
 import ghistabs.parse.StabRecord
 import ghistabs.parse.StabType
@@ -152,11 +153,8 @@ class Harvester(private val monitor: TaskMonitor, private val sink: DiagnosticSi
     }
 
     internal fun harvest(records: List<StabRecord>): Harvest {
-        monitor.initialize(records.size.toLong(), "Stabs: harvesting")
-
         cursor.preSeedHeaders(records)
-        for (rec in records) {
-            monitor.increment()
+        for (rec in records.monitored(monitor, "Stabs: harvesting")) {
             rec.harvest()
             rec.checkDroppedFields()
         }

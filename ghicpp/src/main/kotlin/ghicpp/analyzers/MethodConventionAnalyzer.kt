@@ -41,9 +41,7 @@ class MethodConventionAnalyzer :
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
         val methods = program.functionManager.getFunctions(set, true).filter { it.isMethod }
-        monitor.initialize(methods.size.toLong(), "Fixing method conventions")
-        val fixed = methods.count { f ->
-            monitor.increment()
+        val fixed = methods.monitored(monitor, "Fixing method conventions").count { f ->
             runCatching { f.fixMethodConvention(takesThis = f.isPlacedByClassPass()) }
                 .onFailure { log.appendMsg(NAME, "failed on ${f.name} @${f.entryPoint}: ${it.message}") }
                 .getOrDefault(false)

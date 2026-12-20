@@ -40,9 +40,7 @@ class SjljLsdaPass(val program: Program, sink: DiagnosticSink) : DiagnosticSink 
     fun run(set: AddressSetView, monitor: TaskMonitor): Int {
         val stored = SjljRegistrationFinder(program).lsdas(set, monitor)
         val regs = stored.values.flatMap { it.registrations }
-        monitor.initialize(regs.size.toLong(), "Laying SJLJ receivers")
-        for (reg in regs) {
-            monitor.increment()
+        for (reg in regs.monitored(monitor, "Laying SJLJ receivers")) {
             layReceiver(reg, monitor.cancelOnly)
         }
         return layAll(stored, monitor)
@@ -112,9 +110,7 @@ class SjljLsdaPass(val program: Program, sink: DiagnosticSink) : DiagnosticSink 
     /** Lays every parsed LSDA in [stored], then the unreferenced ones between them; returns how many. */
     private fun layAll(stored: Map<Address, StoredLsda>, monitor: TaskMonitor): Int {
         val laid = sortedMapOf<Address, Long>()
-        monitor.initialize(stored.size.toLong(), "Laying SJLJ LSDAs")
-        for ((at, found) in stored) {
-            monitor.increment()
+        for ((at, found) in stored.entries.monitored(monitor, "Laying SJLJ LSDAs")) {
             val lsda = found.lsda ?: run {
                 warn("lsda-unparsed", "no SJLJ LSDA where ${found.registrations.first().store} stores one", at)
                 continue
@@ -135,9 +131,7 @@ class SjljLsdaPass(val program: Program, sink: DiagnosticSink) : DiagnosticSink 
         fun isZero(at: Address) = runCatching { program.memory.getByte(at).toInt() == 0 }.getOrDefault(false)
         val starts = laid.keys.toList()
         var count = 0
-        monitor.initialize(starts.size.toLong(), "Laying unreferenced SJLJ LSDAs")
-        for ((i, start) in starts.withIndex()) {
-            monitor.increment()
+        for ((i, start) in starts.withIndex().toList().monitored(monitor, "Laying unreferenced SJLJ LSDAs")) {
             val limit = starts.getOrNull(i + 1)
             var at = start + laid.getValue(start)
             while (limit == null || at < limit) {

@@ -371,8 +371,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
             val canonical = twins.values.associateBy { group -> group.firstOrNull { !it.isExternal } ?: group.first() }
             val idOf = canonical.flatMap { (ns, group) -> group.map { it.id to ns.id } }.toMap()
             val byPath = canonical.keys.associateBy { it.path }
-            val classes = canonical.map { (ns, group) ->
-                monitor.checkCancelled()
+            val classes = canonical.entries.monitored(monitor, "Building class hierarchy").map { (ns, group) ->
                 val vftableLabel = primaryVftableLabel(ns)
                 val vftable = vftableLabel?.address
                 val path = ns.path
@@ -406,14 +405,12 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                     size = struct?.takeUnless { it.isZeroLength }?.length?.toLong(),
                     basesEdited = ns.id in edits,
                 )
-            }
-            val built = ClassHierarchy(classes.sortedBy { it.qualifiedName })
-            return VirtualSlots(program, built).run {
+            }.sortedBy { it.qualifiedName }.toList()
+            return VirtualSlots(program, ClassHierarchy(classes)).run {
                 ClassHierarchy(
-                    built.classes.map {
-                        monitor.checkCancelled()
+                    classes.monitored(monitor, "Building class hierarchy slots").map {
                         it.withSlots()
-                    },
+                    }.toList(),
                 )
             }
         }

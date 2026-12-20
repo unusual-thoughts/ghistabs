@@ -64,12 +64,9 @@ class StabReader(
     fun readAll(monitor: TaskMonitor = TaskMonitor.DUMMY): Result {
         var total = 0
         // Fixed-size records, so the count is the section length — known before reading any of them.
-        monitor.initialize(stab.length() / STAB_RECORD_SIZE, "Stabs: reading records")
         val records = mergeContinuations(
-            physicalRecords().onEach {
-                total++
-                monitor.increment()
-            },
+            physicalRecords().monitored(monitor, "Stabs: reading records", stab.length() / STAB_RECORD_SIZE)
+                .onEach { total++ },
         )
         return Result(
             records = records,

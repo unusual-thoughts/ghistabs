@@ -52,10 +52,8 @@ class StartupArrays(private val program: Program, sink: DiagnosticSink = DummySi
      */
     fun lay(within: AddressSetView = program.memory, monitor: TaskMonitor = TaskMonitor.DUMMY): Int {
         val touched = arrays.filter { within.intersects(it.start, it.start + (it.count * ptr - 1)) }
-        monitor.initialize(touched.size.toLong(), "Laying init and term arrays")
         val pointer = PointerDataType(program.dataTypeManager)
-        for (array in touched) {
-            monitor.increment()
+        for (array in touched.monitored(monitor, "Laying init and term arrays")) {
             // Default data is Ghidra's own guess: undefined bytes or an untyped pointer. Any other type at a list
             // was declared there, by debug info or by hand, and stays.
             runCatching {
