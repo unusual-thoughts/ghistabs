@@ -8,6 +8,7 @@ import ghicpp.dissect.Stores
 import ghicpp.dissect.fillData
 import ghicpp.dissect.fillRun
 import ghidra.program.model.data.*
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
@@ -77,6 +78,54 @@ class ClassStructFiller(
         struct.placeData(store, ns)
         struct.fillData(store)
         return true
+    }
+
+    /**
+     * Types each `{vfptr}` of [classes]' structs that an import left untyped with a pointer to the vftable it points
+     * at, and returns how many it typed. gcc's DWARF types `_vptr.<Class>` as `int (**)(...)`, and clang's as
+     * `int (**)()`. Under [VfptrModel.SPLIT_BASE], a vptr inside a base subobject is split out of the base.
+     *
+     * A class goes before its bases, so a base's own `{vfptr}` is still untyped when a deriving class splits it out.
+     */
+    fun typeVfptrs(classes: Collection<ClassDecl>): Int =
+        classes.sortedByDescending { it.ancestors.size }.sumOf { it.typeVfptrs() }
+
+    private fun ClassDecl.typeVfptrs(): Int {
+        val ns = ns?.toClass() ?: return 0
+        val struct = vbases.structFor(this) ?: return 0
+        val records = vftables.mapNotNull { r -> r.vfptrOffset(program)?.let { r to it.toInt() } }
+            .sortedBy { it.second }
+        return records.withIndex().count { (i, pair) ->
+            val (record, at) = pair
+            struct.typeVfptr(at, ns) { PointerDataType(vftableStruct(ns, record, i, records.size), dtm) }
+        }
+    }
+
+    /** Puts [vfptr] in place of the untyped `{vfptr}` at [at], this struct's own or a base subobject's. */
+    private fun Structure.typeVfptr(at: Int, ns: GhidraClass, vfptr: () -> DataType): Boolean {
+        val untyped = vfptrAt(at)?.takeIf { (it.dataType as? Pointer)?.dataType !is Structure } ?: return false
+        // Ghidra's DWARF import packs a struct whose fields sit where packing puts them. Unpacked, the struct keeps
+        // its offsets while a split puts two fields in place of one.
+        isPackingEnabled = false
+        val holder = getComponentContaining(at)?.takeIf { it.isBaseField() }
+        return when {
+            holder == null -> runCatching {
+                replaceAtOffset(at, vfptr(), untyped.length, ClassUtils.VFPTR, untyped.comment)
+            }.isSuccess
+
+            vfptrModel == VfptrModel.SPLIT_BASE -> vfptrs.splitBase(this, ns.path, at, holder, vfptr())
+
+            else -> false
+        }
+    }
+
+    /** The `{vfptr}` component at [at], this struct's own or one inside its base subobjects. */
+    private fun Structure.vfptrAt(at: Int): DataTypeComponent? = getComponentContaining(at)?.let { c ->
+        when {
+            c.fieldName == ClassUtils.VFPTR -> c.takeIf { it.offset == at }
+            c.isBaseField() -> (c.dataType as? Structure)?.vfptrAt(at - c.offset)
+            else -> null
+        }
     }
 
     private fun Structure.placeBase(base: ClassBase, all: List<ClassBase>, ns: GhidraClass) {

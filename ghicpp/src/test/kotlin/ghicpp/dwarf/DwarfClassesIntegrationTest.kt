@@ -8,6 +8,7 @@ import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.VirtKind
 import ghicpp.hierarchy.ClassHierarchy
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Program
@@ -106,10 +107,25 @@ abstract class DwarfClassesIntegrationTest(private val fixture: String) : Abstra
             val struct = id?.let(program.dataTypeManager::getDataType) as Structure
             return struct.definedComponents.associate { it.offset to it.fieldName.orEmpty() }
         }
-        fields("Diamond").filterKeys { it in setOf(0, 16, 32) } mustBe
-            mapOf(0 to "_base_Left", 16 to "_base_Right", 32 to "_base_Named")
+        // Each vptr is split out of the base holding it, so a split base's fields follow the vptr.
+        fields("Diamond").filterKeys { it in setOf(8, 16, 40) } mustBe
+            mapOf(8 to "_base_Left", 16 to "_base_Right", 40 to "_base_Named")
         fields("Shape")[0] mustBe ClassUtils.VFPTR
-        fields("Circle")[0] mustBe "_base_"
+        fields("Circle")[8] mustBe "_base_"
+    }
+
+    @Test
+    fun `each vtable pointer points at the vftable laid where it points`() {
+        fun vfptrs(cls: String): Map<Int, String> {
+            val id = program.readClassRecord().orEmpty().entries.single { nameOf(it.key) == cls }.value.structId
+            val struct = id?.let(program.dataTypeManager::getDataType) as Structure
+            return struct.definedComponents.filter { it.fieldName == ClassUtils.VFPTR }
+                .associate { it.offset to ((it.dataType as Pointer).dataType?.name ?: "?") }
+        }
+        vfptrs("Shape") mustBe mapOf(0 to "Shape_vftable")
+        vfptrs("Circle") mustBe mapOf(0 to "Circle_vftable")
+        vfptrs("Label") mustBe mapOf(0 to "Label_vftable_for_Rect", 32 to "Label_vftable_for_Named")
+        vfptrs("Diamond") mustBe mapOf(0 to "Diamond_vftable_for_Left", 32 to "Diamond_vftable_for_Named")
     }
 
     companion object {
