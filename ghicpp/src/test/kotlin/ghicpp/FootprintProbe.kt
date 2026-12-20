@@ -48,6 +48,7 @@ class FootprintProbe : AbstractGhidraHeadlessIntegrationTest() {
             fun Function.dataRefs() = program.referenceManager.getReferencesTo(entryPoint).seq
                 .filter { program.listing.getInstructionAt(it.fromAddress) == null }
                 .map { it.fromAddress }.distinct().count()
+
             val rows = program.functionManager.functions
                 .filterNot { it.isExternal || it.isThunk }
                 .mapNotNull { f -> f.footprint()?.let { Triple(f, it, f.dataRefs()) } }
