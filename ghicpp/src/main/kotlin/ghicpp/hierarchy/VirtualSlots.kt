@@ -263,18 +263,6 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         return SlotRenames(0, same.count { it.nameSlot(newName, skipped) }, skipped)
     }
 
-    /**
-     * Renames the virtual slot [this] is one of to [newName], as [Function.rename] does from a function holding it.
-     * A slot no table fills with a function, such as a pure virtual no class overrides, has only its fields renamed.
-     */
-    fun VirtualSlot.rename(newName: String): SlotRenames {
-        val root = root()
-        val slots = allSlots.filter { it.root() == root }
-        slots.firstNotNullOfOrNull { it.target() }?.let { return it.rename(newName) }
-        val skipped = mutableListOf<String>()
-        return SlotRenames(0, slots.count { it.nameSlot(newName, skipped) }, skipped)
-    }
-
     /** Names each of [slots] after the function it holds, when that function has a name of its own. */
     fun applyNames(slots: Collection<VirtualSlot>): SlotRenames {
         val skipped = mutableListOf<String>()
