@@ -41,6 +41,7 @@ data class VirtualSlot(val table: Address, val label: String, val index: Int) : 
 
     override fun toString() = "slot $index" + name?.let { " of $it" }.orEmpty()
 }
+
 private val SlotTable.slots get() = pfns.indices.map { VirtualSlot(address, label, it) }
 
 /** How many functions and slot fields a rename changed, and what kept its old name, and why. */
