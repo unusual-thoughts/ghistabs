@@ -34,14 +34,8 @@ class SjljContextPass(val program: Program, private val sink: DiagnosticSink) : 
         val regs = all.filter { set.contains(it.store) }
         // Again after the import, which can recreate a function and with it drop the labels in it.
         val receivers = SjljLsdaPass(program, sink)
-        monitor.initialize(regs.size.toLong(), "Laying SJLJ receivers")
-        for (reg in regs) {
-            monitor.increment()
-            receivers.layReceiver(reg, monitor.cancelOnly)
-        }
-        monitor.initialize(regs.size.toLong(), "Commenting SJLJ call sites")
-        for (reg in regs) {
-            monitor.increment()
+        for (reg in regs.monitored(monitor, "Laying SJLJ receivers")) receivers.layReceiver(reg, monitor.cancelOnly)
+        for (reg in regs.monitored(monitor, "Commenting SJLJ call sites")) {
             stored[reg.lsda]?.lsda?.let { reg.commentCallSites(it, monitor) }
         }
         val types = SjljTypes(program.dataTypeManager)
@@ -99,9 +93,7 @@ class SjljContextPass(val program: Program, private val sink: DiagnosticSink) : 
         }
         var typed = 0
         val stores = regs.distinctBy { it.store }
-        monitor.initialize(stores.size.toLong(), "Typing SJLJ function contexts")
-        for (reg in stores) {
-            monitor.increment()
+        for (reg in stores.monitored(monitor, "Typing SJLJ function contexts")) {
             val fn = fm.getFunctionContaining(reg.store) ?: continue
             val offset = reg.lsdaDisplacement.toInt() - SjljTypes.LSDA_OFFSET - fn.frameBias(monitor)
             if (fn.commitContext(offset, dt)) typed += 1
@@ -145,9 +137,8 @@ class SjljContextPass(val program: Program, private val sink: DiagnosticSink) : 
         covers: (Address) -> Boolean = { true },
     ): Int {
         val byName = mutableMapOf<Function, String>()
-        monitor.initialize(fm.functionCount.toLong(), "Finding gcc EH entry points")
-        for (fn in fm.getFunctions(true).seq + fm.externalFunctions.seq) {
-            monitor.increment()
+        val functions = fm.getFunctions(true).seq + fm.externalFunctions.seq
+        for (fn in functions.monitored(monitor, "Finding gcc EH entry points", fm.functionCount.toLong())) {
             byName[fn] = fn.name.takeIf { types.signature(it) != null }
                 ?: fn.name.removePrefix("_").takeIf { types.signature(it) != null }
                 ?: continue
@@ -159,9 +150,7 @@ class SjljContextPass(val program: Program, private val sink: DiagnosticSink) : 
         registerCallee(regs)?.let { unnamed(fm.getFunctionAt(it), SjljTypes.REGISTER) }
 
         var typed = 0
-        monitor.initialize(byName.size.toLong(), "Typing gcc EH entry points")
-        for ((fn, name) in byName) {
-            monitor.increment()
+        for ((fn, name) in byName.entries.monitored(monitor, "Typing gcc EH entry points")) {
             if (!covers(fn.entryPoint)) continue
             val sig = types.signature(name) ?: continue
             if (fn.typeEntryPoint(name, sig)) typed += 1

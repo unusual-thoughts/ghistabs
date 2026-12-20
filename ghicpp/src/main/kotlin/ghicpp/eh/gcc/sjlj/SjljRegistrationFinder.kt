@@ -78,9 +78,7 @@ class SjljRegistrationFinder(private val program: Program) {
 
         val stores = StoreSearcher(program).apply { search(program, set, monitor) }.stores.sortedBy { it.at }
         val disassembler = PseudoDisassembler(program)
-        monitor.initialize(stores.size.toLong(), "Reading SJLJ registrations")
-        return stores.withIndex().mapNotNull { (k, first) ->
-            monitor.increment()
+        return stores.withIndex().toList().monitored(monitor, "Reading SJLJ registrations").mapNotNull { (k, first) ->
             val personality = address(first.immediate) ?: return@mapNotNull null
             val after = first.at + first.length.toLong()
             val second = stores.drop(k + 1).asSequence()
@@ -95,7 +93,7 @@ class SjljRegistrationFinder(private val program: Program) {
                 ?.immediate
                 ?: disassembler.traceStore(second.at, jbuf1)
             SjljRegistration(second.at, second.displacement, personality, lsda, resume?.let(::address))
-        }
+        }.toList()
     }
 
     companion object {

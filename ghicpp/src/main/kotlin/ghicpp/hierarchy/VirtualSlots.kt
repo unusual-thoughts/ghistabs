@@ -21,6 +21,7 @@ import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
+import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
 import kotlinx.serialization.Serializable
@@ -241,9 +242,9 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
      * signature most of them share, then the nearest, then the first class by name ([pickOverride]). A slot
      * typed otherwise, by the debug info or by hand, stays. Returns how many slots it changed.
      */
-    fun typePureSlots(): Int {
+    fun typePureSlots(monitor: TaskMonitor = TaskMonitor.DUMMY): Int {
         val found = mutableMapOf<VirtualSlot, MutableList<Override>>()
-        for (slot in allSlots) {
+        for (slot in allSlots.monitored(monitor, "Typing pure virtual slots")) {
             val func = slot.target() ?: continue
             slot.overridden().forEachIndexed { hops, up ->
                 if (up.holdsStub()) found.getOrPut(up) { mutableListOf() } += Override(slot, func, hops + 1)
@@ -443,16 +444,17 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
      * table's class declares names no class. A comment written otherwise, by hand or by the debug info, stays.
      * How many comments it changed.
      */
-    fun commentDeclarers(): Int = allSlots.count { slot ->
-        val pfn = slot.pfn ?: return@count false
-        val field = program.slotFieldAt(pfn)?.second ?: return@count false
-        val note = slotNote(field.comment)
-        val laid = runCatching { "${program.pointerAt(pfn)}" }.getOrNull()
-        val declarer = slot.introducedBy()?.takeIf { it != owner[slot.table]?.path }?.joinToString("::")
-        val ours = note == null || note == laid || note.startsWith(TYPED_OFF) || note in OUR_NOTES
-        val comment = slotComment(declarer, if (note == laid) slot.stubNote() ?: note else note)
-        (ours && field.comment != comment).also { if (it) field.comment = comment }
-    }
+    fun commentDeclarers(monitor: TaskMonitor = TaskMonitor.DUMMY): Int =
+        allSlots.monitored(monitor, "Commenting declarers").count { slot ->
+            val pfn = slot.pfn ?: return@count false
+            val field = program.slotFieldAt(pfn)?.second ?: return@count false
+            val note = slotNote(field.comment)
+            val laid = runCatching { "${program.pointerAt(pfn)}" }.getOrNull()
+            val declarer = slot.introducedBy()?.takeIf { it != owner[slot.table]?.path }?.joinToString("::")
+            val ours = note == null || note == laid || note.startsWith(TYPED_OFF) || note in OUR_NOTES
+            val comment = slotComment(declarer, if (note == laid) slot.stubNote() ?: note else note)
+            (ours && field.comment != comment).also { if (it) field.comment = comment }
+        }
 
     /** What [this] says in place of the address it was laid pointing at, when that is a pure or a deleted virtual. */
     private fun VirtualSlot.stubNote(): String? {
@@ -471,20 +473,22 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
      * Such a slot takes the destructor name of its table's class, as an override's slot does. gcc also nulls a
      * slot whose only definition comes from a lost primary base: a virtual base another class took as its primary.
      */
-    fun nameNullSlots(): Int = allSlots.count { slot ->
-        val laid = slot.pointee()?.takeIf { it.offset == 0L }?.toString() ?: return@count false
-        slot.field()?.second?.comment?.let(::slotNote)?.takeIf { it == laid || it in OUR_NOTES } ?: return@count false
-        val cls = owner[slot.table] ?: return@count false
-        val destructor = slot.overriders().let { o ->
-            o.any { it.isDestructor() } || (o.isEmpty() && cls.isAbstract && slot.index < vtableAbi.destructorSlots)
+    fun nameNullSlots(monitor: TaskMonitor = TaskMonitor.DUMMY): Int =
+        allSlots.monitored(monitor, "Naming null slots").count { slot ->
+            val laid = slot.pointee()?.takeIf { it.offset == 0L }?.toString() ?: return@count false
+            slot.field()?.second?.comment?.let(::slotNote)?.takeIf { it == laid || it in OUR_NOTES }
+                ?: return@count false
+            val cls = owner[slot.table] ?: return@count false
+            val destructor = slot.overriders().let { o ->
+                o.any { it.isDestructor() } || (o.isEmpty() && cls.isAbstract && slot.index < vtableAbi.destructorSlots)
+            }
+            val renamed = destructor && slot.nameSlot(vtableAbi.slotDestructorName(cls.name), mutableListOf())
+            val field = slot.field()?.second ?: return@count renamed
+            val comment = slotComment(declarerIn(field.comment), if (destructor) ABSTRACT_DESTRUCTOR else LOST_PRIMARY)
+            val commented = field.comment != comment
+            if (commented) field.comment = comment
+            renamed || commented
         }
-        val renamed = destructor && slot.nameSlot(vtableAbi.slotDestructorName(cls.name), mutableListOf())
-        val field = slot.field()?.second ?: return@count renamed
-        val comment = slotComment(declarerIn(field.comment), if (destructor) ABSTRACT_DESTRUCTOR else LOST_PRIMARY)
-        val commented = field.comment != comment
-        if (commented) field.comment = comment
-        renamed || commented
-    }
 
     /** The slots holding a function that override [this], however far down. */
     private fun VirtualSlot.overriders() = allSlots.filter { s -> s.target() != null && this in s.overridden() }
@@ -533,12 +537,12 @@ private fun Program.slotFieldAt(pfn: Address): Pair<Structure, DataTypeComponent
  * null slots ([VirtualSlots.nameNullSlots]), then names in each slot's comment the class that first declares it
  * ([VirtualSlots.commentDeclarers]).
  */
-fun Program.typeAndCommentSlots(sink: DiagnosticSink) {
-    val slots = VirtualSlots(this, ClassHierarchy.of(this))
-    val typed = slots.typePureSlots()
+fun Program.typeAndCommentSlots(sink: DiagnosticSink, monitor: TaskMonitor) {
+    val slots = VirtualSlots(this, ClassHierarchy.of(this, monitor))
+    val typed = slots.typePureSlots(monitor)
     if (typed > 0) sink.debug("vftable-pure-slot-typed", count = typed.toLong())
-    slots.nameNullSlots()
-    slots.commentDeclarers()
+    slots.nameNullSlots(monitor)
+    slots.commentDeclarers(monitor)
 }
 
 /** Every function [this]'s vtables hold, a thunk's target with it, by its first slot, the primary table's first. */

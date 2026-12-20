@@ -68,10 +68,8 @@ class GccVftableLayoutPass(
             .filterNot { (_, record) -> program.isVtableClaimed(record) }
             .toList()
 
-        monitor.initialize(unclaimed.size.toLong(), "Laying vtables no class claimed")
         var laid = 0
-        for ((qualified, record) in unclaimed) {
-            monitor.increment()
+        for ((qualified, record) in unclaimed.monitored(monitor, "Laying vtables no class claimed")) {
             val targets = record.slots(program)
             if (targets.isEmpty()) {
                 degradation("vftable-laid-empty", qualified, "no function pointers", record.addressPoint)
@@ -108,9 +106,9 @@ class GccVftableLayoutPass(
                 LAYOUT_SOURCE,
             )
         }
-        layConstructionVtables()
-        layVtts()
-        program.typeAndCommentSlots(this)
+        layConstructionVtables(monitor)
+        layVtts(monitor)
+        program.typeAndCommentSlots(this, monitor)
         program.markVftablesLaid()
         return laid
     }
@@ -124,9 +122,9 @@ class GccVftableLayoutPass(
      * a class with virtual bases: `_ZTC7Diamond0_4Left` is Left's in a Diamond. It is laid like a primary
      * `_ZTV` group, its labels in a `Left-in-Diamond` namespace beside Diamond, which is no class.
      */
-    private fun layConstructionVtables() {
+    private fun layConstructionVtables(monitor: TaskMonitor = TaskMonitor.DUMMY) {
         val groups = symtab.symbolIterator.filter { looksLikeZtc(it.name) }.distinctBy { it.address }
-        for (sym in groups) {
+        for (sym in groups.monitored(monitor, "Laying construction vtables")) {
             val ns = constructionNamespace(sym.name) ?: continue
             val record = Itanium.recordAt(program, sym.address).copy(construction = true)
             val targets = record.slots(program)
@@ -153,13 +151,14 @@ class GccVftableLayoutPass(
      * ([VttReader]): `construction vtable for Left-in-Diamond`. One that doesn't match its typeinfo is left
      * alone, and so is a word already covered, which a vftable the debug info typed running long can do.
      */
-    private fun layVtts() {
+    private fun layVtts(monitor: TaskMonitor = TaskMonitor.DUMMY) {
         val symbols = symtab.symbolIterator.toList()
         val names = symbols.mapNotNull { sym -> typeinfoTypeOf(sym.name)?.let { sym.address to it } }.toMap()
         val dynamic = symbols.filter { Itanium.looksLikeVtable(it.name) || looksLikeZtc(it.name) }
             .mapNotNullTo(HashSet()) { Itanium.recordAt(program, it.address).rttiOf(program) }
         val reader = VttReader(program, TypeinfoReader(program), names, dynamic)
-        for (sym in symbols.filter { looksLikeZtt(it.name) }.distinctBy { it.address }) {
+        for (sym in symbols.filter { looksLikeZtt(it.name) }.distinctBy { it.address }
+            .monitored(monitor, "Laying VTTs")) {
             val vtt = reader.vttAt(sym.address) ?: run {
                 debug("vtt-unread", sym.name, sym.address)
                 continue

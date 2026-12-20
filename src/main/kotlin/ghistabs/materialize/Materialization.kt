@@ -419,9 +419,7 @@ fun DataTypeRegistry.materializeAll(): Int {
             located.seedPlaceholder()
         }
 
-        monitor.initialize(byLocation.size.toLong(), "Stabs: materializing types")
-        for (located in byLocation.values) {
-            monitor.increment()
+        for (located in byLocation.values.monitored(monitor, "Stabs: materializing types")) {
             located.materialize()
         }
 
