@@ -37,6 +37,7 @@ class ClassStructFiller(
     private val dtm = program.dataTypeManager
     private val registry = DtmRegistry(dtm)
     private val vfptrs = BaseSplitter(registry, sink)
+    private val placer = VfptrPlacer(registry, vfptrModel, sink)
     private val slots = VftableBuilder(registry, program, sink)
     private val vbases = VirtualBasePass(program, abi, sink)
 
@@ -84,7 +85,7 @@ class ClassStructFiller(
      * Points the `{vfptr}` each of [classes]' structs owns at the vftable laid where it points, and returns how many it
      * changed. gcc's DWARF types `_vptr.<Class>` as `int (**)(...)`, and clang's as `int (**)()`. Under
      * [VfptrModel.SPLIT_BASE], a primary vptr inside a base subobject is split out of the base, as the debug-info
-     * import's [VfptrModel] placement does.
+     * import's [VfptrPlacer] does.
      *
      * A secondary vptr stays in its base subobject, typed to the base's own vftable. Ghidra 12.1 finds the class's
      * table for it by the offset tag [describeVxTable] puts on that table. A base goes before the classes deriving
@@ -97,38 +98,15 @@ class ClassStructFiller(
         val ns = ns?.toClass() ?: return 0
         val struct = vbases.structFor(this) ?: return 0
         val records = vftables.mapNotNull { r -> r.vfptrOffset(program)?.let { r to it.toInt() } }
-            .sortedBy { it.second }
-        return records.withIndex().count { (i, pair) ->
-            val (record, at) = pair
-            struct.typeVfptr(at, ns, primary = i == 0) {
-                PointerDataType(vftableStruct(ns, record, i, records.size), dtm)
-            }
-        }
-    }
-
-    /**
-     * Puts [vfptr] at [at] in place of the `{vfptr}` there, this struct's own or a base subobject's, unless it points
-     * at that vftable already. A secondary's is only typed while nothing typed it.
-     */
-    private fun Structure.typeVfptr(at: Int, ns: GhidraClass, primary: Boolean, vfptr: () -> DataType): Boolean {
-        val old = vfptrAt(at) ?: return false
-        val pointee = (old.dataType as? Pointer)?.dataType
-        if (!primary && pointee is Structure) return false
-        val new = vfptr()
-        if (pointee?.dataTypePath == (new as Pointer).dataType.dataTypePath) return false
+        val (record, at) = records.minByOrNull { it.second } ?: return 0
+        val vfptr = PointerDataType(vftableStruct(ns, record, 0, records.size), dtm)
+        val old = struct.vfptrAt(at) ?: return 0
+        if ((old.dataType as? Pointer)?.dataType?.dataTypePath == vfptr.dataType.dataTypePath) return 0
+        if (struct.getComponentContaining(at)?.offset != at) return 0
         // Ghidra's DWARF import packs a struct whose fields sit where packing puts them. Unpacked, the struct keeps
         // its offsets while a split puts two fields in place of one.
-        isPackingEnabled = false
-        val holder = getComponentContaining(at)?.takeIf { it.isBaseField() }
-        return when {
-            holder == null -> runCatching {
-                replaceAtOffset(at, new, old.length, ClassUtils.VFPTR, old.comment)
-            }.isSuccess
-
-            vfptrModel == VfptrModel.SPLIT_BASE -> vfptrs.splitBase(this, ns.path, at, holder, new)
-
-            else -> false
-        }
+        struct.isPackingEnabled = false
+        return if (placer.place(struct, ns.path, at, null, vfptr)) 1 else 0
     }
 
     /** The `{vfptr}` component at [at], this struct's own or one inside its base subobjects. */
