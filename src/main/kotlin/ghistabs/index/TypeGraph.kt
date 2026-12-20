@@ -71,9 +71,6 @@ class TypeGraph(private val harvest: Harvest, sink: DiagnosticSink = DummySink) 
             .groupBy { it.name!!.templateLeaf }
     }
 
-    /** [byXRef]'s answers, misses included: it reports as it resolves, so each xref must resolve once. */
-    private val xrefs = MemoNull(::lookupXRef)
-
     private val virtualBaseAnswers = mutableMapOf<GlobalTypeDecl, Boolean>()
 
     /** Whether [aggregate] inherits virtually anywhere in its base graph. */
@@ -99,14 +96,6 @@ class TypeGraph(private val harvest: Harvest, sink: DiagnosticSink = DummySink) 
         (resolveAgg(decl)?.let { hasVirtualBase(it) } == true).also { virtualBaseAnswers[decl] = it }
     }
 
-    // Pre-warm with empty `visited` so collision classification isn't biased by traversal order.
-    // Must stay below definitionsByTag/definitionsByTemplateLeaf: contentHash resolves xrefs through them, and a `by
-    // lazy` delegate field is only assigned when construction reaches its declaration — an init block
-    // placed above them reads a still-null delegate (NPE, silently swallowed under CONCURRENT analysis).
-    init {
-        for ((id, _, body) in typeAsts.values) contentCache[id] = content(body)
-    }
-
     override fun byId(id: GlobalTypeId): Type? = typeAsts[id]
 
     /**
@@ -116,12 +105,10 @@ class TypeGraph(private val harvest: Harvest, sink: DiagnosticSink = DummySink) 
      * `xref-undefined` / `xref-kind-mismatch` / `xref-ambiguous` — once per distinct xref, so the
      * counts describe the program rather than how often anything asked.
      */
-    override fun byXRef(xref: TypeDecl.XRef<GlobalTypeId>): Type? = xrefs(xref)
-
-    private fun lookupXRef(xref: TypeDecl.XRef<GlobalTypeId>): Type? {
+    override val byXRef = MemoNull { xref: TypeDecl.XRef<GlobalTypeId> ->
         definitionsByTag[xref.tagName]
             ?.firstOrNull { it.body.xrefKind == xref.kind }
-            ?.let { return it }
+            ?.let { return@MemoNull it }
 
         val tag = xref.tagName.templateLeaf
         // A tag that spells its arguments names one instantiation: only another spelling of it may answer.
@@ -134,7 +121,7 @@ class TypeGraph(private val harvest: Harvest, sink: DiagnosticSink = DummySink) 
         if (sameKind.isNotEmpty() && distinctSizes.size == 1) {
             val resolved = sameKind.first()
             debug("xref-base-tag-resolved", "'${xref.tagName}' → '${resolved.ghidraName}'")
-            return resolved
+            return@MemoNull resolved
         }
 
         val exactAnyKind = definitionsByTag[xref.tagName].orEmpty()
@@ -152,10 +139,18 @@ class TypeGraph(private val harvest: Harvest, sink: DiagnosticSink = DummySink) 
             else -> debug("xref-undefined")
         }
         debug("unresolved-xref", "${xref.tagName} [${xref.kind}] ${xrefDiagnosis(xref)}")
-        return null
+        null
     }
 
-    fun byXRef(ast: Type): Type? = (ast.body as? TypeDecl.XRef)?.let(::byXRef)
+    fun byXRef(ast: Type): Type? = (ast.body as? TypeDecl.XRef)?.let(byXRef)
+
+    // Pre-warm with empty `visited` so collision classification isn't biased by traversal order.
+    // Must stay below byXRef: contentHash resolves xrefs through them, and a `by lazy` delegate field
+    // is only assigned when construction reaches its declaration — an init block
+    // placed above them reads a still-null delegate (NPE, silently swallowed under CONCURRENT analysis).
+    init {
+        for ((id, _, body) in typeAsts.values) contentCache[id] = content(body)
+    }
 
     /** One-line snapshot of harvest contents under [xref]'s exact tag and base tag. */
     private fun xrefDiagnosis(xref: TypeDecl.XRef<GlobalTypeId>): String {

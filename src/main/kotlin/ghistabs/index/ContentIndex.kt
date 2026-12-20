@@ -18,7 +18,7 @@ import java.util.*
 abstract class ContentIndex(val contentCache: MutableMap<GlobalTypeId, LayoutContent> = mutableMapOf()) :
     DiagnosticSink {
     abstract fun byId(id: GlobalTypeId): Type?
-    abstract fun byXRef(xref: TypeDecl.XRef<GlobalTypeId>): Type?
+    abstract val byXRef: (TypeDecl.XRef<GlobalTypeId>) -> Type?
 
     /**
      * The name [decl] spells its target with — an id's own name, or a cross-reference's tag — through
