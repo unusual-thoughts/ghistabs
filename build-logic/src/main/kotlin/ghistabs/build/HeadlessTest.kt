@@ -22,6 +22,12 @@ val GHIDRA_JVM_ARGS = listOf(
     "--add-opens=java.desktop/java.awt=ALL-UNNAMED",
 )
 
+/**
+ * Felix calls `sun.misc.Unsafe::staticFieldOffset`, which JDK 24+ warns about on stderr unless allowed.
+ * A JVM older than 23 rejects the flag, so it only goes to one guaranteed to be at least [javaVersion].
+ */
+fun allowUnsafeMemoryAccess(javaVersion: Int) = "--sun-misc-unsafe-memory-access=allow".takeIf { javaVersion >= 23 }
+
 val Project.headlessJvmArgs get() = GHIDRA_JVM_ARGS + listOfNotNull(
     // Must be declared at JVM startup, else the BuiltinFilterFactory wins the race. 12.0 added the
     // class; naming it on 11 aborts the test JVM before a single test class loads.

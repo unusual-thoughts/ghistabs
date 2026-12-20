@@ -1,4 +1,5 @@
 import ghistabs.build.GHIDRA_JVM_ARGS
+import ghistabs.build.allowUnsafeMemoryAccess
 import ghistabs.build.ghidraInstallDir
 import ghistabs.build.ghidraJavaMin
 import ghistabs.build.ghidraVersion
@@ -16,11 +17,9 @@ val Project.cli get() = sourceSets["cli"]
 // installs Ghidra's factory itself, and setting both throws "filter factory already instantiated".
 // ghistabs-log4j2.xml ships in the cli jar; LoggingInitialization resolves the property off the
 // classpath, so Ghidra's own console appender never gets between the animation and the terminal.
-// Felix calls sun.misc.Unsafe::staticFieldOffset, which JDK 24+ warns about on stderr unless allowed;
-// a JVM older than 23 rejects the flag, so it only goes in when the install's minimum Java takes it.
 val cliJvmargs = GHIDRA_JVM_ARGS +
     listOf("-Xmx2g", "--enable-native-access=ALL-UNNAMED", "-Dlog4j.configurationFile=ghistabs-log4j2.xml") +
-    listOfNotNull("--sun-misc-unsafe-memory-access=allow".takeIf { ghidraJavaMin >= 23 })
+    listOfNotNull(allowUnsafeMemoryAccess(ghidraJavaMin))
 
 // Run the CLI in-process against the `cli` runtime classpath (Ghidra jars + main output + clikt).
 // Pass args with `-Pargs="skeleton <binary> -d out"`.
