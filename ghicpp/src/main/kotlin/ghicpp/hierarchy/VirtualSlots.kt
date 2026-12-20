@@ -90,8 +90,10 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     /** Where [this]'s pointer is, in its table. */
     val VirtualSlot.pfn: Address? get() = byAddress[table]?.pfns?.getOrNull(index)
 
+    val pointerAt = MemoNull { addr: Address -> runCatching { program.pointerAt(addr) }.getOrNull() }
+
     /** What [this] points at, off memory. */
-    private fun VirtualSlot.pointee(): Address? = pfn?.let { runCatching { program.pointerAt(it) }.getOrNull() }
+    private fun VirtualSlot.pointee(): Address? = pfn?.let(pointerAt)
 
     /** The function [this] holds, past a thunk; none for an empty or pure virtual slot, or an import. */
     fun VirtualSlot.target(): Function? = held()?.takeUnless { it in unnamedStubs }
@@ -230,7 +232,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val unique = struct.freeFieldName(name, field)
         return field.fieldName != unique && runCatching {
             field.fieldName = unique
-            field.definition?.let { def -> runCatching { def.name = unique } }
+            field.definition?.let { def -> runCatching { if (def.name != unique) def.name = unique } }
         }.onFailure { skipped += "${struct.name}.${field.fieldName}: ${it.message}" }.isSuccess
     }
 
@@ -449,7 +451,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             val pfn = slot.pfn ?: return@count false
             val field = program.slotFieldAt(pfn)?.second ?: return@count false
             val note = slotNote(field.comment)
-            val laid = runCatching { "${program.pointerAt(pfn)}" }.getOrNull()
+            val laid = slot.pointee().toString()
             val declarer = slot.introducedBy()?.takeIf { it != owner[slot.table]?.path }?.joinToString("::")
             val ours = note == null || note == laid || note.startsWith(TYPED_OFF) || note in OUR_NOTES
             val comment = slotComment(declarer, if (note == laid) slot.stubNote() ?: note else note)
