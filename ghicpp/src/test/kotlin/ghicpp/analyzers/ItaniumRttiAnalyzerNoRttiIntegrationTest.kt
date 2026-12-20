@@ -15,7 +15,8 @@ import java.io.File
 
 /**
  * *Itanium RTTI classes* on an ELF with no `typeinfo` labelled, as one built with `-fno-rtti`: it returns at once,
- * rather than going over the classes another analyzer made, as on a rerun after *Vftables and classes from pointer tables*.
+ * rather than going over the classes another analyzer made, as on a rerun after *Vftables and classes from pointer
+ * tables*.
  * The program is `features/hello_elf64_gcc13_nortti_stripped` as loaded, before any analysis.
  */
 @Tag("integration")

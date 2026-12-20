@@ -100,7 +100,8 @@ class ItaniumLabelAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTes
     }
 
     /**
-     * The vftable layout pass lays every VTT as its vtable pointers, each word commented with the vtable it points into.
+     * The vftable layout pass lays every VTT as its vtable pointers, each word commented with the vtable it points
+     * into.
      * `std::iostream`'s holds its own primary vtable, a sub-VTT for each of `istream` and `ostream` (their
      * construction vtable, then `ios` in it), then `ios` and `ostream` in `iostream`: the virtual `ios` is
      * reached through `istream`, ahead of `ostream`. Each is spelled as compiled, `basic_ios<char, …>`.

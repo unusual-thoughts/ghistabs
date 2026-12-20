@@ -93,7 +93,7 @@ class GccVftableLayoutAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegratio
         analyzer.mustNot("a laid program must not be laid again") { canAnalyze(program) }
     }
 
-    /** The label a class's own `VtableRecord.lay` leaves is the claim: the layout pass must not lay that table again. */
+    /** The label a class's own `VtableRecord.lay` leaves is the claim: the layout pass must not lay that table. */
     @Test
     fun leavesATableAClassLaid() {
         program.runTransaction("class-pass") {

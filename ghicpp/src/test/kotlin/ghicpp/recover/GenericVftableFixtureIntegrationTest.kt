@@ -22,7 +22,8 @@ import java.io.File
 
 /**
  * `features/hello.cc` under gcc 13, x86-64, `-fno-rtti` and stripped, through the whole analysis with
- * *Vftables and classes from pointer tables* on: no vtable has an rtti word nor a symbol, so only their shape finds them.
+ * *Vftables and classes from pointer tables* on: no vtable has an rtti word nor a symbol, so only their shape finds
+ * them.
  * The address points below are those of the unstripped build's `_ZTV` symbols.
  */
 @Tag("integration")
