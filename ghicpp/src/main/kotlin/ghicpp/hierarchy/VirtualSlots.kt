@@ -2,8 +2,7 @@
 
 package ghicpp.hierarchy
 
-import ghicpp.ClassNaming
-import ghicpp.CxxAbi
+import ghicpp.*
 import ghicpp.abi.*
 import ghicpp.abi.gcc2.Gcc2Abi
 import ghicpp.abi.gcc2.Gcc2Plain
@@ -11,12 +10,9 @@ import ghicpp.abi.generic.PlainVtables
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.msvc.Msvc
 import ghicpp.abi.msvc.MsvcStructor
-import ghicpp.canonTemplateName
-import ghicpp.classStruct
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
 import ghicpp.hierarchy.VirtualSlots.Companion.declarerIn
-import ghicpp.isTrivialStub
 import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
@@ -212,18 +208,6 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
                 .onSuccess { functions++ }.onFailure { skipped += "${f.qualifiedName}: ${it.message}" }
         }
         return SlotRenames(functions, slots.count { it.nameSlot(newName, skipped) }, skipped)
-    }
-
-    /**
-     * Renames the virtual slot [this] is one of to [newName], as [Function.rename] does from a function holding it.
-     * A slot no table fills with a function, such as a pure virtual no class overrides, has only its fields renamed.
-     */
-    fun VirtualSlot.rename(newName: String): SlotRenames {
-        val root = root()
-        val slots = allSlots.filter { it.root() == root }
-        slots.firstNotNullOfOrNull { it.target() }?.let { return it.rename(newName) }
-        val skipped = mutableListOf<String>()
-        return SlotRenames(0, slots.count { it.nameSlot(newName, skipped) }, skipped)
     }
 
     /**

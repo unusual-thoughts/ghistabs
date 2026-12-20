@@ -197,12 +197,6 @@ class ClassNode private constructor(
         ?.takeIf { showUnfilled && (edge == null || inverted) && MemberKind.FUNCTION in memberKinds }.orEmpty()
 
     override fun generateChildren(): List<GTreeNode> =
-        linked() + nested + byKind(membersOf(), inheritedOf(), unfilledOf())
-    // Shown with the functions: a slot with no function is listed where its function would be.
-    private fun unfilledOf() = info?.unfilled
-        ?.takeIf { showUnfilled && (edge == null || inverted) && MemberKind.FUNCTION in memberKinds }.orEmpty()
-
-    override fun generateChildren(): List<GTreeNode> =
         linked() + nested + bySlotTable(info, membersOf(), inheritedOf(), unfilledOf())
 
     private val qualifiers get() = edge?.let { e ->

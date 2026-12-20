@@ -14,7 +14,7 @@ import ghidrakt.options.BoolOption
 import ghidrakt.options.get
 import ghidrakt.options.set
 import ghidrakt.pointerAt
-import java.util.TreeSet
+import java.util.*
 import kotlin.ranges.rangeTo
 
 /**

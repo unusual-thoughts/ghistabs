@@ -29,9 +29,9 @@ import ghidra.util.task.MonitoredRunnable
 import ghidra.util.task.TaskLauncher
 import ghidrakt.*
 import java.awt.event.MouseEvent
+import java.util.*
 import java.util.Collections
 import java.util.WeakHashMap
-import java.util.*
 import javax.swing.SwingUtilities
 
 // The decompiler's own popup groups: "Rename Field" is the variable group's third ("02"), "Rename Function"
