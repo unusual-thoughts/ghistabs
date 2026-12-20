@@ -25,7 +25,7 @@ import ghidrakt.options.set
 /**
  * Lays the vtables no class claimed ([isVtableClaimed]), Itanium's and gcc 2.x's, typed off the functions
  * their slots point at, through a [VftableBuilder]. Needs only symbols and memory, so
- * [ghicpp.analyzers.GccVftableLayoutAnalyzer] sweeps with or without debug info.
+ * [ghicpp.analyzers.GccVftableLayoutAnalyzer] lays vftables with or without debug info.
  */
 class GccVftableLayoutPass(
     private val registry: DtmRegistry,
@@ -37,24 +37,24 @@ class GccVftableLayoutPass(
     private val dtm = program.dataTypeManager
 
     companion object {
-        /** A swept table's label source, below the import's, so a class can still claim it ([isVtableClaimed]). */
-        private val SWEPT = SourceType.ANALYSIS
+        /** A laid table's label source, below the import's, so a class can still claim it ([isVtableClaimed]). */
+        private val LAYOUT_SOURCE = SourceType.ANALYSIS
 
-        val VTABLES_SWEPT = BoolOption("Vtables Swept", "Vtables no class claimed already laid.", false)
+        val VFTABLES_LAID = BoolOption("Vtables Swept", "Vtables no class claimed already laid.", false)
 
-        /** Whether a sweep ran since a class pass last claimed tables. */
-        val Program.isVtablesSwept get() = this[VTABLES_SWEPT]
+        /** Whether the layout pass ran since a class pass last claimed tables. */
+        val Program.areVftablesLaid get() = this[VFTABLES_LAID]
 
-        /** Set [value] false once a class pass claims tables, so the next sweep looks again. */
-        fun Program.markVtablesSwept(value: Boolean = true) {
-            this[VTABLES_SWEPT] = value
+        /** Set [value] false once a class pass claims tables, so the next run looks again. */
+        fun Program.markVftablesLaid(value: Boolean = true) {
+            this[VFTABLES_LAID] = value
         }
     }
 
     /**
      * Lays every vtable no class claimed, mostly those of libraries linked without debug info, then the gcc 2.x
      * secondaries, construction vtables and VTTs. The slots are named and typed after their targets alone,
-     * and no class struct is made. Returns how many primary vtables it laid, and marks the program swept.
+     * and no class struct is made. Returns how many primary vtables it laid, and marks the program laid.
      */
     fun run(monitor: TaskMonitor): Int {
         monitor.message = "Finding vtables no class claimed"
@@ -74,7 +74,7 @@ class GccVftableLayoutPass(
             monitor.increment()
             val targets = record.slots(program)
             if (targets.isEmpty()) {
-                degradation("vtable-swept-empty", qualified, "no function pointers", record.addressPoint)
+                degradation("vftable-laid-empty", qualified, "no function pointers", record.addressPoint)
                 continue
             }
             // The class of its demangled `vtable` label, which an import may have given a shortened name.
@@ -91,11 +91,11 @@ class GccVftableLayoutPass(
                 vftable.describeVxTable(leaf, ClassNaming.VFTABLE, record.abi.primaryVptrOffset)
             }
 
-            val addressPoint = builder.lay(record, vftable, ns, source = SWEPT)
+            val addressPoint = builder.lay(record, vftable, ns, source = LAYOUT_SOURCE)
             debug("vtable-reconstructed", "${targets.size} slot(s) typed from targets", addressPoint, qualified)
             laid++
             // gcc 2.x's secondaries have symbols of their own, laid below.
-            if (record.abi.secondariesFollowPrimary) builder.laySecondaries(record, vftable, leaf, ns, SWEPT)
+            if (record.abi.secondariesFollowPrimary) builder.laySecondaries(record, vftable, leaf, ns, LAYOUT_SOURCE)
         }
         monitor.message = "Laying secondary and construction vtables, and VTTs"
         // gcc 2.x secondaries of classes without debug info, untagged: there is no class struct to find a vptr in.
@@ -105,13 +105,13 @@ class GccVftableLayoutPass(
                 canonTemplateName(cls.leafName),
                 symtab.buildClassNamespaces(cls.nameSegments),
                 null,
-                SWEPT,
+                LAYOUT_SOURCE,
             )
         }
         layConstructionVtables()
         layVtts()
         program.typeAndCommentSlots(this)
-        program.markVtablesSwept()
+        program.markVftablesLaid()
         return laid
     }
 
@@ -121,7 +121,7 @@ class GccVftableLayoutPass(
 
     /**
      * Lays every construction vtable group (`_ZTC`, ABI §2.6.4), the vtables a base's constructor uses inside
-     * a class with virtual bases: `_ZTC7Diamond0_4Left` is Left's in a Diamond. It is laid like a swept
+     * a class with virtual bases: `_ZTC7Diamond0_4Left` is Left's in a Diamond. It is laid like a primary
      * `_ZTV` group, its labels in a `Left-in-Diamond` namespace beside Diamond, which is no class.
      */
     private fun layConstructionVtables() {
@@ -142,9 +142,9 @@ class GccVftableLayoutPass(
                     }
                 }
             }
-            val at = builder.lay(record, vftable, ns, source = SWEPT)
+            val at = builder.lay(record, vftable, ns, source = LAYOUT_SOURCE)
             debug("vtable-construction", "${ns.qualifiedName}: ${targets.size} slot(s)", at)
-            builder.laySecondaries(record, vftable, ns.name, ns, SWEPT)
+            builder.laySecondaries(record, vftable, ns.name, ns, LAYOUT_SOURCE)
         }
     }
 
@@ -184,9 +184,9 @@ class GccVftableLayoutPass(
     private fun constructionNamespace(ztc: String): Namespace? {
         val text = Demangler.of(ztc)?.namespace?.namespaceString ?: return null
         val (base, derived) = text.split(CONSTRUCTION_INFIX, limit = 2).takeIf { it.size == 2 } ?: return null
-        val cls = symtab.buildClassNamespaces(derived.nameSegments, SWEPT)
+        val cls = symtab.buildClassNamespaces(derived.nameSegments, LAYOUT_SOURCE)
         val name = "${canonTemplateName(base.leafName)}$CONSTRUCTION_INFIX${cls.name}"
         return symtab.getNamespace(name, cls.parentNamespace)
-            ?: symtab.createNameSpace(cls.parentNamespace, name, SWEPT)
+            ?: symtab.createNameSpace(cls.parentNamespace, name, LAYOUT_SOURCE)
     }
 }

@@ -15,7 +15,7 @@ import java.io.File
 
 /**
  * *MSVC RTTI classes* on a PE no RTTI analyzer has laid records in, as one built without RTTI: it returns at
- * once, rather than going over the classes another analyzer made, as on a rerun after *Vftables from pointer
+ * once, rather than going over the classes another analyzer made, as on a rerun after *Vftables and classes from pointer
  * tables*. The program is `features/hello_msvc.exe` as loaded, before any analysis.
  */
 @Tag("integration")

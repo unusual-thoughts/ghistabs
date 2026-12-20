@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
- * A swept slot whose target has no function is typed off its linkage name. gcc 3's stabs file
+ * A laid slot whose target has no function is typed off its linkage name. gcc 3's stabs file
  * `std::_Ios_Openmode` under no namespace, so the type is ours under its CU's category, never
  * `/std`, where Ghidra's own lookup goes.
  */

@@ -181,7 +181,7 @@ class ClassApplier(
      * once, off the most-detailed body. Returns the number of classes built.
      *
      * The vtables of classes no stab describes are left to [GccVftableLayoutPass],
-     * the sweep, which knows the ones laid here by their `vftable` labels.
+     * the layout pass, which knows the ones laid here by their `vftable` labels.
      */
     fun applyAll(): Int {
         // A stripped binary's vtables and typeinfos are only found by their symbols, which the Itanium RTTI
@@ -740,7 +740,7 @@ private fun Program.renameUnplacedClass(long: GhidraClass, short: String) =
 
 /**
  * shift-D reads a vftable's class back off its `/ClassDataTypes/<ns…>/<Class>/` category, so the tables a
- * sweep laid under the long namespace follow it to the short one: category and `<Class>_vftable…` names.
+ * layout pass laid under the long namespace follow it to the short one: category and `<Class>_vftable…` names.
  */
 private fun Program.refileClassDataTypes(longPath: List<String>, short: String) {
     val from = dataTypeManager.getCategory(ClassNaming.vftableCategory(longPath)) ?: return

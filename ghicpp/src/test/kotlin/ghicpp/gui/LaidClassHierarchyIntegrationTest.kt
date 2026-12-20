@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
- * Classes no debug info describes, swept by [GccVftableLayoutAnalyzer], with hand-built Itanium typeinfo:
+ * Classes no debug info describes, laid by [GccVftableLayoutAnalyzer], with hand-built Itanium typeinfo:
  *
  * ```
  * struct Foo { virtual void f() = 0; };                // __class_type_info
@@ -38,7 +38,7 @@ import org.junit.jupiter.api.Test
  * ```
  */
 @Tag("integration")
-class SweptClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class LaidClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 
@@ -47,7 +47,7 @@ class SweptClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest
 
     @BeforeEach
     fun setUp() {
-        builder = ProgramBuilder("swept-hierarchy", ProgramBuilder._X86, "gcc", this)
+        builder = ProgramBuilder("laid-hierarchy", ProgramBuilder._X86, "gcc", this)
         builder.setExecute(builder.createMemory(".text", "0x402000", 0x100), true)
         builder.createEmptyFunction("__cxa_pure_virtual", "0x402000", 1, VoidDataType.dataType)
         builder.createEmptyFunction("_ZN3Bar1fEv", "0x402010", 1, VoidDataType.dataType)
@@ -91,8 +91,8 @@ class SweptClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     fun tearDown() = builder.dispose()
 
     @Test
-    fun `a swept class takes its bases from its typeinfo`() {
-        program.runTransaction("sweep") {
+    fun `a laid class takes its bases from its typeinfo`() {
+        program.runTransaction("layout") {
             GccVftableLayoutAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
             program.symbolTable.createClass(program.globalNamespace, "Plain", SourceType.IMPORTED)
         }
@@ -145,8 +145,8 @@ class SweptClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     }
 
     @Test
-    fun `a swept member's attributes are what its mangled name and vtables show, access unknown`() {
-        program.runTransaction("sweep") {
+    fun `a laid member's attributes are what its mangled name and vtables show, access unknown`() {
+        program.runTransaction("layout") {
             GccVftableLayoutAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
             // As the demangler analyzer leaves them: filed under Qux, the mangled label beside each.
             val qux = program.symbolTable.getClassSymbol("Qux", program.globalNamespace).`object` as Namespace
