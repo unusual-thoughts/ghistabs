@@ -40,7 +40,7 @@ class ClassHierarchyRecordTest {
     fun `member attributes read back as saved`() {
         val attrs = MemberAttrs(Access.PROTECTED, VirtKind.VIRTUAL, isConst = true, isVolatile = false)
         attrs.roundTrip(MemberAttrs()) mustBe attrs
-        // What a swept member can't know stays unknown.
+        // What a laid member can't know stays unknown.
         MemberAttrs(virt = VirtKind.VIRTUAL, isConst = true).let { it.roundTrip(MemberAttrs()) mustBe it }
         MemberAttrs(source = SourceType.ANALYSIS, structor = StructorRole.CONSTRUCTOR)
             .let { it.roundTrip(MemberAttrs()) mustBe it }

@@ -21,7 +21,7 @@ import ghidrakt.diagnose.*
  * typeinfo classes themselves, in place of the empty ones Ghidra made for their methods' `this`. After the
  * debug-info importer, whose globals give some typeinfos their only `_ZTI` label.
  */
-class TypeinfoLayoutAnalyzer :
+class ItaniumLayoutAnalyzer :
     AbstractAnalyzer(NAME, "Lay structs at every gcc Itanium typeinfo `_ZTI` symbol", AnalyzerType.BYTE_ANALYZER) {
     init {
         priority = AnalysisPriority.LOW_PRIORITY.after().after()

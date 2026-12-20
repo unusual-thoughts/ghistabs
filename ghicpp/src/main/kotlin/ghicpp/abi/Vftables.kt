@@ -17,7 +17,7 @@ import ghidra.program.model.symbol.Symbol
 import ghidrakt.*
 
 // A class's vftables as laid and labelled, read back: which label is the primary, the struct over each, where
-// each one's slots are, and which functions the linker folded across them. [VtableBuilder] lays and labels them.
+// each one's slots are, and which functions the linker folded across them. [VftableBuilder] lays and labels them.
 
 /**
  * Whether [this], one of a class's vftable labels, marks its primary table. Once there are several, the
@@ -62,7 +62,7 @@ fun Symbol.vftableStruct(): Structure? {
 
 /**
  * Whether an import already laid [record]: an [SourceType.IMPORTED] vftable label at its address
- * point. A sweep's labels are [SourceType.ANALYSIS], so a later sweep lays the table again.
+ * point. The layout pass's labels are [SourceType.ANALYSIS], so a later run lays the table again.
  */
 fun Program.isVtableClaimed(record: VtableRecord): Boolean = symbolTable.getSymbols(record.addressPoint)
     .any { it.source == SourceType.IMPORTED && ClassNaming.isClassVftableLabel(it.name) }
@@ -108,7 +108,7 @@ internal fun Program.constructionNamespaces(): Map<Long, List<Namespace>> = symb
     .groupBy { it.parentNamespace.id }
 
 /**
- * What the slots of [this]'s construction vtables point at, of the [construction] namespaces. The sweep lays
+ * What the slots of [this]'s construction vtables point at, of the [construction] namespaces. The layout pass lays
  * `_ZTC4Both0_2Up` in an `Up-in-Both` namespace beside Both. It holds Up's virtual functions even where the
  * binary has no vtable of Up's own, as when Up is only ever built as a base.
  */

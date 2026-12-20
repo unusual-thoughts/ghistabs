@@ -2,8 +2,7 @@
 
 package ghicpp.hierarchy
 
-import ghicpp.ClassNaming
-import ghicpp.CxxAbi
+import ghicpp.*
 import ghicpp.abi.*
 import ghicpp.abi.gcc2.Gcc2Abi
 import ghicpp.abi.gcc2.Gcc2Plain
@@ -11,12 +10,9 @@ import ghicpp.abi.generic.PlainVtables
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.msvc.Msvc
 import ghicpp.abi.msvc.MsvcStructor
-import ghicpp.canonTemplateName
-import ghicpp.classStruct
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
 import ghicpp.hierarchy.VirtualSlots.Companion.declarerIn
-import ghicpp.isTrivialStub
 import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
@@ -308,7 +304,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
 
     /**
      * Whether [this] holds its ABI's pure virtual stub, typed as the stub is, taking nothing
-     * ([ghicpp.abi.VtableBuilder.addSlot]), or as [typePureSlots] typed it before: the debug info gives a pure
+     * ([ghicpp.abi.VftableBuilder.addSlot]), or as [typePureSlots] typed it before: the debug info gives a pure
      * virtual they declare its `this`.
      */
     private fun VirtualSlot.holdsStub(): Boolean {
@@ -441,7 +437,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     /**
      * Opens the comment of each slot of these classes' vftables with the base that first declares it
      * ([introducedBy]): `declared by Shape`. The rest is what the comment said: the address it was laid pointing
-     * at ([ghicpp.abi.VtableBuilder.addSlot]), how [typePureSlots] typed it, or why it is null ([nameNullSlots]).
+     * at ([ghicpp.abi.VftableBuilder.addSlot]), how [typePureSlots] typed it, or why it is null ([nameNullSlots]).
      * A slot laid pointing at a pure or a deleted virtual's stub says so in place of the address. A slot its own
      * table's class declares names no class. A comment written otherwise, by hand or by the debug info, stays.
      * How many comments it changed.
@@ -578,7 +574,7 @@ private val DataTypeComponent.definition get() = (dataType as? Pointer)?.dataTyp
 
 /**
  * Names and types each slot holding one of [funcs] that is still as it was laid, its comment the address it
- * points at ([ghicpp.abi.VtableBuilder.addSlot]), after its function as it is now. The field and its definition
+ * points at ([ghicpp.abi.VftableBuilder.addSlot]), after its function as it is now. The field and its definition
  * take the function's name, and the definition its signature, so a table laid before a pass named the functions
  * and moved them into their classes reads as the pass left it. A slot typed otherwise, by hand or off an
  * override, stays. The definitions are renamed together, last. How many fields it changed.

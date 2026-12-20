@@ -1,7 +1,7 @@
 package ghicpp
 
-import ghicpp.analyzers.ItaniumClassAnalyzer
-import ghicpp.analyzers.MsvcClassAnalyzer
+import ghicpp.analyzers.ItaniumRttiAnalyzer
+import ghicpp.analyzers.MsvcRttiAnalyzer
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
@@ -37,7 +37,7 @@ abstract class ClassStructsFixtureTest(
     fun analyze() {
         loaded = loadProgram(File(TestBinaries.HELLOS, fixture), compiler)
         program.runTransaction("vfptr model") {
-            for (analyzer in listOf(ItaniumClassAnalyzer.NAME, MsvcClassAnalyzer.NAME)) {
+            for (analyzer in listOf(ItaniumRttiAnalyzer.NAME, MsvcRttiAnalyzer.NAME)) {
                 program.analyzerOptions(analyzer)[VfptrModel.OPTION] = vfptrModel
             }
             disabled.forEach { program.setAnalyzerEnabled(it, false) }

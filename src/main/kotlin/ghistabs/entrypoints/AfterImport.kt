@@ -1,9 +1,9 @@
 package ghistabs.entrypoints
 
+import ghicpp.analyzers.GccVftableLayoutAnalyzer
+import ghicpp.analyzers.ItaniumLayoutAnalyzer
+import ghicpp.analyzers.ItaniumVirtualBaseAnalyzer
 import ghicpp.analyzers.SjljContextAnalyzer
-import ghicpp.analyzers.TypeinfoLayoutAnalyzer
-import ghicpp.analyzers.VirtualBaseAnalyzer
-import ghicpp.analyzers.VtableSweepAnalyzer
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.Program
@@ -16,7 +16,7 @@ import ghidrakt.options.isAnalyzerEnabled
  * after the Stabs Importer by priority. The import runs none of them itself.
  */
 private fun afterImport(): List<AbstractAnalyzer> =
-    listOf(SjljContextAnalyzer(), TypeinfoLayoutAnalyzer(), VtableSweepAnalyzer(), VirtualBaseAnalyzer())
+    listOf(SjljContextAnalyzer(), ItaniumLayoutAnalyzer(), GccVftableLayoutAnalyzer(), ItaniumVirtualBaseAnalyzer())
 
 /**
  * Run [afterImport]'s analyzers on the whole program, each that is on and takes it, as auto-analysis

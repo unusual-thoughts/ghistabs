@@ -17,12 +17,12 @@ import ghidrakt.options.*
 
 /**
  * Guess the class of each unnamed function that takes a `this`, off the objects its callers pass it
- * ([MethodClassPass]), once a class pass (MSVC or Itanium RTTI classes, or vftables from pointer tables) or a
- * debug-info import has recorded the classes and put their methods, constructors included, in them. The pass moves
- * nothing more when run again over an unchanged program, so a run right after another of this instance, with no
- * change to the program between, by an analyzer or a user, returns at once ([isUpToDate]). A class pass that
- * auto-analysis may not follow with this, as a one-time run of *Vftables from pointer tables*, asks for a run of
- * it after ([followClassPass]).
+ * ([MethodClassPass]), once a class pass (MSVC or Itanium RTTI classes, or vftables and classes from pointer
+ * tables) or a debug-info import has recorded the classes and put their methods, constructors included, in them.
+ * The pass moves nothing more when run again over an unchanged program, so a run right after another of this
+ * instance, with no change to the program between, by an analyzer or a user, returns at once ([isUpToDate]). A class
+ * pass that auto-analysis may not follow with this, as a one-time run of *Vftables and classes from pointer
+ * tables*, asks for a run of it after ([followClassPass]).
  */
 class MethodClassAnalyzer :
     AbstractAnalyzer(
@@ -35,7 +35,7 @@ class MethodClassAnalyzer :
     private var lastRun: Pair<Long, Long>? = null
 
     init {
-        // After MSVC RTTI classes, Itanium RTTI classes and Vftables from pointer tables, whose methods and
+        // After MSVC RTTI classes, Itanium RTTI classes and Vftables and classes from pointer tables, whose methods and
         // constructors are the evidence.
         priority = AnalysisPriority.LOW_PRIORITY.after().after().after().after().after()
         setDefaultEnablement(true)

@@ -4,7 +4,7 @@ package ghicpp.hierarchy
 
 import ghicpp.Access
 import ghicpp.ClassNaming
-import ghicpp.abi.VtableBuilder
+import ghicpp.abi.VftableBuilder
 import ghicpp.abi.itanium.Itanium
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghidra.program.database.ProgramBuilder
@@ -184,7 +184,7 @@ class PureSlotsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val dtm = program.dataTypeManager
         val category = ClassNaming.vftableCategory(ns)
         val vftable = dtm.addDataType(StructureDataType(category, name, 0), null) as Structure
-        VtableBuilder(DtmRegistry(dtm), program).addSlots(vftable, category, listOf(builder.addr(target)), Itanium)
+        VftableBuilder(DtmRegistry(dtm), program).addSlots(vftable, category, listOf(builder.addr(target)), Itanium)
         program.listing.createData(builder.addr(at), vftable)
         program.symbolTable.createLabel(builder.addr(at), label, ns, SourceType.IMPORTED)
     }

@@ -28,7 +28,7 @@ fun vtableOffsetField(i: Int) = "vcall_vbase_offset_$i"
 
 /**
  * A vtable header: [prefixWords] vbase/vcall offsets, `offset_to_top` and the rtti pointer. Unresolved, so
- * reading a record leaves the DTM alone; [ghicpp.abi.VtableBuilder.lay] resolves it.
+ * reading a record leaves the DTM alone; [ghicpp.abi.VftableBuilder.lay] resolves it.
  */
 fun DataTypeManager.vtableHeaderLayout(prefixWords: Int): StructureDataType {
     val word = Itanium.offsetToTopType(dataOrganization.pointerSize)
@@ -142,7 +142,7 @@ private fun Program.startsSlots(slot0: Address): Boolean =
 /**
  * Where the record whose `offset_to_top` is at [top] starts: back past each word in front that reads as a
  * vbase or vcall offset (non-zero, under [MAX_VBASE_OFFSET], not into code). A 0 offset can't be told from
- * padding, so [RttiSymbolPass] corrects for it once the typeinfo says where the vbases are.
+ * padding, so [TypeinfoLabelPass] corrects for it once the typeinfo says where the vbases are.
  */
 fun Program.recordStart(top: Address): Address {
     val word = IntegerDataType.getSignedDataType(defaultPointerSize, null)

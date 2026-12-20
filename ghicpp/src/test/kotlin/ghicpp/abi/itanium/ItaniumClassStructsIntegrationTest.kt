@@ -2,7 +2,7 @@ package ghicpp.abi.itanium
 
 import ghicpp.ClassNaming
 import ghicpp.ClassStructsFixtureTest
-import ghicpp.analyzers.ItaniumClassAnalyzer
+import ghicpp.analyzers.ItaniumRttiAnalyzer
 import ghicpp.dissect.updateFieldTypes
 import ghicpp.hierarchy.*
 import ghidra.app.util.importer.MessageLog
@@ -89,7 +89,7 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
                 ctor.setCallingConvention(CompilerSpec.CALLING_CONVENTION_thiscall)
                 ctor.replaceParameters(DYNAMIC_STORAGE_FORMAL_PARAMS, true, SourceType.USER_DEFINED, r)
             }
-            ItaniumClassAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
+            ItaniumRttiAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
         }
         program.data("Circle") mustBe listOf(0 to "field_0x10: double")
     }
