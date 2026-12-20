@@ -26,9 +26,9 @@ import ghidrakt.options.register
  * Places the virtual bases a class struct lacks where its Itanium vtable says they are ([VirtualBasePass] over
  * [ItaniumRttiParser.withVtables]), on whatever class structs the program has. Then points each untyped `{vfptr}`
  * at the vftable the sweep laid where it points ([ClassStructFiller.typeVfptrs]), once the virtual bases that hold
- * some of them are in place. After [GccVftableLayoutAnalyzer] and
- * the Demangler analyzer, whose labels it finds classes by, and after the debug-info importer, whose recorded
- * class structs it falls back on.
+ * some of them are in place, under the [VfptrModel] set for [ItaniumRttiAnalyzer]'s class structs. After
+ * [GccVftableLayoutAnalyzer] and the Demangler analyzer, whose labels it finds classes by, and after the debug-info
+ * importer, whose recorded class structs it falls back on.
  */
 class ItaniumVirtualBaseAnalyzer :
     AbstractAnalyzer(
@@ -50,15 +50,15 @@ class ItaniumVirtualBaseAnalyzer :
         val classes = ItaniumRttiParser(program, sink).withVtables()
         val placed = VirtualBasePass(program, Itanium, sink).placeAll(classes)
         if (placed > 0) report("placed $placed virtual base(s)")
-        val options = program.analyzerOptions(NAME)
-        if (options[TYPE_VFPTRS]) {
-            val typed = ClassStructFiller(program, Itanium, sink, options[VfptrModel.OPTION]).typeVfptrs(classes)
+        if (program.analyzerOptions(NAME)[TYPE_VFPTRS]) {
+            val model = program.analyzerOptions(ItaniumRttiAnalyzer.NAME)[VfptrModel.OPTION]
+            val typed = ClassStructFiller(program, Itanium, sink, model).typeVfptrs(classes)
             if (typed > 0) report("typed $typed vtable pointer(s)")
         }
         return true
     }
 
-    override fun registerOptions(options: Options, program: Program) = options.register(TYPE_VFPTRS, VfptrModel.OPTION)
+    override fun registerOptions(options: Options, program: Program) = options.register(TYPE_VFPTRS)
 
     companion object {
         const val NAME = "Itanium virtual bases"

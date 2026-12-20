@@ -204,7 +204,7 @@ class BaseSplitter(private val registry: DtmRegistry, sink: DiagnosticSink) : Di
             StructureDataType(baseDt.categoryPath, name, length, dtm).apply {
                 description = "${baseDt.name} as a base subobject (+$first..${last + 1}): its fields " +
                     "without the vptr the deriving class now owns"
-                for ((at, it) in baseDt.parts().filter { (at, c) -> includes(at.withLength(c.length)) }) {
+                for ((at, it) in baseDt.partsIn(this@baseFieldsRun)) {
                     runCatching {
                         if (it.length == 0) {
                             insertAtOffset(at - first, it.dataType, 0, it.fieldName, it.comment)
@@ -219,12 +219,19 @@ class BaseSplitter(private val registry: DtmRegistry, sink: DiagnosticSink) : Di
 }
 
 /**
- * This base's components by offset, with an own `_fields` run opened into its fields. A deriving class can lay the
- * base in fewer bytes than its struct, reusing its tail padding, so a run that ends in that padding crosses the edge.
+ * This base's components in [range], by offset, with an own `_fields` run that crosses its edge opened into its fields.
+ * A deriving class can lay the base in fewer bytes than its struct, reusing its tail padding, so a run that ends in
+ * that padding crosses the edge.
  */
-private fun Structure.parts(): List<Pair<Int, DataTypeComponent>> = definedComponents.flatMap { c ->
-    (c.dataType as? Structure)?.takeIf { isOwnFields(c) }?.definedComponents?.map { c.offset + it.offset to it }
-        ?: listOf(c.offset to c)
+private fun Structure.partsIn(range: IntRange): List<Pair<Int, DataTypeComponent>> = definedComponents.flatMap { c ->
+    when {
+        range.holds(c) -> listOf(c.offset to c)
+
+        isOwnFields(c) -> (c.dataType as Structure).definedComponents.map { c.offset + it.offset to it }
+            .filter { (at, f) -> range.includes(at.withLength(f.length)) }
+
+        else -> emptyList()
+    }
 }
 
 /** How many runs of runs [BaseSplitter] follows back to the base they are cut from. */
