@@ -1,4 +1,4 @@
-package ghistabs.materialize
+package ghicpp
 
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeA
@@ -50,6 +50,19 @@ class VfptrDecisionTest {
             canonicalVfptrFieldName = "{vfptr}",
         )
         action.mustBeA<VfptrAction.AlreadyCanonical>()
+    }
+
+    @Test
+    fun `untyped canonical vfptr - replace action`() {
+        val snapshot =
+            FirstComponentSnapshot(fieldName = "{vfptr}", offsetBytes = 0, isUndefined = false, pointsAtStruct = false)
+        val action = chooseVfptrAction(
+            hasPolymorphicBaseSubobject = false,
+            parserVptrOffsetBytes = 0,
+            componentAtTargetOffset = snapshot,
+            canonicalVfptrFieldName = "{vfptr}",
+        )
+        action mustBe VfptrAction.Replace(0, "{vfptr}")
     }
 
     @Test
