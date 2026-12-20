@@ -123,6 +123,7 @@ class GenericVftableFixtureIntegrationTest : AbstractGhidraHeadlessIntegrationTe
             cls.children
                 .first { it.name == ClassNaming.VFTABLE }.address.subtract(program.imageBase)
         }
+
         val bases = program.readClassRecord().orEmpty().entries
             .filter { (_, e) -> e.bases.isNotEmpty() }
             .associate { (id, e) -> table(id) to e.bases.map { table(it.namespaceId) } }

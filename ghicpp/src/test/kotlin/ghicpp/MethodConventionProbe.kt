@@ -44,11 +44,14 @@ class MethodConventionProbe : AbstractGhidraHeadlessIntegrationTest() {
                 it.isMethod && !it.isExternal &&
                     !it.isThunk
             }
+
             fun Function.frozen() = hasCustomVariableStorage() && parameters.any { it.name == Function.THIS_PARAM_NAME }
             fun Function.fastNoEdx() = callingConventionName == "__fastcall" &&
                 (edx == null || parameters.none { it.register?.baseRegister == edx })
+
             fun Function.autoThis() =
                 parameters.firstOrNull()?.let { it.isAutoParameter && it.name == Function.THIS_PARAM_NAME } == true
+
             val placed = methods.filter { it.isPlacedByClassPass() }
             val out = File("build/test-output/method-conventions/${file.name}.txt")
             out.parentFile.mkdirs()
