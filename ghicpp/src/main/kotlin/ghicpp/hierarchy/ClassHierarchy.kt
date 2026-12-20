@@ -505,9 +505,13 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 stated[m.name to m.parameters]?.takeIf { m.attrs?.access == null }?.let { m.copy(attrs = it.attrs) }
                     ?: m
             }
+            val constructionTables = ns.constructionVtables(construction).flatMap { table ->
+                table.children.filter { it.symbolType == SymbolType.LABEL && it.labelKind() != MemberKind.LABEL }
+                    .map { Member("${table.name}::${it.name}", it.address, it.labelKind(), symbolId = it.id) }
+            }
             val overloaded = filled.filter { it.parameters != null }.groupingBy { it.name }.eachCount()
                 .filterValues { it > 1 }.keys
-            return filled.map { if (it.name in overloaded) it.copy(isOverloaded = true) else it }
+            return (filled.map { if (it.name in overloaded) it.copy(isOverloaded = true) else it } + constructionTables)
                 .sortedWith(memberOrder(ns.name))
         }
 

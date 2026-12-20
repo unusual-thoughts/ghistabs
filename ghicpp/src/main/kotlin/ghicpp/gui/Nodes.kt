@@ -7,6 +7,7 @@ import generic.theme.GColor
 import generic.theme.GIcon
 import ghicpp.Access
 import ghicpp.ClassNaming
+import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.MemberAttrs
 import ghicpp.VirtKind
 import ghicpp.gui.Hues.*
@@ -393,7 +394,9 @@ private fun byKind(
 ): List<GTreeNode> {
     val rtti = members.filter { it.isRtti }
     val rest = members.filter { it.kind >= MemberKind.FUNCTION }.sortedBy { it.kind == MemberKind.LABEL }
-    return members.filter { it.kind == MemberKind.VFTABLE }.sortedBy { vftableRank(it.name) }.map(::MemberNode) +
+    return members.filter {
+        it.kind == MemberKind.VFTABLE && !it.isRtti
+    }.sortedBy { vftableRank(it.name) }.map(::MemberNode) +
         listOfNotNull(rtti.takeIf { it.isNotEmpty() }?.let { RttiNode(it.map(::MemberNode)) }) +
         withInherited(rest, inherited, unfilled)
 }
@@ -405,8 +408,9 @@ private fun vftableRank(name: String) = when {
     else -> 1
 }
 
-/** A whole vtable, a VTT or an RTTI object ([RttiNode]). */
-private val Member.isRtti get() = kind == MemberKind.VTABLE || kind == MemberKind.VTT || kind == MemberKind.RTTI
+/** A whole vtable, a VTT, an RTTI object or a construction vtable's table ([RttiNode]). */
+private val Member.isRtti get() =
+    kind == MemberKind.VTABLE || kind == MemberKind.VTT || kind == MemberKind.RTTI || CONSTRUCTION_INFIX in name
 
 /** The class whose members [this] is among, above any group holding it. */
 val GTreeNode.listingClass: ClassNode? get() =
