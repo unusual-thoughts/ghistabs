@@ -926,8 +926,8 @@
             "max": 472
         },
         "vftable-pure-slot-typed": {
-            "min": 407,
-            "max": 410
+            "min": 440,
+            "max": 443
         },
         "vtable-applied": {
             "min": 98,
