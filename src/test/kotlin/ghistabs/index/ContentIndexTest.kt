@@ -18,7 +18,7 @@ open class TestContentIndex(val asts: Map<GlobalTypeId, Type>) :
     ContentIndex(),
     DiagnosticSink by DummySink {
     override fun byId(id: GlobalTypeId): Type? = asts[id]
-    override fun byXRef(xref: TypeDecl.XRef<GlobalTypeId>): Type? = null
+    override val byXRef = { _: TypeDecl.XRef<GlobalTypeId> -> null as Type? }
 }
 
 /**
@@ -300,8 +300,9 @@ class ContentIndexTest {
 
         val store = mapOf(id97 to forwardAlias, id98 to ioFileAst, intId to intAst)
         val o = object : TestContentIndex(store) {
-            override fun byXRef(xref: TypeDecl.XRef<GlobalTypeId>): Type? =
+            override val byXRef = { xref: TypeDecl.XRef<GlobalTypeId> ->
                 store.values.firstOrNull { it.name == xref.tagName }
+            }
         }
 
         // Ref(97) must hash to the same value as the actual struct body

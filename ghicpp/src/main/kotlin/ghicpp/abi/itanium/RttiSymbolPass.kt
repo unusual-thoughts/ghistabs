@@ -52,9 +52,8 @@ class RttiSymbolPass(
 
     /** Every class typeinfo in the data blocks, labelled or not. */
     private val typeinfos: List<TypeInfoRecord> by lazy {
-        val names = MemoNull(::className)
         sitesByTarget.flatMap { (target, sites) ->
-            val name = names(target) ?: return@flatMap emptyList()
+            val name = className(target) ?: return@flatMap emptyList()
             sites.mapNotNull { site -> site.plusWords(-1)?.takeIf { it.pointsToDataOrImport() } }
                 .map { typeinfo -> TypeInfoRecord(typeinfo, target, name) }
         }.filter { Demangler.of(Itanium.TYPEINFO_PREFIX + it.name) != null }
@@ -69,8 +68,9 @@ class RttiSymbolPass(
     }
 
     /** The NUL-terminated class name at [addr], or null if what is there can't be one. */
-    private fun className(addr: Address): String? =
+    private val className = MemoNull { addr: Address ->
         program.cStringAt(addr, 0..MAX_TYPE_NAME)?.takeIf(Itanium.CLASS_TYPE_NAME::matches)
+    }
 
     /** A class typeinfo at [address], whose `__type_name` is the [name] at [nameAddress]. */
     private data class TypeInfoRecord(val address: Address, val nameAddress: Address, val name: String)
