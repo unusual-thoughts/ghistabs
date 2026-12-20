@@ -1,7 +1,7 @@
 package ghicpp.analyzers
 
-import ghicpp.recover.VtableSweepPass
-import ghicpp.recover.VtableSweepPass.Companion.isVtablesSwept
+import ghicpp.recover.GccVftableLayoutPass
+import ghicpp.recover.GccVftableLayoutPass.Companion.isVtablesSwept
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
 import ghidra.app.services.AnalyzerType
@@ -42,7 +42,7 @@ import ghidrakt.diagnose.report
  * knows them by their labels). Its priority puts it after the debug-info importer, and it does nothing on a
  * program already swept ([isVtablesSwept]) until an import claims tables and clears that.
  */
-class VtableSweepAnalyzer :
+class GccVftableLayoutAnalyzer :
     AbstractAnalyzer(
         NAME,
         "Lay a typed <Class>_vftable at every gcc C++ vtable symbol: Itanium `_ZTV…` (gcc 3 and later) " +
@@ -70,7 +70,7 @@ class VtableSweepAnalyzer :
         // The log only, at INFO and up: no bookmarks. Every table laid would get an Analysis one, and its
         // label and struct already mark it; what goes wrong (an empty table) is a WARN, so it is logged.
         val sink = AnalysisProbe.sinkFor(program, MessageLogSink(log, originator = NAME))
-        val laid = VtableSweepPass(DtmRegistry(program.dataTypeManager), program, sink).run(monitor)
+        val laid = GccVftableLayoutPass(DtmRegistry(program.dataTypeManager), program, sink).run(monitor)
         if (laid > 0) report("laid $laid vtable(s)")
         return true
     }

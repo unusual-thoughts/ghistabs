@@ -24,15 +24,15 @@ import ghidrakt.options.set
 
 /**
  * Lays the vtables no class claimed ([isVtableClaimed]), Itanium's and gcc 2.x's, typed off the functions
- * their slots point at, through a [VtableBuilder]. Needs only symbols and memory, so
- * [ghicpp.analyzers.VtableSweepAnalyzer] sweeps with or without debug info.
+ * their slots point at, through a [VftableBuilder]. Needs only symbols and memory, so
+ * [ghicpp.analyzers.GccVftableLayoutAnalyzer] sweeps with or without debug info.
  */
-class VtableSweepPass(
+class GccVftableLayoutPass(
     private val registry: DtmRegistry,
     private val program: Program,
     sink: DiagnosticSink = DummySink,
 ) : DiagnosticSink by sink {
-    private val builder = VtableBuilder(registry, program, sink)
+    private val builder = VftableBuilder(registry, program, sink)
     private val symtab = program.symbolTable
     private val dtm = program.dataTypeManager
 

@@ -1,7 +1,7 @@
 package ghistabs.importer
 
 import ghicpp.hierarchy.typeAndCommentSlots
-import ghicpp.recover.VtableSweepPass.Companion.markVtablesSwept
+import ghicpp.recover.GccVftableLayoutPass.Companion.markVtablesSwept
 import ghidrakt.*
 import ghistabs.harvest.Harvest
 import ghistabs.harvest.Harvester

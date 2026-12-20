@@ -1,9 +1,9 @@
 package ghistabs.integration
 
 import ghicpp.ClassNaming
-import ghicpp.analyzers.VtableSweepAnalyzer
-import ghicpp.recover.VtableSweepPass
-import ghicpp.recover.VtableSweepPass.Companion.isVtablesSwept
+import ghicpp.analyzers.GccVftableLayoutAnalyzer
+import ghicpp.recover.GccVftableLayoutPass
+import ghicpp.recover.GccVftableLayoutPass.Companion.isVtablesSwept
 import ghidra.app.util.NamespaceUtils
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.database.ProgramBuilder
@@ -26,14 +26,14 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
- * [VtableSweepAnalyzer] over one hand-built Itanium record, `_ZTV3Foo` = `{0, &_ZTI3Foo, Foo::a,
+ * [GccVftableLayoutAnalyzer] over one hand-built Itanium record, `_ZTV3Foo` = `{0, &_ZTI3Foo, Foo::a,
  * Foo::b}`, with no stabs to describe `Foo`: the symbols alone must give it a two-slot
  * `Foo_vftable` at the address point. With stab sections present it must leave the table to the
  * stabs import, and it must not sweep a program twice. A scoped class's tables go where Ghidra's class
  * scripts read its namespace back from.
  */
 @Tag("integration")
-class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class GccVftableLayoutAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 
@@ -70,12 +70,12 @@ class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
         dataTypeManager.getDataType(ClassNaming.vftableCategory(listOf("Foo")), "Foo_vftable") as? Structure
 
     private fun runAnalyzer() = program.runTransaction("vtable-sweep") {
-        VtableSweepAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
+        GccVftableLayoutAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
     }
 
     @Test
     fun laysAVtableFromSymbolsAlone() {
-        val analyzer = VtableSweepAnalyzer()
+        val analyzer = GccVftableLayoutAnalyzer()
         analyzer.must("a program with no stabs must be analyzable") { canAnalyze(program) }
         runAnalyzer().mustBe(true)
 
@@ -119,11 +119,11 @@ class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     fun leavesAWindowsProgramAlone() {
         val msvc = ProgramBuilder("msvc", ProgramBuilder._X86, "windows", this)
         try {
-            VtableSweepAnalyzer().mustNot("a windows program must not be analyzable") { canAnalyze(msvc.program) }
+            GccVftableLayoutAnalyzer().mustNot("a windows program must not be analyzable") { canAnalyze(msvc.program) }
         } finally {
             msvc.dispose()
         }
-        VtableSweepAnalyzer().must("a gcc program must be analyzable") { canAnalyze(program) }
+        GccVftableLayoutAnalyzer().must("a gcc program must be analyzable") { canAnalyze(program) }
     }
 
     /**
@@ -229,7 +229,7 @@ class VtableSweepAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     fun leavesAnImportedVtable() {
         builder.createLabel(hex(externalBlock()), "_ZTVN10__cxxabiv117__class_type_infoE")
         val sink = CountingSink()
-        val sweeper = VtableSweepPass(DtmRegistry(program.dataTypeManager), program, sink)
+        val sweeper = GccVftableLayoutPass(DtmRegistry(program.dataTypeManager), program, sink)
         program.runTransaction("sweep") { sweeper.run(TaskMonitor.DUMMY) }.mustBe(1)
         sink.counts["vtable-swept-empty"].mustBe(null, "swept the import")
     }

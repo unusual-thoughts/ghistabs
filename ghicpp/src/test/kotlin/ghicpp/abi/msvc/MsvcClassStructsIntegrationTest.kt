@@ -3,7 +3,7 @@ package ghicpp.abi.msvc
 import ghicpp.ClassDecl
 import ghicpp.ClassStructsFixtureTest
 import ghicpp.abi.slots
-import ghicpp.analyzers.MsvcClassAnalyzer
+import ghicpp.analyzers.MsvcRttiAnalyzer
 import ghicpp.hierarchy.*
 import ghicpp.qualifiedName
 import ghidra.app.util.importer.MessageLog
@@ -198,7 +198,7 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
             it.name.startsWith("vfun") && it.callingConventionName == "__thiscall" && it.parameterCount == 1
         }
         program.runTransaction { vfun.setCallingConvention("__fastcall") }
-        program.runTransaction { MsvcClassAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog()) }
+        program.runTransaction { MsvcRttiAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog()) }
         vfun.callingConventionName mustBe "__thiscall"
     }
 

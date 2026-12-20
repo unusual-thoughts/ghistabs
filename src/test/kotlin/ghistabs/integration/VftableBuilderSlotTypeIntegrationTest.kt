@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
  * `/std`, where Ghidra's own lookup goes.
  */
 @Tag("integration")
-class VtableBuilderSlotTypeIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class VftableBuilderSlotTypeIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private val builder = ProgramBuilder("test", ProgramBuilder._X86)
 
     @AfterEach

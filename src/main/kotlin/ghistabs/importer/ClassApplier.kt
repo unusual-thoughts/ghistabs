@@ -6,7 +6,7 @@ import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
 import ghicpp.abi.*
 import ghicpp.abi.itanium.prefixWords
-import ghicpp.recover.VtableSweepPass
+import ghicpp.recover.GccVftableLayoutPass
 import ghidra.app.util.NamespaceUtils
 import ghidra.app.util.demangler.DemangledFunction
 import ghidra.program.database.data.DataTypeUtilities
@@ -61,7 +61,7 @@ class ClassApplier(
     private val replacer by lazy { DemanglerReplacer(program, registry, monitor, sink) }
 
     /** Lays the vtables and slots, typing a slot parameter as the stabs did where they made its type. */
-    internal val vtables = VtableBuilder(registry, program, sink) { replacer.parameterType(it) }
+    internal val vtables = VftableBuilder(registry, program, sink) { replacer.parameterType(it) }
 
     companion object {
         private val source = SourceType.IMPORTED
@@ -180,7 +180,7 @@ class ClassApplier(
      * materializeAll already collapsed by name, and iterating canonical groups builds each class
      * once, off the most-detailed body. Returns the number of classes built.
      *
-     * The vtables of classes no stab describes are left to [VtableSweepPass],
+     * The vtables of classes no stab describes are left to [GccVftableLayoutPass],
      * the sweep, which knows the ones laid here by their `vftable` labels.
      */
     fun applyAll(): Int {

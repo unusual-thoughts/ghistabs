@@ -2,8 +2,8 @@ package ghistabs.integration
 
 import ghicpp.ClassNaming
 import ghicpp.abi.itanium.Itanium
-import ghicpp.analyzers.RttiSymbolAnalyzer
-import ghicpp.recover.VtableSweepPass
+import ghicpp.analyzers.ItaniumLabelAnalyzer
+import ghicpp.recover.GccVftableLayoutPass
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.CommentType
 import ghidra.program.model.symbol.SourceType
@@ -29,7 +29,7 @@ import java.util.stream.Stream
  * offset ahead of its `offset_to_top` and with three construction vtables carrying `Sd`'s typeinfo too.
  */
 @Tag("integration")
-class RttiSymbolAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class ItaniumLabelAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private lateinit var loaded: LoadedProgram
     private val program get() = loaded.program
 
@@ -56,7 +56,7 @@ class RttiSymbolAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
         loaded = loadProgram(File("src/test/resources/binaries/$fixture"))
         if (analyzer) {
             program.runTransaction("rtti-symbols") {
-                RttiSymbolAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
+                ItaniumLabelAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
             }
         } else {
             program.defaultContext().importAndAnalyze()
@@ -85,7 +85,7 @@ class RttiSymbolAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
             val program = loaded.program
             if (analyze) {
                 program.runTransaction("rtti-symbols") {
-                    RttiSymbolAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
+                    ItaniumLabelAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
                 }
             }
             program.symbolTable.getAllSymbols(false)
@@ -111,7 +111,7 @@ class RttiSymbolAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
         loaded = loadProgram(File("src/test/resources/binaries/${stripped.replace("_stripped", "")}"))
         program.runTransaction("sweep") {
             val registry = DtmRegistry(program.dataTypeManager)
-            VtableSweepPass(registry, program, DummySink).run(TaskMonitor.DUMMY)
+            GccVftableLayoutPass(registry, program, DummySink).run(TaskMonitor.DUMMY)
         }
         val ptr = program.defaultPointerSize
         val vtts = program.symbolTable.getAllSymbols(false).filter { it.name.substringAfter("_ZT", "").startsWith("T") }
