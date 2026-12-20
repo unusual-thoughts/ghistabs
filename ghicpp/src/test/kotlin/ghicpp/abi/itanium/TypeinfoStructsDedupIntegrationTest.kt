@@ -28,7 +28,7 @@ class TypeinfoStructsDedupIntegrationTest : AbstractGhidraHeadlessIntegrationTes
                 val registry = DtmRegistry(dtm)
                 // Both the plain (PointerTypedef) and Si (nested ClassTypeInfoStructure*) layouts,
                 // each applied at several distinct addresses — the COMDAT-duplication pattern — and
-                // resolved afresh each time, by a fresh registry, as TypeinfoLayoutAnalyzer runs do.
+                // resolved afresh each time, by a fresh registry, as ItaniumLayoutAnalyzer runs do.
                 for ((slot, name) in listOf(Itanium.CLASS_TYPE_INFO_PSEUDO, Itanium.SI_CLASS_TYPE_INFO_PSEUDO)
                     .withIndex()) {
                     repeat(5) { i ->

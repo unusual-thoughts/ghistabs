@@ -27,13 +27,13 @@ import ghidrakt.options.analyzerOptions
 import ghidrakt.options.register
 
 /**
- * Class records and virtual members off the Itanium RTTI ([ItaniumRttiParser]), what [MsvcClassAnalyzer] does
- * for MSVC: on a gcc 3+ binary with no debug info, a stripped one included once [RttiSymbolAnalyzer] has put
+ * Class records and virtual members off the Itanium RTTI ([ItaniumRttiParser]), what [MsvcRttiAnalyzer] does
+ * for MSVC: on a gcc 3+ binary with no debug info, a stripped one included once [ItaniumLabelAnalyzer] has put
  * its RTTI labels back. A binary another [ClassRecordSource] describes gets its classes from it.
  *
- * After [VtableSweepAnalyzer], whose `vtable` labels it reads.
+ * After [GccVftableLayoutAnalyzer], whose `vtable` labels it reads.
  */
-class ItaniumClassAnalyzer :
+class ItaniumRttiAnalyzer :
     AbstractAnalyzer(
         NAME,
         "Record each class's bases from its Itanium typeinfo, and move each virtual function into the class " +

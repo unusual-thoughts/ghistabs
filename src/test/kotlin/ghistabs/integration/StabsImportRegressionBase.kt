@@ -1681,7 +1681,7 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
         ) { this < 25 }
     }
 
-    /** Every fixture is gcc's, so [VtableSweepAnalyzer] has to take it: MinGW and Cygwin PEs included. */
+    /** Every fixture is gcc's, so [GccVftableLayoutAnalyzer] has to take it: MinGW and Cygwin PEs included. */
     @Test
     fun gccVftableAnalyzerTakesTheFixture() {
         GnuDemangler().must("${program.executableFormat} (${program.compilerSpec.compilerSpecID}) not read as gcc") {

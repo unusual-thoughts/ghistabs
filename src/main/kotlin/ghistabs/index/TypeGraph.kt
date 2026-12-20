@@ -96,14 +96,6 @@ class TypeGraph(private val harvest: Harvest, sink: DiagnosticSink = DummySink) 
         (resolveAgg(decl)?.let { hasVirtualBase(it) } == true).also { virtualBaseAnswers[decl] = it }
     }
 
-    // Pre-warm with empty `visited` so collision classification isn't biased by traversal order.
-    // Must stay below definitionsByTag/definitionsByTemplateLeaf: contentHash resolves xrefs through them, and a `by
-    // lazy` delegate field is only assigned when construction reaches its declaration — an init block
-    // placed above them reads a still-null delegate (NPE, silently swallowed under CONCURRENT analysis).
-    init {
-        for ((id, _, body) in typeAsts.values) contentCache[id] = content(body)
-    }
-
     override fun byId(id: GlobalTypeId): Type? = typeAsts[id]
 
     /**
@@ -148,6 +140,16 @@ class TypeGraph(private val harvest: Harvest, sink: DiagnosticSink = DummySink) 
         }
         debug("unresolved-xref", "${xref.tagName} [${xref.kind}] ${xrefDiagnosis(xref)}")
         null
+    }
+
+    fun byXRef(ast: Type): Type? = (ast.body as? TypeDecl.XRef)?.let(byXRef)
+
+    // Pre-warm with empty `visited` so collision classification isn't biased by traversal order.
+    // Must stay below byXRef: contentHash resolves xrefs through them, and a `by lazy` delegate field
+    // is only assigned when construction reaches its declaration — an init block
+    // placed above them reads a still-null delegate (NPE, silently swallowed under CONCURRENT analysis).
+    init {
+        for ((id, _, body) in typeAsts.values) contentCache[id] = content(body)
     }
 
     /** One-line snapshot of harvest contents under [xref]'s exact tag and base tag. */

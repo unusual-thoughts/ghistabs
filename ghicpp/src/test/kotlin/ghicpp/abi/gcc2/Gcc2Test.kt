@@ -51,7 +51,7 @@ class Gcc2Test {
     }
 
     /**
-     * The distinction the sweep turns on: a second marker names a *base's* secondary table inside
+     * The distinction the layout turns on: a second marker names a *base's* secondary table inside
      * the first class, which is a different object from that class's own and from the base's own.
      */
     @Test

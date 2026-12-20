@@ -41,6 +41,7 @@ data class VirtualSlot(val table: Address, val label: String, val index: Int) : 
 
     override fun toString() = "slot $index" + name?.let { " of $it" }.orEmpty()
 }
+
 private val SlotTable.slots get() = pfns.indices.map { VirtualSlot(address, label, it) }
 
 /** How many functions and slot fields a rename changed, and what kept its old name, and why. */
@@ -211,6 +212,18 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     }
 
     /**
+     * Renames the virtual slot [this] is one of to [newName], as [Function.rename] does from a function holding it.
+     * A slot no table fills with a function, such as a pure virtual no class overrides, has only its fields renamed.
+     */
+    fun VirtualSlot.rename(newName: String): SlotRenames {
+        val root = root()
+        val slots = allSlots.filter { it.root() == root }
+        slots.firstNotNullOfOrNull { it.target() }?.let { return it.rename(newName) }
+        val skipped = mutableListOf<String>()
+        return SlotRenames(0, slots.count { it.nameSlot(newName, skipped) }, skipped)
+    }
+
+    /**
      * The slots whose field is [struct]'s at [offset], in every table laid with [struct]: the slot a call the
      * decompiler shows through `vptr->field` goes through.
      */
@@ -355,7 +368,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
 
     /**
      * Whether [this] holds its ABI's pure virtual stub, typed as the stub is, taking nothing
-     * ([ghicpp.abi.VtableBuilder.addSlot]), or as [typePureSlots] typed it before: the debug info gives a pure
+     * ([ghicpp.abi.VftableBuilder.addSlot]), or as [typePureSlots] typed it before: the debug info gives a pure
      * virtual they declare its `this`.
      */
     private fun VirtualSlot.holdsStub(): Boolean {
@@ -487,7 +500,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     /**
      * Opens the comment of each slot of these classes' vftables with the base that first declares it
      * ([introducedBy]): `declared by Shape`. The rest is what the comment said: the address it was laid pointing
-     * at ([ghicpp.abi.VtableBuilder.addSlot]), how [typePureSlots] typed it, or why it is null ([nameNullSlots]).
+     * at ([ghicpp.abi.VftableBuilder.addSlot]), how [typePureSlots] typed it, or why it is null ([nameNullSlots]).
      * A slot laid pointing at a pure or a deleted virtual's stub says so in place of the address. A slot its own
      * table's class declares names no class. A comment written otherwise, by hand or by the debug info, stays.
      * How many comments it changed.
@@ -624,7 +637,7 @@ private val DataTypeComponent.definition get() = (dataType as? Pointer)?.dataTyp
 
 /**
  * Names and types each slot holding one of [funcs] that is still as it was laid, its comment the address it
- * points at ([ghicpp.abi.VtableBuilder.addSlot]), after its function as it is now. The field and its definition
+ * points at ([ghicpp.abi.VftableBuilder.addSlot]), after its function as it is now. The field and its definition
  * take the function's name, and the definition its signature, so a table laid before a pass named the functions
  * and moved them into their classes reads as the pass left it. A slot typed otherwise, by hand or off an
  * override, stays. The definitions are renamed together, last. How many fields it changed.

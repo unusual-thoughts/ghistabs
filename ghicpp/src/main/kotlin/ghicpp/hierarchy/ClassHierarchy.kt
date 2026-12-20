@@ -33,7 +33,7 @@ import kotlinx.serialization.UseSerializers
  * exact down to virtuality and access, gcc 2.x included; and, for a class the debug info never described,
  * its Itanium typeinfo, when the program has one. Bases set by hand in the window
  * ([ghicpp.ClassHierarchyRecords.EDITS]) stand over both. Every other class namespace (the
- * vtable sweep's, the demangler's, DWARF's) is still listed, as a root.
+ * vftable layout pass's, the demangler's, DWARF's) is still listed, as a root.
  *
  * Plain data, so it serializes: classes name each other by namespace id ([get] resolves one), and the
  * program's objects are kept as what finds them again, an address's text and a datatype id.
@@ -73,10 +73,10 @@ data class ClassHierarchy(val classes: List<ClassView>) {
              */
             val INFERRED = Origin("inference", SourceType.ANALYSIS)
 
-            /** Laid by the vtable sweep, bases read off its `_ZTI` typeinfo. */
+            /** Laid by the vftable layout pass, bases read off its `_ZTI` typeinfo. */
             val SWEPT_RTTI = Origin("typeinfo", SourceType.IMPORTED)
 
-            /** Laid by the vtable sweep with no typeinfo to read: bases unknown. */
+            /** Laid by the vftable layout pass with no typeinfo to read: bases unknown. */
             val SWEPT = Origin("a vtable", SourceType.DEFAULT)
 
             /** A class namespace and nothing else (the demangler's, DWARF's): bases unknown. */
@@ -516,7 +516,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         }
 
         /**
-         * With no signature yet (a swept class's functions, before the demangler analyzer applied one),
+         * With no signature yet (a laid class's functions, before the demangler analyzer applied one),
          * the parameters its mangled name declares, off the linkage label beside it.
          */
         val Function.params: String get() = (

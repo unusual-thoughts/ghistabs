@@ -24,12 +24,13 @@ import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
 
 /**
- * Lays vtables and their slots, typed off the functions the slots point at: the toolkit a debug-info import,
- * the class pass ([ghicpp.recover.ClassStructFiller]) and the sweep ([ghicpp.recover.VtableSweepPass]) share.
+ * Lays vftables and their slots, typed off the functions the slots point at: the toolkit a debug-info import,
+ * the class pass ([ghicpp.recover.ClassStructFiller]) and the layout pass ([ghicpp.recover.GccVftableLayoutPass])
+ * share.
  * [importedType] gives a demangled parameter's type as the import made it, before Ghidra's lookup, which misses
  * `std::_Ios_Openmode` filed under no namespace; null for none.
  */
-class VtableBuilder(
+class VftableBuilder(
     internal val registry: DtmRegistry,
     internal val program: Program,
     private val sink: DiagnosticSink = DummySink,

@@ -288,12 +288,12 @@ abstract class ScorecardFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
             .split(',').map(String::trim).filter(String::isNotEmpty).let { it.isEmpty() || subject in it }
 
         private val OUR_RTTI_ANALYZERS = setOf(
-            ItaniumClassAnalyzer.NAME,
-            MsvcClassAnalyzer.NAME,
-            RttiSymbolAnalyzer.NAME,
-            TypeinfoLayoutAnalyzer.NAME,
-            VirtualBaseAnalyzer.NAME,
-            VtableSweepAnalyzer.NAME,
+            ItaniumRttiAnalyzer.NAME,
+            MsvcRttiAnalyzer.NAME,
+            ItaniumLabelAnalyzer.NAME,
+            ItaniumLayoutAnalyzer.NAME,
+            ItaniumVirtualBaseAnalyzer.NAME,
+            GccVftableLayoutAnalyzer.NAME,
         )
     }
 }

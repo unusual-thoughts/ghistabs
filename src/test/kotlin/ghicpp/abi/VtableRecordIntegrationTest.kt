@@ -102,7 +102,7 @@ class VtableRecordIntegrationTest : FeatureFixtureTest() {
     /**
      * `Right` virtually inherits `Base`, so building a `Diamond` runs Right's constructor under a
      * construction vtable, `_ZTC7Diamond8_5Right`: Base's vbase offset as it stands from Right's subobject,
-     * `offset_to_top` 0, and Right's own typeinfo. The sweep lays its header in `Right-in-Diamond`, under
+     * `offset_to_top` 0, and Right's own typeinfo. The layout pass lays its header in `Right-in-Diamond`, under
      * Ghidra's `construction-vtable` label.
      */
     @ParameterizedTest

@@ -4,7 +4,7 @@ import ghicpp.Access
 import ghicpp.ClassNaming
 import ghicpp.MemberAttrs
 import ghicpp.VirtKind
-import ghicpp.analyzers.VtableSweepAnalyzer
+import ghicpp.analyzers.GccVftableLayoutAnalyzer
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.Origin
 import ghidra.app.util.importer.MessageLog
@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
- * Classes no debug info describes, swept by [VtableSweepAnalyzer], with hand-built Itanium typeinfo:
+ * Classes no debug info describes, laid by [GccVftableLayoutAnalyzer], with hand-built Itanium typeinfo:
  *
  * ```
  * struct Foo { virtual void f() = 0; };                // __class_type_info
@@ -38,7 +38,7 @@ import org.junit.jupiter.api.Test
  * ```
  */
 @Tag("integration")
-class SweptClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class LaidClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 
@@ -47,7 +47,7 @@ class SweptClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest
 
     @BeforeEach
     fun setUp() {
-        builder = ProgramBuilder("swept-hierarchy", ProgramBuilder._X86, "gcc", this)
+        builder = ProgramBuilder("laid-hierarchy", ProgramBuilder._X86, "gcc", this)
         builder.setExecute(builder.createMemory(".text", "0x402000", 0x100), true)
         builder.createEmptyFunction("__cxa_pure_virtual", "0x402000", 1, VoidDataType.dataType)
         builder.createEmptyFunction("_ZN3Bar1fEv", "0x402010", 1, VoidDataType.dataType)
@@ -91,9 +91,9 @@ class SweptClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     fun tearDown() = builder.dispose()
 
     @Test
-    fun `a swept class takes its bases from its typeinfo`() {
-        program.runTransaction("sweep") {
-            VtableSweepAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
+    fun `a laid class takes its bases from its typeinfo`() {
+        program.runTransaction("layout") {
+            GccVftableLayoutAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
             program.symbolTable.createClass(program.globalNamespace, "Plain", SourceType.IMPORTED)
         }
         val hierarchy = ClassHierarchy.of(program)
@@ -145,9 +145,9 @@ class SweptClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     }
 
     @Test
-    fun `a swept member's attributes are what its mangled name and vtables show, access unknown`() {
-        program.runTransaction("sweep") {
-            VtableSweepAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
+    fun `a laid member's attributes are what its mangled name and vtables show, access unknown`() {
+        program.runTransaction("layout") {
+            GccVftableLayoutAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
             // As the demangler analyzer leaves them: filed under Qux, the mangled label beside each.
             val qux = program.symbolTable.getClassSymbol("Qux", program.globalNamespace).`object` as Namespace
             for ((at, mangled) in listOf(
@@ -171,7 +171,7 @@ class SweptClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest
     @Test
     fun `an imported class's namespace folds into the program's own, and stands alone without one`() {
         program.runTransaction("import") {
-            VtableSweepAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
+            GccVftableLayoutAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
             val symtab = program.symbolTable
             program.externalManager.setExternalPath("LIBQUX.SO", null, false)
             val lib = symtab.getLibrarySymbol("LIBQUX.SO").`object` as Namespace

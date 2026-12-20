@@ -32,9 +32,8 @@ private val ROOT_ICON: Icon = GIcon("icon.plugin.symboltree.node.category.classe
 /**
  * The program's classes, filed by namespace, with their members of the [memberKinds] shown, and with
  * [showInherited] the slots their vftables fill with a base's function among them, and with [showUnfilled] those
- * no function fills. A class's virtual
- * functions go under the vftable that holds them, by the base that first declares each slot
- * ([VftableNode], [BaseSlotsNode]). [inverted],
+ * no function fills. A class's virtual functions go under the vftable that holds them, by the base that first
+ * declares each slot ([VftableNode], [BaseSlotsNode]). [inverted],
  * files only the basal classes, each expanding into the classes derived from it: a class with several
  * bases shows under each, and a virtual derivation is marked on the derived class.
  */
@@ -336,20 +335,6 @@ class InheritedSlotNode(val inherited: InheritedSlot) : GTreeNode() {
 }
 
 /**
- * A vftable of the class above it, its label's [member] (one made up from the slots when the class has no
- * label at the table), holding the class's virtual functions and inherited slots in slot order. A slot
- * that a base first declares goes under that base's [BaseSlotsNode], however far up the base is. The
- * class's own new slots stay directly under the table.
- */
-class VftableNode(member: Member, slots: List<GTreeNode>) : MemberNode(member) {
-    init {
-        setChildren(slots)
-    }
-
-    override fun isLeaf() = false
-}
-
-/**
  * A slot of the class's vftable that holds no function ([UnfilledSlot]): a pure or a deleted virtual, or a null
  * slot. It shows as a virtual function struck through, so that it can be renamed like one.
  */
@@ -370,23 +355,17 @@ class UnfilledSlotNode(val unfilled: UnfilledSlot) : GTreeNode() {
 }
 
 /**
- * [members] with [inherited] and [unfilled] among them by slot: each before the first function that has no slot
- * or a later one, so the virtual functions read as the vftable lays them.
+ * A vftable of the class above it, its label's [member] (one made up from the slots when the class has no
+ * label at the table), holding the class's virtual functions, and its inherited and unfilled slots, in slot
+ * order. A slot that a base first declares goes under that base's [BaseSlotsNode], however far up the base
+ * is. The class's own new slots stay directly under the table.
  */
-private fun withInherited(
-    members: List<Member>,
-    inherited: List<InheritedSlot>,
-    unfilled: List<UnfilledSlot>,
-): List<GTreeNode> {
-    val nodes = members.map(::MemberNode)
-    val slots = inherited.map { it.slot to InheritedSlotNode(it) } + unfilled.map { it.slot to UnfilledSlotNode(it) }
-    if (slots.isEmpty()) return nodes
-    fun before(s: VirtualSlot) = members.indexOfFirst {
-        it.kind >= MemberKind.FUNCTION && (it.slot == null || it.slot > s)
-    }.let { if (it < 0) members.size else it }
-    val placed = nodes.mapIndexed { i, n -> i * 2 + 1 to n } +
-        slots.sortedBy { it.first }.map { (s, n) -> before(s) * 2 to n }
-    return placed.sortedBy { it.first }.map { it.second }
+class VftableNode(member: Member, slots: List<GTreeNode>) : MemberNode(member) {
+    init {
+        setChildren(slots)
+    }
+
+    override fun isLeaf() = false
 }
 
 /**
@@ -431,7 +410,7 @@ class BaseSlotsNode(val path: List<String>, val entry: Address?, slots: List<GTr
 private class Slotted(val node: GTreeNode, val slot: VirtualSlot, val entry: Address?, val base: List<String>?)
 
 /**
- * [members], with each slotted function and each of [inherited] under the [VftableNode] of its table, in
+ * [members], with each slotted function and each of [inherited] and [unfilled] under the [VftableNode] of its table, in
  * this order: the primary vftable, the secondary ones, the internal ones, the RTTI ([RttiNode]),
  * then the functions no vftable holds and the labels.
  */

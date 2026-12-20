@@ -13,6 +13,7 @@ import ghicpp.recover.ClassPass.Companion.LOCAL_OBJECTS
 import ghicpp.recover.ClassPass.Companion.MEMBER_OBJECTS
 import ghicpp.recover.ClassPass.Companion.METHOD_SIZES
 import ghicpp.recover.GenericVftableFinder
+import ghicpp.recover.MemberObjectPass
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
 import ghidra.app.services.AnalyzerType
@@ -91,7 +92,7 @@ class GenericVftableAnalyzer :
     }
 
     companion object {
-        const val NAME = "Vftables from pointer tables"
+        const val NAME = "Vftables and classes from pointer tables"
 
         /** A virtual function no class has ([unattachedVirtuals]): its introducing class's bases went unrecovered. */
         const val UNATTACHED = "vfunction-unattached"

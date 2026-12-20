@@ -9,8 +9,8 @@ import ghicpp.ClassHierarchyRecords.Companion.areClassesRecorded
 import ghicpp.ClassNaming
 import ghicpp.ClassRecordSource
 import ghicpp.abi.msvc.Msvc
-import ghicpp.analyzers.ItaniumClassAnalyzer
-import ghicpp.analyzers.MsvcClassAnalyzer
+import ghicpp.analyzers.ItaniumRttiAnalyzer
+import ghicpp.analyzers.MsvcRttiAnalyzer
 import ghicpp.hierarchy.BaseEdit
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
@@ -371,10 +371,10 @@ private fun Program.staleNote(): String? = if (areClassesRecorded()) {
 } else {
     ClassRecordSource.hintFor(this) ?: when {
         symbolTable.getSymbols(Msvc.CLASS_HIERARCHY_DESCRIPTOR).hasNext() ->
-            "no class record: Analysis > One Shot > ${MsvcClassAnalyzer.NAME} to add it"
+            "no class record: Analysis > One Shot > ${MsvcRttiAnalyzer.NAME} to add it"
 
         symbolTable.getSymbols(ClassNaming.TYPEINFO).hasNext() ->
-            "no class record: Analysis > One Shot > ${ItaniumClassAnalyzer.NAME} to add it"
+            "no class record: Analysis > One Shot > ${ItaniumRttiAnalyzer.NAME} to add it"
 
         else -> null
     }

@@ -115,7 +115,7 @@ to the SUT — e.g. `ghistabs.importer` holds `DemanglerReplaceCoreTest` (unit) 
 
 A test sits in ghicpp when it needs nothing of ghistabs, and in the root otherwise. The C++ tests that
 import a binary's stabs stay in the root, in their `ghicpp.*` packages: `ClassHierarchyIntegrationTest`,
-`ItaniumClassAnalyzerStabsIntegrationTest`, `Gcc2SecondaryVtableIntegrationTest`,
+`ItaniumRttiAnalyzerStabsIntegrationTest`, `Gcc2SecondaryVtableIntegrationTest`,
 `VtableRecordIntegrationTest`, `TypeinfoReaderIntegrationTest` and `VxTableTagIntegrationTest`.
 
 Run **`./gradlew listTests`** to see every ghistabs test class grouped by tag (it doesn't list ghicpp's), with its test count — the way to
