@@ -50,7 +50,8 @@ class VfptrPlacer(private val registry: DtmRegistry, private val model: VfptrMod
         }
         return when (val action = chooseVfptrAction(polyBase != null, vptrOffset, snapshot, ClassUtils.VFPTR)) {
             is VfptrAction.SkipInheritedFromBase -> {
-                val owner = polyBase?.ownerOfInheritedVptr(structDt) ?: existingComp
+                val owner = (polyBase?.ownerOfInheritedVptr(structDt) ?: existingComp)
+                    ?.takeIf { polyBase == null || it.holdsVfptr() }
                 val split = model == VfptrModel.SPLIT_BASE &&
                     splitter.splitBase(structDt, classPath, targetOffset, owner, vfptr)
                 debug(if (split) "vfptr-split-from-base" else "vfptr-inherited-from-base")
@@ -99,6 +100,13 @@ class VfptrPlacer(private val registry: DtmRegistry, private val model: VfptrMod
     private fun BaseDecl.ownerOfInheritedVptr(structDt: Structure) = offset?.takeUnless { isVirtual }
         ?.let { at -> runCatching { structDt.getComponentAt(at.toInt()) }.getOrNull() }
         ?.takeIf(DataTypeComponent::isBaseField)
+
+    /**
+     * Whether this base subobject holds a vptr to take over. A base polymorphic only through a virtual base holds
+     * none in its non-virtual part: gcc 2.x `iostream`'s vptr is its virtual `ios`'s, and `istream` at +0 holds the
+     * `_vb$` pointer it reaches `ios` through, which a split would overwrite.
+     */
+    private fun DataTypeComponent.holdsVfptr() = (dataType as? Structure)?.vfptrOffset() != null
 
     /** {vfptr} points at the function-pointer array at the vtable's address point, not at the record. */
     private fun ownVfptr(classPath: List<String>) = PointerDataType.getPointer(registry.vftableOf(classPath), dtm)

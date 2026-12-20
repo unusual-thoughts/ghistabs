@@ -155,8 +155,10 @@ class VftableBuilder(
         val names = when {
             count >= 2 -> baseNames(
                 listOfNotNull(primaryVftable?.let { 0L }) + records.indices.map { it + 1L },
+                // A primary with no table in memory names no base: gcc 2.x `iostream`'s only vptr is its virtual
+                // `ios`'s, which its one secondary, `_vt$8iostream$3ios`, is named for.
                 records.mapIndexed { i, (r, _) -> i + 1L to r.first }.plus(
-                    listOfNotNull(classStruct?.primaryBase()?.let { 0L to it }),
+                    listOfNotNull(classStruct?.primaryBase()?.takeIf { primaryAt != null }?.let { 0L to it }),
                 ).toMap(),
             )
 
