@@ -553,7 +553,7 @@ private fun Program.slotFieldAt(pfn: Address): Pair<Structure, DataTypeComponent
  * ([VirtualSlots.commentDeclarers]).
  */
 fun Program.typeAndCommentSlots(sink: DiagnosticSink, monitor: TaskMonitor) {
-    val slots = VirtualSlots(this, ClassHierarchy.of(this, monitor))
+    val slots = VirtualSlots(this, ClassHierarchy.of(this, monitor, members = false))
     val typed = slots.typePureSlots(monitor)
     if (typed > 0) sink.debug("vftable-pure-slot-typed", count = typed.toLong())
     slots.nameNullSlots(monitor)
