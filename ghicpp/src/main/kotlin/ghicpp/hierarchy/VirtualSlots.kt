@@ -224,46 +224,6 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         return namingSlots { SlotRenames(0, slots.count { nameSlot(it, newName, skipped) }, skipped) }
     }
 
-    /**
-     * The slots whose field is [struct]'s at [offset], in every table laid with [struct]: the slot a call the
-     * decompiler shows through `vptr->field` goes through.
-     */
-    fun slotsAt(struct: Structure, offset: Int): List<VirtualSlot> {
-        val dtm = program.dataTypeManager
-        val id = dtm.getID(struct)
-        val ordinal = struct.getComponentContaining(offset)?.ordinal ?: return emptyList()
-        return allSlots.filter { slot ->
-            slot.field()?.let { (laid, f) -> f.ordinal == ordinal && dtm.getID(laid) == id } == true
-        }
-    }
-
-    /**
-     * The functions the slot whose field is [struct]'s at [offset] ([slotsAt]) holds, each once, in the tables laid
-     * with [struct]; where those hold none, empty or pure virtual, the overrides of it the tables deriving from
-     * them hold.
-     */
-    fun targetsAt(struct: Structure, offset: Int): List<Function> {
-        val at = slotsAt(struct, offset)
-        return at.mapNotNull {
-            it.target()
-        }.ifEmpty { sameAs(at).mapNotNull { it.target() } }.distinctBy { it.entryPoint }
-    }
-
-    /**
-     * Renames the slot whose field is [struct]'s at [offset] ([slotsAt]) to [newName], and the same slot in
-     * every table, overriding it or overridden by it: as [rename] does, off a function one of them holds, else,
-     * each being empty or pure virtual, its fields alone. Throws where no laid table types a slot with that field.
-     */
-    fun renameField(struct: Structure, offset: Int, newName: String): SlotRenames {
-        val at = slotsAt(struct, offset)
-        require(at.isNotEmpty()) { "No vftable of a known class is laid with ${struct.name} there" }
-        val same = sameAs(at)
-        // The clicked table's own function first: a slot it fills is the one meant, whatever else shares it.
-        (at + same).firstNotNullOfOrNull { it.target() }?.let { return it.rename(newName) }
-        val skipped = mutableListOf<String>()
-        return SlotRenames(0, same.count { it.nameSlot(newName, skipped) }, skipped)
-    }
-
     /** Names each of [slots] after the function it holds, when that function has a name of its own. */
     fun applyNames(slots: Collection<VirtualSlot>): SlotRenames {
         val skipped = mutableListOf<String>()
