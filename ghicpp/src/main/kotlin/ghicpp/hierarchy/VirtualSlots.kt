@@ -13,7 +13,6 @@ import ghicpp.abi.msvc.MsvcStructor
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
 import ghicpp.hierarchy.VirtualSlots.Companion.declarerIn
-import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
 import ghidra.program.model.listing.Function
@@ -198,7 +197,8 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             runCatching { f.setName(newName, SourceType.USER_DEFINED) }
                 .onSuccess { functions++ }.onFailure { skipped += "${f.qualifiedName}: ${it.message}" }
         }
-        return SlotRenames(functions, slots.count { it.nameSlot(newName, skipped) }, skipped)
+        val fields = namingSlots { slots.count { nameSlot(it, newName, skipped) } }
+        return SlotRenames(functions, fields, skipped)
     }
 
     /**
@@ -210,29 +210,38 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val slots = allSlots.filter { it.root() == root }
         slots.firstNotNullOfOrNull { it.target() }?.let { return it.rename(newName) }
         val skipped = mutableListOf<String>()
-        return SlotRenames(0, slots.count { it.nameSlot(newName, skipped) }, skipped)
+        return namingSlots { SlotRenames(0, slots.count { nameSlot(it, newName, skipped) }, skipped) }
     }
 
     /** Names each of [slots] after the function it holds, when that function has a name of its own. */
     fun applyNames(slots: Collection<VirtualSlot>): SlotRenames {
         val skipped = mutableListOf<String>()
-        val fields = slots.count { s ->
-            val name = s.target()?.takeUnless { it.symbol.source == SourceType.DEFAULT }?.name
-            name != null && s.nameSlot(name, skipped)
+        val fields = namingSlots {
+            slots.count { s ->
+                val name = s.target()?.takeUnless { it.symbol.source == SourceType.DEFAULT }?.name
+                name != null && nameSlot(s, name, skipped)
+            }
         }
         return SlotRenames(0, fields, skipped)
     }
 
-    /** Names [this]'s field [name], or `name_1`… if the table has a field so named, and its definition too. */
-    private fun VirtualSlot.nameSlot(name: String, skipped: MutableList<String>): Boolean {
-        val (struct, field) = field() ?: return false
+    /**
+     * Names [slot]'s field [name], or `name_1`… if the table has a field so named. Its definition is to take the
+     * same name, once the [namingSlots] block that [this] queues it in is done.
+     */
+    private fun PendingRenames.nameSlot(slot: VirtualSlot, name: String, skipped: MutableList<String>): Boolean {
+        val (struct, field) = slot.field() ?: return false
         if (field.fieldName == name) return false
         val unique = struct.freeFieldName(name, field)
         return field.fieldName != unique && runCatching {
             field.fieldName = unique
-            field.definition?.let { def -> runCatching { def.name = unique } }
+            field.definition?.let { rename(it, unique) }
         }.onFailure { skipped += "${struct.name}.${field.fieldName}: ${it.message}" }.isSuccess
     }
+
+    /** Runs [block], which names slots ([nameSlot]), then renames the definitions it queued, together. */
+    private fun <T> namingSlots(block: PendingRenames.() -> T): T =
+        PendingRenames.of(program.dataTypeManager, block = block)
 
     /**
      * Types each pure virtual slot still typed as its ABI's stub (`__cxa_pure_virtual`, `_purecall`), in a
@@ -386,15 +395,17 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val skipped = mutableListOf<String>()
         var functions = 0
         var fields = 0
-        for (slot in all.distinct()) {
-            val f = slot.target()
-            val cls = (f?.parentNamespace as? GhidraClass)?.name ?: owner[slot.table]?.name ?: continue
-            val name = abi.slotDestructorName(cls)
-            if (f != null && f.name != name) {
-                runCatching { f.setName(name, SourceType.USER_DEFINED) }
-                    .onSuccess { functions++ }.onFailure { skipped += "${f.qualifiedName}: ${it.message}" }
+        namingSlots {
+            for (slot in all.distinct()) {
+                val f = slot.target()
+                val cls = (f?.parentNamespace as? GhidraClass)?.name ?: owner[slot.table]?.name ?: continue
+                val name = abi.slotDestructorName(cls)
+                if (f != null && f.name != name) {
+                    runCatching { f.setName(name, SourceType.USER_DEFINED) }
+                        .onSuccess { functions++ }.onFailure { skipped += "${f.qualifiedName}: ${it.message}" }
+                }
+                if (nameSlot(slot, name, skipped)) fields++
             }
-            if (slot.nameSlot(name, skipped)) fields++
         }
         return SlotRenames(functions, fields, skipped)
     }
@@ -473,7 +484,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
      * Such a slot takes the destructor name of its table's class, as an override's slot does. gcc also nulls a
      * slot whose only definition comes from a lost primary base: a virtual base another class took as its primary.
      */
-    fun nameNullSlots(monitor: TaskMonitor = TaskMonitor.DUMMY): Int =
+    fun nameNullSlots(monitor: TaskMonitor = TaskMonitor.DUMMY): Int = namingSlots {
         allSlots.monitored(monitor, "Naming null slots").count { slot ->
             val laid = slot.pointee()?.takeIf { it.offset == 0L }?.toString() ?: return@count false
             slot.field()?.second?.comment?.let(::slotNote)?.takeIf { it == laid || it in OUR_NOTES }
@@ -482,13 +493,14 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             val destructor = overriders[slot].orEmpty().let { o ->
                 o.any { it.isDestructor() } || (o.isEmpty() && cls.isAbstract && slot.index < vtableAbi.destructorSlots)
             }
-            val renamed = destructor && slot.nameSlot(vtableAbi.slotDestructorName(cls.name), mutableListOf())
+            val renamed = destructor && nameSlot(slot, vtableAbi.slotDestructorName(cls.name), mutableListOf())
             val field = slot.field()?.second ?: return@count renamed
             val comment = slotComment(declarerIn(field.comment), if (destructor) ABSTRACT_DESTRUCTOR else LOST_PRIMARY)
             val commented = field.comment != comment
             if (commented) field.comment = comment
             renamed || commented
         }
+    }
 
     /** Each slot's overriders: the slots holding a function that override it, however far down. */
     private val overriders by lazy {
@@ -604,10 +616,7 @@ internal fun Program.syncLaidSlots(funcs: Collection<Function>): Int {
             before != (field.fieldName to def.getPrototypeString(true))
         }
     }
-    // Ghidra 12.3 sorts its list of every type by name on each rename once anything asked for that list, as
-    // reading a signature does. Dropping its caches first, once, lets the renames together sort nothing.
-    if (renames.isNotEmpty()) (dataTypeManager as? DataTypeManagerDB)?.invalidateCache()
-    renames.forEach { (def, name) -> runCatching { def.name = name } }
+    dataTypeManager.renameAll(renames)
     return changed
 }
 
