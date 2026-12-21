@@ -2,8 +2,11 @@ package ghicpp.recover
 
 import ghicpp.*
 import ghicpp.ClassNaming.CONSTRUCTION_INFIX
-import ghicpp.abi.*
+import ghicpp.abi.VftableBuilder
+import ghicpp.abi.definedVtableRecord
+import ghicpp.abi.isVtableClaimed
 import ghicpp.abi.itanium.*
+import ghicpp.abi.slots
 import ghicpp.hierarchy.typeAndCommentSlots
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.PointerDataType
@@ -56,24 +59,31 @@ class GccVftableLayoutPass(
      * secondaries, construction vtables and VTTs. The slots are named and typed after their targets alone,
      * and no class struct is made. Returns how many primary vtables it laid, and marks the program laid.
      */
-    fun run(monitor: TaskMonitor): Int {
-        monitor.message = "Finding vtables no class claimed"
-        val unclaimed = symtab.symbolIterator
-            .mapNotNull { sym ->
-                sym.primaryVtable()?.let { (cls, abi) ->
-                    program.definedVtableRecord(sym.address, abi)?.let { cls to it }
-                }
-            }
-            .distinctBy { (_, record) -> record.address }
-            .filterNot { (_, record) -> program.isVtableClaimed(record) }
-            .toList()
+    fun run(monitor: TaskMonitor): Int = builder.namingTables {
+        // Laid in one batch of table renames; the slot pass then finds every table under its final name.
+        layPrimaries(monitor).also {
+            layUntaggedGcc2Secondaries(monitor)
+            layConstructionVtables(monitor)
+            layVtts(monitor)
+        }
+    }.also {
+        program.typeAndCommentSlots(this, monitor)
+        program.markVftablesLaid()
+    }
 
-        var laid = 0
-        for ((qualified, record) in unclaimed.monitored(monitor, "Laying vtables no class claimed")) {
+    private fun unclaimedVtables(monitor: TaskMonitor) = symtab.allSymbols(monitor, "Finding vtables no class claimed")
+        .mapNotNull { it.definedVtableRecord() }
+        .distinctBy { (_, record) -> record.address }
+        .filterNot { (_, record) -> program.isVtableClaimed(record) }
+
+    /** Lays the primary vtables no class claimed, and the secondaries that follow each. Returns how many. */
+    private fun layPrimaries(monitor: TaskMonitor): Int = unclaimedVtables(monitor).toList()
+        .monitored(monitor, "Laying vtables no class claimed")
+        .count { (qualified, record) ->
             val targets = record.slots(program)
             if (targets.isEmpty()) {
                 degradation("vftable-laid-empty", qualified, "no function pointers", record.addressPoint)
-                continue
+                return@count false
             }
             // The class of its demangled `vtable` label, which an import may have given a shortened name.
             val labelled = labelledClass(record.address)
@@ -91,10 +101,13 @@ class GccVftableLayoutPass(
 
             val addressPoint = builder.lay(record, vftable, ns, source = LAYOUT_SOURCE)
             debug("vtable-reconstructed", "${targets.size} slot(s) typed from targets", addressPoint, qualified)
-            laid++
-            // gcc 2.x's secondaries have symbols of their own, laid below.
+            // gcc 2.x's secondaries have symbols of their own, laid by [layUntaggedGcc2Secondaries].
             if (record.abi.secondariesFollowPrimary) builder.laySecondaries(record, vftable, leaf, ns, LAYOUT_SOURCE)
+            true
         }
+
+    /** Lays the gcc 2.x secondaries of classes without debug info, which have symbols of their own. */
+    private fun layUntaggedGcc2Secondaries(monitor: TaskMonitor) {
         monitor.message = "Laying secondary and construction vtables, and VTTs"
         // gcc 2.x secondaries of classes without debug info, untagged: there is no class struct to find a vptr in.
         for (cls in builder.gcc2SecondaryVtables.keys) {
@@ -106,11 +119,6 @@ class GccVftableLayoutPass(
                 LAYOUT_SOURCE,
             )
         }
-        layConstructionVtables(monitor)
-        layVtts(monitor)
-        program.typeAndCommentSlots(this, monitor)
-        program.markVftablesLaid()
-        return laid
     }
 
     /** The class namespace the demangled `vtable` label at [addr] sits in, if any. */

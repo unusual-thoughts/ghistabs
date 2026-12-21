@@ -6,6 +6,7 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
+import ghidra.program.model.symbol.Symbol
 import ghidrakt.*
 
 // Vtable records in memory, read alike for every ABI: where one is defined, and what its slots point at.
@@ -91,3 +92,11 @@ fun Program.importedFunction(pfn: Address, target: Address): Function? =
  */
 fun Program.definedVtableRecord(at: Address, abi: CxxAbi): VtableRecord? =
     at.takeIf(::isInitialized)?.let { abi.recordAt(this, it) }
+
+/**
+ * If [this] is the vtable of a class, its demangled name and the [VtableRecord] for the corresponding abi;
+ * `null` where memory yielded no [VtableRecord] at [address]
+ */
+fun Symbol.definedVtableRecord() = primaryVtable()?.let { (cls, abi) ->
+    program.definedVtableRecord(address, abi)?.let { cls to it }
+}
