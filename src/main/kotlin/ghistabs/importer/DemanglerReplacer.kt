@@ -144,8 +144,7 @@ class DemanglerReplacer(
         var attempted = 0
         var demangled = 0
         val failures = mutableMapOf<String, MutableList<String>>()
-        val symbols = program.symbolTable.symbolIterator.seq
-        for (sym in symbols.monitored(monitor, "Stabs: demangling labels", program.symbolTable.numSymbols.toLong())) {
+        for (sym in program.symbolTable.allSymbols(monitor, "Stabs: demangling labels")) {
             val name = sym.name
             if (!abi.isProbablyMangled(name)) continue
             mangledByAddress.putIfAbsent(sym.address, name)

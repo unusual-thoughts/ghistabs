@@ -348,7 +348,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         // ran, its `typeinfo` label in the class's namespace.
         val typeinfoByClass: Map<List<String>, Address> by lazy {
             buildMap {
-                for (sym in symtab.getSymbolIterator(true)) {
+                for (sym in symtab.symbolIterator) {
                     if (!sym.isTypeinfo) continue
                     val cls = sym.typeinfoClass ?: continue
                     putIfAbsent(cls.nameSegments, sym.address)

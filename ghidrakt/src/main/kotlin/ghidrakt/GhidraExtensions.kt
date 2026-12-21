@@ -3,6 +3,7 @@ package ghidrakt
 import ghidra.app.decompiler.DecompInterface
 import ghidra.program.model.data.DataTypeManager
 import ghidra.program.model.listing.Program
+import ghidra.program.model.symbol.SymbolTable
 import ghidra.util.task.CancelOnlyWrappingTaskMonitor
 import ghidra.util.task.TaskMonitor
 
@@ -27,6 +28,10 @@ fun <T> Sequence<T>.monitored(monitor: TaskMonitor, message: String, count: Long
         yield(x)
     }
 }
+
+/** The symbols, with [monitor] showing [message] and stepping once per symbol */
+fun SymbolTable.allSymbols(monitor: TaskMonitor, message: String) =
+    symbolIterator.seq.monitored(monitor, message, numSymbols.toLong())
 
 /**
  * [Program] rather than `DomainObject`: 11.1 folded `UndoableDomainObject`'s transaction API into
