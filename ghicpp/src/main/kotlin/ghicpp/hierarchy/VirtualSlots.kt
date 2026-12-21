@@ -479,7 +479,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             slot.field()?.second?.comment?.let(::slotNote)?.takeIf { it == laid || it in OUR_NOTES }
                 ?: return@count false
             val cls = owner[slot.table] ?: return@count false
-            val destructor = slot.overriders().let { o ->
+            val destructor = overriders[slot].orEmpty().let { o ->
                 o.any { it.isDestructor() } || (o.isEmpty() && cls.isAbstract && slot.index < vtableAbi.destructorSlots)
             }
             val renamed = destructor && slot.nameSlot(vtableAbi.slotDestructorName(cls.name), mutableListOf())
@@ -490,8 +490,11 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             renamed || commented
         }
 
-    /** The slots holding a function that override [this], however far down. */
-    private fun VirtualSlot.overriders() = allSlots.filter { s -> s.target() != null && this in s.overridden() }
+    /** Each slot's overriders: the slots holding a function that override it, however far down. */
+    private val overriders by lazy {
+        allSlots.filter { it.target() != null }.flatMap { s -> s.overridden().map { it to s } }
+            .groupBy({ it.first }, { it.second })
+    }
 
     companion object {
         /** How a slot's comment naming the class that first declares it ([commentDeclarers]) begins. */
