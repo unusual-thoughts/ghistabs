@@ -5,7 +5,7 @@ Three test tiers, split by JUnit tag. Pick the narrowest one for the change you 
 The tests are in two projects. **ghistabs** (the root, `src/test/`) holds the stabs tests, and the
 C++ tests that need a binary's stabs. **ghicpp** (`ghicpp/src/test/`) holds the C++ tests that run on
 ghicpp alone. Both use the test fixtures of **ghidrakt** (`ghidrakt/src/testFixtures/`): the `must…`
-assertions (`ghidrakt.test`), `CapturingSink` and `TestBinaries`.
+assertions (`ghidrakt.test`), `CapturingSink`, `TestBinaries` and `Fixtures`.
 
 A task named without a project path, like `./gradlew integrationTest`, runs in both projects. Give
 `--tests` a project path, since a project whose tests the filter doesn't match can fail the run:
@@ -116,10 +116,14 @@ decides which task runs it. So a class's unit test, integration test, and probe 
 to the SUT — e.g. `ghistabs.importer` holds `DemanglerReplaceCoreTest` (unit) and
 `DemanglerReplaceIntegrationTest` (integration) side by side.
 
-A test sits in ghicpp when it needs nothing of ghistabs, and in the root otherwise. The C++ tests that
-import a binary's stabs stay in the root, in their `ghicpp.*` packages: `ClassHierarchyIntegrationTest`,
-`ItaniumRttiAnalyzerStabsIntegrationTest`, `Gcc2SecondaryVtableIntegrationTest`,
-`VtableRecordIntegrationTest`, `TypeinfoReaderIntegrationTest` and `VxTableTagIntegrationTest`.
+A test sits in ghicpp when it needs nothing of ghistabs, and in the root otherwise, so a ghicpp-only
+change is covered by ghicpp's suite alone. ghicpp's tests over a `hello.cc` build extend `HelloFixtureTest`,
+which runs ghicpp's Itanium analyzers on it instead of a stabs import. A check on C++ code that needs what
+only the stabs give (member functions and their attributes, the stabs' origin, gcc 2.x classes) stays in
+the root, in a `ghistabs` package and named for the stabs: `ClassHierarchyStabsIntegrationTest`,
+`VxTableTagStabsIntegrationTest`, `ItaniumLabelStabsIntegrationTest` and
+`Gcc2SecondaryVtableStabsIntegrationTest` (`ghistabs.integration`), `StabsClassRecordSourceIntegrationTest`
+(`ghistabs.entrypoints`).
 
 Run **`./gradlew listTests`** to see every ghistabs test class grouped by tag (it doesn't list ghicpp's), with its test count — the way to
 find where a test lives. It asks JUnit rather than reading sources, so it sees the generated fixture
@@ -135,7 +139,7 @@ classes and tags inherited from a base class; the price is that it needs the tes
 - **Probes** (`@Tag("probe")`, generators only, run via `probes`): `DegradationDumpProbe` (`ghistabs`),
   `SourceSkeletonProbe` (`render`), `StringTypeProbe` / `TypedefShorteningProbe` (`materialize`).
 
-`Fixtures` (`ghistabs`) is the single source of the fixture corpus and the `-Pfixture`
+`Fixtures` (`ghidrakt.test`) is the single source of the fixture corpus and the `-Pfixture`
 narrowing — parameterised suites draw their list from it (`select(...)` or `@MethodSource`).
 
 ## Adding a test
@@ -146,7 +150,7 @@ narrowing — parameterised suites draw their list from it (`select(...)` or `@M
 - A suite that needs *a* fixture of a given shape rather than the corpus → `Fixtures
   .orDefault("<committed fixture>")`, which `-Pfixture` can still redirect.
 - Logic testable without a real binary → a `test` (unit) test, or a synthetic behavioural class.
-- A C++ test → `ghicpp/src/test/`, unless it imports stabs; then the root's `src/test/`, in the same package.
+- A C++ test → `ghicpp/src/test/`, unless it imports stabs; then the root's `src/test/`, in a `ghistabs` package.
 - A diagnostic dump with no assertion → tag it `@Tag("probe")`, not `integration`.
 
 ## In CI

@@ -1,8 +1,7 @@
-package ghistabs.integration
+package ghicpp.analyzers
 
 import ghicpp.ClassNaming
 import ghicpp.abi.itanium.Itanium
-import ghicpp.analyzers.ItaniumLabelAnalyzer
 import ghicpp.recover.GccVftableLayoutPass
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.CommentType
@@ -12,16 +11,14 @@ import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DummySink
 import ghidrakt.test.Fixtures
+import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
-import ghistabs.test.defaultContext
-import ghistabs.test.importAndAnalyze
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
-import java.io.File
 import java.util.stream.Stream
 
 /**
@@ -39,28 +36,14 @@ class ItaniumLabelAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTes
         if (::loaded.isInitialized) loaded.close()
     }
 
-    /** By the analyzer alone, or with a stabs import after it. */
     @ParameterizedTest
-    @CsvSource(
-        "0x492400, 0x492408, true",
-        "0x492700, 0x49270c, true",
-        "0x492400, 0x492408, false",
-        "0x492700, 0x49270c, false",
-    )
-    fun `a stripped binary's vtable is found through its typeinfo`(
-        start: String,
-        addressPoint: String,
-        analyzer: Boolean,
-    ) {
+    @CsvSource("0x492400, 0x492408", "0x492700, 0x49270c")
+    fun `a stripped binary's vtable is found through its typeinfo`(start: String, addressPoint: String) {
         val fixture = "xmltest_gcc421_fullstabs_stripped.exe"
         assumeTrue(Fixtures.accepts(fixture), "excluded by -Pfixture")
-        loaded = loadProgram(File("src/test/resources/binaries/$fixture"))
-        if (analyzer) {
-            program.runTransaction("rtti-symbols") {
-                ItaniumLabelAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
-            }
-        } else {
-            program.defaultContext().importAndAnalyze()
+        loaded = loadProgram(TestBinaries.file(fixture))
+        program.runTransaction("rtti-symbols") {
+            ItaniumLabelAnalyzer().added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
         }
 
         val at = program.addressFactory.defaultAddressSpace.getAddress(start)
@@ -82,7 +65,7 @@ class ItaniumLabelAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTes
     @MethodSource("strippedTwins")
     fun `a stripped binary's VTTs and construction vtables are found through its typeinfo`(stripped: String) {
         val twin = stripped.replace("_stripped", "")
-        fun File.vttLabels(analyze: Boolean) = loadProgram(this).use { loaded ->
+        fun String.vttLabels(analyze: Boolean) = loadProgram(TestBinaries.file(this)).use { loaded ->
             val program = loaded.program
             if (analyze) {
                 program.runTransaction("rtti-symbols") {
@@ -95,9 +78,9 @@ class ItaniumLabelAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTes
                 .map { (at, name) -> at to (Demangler.of(name)?.originalDemangled ?: name) }
                 .toSet()
         }
-        val expected = File("src/test/resources/binaries/$twin").vttLabels(analyze = false)
+        val expected = twin.vttLabels(analyze = false)
         assumeTrue(expected.isNotEmpty(), "$twin has no VTT")
-        File("src/test/resources/binaries/$stripped").vttLabels(analyze = true) mustBe expected
+        stripped.vttLabels(analyze = true) mustBe expected
     }
 
     /**
@@ -110,7 +93,7 @@ class ItaniumLabelAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTes
     @ParameterizedTest
     @MethodSource("strippedTwins")
     fun `every VTT is laid word by word, each commented with what it points at`(stripped: String) {
-        loaded = loadProgram(File("src/test/resources/binaries/${stripped.replace("_stripped", "")}"))
+        loaded = loadProgram(TestBinaries.file(stripped.replace("_stripped", "")))
         program.runTransaction("layout") {
             val registry = DtmRegistry(program.dataTypeManager)
             GccVftableLayoutPass(registry, program, DummySink).run(TaskMonitor.DUMMY)
@@ -146,7 +129,7 @@ class ItaniumLabelAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTes
         fun strippedTwins(): Stream<String> = Fixtures.all()
             .filter {
                 it.contains("_stripped") &&
-                    File("src/test/resources/binaries/${it.replace("_stripped", "")}").exists()
+                    TestBinaries.file(it.replace("_stripped", "")).exists()
             }
     }
 }

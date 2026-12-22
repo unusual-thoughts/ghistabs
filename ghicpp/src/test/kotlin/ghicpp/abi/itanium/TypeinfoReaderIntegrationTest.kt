@@ -1,9 +1,10 @@
 package ghicpp.abi.itanium
 
 import ghicpp.ClassNaming
+import ghicpp.HelloFixtureTest
 import ghidrakt.*
+import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
-import ghistabs.integration.FeatureFixtureTest
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Tag
@@ -18,7 +19,7 @@ import java.io.File
 @ParameterizedClass
 @MethodSource("hellos")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class TypeinfoReaderIntegrationTest : FeatureFixtureTest() {
+class TypeinfoReaderIntegrationTest : HelloFixtureTest() {
     @field:Parameter(0)
     lateinit var fixture: File
 
@@ -69,6 +70,6 @@ class TypeinfoReaderIntegrationTest : FeatureFixtureTest() {
         val CLASSES = setOf("Base", "Named", "Shape", "Circle", "Left", "Right", "Diamond")
 
         @JvmStatic
-        fun hellos() = stabsHellos().map { feature(it) }
+        fun hellos() = rttiHellos().map { TestBinaries.file("features/$it") }
     }
 }

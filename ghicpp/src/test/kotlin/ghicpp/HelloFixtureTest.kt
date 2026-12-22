@@ -1,0 +1,67 @@
+package ghicpp
+
+import ghicpp.analyzers.GccVftableLayoutAnalyzer
+import ghicpp.analyzers.ItaniumLabelAnalyzer
+import ghicpp.analyzers.ItaniumLayoutAnalyzer
+import ghicpp.analyzers.ItaniumRttiAnalyzer
+import ghicpp.analyzers.ItaniumVirtualBaseAnalyzer
+import ghicpp.analyzers.SjljContextAnalyzer
+import ghidra.app.plugin.core.analysis.GnuDemanglerAnalyzer
+import ghidra.app.util.importer.MessageLog
+import ghidra.program.model.listing.Program
+import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghidra.util.task.TaskMonitor
+import ghidrakt.*
+import ghidrakt.options.isAnalyzerEnabled
+import ghidrakt.test.Fixtures
+import ghidrakt.test.TestBinaries
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assumptions.assumeTrue
+
+/**
+ * A build of `features/hello.cc` with its symbols, through Ghidra's GNU demangler and ghicpp's Itanium analyzers
+ * alone, in their analysis order: the demangled names, the RTTI labels, the vtable layouts, then the class pass
+ * off the RTTI. The rest of Ghidra's auto-analysis does not run, so a test takes seconds.
+ */
+abstract class HelloFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
+    private lateinit var loaded: LoadedProgram
+    protected val program: Program get() = loaded.program
+
+    protected fun load(fixture: String) {
+        assumeTrue(Fixtures.accepts(fixture), "excluded by -Pfixture")
+        loaded = loadProgram(TestBinaries.file("features/$fixture"), "gcc")
+        program.runTransaction("ghicpp analyzers") {
+            for (analyzer in analyzers()) {
+                if (program.isAnalyzerEnabled(analyzer.name) && analyzer.canAnalyze(program)) {
+                    analyzer.added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
+                }
+            }
+        }
+    }
+
+    @AfterEach
+    fun tearDown() {
+        if (::loaded.isInitialized) loaded.close()
+    }
+
+    companion object {
+        private fun analyzers() = listOf(
+            GnuDemanglerAnalyzer(),
+            ItaniumLabelAnalyzer(),
+            SjljContextAnalyzer(),
+            ItaniumLayoutAnalyzer(),
+            GccVftableLayoutAnalyzer(),
+            ItaniumVirtualBaseAnalyzer(),
+            ItaniumRttiAnalyzer(),
+        )
+
+        /**
+         * The builds of `features/hello.cc` whose classes come off their Itanium RTTI and symbols: all but the MSVC,
+         * gcc 2.x, stripped, no-RTTI and DWARF ones.
+         */
+        fun rttiHellos() = TestBinaries.HELLOS.list().orEmpty().filter {
+            it.startsWith("hello_") && listOf("_msvc", "_gcc2", "_stripped", "_nortti", "_dwarf").none(it::contains)
+        }
+            .sorted()
+    }
+}

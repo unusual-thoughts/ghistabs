@@ -1,6 +1,7 @@
-package ghicpp.analyzers
+package ghistabs.entrypoints
 
 import ghicpp.ClassRecordSource
+import ghicpp.analyzers.ItaniumRttiAnalyzer
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.mustBe
@@ -9,11 +10,11 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
- * The Itanium class analyzer leaves a binary with stabs to them, told through a [ClassRecordSource] found by
- * Ghidra's ClassSearcher rather than by asking the stabs stages.
+ * The Itanium class analyzer leaves a binary with stabs to them, told through [StabsClassRecordSource], which
+ * Ghidra's ClassSearcher finds.
  */
 @Tag("integration")
-class ItaniumRttiAnalyzerStabsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class StabsClassRecordSourceIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private fun analyzes(fixture: String): Pair<Boolean, Boolean> =
         loadProgram(FeatureFixtureTest.feature(fixture), "gcc").use {
             ClassRecordSource.describedElsewhere(it.program) to ItaniumRttiAnalyzer().canAnalyze(it.program)
