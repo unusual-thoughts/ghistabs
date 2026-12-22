@@ -1,5 +1,6 @@
 package ghidrakt.diagnose
 
+import ghidra.util.ErrorLogger
 import ghidra.util.task.TaskMonitor
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -64,6 +65,9 @@ class LoggingMonitor(val inner: TaskMonitor = TaskMonitor.DUMMY) : TaskMonitor b
     private var lastMessage: String? = null
     override fun getMessage(): String? = lastMessage
     override fun setMessage(msg: String?) {
+        if (msg == "") {
+            (inner as ErrorLogger).error(this, "empty message", Exception())
+        }
         lastMessage = msg
         event(progress, msg)
         inner.message = msg
