@@ -85,9 +85,9 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             for ((at, length) in bodies) {
                 val functions = program.functionManager
                 val body = AddressSet(addr(at), addr(at).add(length - 1L))
-                val func =
-                    functions.getFunctionAt(addr(at))
-                        ?: functions.createFunction(null, addr(at), body, SourceType.DEFAULT)
+                // Disassembling the calls made their targets functions of one byte.
+                val func = functions.getFunctionAt(addr(at))?.also { it.setBody(body) }
+                    ?: functions.createFunction(null, addr(at), body, SourceType.DEFAULT)
                 func.setCallingConvention("__thiscall")
             }
             // Ghidra types a function reading only ECX a `__fastcall` taking it.
