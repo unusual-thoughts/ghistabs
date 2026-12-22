@@ -102,7 +102,8 @@ class DwarfClassRecordSource : ClassRecordSource {
                     monitor.message = "DWARF classes: recording members"
                     val members = recordMembers()
                     monitor.message = "DWARF classes: restoring namespaces"
-                    Count(entries.size, members, old.isEmpty(), restoreNamespaces(old.keys + entries.keys), replaceDemanglerStubs())
+                    val namespaces = restoreNamespaces(old.keys + entries.keys)
+                    Count(entries.size, members, old.isEmpty(), namespaces, replaceDemanglerStubs())
                 }
             } ?: Count(0, 0)
             getOptions(ClassHierarchyRecords.CATEGORY)[RECORDED] = if (count.first) count.classes else 0

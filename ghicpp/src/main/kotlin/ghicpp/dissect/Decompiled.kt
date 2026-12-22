@@ -29,8 +29,7 @@ private const val DECOMPILE_CHUNK = 64
  * calling thread once its chunk is decompiled, so the decompiler sees what [block] changes in the program only from
  * the next chunk on.
  */
-fun DecompInterface.decompileEach(
-    program: Program,
+fun Program.decompileEach(
     funcs: Collection<Function>,
     monitor: TaskMonitor,
     message: String,
@@ -56,14 +55,6 @@ fun DecompInterface.decompileEach(
         callback.dispose()
     }
 }
-
-fun Program.decompileEach(
-    funcs: Collection<Function>,
-    monitor: TaskMonitor,
-    message: String,
-    undecompiled: (Function) -> Unit = {},
-    block: (Function, HighFunction) -> Unit,
-) = DecompInterface().decompileEach(this, funcs, monitor, message, undecompiled, block)
 
 /** Each of these classes' vtables, by its address point: the class it serves and where its vptr sits in it. */
 fun Collection<ClassDecl>.vptrTables(program: Program): Map<Address, Pair<ClassDecl, Long>> = flatMap { cls ->
