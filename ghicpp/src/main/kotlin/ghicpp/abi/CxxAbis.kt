@@ -63,11 +63,7 @@ fun CxxAbi.Companion.prevailing(symbolNames: Sequence<String>): CxxAbi? {
 }
 
 /** [prevailing] over a program's symbols. */
-fun SymbolTable.prevailingAbi(): CxxAbi? {
-    // A SymbolIterator is an Iterator and an Iterable, and `asSequence` is on both.
-    val symbols: Iterator<Symbol> = symbolIterator
-    return CxxAbi.prevailing(symbols.asSequence().map { it.name })
-}
+fun SymbolTable.prevailingAbi(): CxxAbi? = CxxAbi.prevailing(symbolIterator.seq.map { it.name })
 
 /** The constructor or destructor [mangled] names, under whichever ABI mangled it. */
 fun CxxAbi.Companion.structorOf(mangled: String): Structor? =

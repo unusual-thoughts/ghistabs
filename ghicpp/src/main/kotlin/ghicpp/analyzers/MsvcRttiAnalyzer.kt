@@ -32,7 +32,7 @@ import ghidrakt.options.register
  *
  * Late, after that analyzer and after the functions its vftables point at have been made.
  */
-class MsvcClassAnalyzer :
+class MsvcRttiAnalyzer :
     AbstractAnalyzer(
         NAME,
         "Record each class's bases from its MSVC RTTI, and move each virtual function into the class " +

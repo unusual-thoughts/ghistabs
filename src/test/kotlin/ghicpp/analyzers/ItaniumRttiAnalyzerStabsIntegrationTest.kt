@@ -13,10 +13,10 @@ import org.junit.jupiter.api.Test
  * Ghidra's ClassSearcher rather than by asking the stabs stages.
  */
 @Tag("integration")
-class ItaniumClassAnalyzerStabsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class ItaniumRttiAnalyzerStabsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private fun analyzes(fixture: String): Pair<Boolean, Boolean> =
         loadProgram(FeatureFixtureTest.feature(fixture), "gcc").use {
-            ClassRecordSource.describedElsewhere(it.program) to ItaniumClassAnalyzer().canAnalyze(it.program)
+            ClassRecordSource.describedElsewhere(it.program) to ItaniumRttiAnalyzer().canAnalyze(it.program)
         }
 
     @Test

@@ -357,6 +357,7 @@ private fun withInherited(
     fun before(s: VirtualSlot) = members.indexOfFirst {
         it.kind >= MemberKind.FUNCTION && (it.slot == null || it.slot > s)
     }.let { if (it < 0) members.size else it }
+
     val placed = nodes.mapIndexed { i, n -> i * 2 + 1 to n } +
         slots.sortedBy { it.first }.map { (s, n) -> before(s) * 2 to n }
     return placed.sortedBy { it.first }.map { it.second }

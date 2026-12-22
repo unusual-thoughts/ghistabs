@@ -80,19 +80,14 @@ class DeferredPopAnalyzer :
         if (stdcall > 0) report("set the purge of $stdcall stdcall import(s)")
 
         val functions = program.functionManager.getFunctions(set, true).filterNot { it.isThunk || it.isExternal }
-        monitor.initialize(functions.size.toLong(), "Walking stack pointers")
-        val plans = functions
-            .mapNotNull { f ->
-                monitor.increment()
-                EspWalk(program, f).plan()?.let { f to it }
-            }
+        val plans = functions.monitored(monitor, "Walking stack pointers")
+            .mapNotNull { f -> EspWalk(program, f).plan()?.let { f to it } }
+            .toList()
         plans.forEach { (_, plan) -> plan.unfixed.forEach { (merge, into) -> program.bookmarkUnfixed(merge, into) } }
         val fixable = plans.filter { it.second.pops.isNotEmpty() }
         return fixable.isEmpty() || DecompInterface().useWith(program) { decomp ->
             var refused = 0
-            monitor.initialize(fixable.size.toLong(), "Popping deferred arguments")
-            val kept = fixable.count { (f, plan) ->
-                monitor.increment()
+            val kept = fixable.monitored(monitor, "Popping deferred arguments").count { (f, plan) ->
                 program.applyExtraPops(decomp, f, plan.pops, monitor) { refused++ }
             }
             if (kept > 0) report("popped deferred arguments in $kept function(s)")

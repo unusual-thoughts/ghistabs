@@ -69,9 +69,7 @@ class HullDisassemblyAnalyzer :
 
         val recover = mutableMapOf<AddressRange, String>()
         val functions = program.functionManager.getFunctions(set, true).toList()
-        monitor.initialize(functions.size.toLong(), "Finding code in function hulls")
-        for (fn in functions) {
-            monitor.increment()
+        for (fn in functions.monitored(monitor, "Finding code in function hulls")) {
             if (fn.isExternal || fn.isThunk) continue
             val hull = AddressSet(fn.entryPoint, fn.body.maxAddress).intersect(executable)
             for (range in program.listing.getUndefinedRanges(hull, false, monitor)) {

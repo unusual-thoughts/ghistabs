@@ -239,10 +239,12 @@ class ScorerTest {
         val withEmpty = ClassHierarchy(
             truth.classes.map { if (it.id == 2L) it.copy(bases = it.bases + base("Empty", 4, offset = 4)) else it },
         )
+
         fun card(subject: ClassHierarchy) = Scorer(
             Truth(truthSnapshot.copy(hierarchy = withEmpty), Truth.describedScope(withEmpty), true, true),
             Snapshot("subject", subject),
         ).score()
+
         val missed =
             card(
                 ClassHierarchy(
@@ -310,6 +312,7 @@ class ScorerTest {
         val unslotted = ClassHierarchy(
             truth.classes.map { c -> if (c.id == 1L) c.copy(members = listOf(d0) + c.members.drop(1)) else c },
         )
+
         fun card(slots: Set<Long>?) = Scorer(
             Truth(truthSnapshot.copy(hierarchy = unslotted), Truth.describedScope(unslotted), true, true),
             Snapshot(

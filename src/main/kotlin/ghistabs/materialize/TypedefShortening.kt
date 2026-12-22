@@ -6,6 +6,7 @@ import ghicpp.isTemplated
 import ghidra.program.model.data.*
 import ghidra.util.task.TaskMonitor
 import ghidrakt.Memo
+import ghidrakt.monitored
 
 /** `__x` and `_X` are reserved to the implementation — a name the program never chose. */
 private fun String.isReservedToImplementation() =
@@ -175,15 +176,12 @@ fun DataTypeRegistry.shortenTypedefs(monitor: TaskMonitor = TaskMonitor.DUMMY): 
     // Recomputed per read on the registry (pass C keeps registering) — snapshot once for this pass.
     val byName = allRegistered.groupBy { it.name }
     val composites = byName.values.flatten().filterIsInstance<Composite>()
-    monitor.initialize((byName.size + composites.size).toLong(), "Stabs: shortening typedefs")
-    val typeRenamed = byName.keys.sumOf { name ->
-        monitor.increment()
+    val typeRenamed = byName.keys.monitored(monitor, "Stabs: shortening typedefs").sumOf { name ->
         shortener.shortenedNestedOrNull(name)?.let { short -> byName.getValue(name).count { rename(it, short) } } ?: 0
     }
     // Base-class subobject fields (`_base_<Name>`/`_vbase_<Name>`) embed the base type's name at
     // build time, so renaming the base datatype never reaches them — rewrite those field names too.
-    val fieldRenamed = composites.sumOf { c ->
-        monitor.increment()
+    val fieldRenamed = composites.monitored(monitor, "Stabs: shortening base field names").sumOf { c ->
         c.components.count { it.shortenBaseField(shortener) }
     }
     log("typedef-shorten", "renamed $typeRenamed datatypes, $fieldRenamed base fields")

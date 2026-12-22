@@ -63,7 +63,7 @@ class GenericVftableFinder(
     val ptr = program.defaultPointerSize.toLong()
     private val listing = program.listing
     private val symtab = program.symbolTable
-    private val builder = VtableBuilder(registry, program, sink)
+    private val builder = VftableBuilder(registry, program, sink)
 
     /**
      * Every run of words pointing at functions ([isSlot]) that no ABI's labels claim ([isClaimed]), whose
@@ -159,12 +159,10 @@ class GenericVftableFinder(
      * named after where its table is, `Klass_<address>`, since nothing else names it.
      */
     fun seed(monitor: TaskMonitor = TaskMonitor.DUMMY): Int {
-        monitor.message = "Finding pointer tables"
-        monitor.initialize(potentialVtables.size.toLong(), "Seeding vftables from pointer tables")
         var seeded = 0
         val classOf = mutableMapOf<Address, GhidraClass>()
-        for (table in potentialVtables.sortedBy { it.addr }) {
-            monitor.increment()
+        for (table in potentialVtables.sortedBy { it.addr }
+            .monitored(monitor, "Seeding vftables from pointer tables")) {
             val laid = listing.getDefinedDataContaining(table.addr)?.takeIf { it.isSeeded() }
             when {
                 laid == null -> {}

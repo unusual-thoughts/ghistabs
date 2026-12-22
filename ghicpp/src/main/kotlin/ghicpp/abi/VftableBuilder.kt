@@ -24,12 +24,13 @@ import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
 
 /**
- * Lays vtables and their slots, typed off the functions the slots point at: the toolkit a debug-info import,
- * the class pass ([ghicpp.recover.ClassStructFiller]) and the sweep ([ghicpp.recover.VtableSweepPass]) share.
+ * Lays vftables and their slots, typed off the functions the slots point at: the toolkit a debug-info import,
+ * the class pass ([ghicpp.recover.ClassStructFiller]) and the layout pass ([ghicpp.recover.GccVftableLayoutPass])
+ * share.
  * [importedType] gives a demangled parameter's type as the import made it, before Ghidra's lookup, which misses
  * `std::_Ios_Openmode` filed under no namespace; null for none.
  */
-class VtableBuilder(
+class VftableBuilder(
     internal val registry: DtmRegistry,
     internal val program: Program,
     private val sink: DiagnosticSink = DummySink,
@@ -220,16 +221,29 @@ class VtableBuilder(
         }
     }
 
-    /** Renames a primary table to [name], replacing an earlier table of that name rather than forking a `.conflict`. */
+    /** Renames the primary tables [nameTable] names: at once, or together once [namingTables]' block is done. */
+    private val renames = PendingRenames(dtm) { vftable, (name, e) ->
+        degradation("vftable-rename-failed", vftable.name, "${vftable.name} -> $name: ${e.message}")
+    }
+
+    /**
+     * Names a primary table [name]: at once, or once the block of an enclosing [namingTables] is done. It replaces
+     * an earlier table of that name, so that no `.conflict` copy is forked.
+     */
     private fun nameTable(vftable: Structure, name: String, label: String, leaf: String, vfptrAt: Long?) {
         if (vftable.name != name) {
             dtm.getDataType(vftable.categoryPath, name)?.takeIf { it != vftable }
                 ?.let { dtm.replaceDataType(it, vftable, false) }
-            runCatching { vftable.name = name }
-                .onFailure { degradation("vftable-rename-failed", leaf, "${vftable.name} -> $name: ${it.message}") }
+            renames.rename(vftable, name)
         }
         vftable.describeVxTable(leaf, label, vfptrAt)
     }
+
+    /**
+     * Runs [block], then renames the tables it named together ([PendingRenames]). A pass laying hundreds of tables
+     * reads function signatures between the renames, which makes Ghidra sort its list of every type on each one.
+     */
+    fun <T> namingTables(block: () -> T): T = renames.naming { block() }
 
     /**
      * The secondary table at [at], typed off its [targets]. Its slot definitions go in their own

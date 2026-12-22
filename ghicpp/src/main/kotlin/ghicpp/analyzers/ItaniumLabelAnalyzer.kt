@@ -1,7 +1,7 @@
 package ghicpp.analyzers
 
-import ghicpp.abi.itanium.RttiSymbolPass
-import ghicpp.abi.itanium.RttiSymbolPass.Companion.RTTI_SYMBOLS_RESTORED
+import ghicpp.abi.itanium.TypeinfoLabelPass
+import ghicpp.abi.itanium.TypeinfoLabelPass.Companion.RTTI_SYMBOLS_RESTORED
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
 import ghidra.app.services.AnalyzerType
@@ -16,11 +16,11 @@ import ghidrakt.options.get
 
 /**
  * Puts back the `_ZTS`/`_ZTI`/`_ZTV` labels a stripped gcc binary lost, from the RTTI it kept
- * ([RttiSymbolPass]). Early, so everything keyed off those symbols sees them: the Demangler analyzer's
- * `vtable`/`typeinfo` labels, [TypeinfoLayoutAnalyzer], [VtableSweepAnalyzer] and the debug-info import's classes.
+ * ([TypeinfoLabelPass]). Early, so everything keyed off those symbols sees them: the Demangler analyzer's
+ * `vtable`/`typeinfo` labels, [ItaniumLayoutAnalyzer], [GccVftableLayoutAnalyzer] and the debug-info import's classes.
  * Needs only memory and the block permissions.
  */
-class RttiSymbolAnalyzer :
+class ItaniumLabelAnalyzer :
     AbstractAnalyzer(
         NAME,
         "Label the typeinfos, type names and vtables a stripped gcc binary's RTTI still holds",
@@ -35,7 +35,7 @@ class RttiSymbolAnalyzer :
     override fun canAnalyze(program: Program) = !program[RTTI_SYMBOLS_RESTORED] && GnuDemangler().canDemangle(program)
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
-        val laid = RttiSymbolPass.runOnce(program, MessageLogSink(log, originator = NAME))
+        val laid = TypeinfoLabelPass.runOnce(program, MessageLogSink(log, originator = NAME))
         if (laid > 0) report("labelled $laid vtable(s)")
         return true
     }

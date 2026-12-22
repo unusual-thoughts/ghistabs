@@ -264,7 +264,7 @@ class SymbolApplyIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         builder.setBytes("0x401000", "10 10 40 00") // little-endian 0x00401010
         builder.setBytes("0x401010", "68 69 00") // "hi\0"
 
-        val defined = program.runTransaction("sweep") {
+        val defined = program.runTransaction("layout") {
             program.sweepPointees(program.listing.createData(addr(0x401000), PointerDataType(CharDataType.dataType)))
         }
 
@@ -289,7 +289,7 @@ class SymbolApplyIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val point = point()
         builder.setBytes("0x401000", "10 10 40 00") // → 0x00401010
 
-        val defined = program.runTransaction("sweep") {
+        val defined = program.runTransaction("layout") {
             program.sweepPointees(program.listing.createData(addr(0x401000), PointerDataType(point)))
         }
 
@@ -308,7 +308,7 @@ class SymbolApplyIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val point = point()
         builder.setBytes("0x401000", "10 10 40 00") // → 0x00401010
 
-        val defined = program.runTransaction("sweep") {
+        val defined = program.runTransaction("layout") {
             program.listing.createData(addr(0x401010), Undefined4DataType.dataType) // auto-analysis guess
             program.sweepPointees(program.listing.createData(addr(0x401000), PointerDataType(point)))
         }

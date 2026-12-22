@@ -5,7 +5,7 @@ package ghicpp.score
  * they were stripped from: off their RTTI and as if they had none, with and without their runtime functions
  * named beforehand. The `_fullstabs` pair adds libstdc++'s own classes to what is described.
  */
-class TinyxmlScorecardIntegrationTest : ScorecardFixtureTest() {
+abstract class TinyxmlScorecards : ScorecardFixtureTest() {
     override fun cases(): List<ScorecardCase> = listOf("xmltest_gcc421", "xmltest_gcc421_fullstabs").flatMap { twin ->
         Recovery.entries.flatMap { recovery ->
             listOf(false, true).map { labelled ->

@@ -6,7 +6,7 @@ import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
 import ghicpp.abi.*
 import ghicpp.abi.itanium.prefixWords
-import ghicpp.recover.VtableSweepPass
+import ghicpp.recover.GccVftableLayoutPass
 import ghidra.app.util.NamespaceUtils
 import ghidra.app.util.demangler.DemangledFunction
 import ghidra.program.database.data.DataTypeUtilities
@@ -61,7 +61,7 @@ class ClassApplier(
     private val replacer by lazy { DemanglerReplacer(program, registry, monitor, sink) }
 
     /** Lays the vtables and slots, typing a slot parameter as the stabs did where they made its type. */
-    internal val vtables = VtableBuilder(registry, program, sink) { replacer.parameterType(it) }
+    internal val vtables = VftableBuilder(registry, program, sink) { replacer.parameterType(it) }
 
     companion object {
         private val source = SourceType.IMPORTED
@@ -180,17 +180,15 @@ class ClassApplier(
      * materializeAll already collapsed by name, and iterating canonical groups builds each class
      * once, off the most-detailed body. Returns the number of classes built.
      *
-     * The vtables of classes no stab describes are left to [VtableSweepPass],
-     * the sweep, which knows the ones laid here by their `vftable` labels.
+     * The vtables of classes no stab describes are left to [GccVftableLayoutPass],
+     * the layout pass, which knows the ones laid here by their `vftable` labels.
      */
     fun applyAll(): Int {
         // A stripped binary's vtables and typeinfos are only found by their symbols, which the Itanium RTTI
         // symbols analyzer has put back by now: it runs at FORMAT_ANALYSIS, well ahead of the import.
         val classes = registry.classesBasesFirst()
-        monitor.initialize(classes.size.toLong(), "Stabs: building classes")
         var built = 0
-        for (group in classes) {
-            monitor.increment()
+        for (group in classes.monitored(monitor, "Stabs: building classes")) {
             try {
                 group.resolve()?.apply {
                     buildAndApply()
@@ -740,7 +738,7 @@ private fun Program.renameUnplacedClass(long: GhidraClass, short: String) =
 
 /**
  * shift-D reads a vftable's class back off its `/ClassDataTypes/<ns…>/<Class>/` category, so the tables a
- * sweep laid under the long namespace follow it to the short one: category and `<Class>_vftable…` names.
+ * layout pass laid under the long namespace follow it to the short one: category and `<Class>_vftable…` names.
  */
 private fun Program.refileClassDataTypes(longPath: List<String>, short: String) {
     val from = dataTypeManager.getCategory(ClassNaming.vftableCategory(longPath)) ?: return

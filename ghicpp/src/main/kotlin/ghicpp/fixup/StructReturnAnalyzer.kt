@@ -90,11 +90,9 @@ class StructReturnAnalyzer :
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
         val functions = program.functionManager.getFunctions(set, true).toList()
-        monitor.initialize(functions.size.toLong(), "Finding struct returns")
-        val work = functions.mapNotNull { f ->
-            monitor.increment()
+        val work = functions.monitored(monitor, "Finding struct returns").mapNotNull { f ->
             correctionFor(program, f)?.let { Triple(f, f.callingConventionName, it) }
-        }
+        }.toList()
         if (work.isEmpty()) return true
 
         // Only install the models we are about to use, and only once each.

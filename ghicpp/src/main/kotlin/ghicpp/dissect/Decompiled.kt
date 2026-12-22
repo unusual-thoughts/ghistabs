@@ -1,7 +1,9 @@
 package ghicpp.dissect
 
 import ghicpp.ClassDecl
-import ghidra.app.decompiler.DecompInterface
+import ghidra.app.decompiler.DecompileResults
+import ghidra.app.decompiler.parallel.DecompilerCallback
+import ghidra.app.decompiler.parallel.ParallelDecompiler
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
@@ -9,15 +11,23 @@ import ghidra.program.model.pcode.HighFunction
 import ghidra.program.model.pcode.HighVariable
 import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
+import ghidra.util.task.CancelOnlyWrappingTaskMonitor
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 
 /** How long a class pass waits on the decompiler for one function. */
 const val DECOMPILE_TIMEOUT_SECONDS = 30
 
+/** How many functions [decompileEach] decompiles at once, before it hands them to its block. */
+private const val DECOMPILE_CHUNK = 64
+
 /**
- * Decompiles each of [funcs] in turn, under one decompiler, and hands [block] what it made of each, until [monitor]
- * is cancelled, reporting progress under [message]. A function that doesn't decompile goes to [undecompiled].
+ * Decompiles each of [funcs] and hands [block] what it made of each, in the order of [funcs], until [monitor] is
+ * cancelled, reporting progress under [message]. A function that doesn't decompile goes to [undecompiled].
+ *
+ * Ghidra's shared pool of decompilers decompiles a chunk of [funcs] at a time, in parallel. [block] runs on the
+ * calling thread once its chunk is decompiled, so the decompiler sees what [block] changes in the program only from
+ * the next chunk on.
  */
 fun Program.decompileEach(
     funcs: Collection<Function>,
@@ -27,13 +37,22 @@ fun Program.decompileEach(
     block: (Function, HighFunction) -> Unit,
 ) {
     monitor.initialize(funcs.size.toLong(), message)
-    DecompInterface().useWith(this) { decomp ->
-        for (func in funcs) {
+    val callback = object : DecompilerCallback<Pair<Function, HighFunction?>>(this, {}) {
+        override fun process(results: DecompileResults, monitor: TaskMonitor) = results.function to results.highFunction
+    }.apply { setTimeout(DECOMPILE_TIMEOUT_SECONDS) }
+    val queueMonitor = CancelOnlyWrappingTaskMonitor(monitor)
+    try {
+        for (chunk in funcs.chunked(DECOMPILE_CHUNK)) {
+            // A cancelled decompile's result is null.
+            val highs = ParallelDecompiler.decompileFunctions(callback, chunk, queueMonitor).filterNotNull().toMap()
             if (monitor.isCancelled) break
-            monitor.incrementProgress()
-            val high = decomp.decompileFunction(func, DECOMPILE_TIMEOUT_SECONDS, monitor).highFunction
-            if (high == null) undecompiled(func) else block(func, high)
+            for (func in chunk) {
+                monitor.incrementProgress()
+                highs[func]?.let { block(func, it) } ?: undecompiled(func)
+            }
         }
+    } finally {
+        callback.dispose()
     }
 }
 
