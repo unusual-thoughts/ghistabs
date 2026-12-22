@@ -59,9 +59,9 @@ fun Test.headlessGhidraConfig(reportName: String, narrowGeneratedClasses: Boolea
     shouldRunAfter("test")
     forkEvery = 0
     // Measured knee is 6 on 8 physical cores / 30GB; past that forks buy stalls, not throughput.
-    // Capped by RAM (~2.5GB/fork) so a smaller box scales down instead of swapping.
+    // One fork per CPU below that, capped by RAM (~2.5GB/fork) so a smaller box scales down instead of swapping.
     maxParallelForks = props.gradleProperty("maxForks").orNull?.toIntOrNull()
-        ?: minOf(6, Runtime.getRuntime().availableProcessors() / 2, osMemoryMB / 2500).coerceAtLeast(1)
+        ?: minOf(6, Runtime.getRuntime().availableProcessors(), osMemoryMB / 2500).coerceAtLeast(1)
     maxHeapSize = "2g"
     // -Pfixture=<exact filename>[,…] — the corpus `Fixtures` offers the hand-written
     // fixture-parameterised suites (NoReturnFixtureIntegrationTest picks its single binary this way).
