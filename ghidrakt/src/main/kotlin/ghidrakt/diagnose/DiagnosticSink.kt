@@ -118,9 +118,7 @@ data class DiagnosticMessage(val category: String, val message: String?, val add
         return if (address != null) "$category at $address$text" else "$category$text"
     }
 
-    /** Logs this to [sink] with [originator] as the category, for a sink that shows one category per line. */
-    fun logTo(sink: DiagnosticSink, originator: String, level: Level) =
-        sink.log(originator, listOfNotNull(category, message).joinToString(": "), level, address, degrades)
+    fun logTo(sink: DiagnosticSink, level: Level) = sink.log(category, message, level, address, degrades)
 }
 
 /**
@@ -155,7 +153,7 @@ class MessageLogSink(
         val diagnostic = DiagnosticMessage(category, message, address, degrades)
         val forward = forward
         when {
-            forward != null && level >= Level.WARN -> diagnostic.logTo(forward, originator, level)
+            forward != null && level >= Level.WARN -> diagnostic.logTo(forward, level)
             level == Level.ERROR -> messageLog.appendMsg(originator, "ERROR: $diagnostic")
             level == Level.WARN -> messageLog.appendMsg(originator, "$diagnostic")
             level == Level.INFO -> Msg.info(originator, diagnostic)
