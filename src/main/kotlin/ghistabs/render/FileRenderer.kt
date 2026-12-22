@@ -699,6 +699,7 @@ class FileRenderer(override val renderer: Renderer, override val source: GhidraS
         // carries their signatures, and nothing past the signature can be in it because Ghidra names
         // the locals per copy.
         val seenHeads = mutableSetOf<Pair<Int, String>>()
+        renderer.decompileAhead(spans.ranges.map { it.func }.filterNot { it in compilerWritten })
         for (r in spans.ranges) {
             if (r.func in compilerWritten) continue
             val closeLine = with(spans) { r.span.last }

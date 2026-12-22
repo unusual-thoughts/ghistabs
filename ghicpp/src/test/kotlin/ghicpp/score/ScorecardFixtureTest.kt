@@ -59,6 +59,9 @@ data class ScorecardCase(
     override fun toString() = id
 }
 
+/** Slice [n] of [of] of a scorecard's cases: every case whose index is `n - 1` modulo [of]. */
+data class Shard(val n: Int, val of: Int)
+
 /**
  * The C++ class recovery's integration entrypoint: scores what it makes of each of [cases] against ground
  * truth, and holds every score to its baseline.
@@ -77,17 +80,25 @@ data class ScorecardCase(
  * writes the new baseline to `build/test-output/shifted-baselines/` instead, which CI uploads.
  * `-PregenerateBaselines=true` rewrites the committed baselines. Each case's scorecard, its instances by
  * attribute, and both serialized class views are written to `build/test-output/scorecards/<case>/`.
+ *
+ * Each scorecard is an abstract `<Name>Scorecards` class. The build generates its test classes,
+ * `<Name>ScorecardIntegrationTest1` to `N`, one per [Shard] (`:ghicpp:generateScorecardShards`). Gradle hands
+ * whole classes to its test JVMs, so a scorecard's cases are shared between them that way.
  */
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class ScorecardFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
     abstract fun cases(): List<ScorecardCase>
 
+    abstract val shard: Shard
+
+    fun shardCases() = cases().filterIndexed { i, _ -> i % shard.of == shard.n - 1 }
+
     // One read, or generation, of each truth for every case scored against it.
     private val truths = mutableMapOf<String, TruthFile>()
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("cases")
+    @MethodSource("shardCases")
     fun scorecard(case: ScorecardCase) {
         val subjectFile = File(case.dir, case.subject)
         assumeTrue(accepts(case.subject), "excluded by -Pfixture")

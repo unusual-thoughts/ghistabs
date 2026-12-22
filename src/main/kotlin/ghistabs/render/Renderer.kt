@@ -6,6 +6,9 @@ import ghicpp.isTemplated
 import ghicpp.member
 import ghidra.app.decompiler.ClangToken
 import ghidra.app.decompiler.DecompInterface
+import ghidra.app.decompiler.DecompileResults
+import ghidra.app.decompiler.parallel.DecompilerCallback
+import ghidra.app.decompiler.parallel.ParallelDecompiler
 import ghidra.program.model.address.Address
 import ghidra.program.model.sourcemap.SourceMapEntry
 import ghidra.util.task.TaskMonitor
@@ -261,9 +264,33 @@ class Renderer(
      */
     val undecompiled = mutableMapOf<Address, String>()
 
+    // Decompiled by [decompileAhead], not yet taken by [decompile].
+    private val ahead = mutableMapOf<Address, DecompileResults>()
+
+    private val parallel = lazy {
+        object : DecompilerCallback<DecompileResults>(program, {}) {
+            override fun process(results: DecompileResults, monitor: TaskMonitor) = results
+        }.apply { setTimeout(DECOMPILE_SECONDS) }
+    }
+
+    /**
+     * Decompiles those of [funcs] not decompiled yet, on every CPU, for [decompile] to take. Run before a file
+     * renders anything: rendering it can define data the decompiler would show.
+     */
+    fun decompileAhead(funcs: Collection<Func>) {
+        if (decomp == null) return
+        val todo = funcs.filter { it.addr !in decompiled && it.addr !in ahead }
+            .mapNotNull { program.functionManager.getFunctionAt(it.addr) }.distinct()
+        if (todo.size < 2) return
+        ParallelDecompiler.decompileFunctions(parallel.value, todo, TaskMonitor.DUMMY)
+            .filterNotNull().forEach { ahead[it.function.entryPoint] = it }
+    }
+
     fun decompile(func: Func) = decompiled.getOrPut(func.addr) {
         val results = program.functionManager.getFunctionAt(func.addr)?.let { ghFunc ->
-            runCatching { decomp?.decompileFunction(ghFunc, DECOMPILE_SECONDS, TaskMonitor.DUMMY) }.getOrNull()
+            // Run alone what timed out sharing the CPUs.
+            ahead.remove(func.addr)?.takeIf { it.decompileCompleted() }
+                ?: runCatching { decomp?.decompileFunction(ghFunc, DECOMPILE_SECONDS, TaskMonitor.DUMMY) }.getOrNull()
         }
         if (decomp != null && results?.decompileCompleted() != true) {
             val reason = results?.errorMessage?.trim()?.ifEmpty { null } ?: "no decompilation"
@@ -354,6 +381,7 @@ class Renderer(
     // We own the DecompInterface, so terminate its process rather than just detaching the program.
     override fun close() {
         decomp?.dispose()
+        if (parallel.isInitialized()) parallel.value.dispose()
     }
 
     companion object {

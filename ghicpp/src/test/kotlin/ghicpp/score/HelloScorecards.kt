@@ -9,7 +9,7 @@ import ghidrakt.test.TestBinaries
  * against the gcc 12 stabs by name, and without their RTTI against the vtables their RTTI gives. The DWARF builds
  * keep their DWARF and are scored by name against the stabs of the same toolchain family, gcc 12's or MinGW's.
  */
-class HelloScorecardIntegrationTest : ScorecardFixtureTest() {
+abstract class HelloScorecards : ScorecardFixtureTest() {
     override fun cases(): List<ScorecardCase> {
         val mingw = "hello_gcc421.exe"
         val elf = "hello_elf_gcc12"
