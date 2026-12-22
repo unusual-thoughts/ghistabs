@@ -111,7 +111,7 @@ class ThisFunctionDissector(
             return false
         }
         val ctors = roles.filterValues { it.second == CONSTRUCTOR }.mapValues { it.value.first }
-        val callers = ctors.keys.flatMapTo(mutableSetOf()) { it.getCallingFunctions(monitor) }
+        val callers = ctors.keys.flatMapTo(mutableSetOf()) { it.callers() }
         val calls = readCalls(callers, monitor, "Decompiling constructors' callers for operator new").objectCalls
         val news = calls.values.flatten().mapNotNull { call ->
             val obj = call.obj as? CalledObject.Returned ?: return@mapNotNull null
@@ -326,7 +326,7 @@ class ThisFunctionDissector(
     fun allocations(monitor: TaskMonitor): List<Allocation> {
         if (operatorNewNames.isEmpty()) return emptyList()
         val news = program.functionManager.getFunctions(true).filter { it.isOperatorNew() }
-        val callers = news.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.getCallingFunctions(monitor) }
+        val callers = news.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.callers() }
         val read = readCalls(callers, monitor, "Decompiling operator new's callers for what they build")
         return read.objectCalls.flatMap { (func, calls) ->
             calls.mapNotNull { call ->

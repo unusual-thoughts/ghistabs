@@ -548,7 +548,7 @@ class MemberObjectPass(
             val functions = program.functionManager
             val callers = unwound.flatMap { f ->
                 listOf(f) + f.getFunctionThunkAddresses(true).orEmpty().mapNotNull(functions::getFunctionAt)
-            }.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.getCallingFunctions(monitor) }
+            }.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.callers() }
             val calls = dissector.readCalls(callers, monitor, "Decompiling what builds objects on the stack")
             // Each destructor, with the first function called on each local it destroys. A local that a function
             // returning by value fills through its hidden pointer has no constructor among those calls. A local's id
