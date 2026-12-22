@@ -142,7 +142,7 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
         // A constructor the debug info names goes by its class's name.
         val ctors = methods.filter { (f, cls) -> f in recordedCtors || (f.hasKnownClass() && f.name == cls.name) }
         monitor.message = "Finding constructors' callers"
-        val evidence = methods.keys + ctors.keys.flatMap { it.getCallingFunctions(monitor) }
+        val evidence = methods.keys + ctors.keys.flatMap { it.callers() }
         return MethodClassResult(guessRounds(evidence, candidates, methods, ctors, trusted, monitor)).also { result ->
             if (trustGuesses) log("method-class-rounds", "$result: ${result.perRound.joinToString(", ")} per round")
         }
