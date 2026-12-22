@@ -119,6 +119,13 @@ internal fun Namespace.constructionSlotTargets(construction: Map<Long, List<Name
         .filter { ClassNaming.isVftableLabel(it.name) }
         .flatMapTo(HashSet()) { symbol.program.slotTargets(it.address) }
 
+/**
+ * The namespaces of the construction vtables [this] is built with, of the [construction] namespaces. The layout pass
+ * lays `_ZTC4Both0_2Up` in an `Up-in-Both` namespace beside Both, which no class lists as its own.
+ */
+internal fun Namespace.constructionVtables(construction: Map<Long, List<Namespace>>): List<Namespace> =
+    construction[parentNamespace.id].orEmpty().filter { it.name.endsWith("$CONSTRUCTION_INFIX$name") }
+
 /** What [vftable]'s slots point at, empty and pure virtual ones among them ([slotPointers]). */
 internal fun Program.slotTargets(vftable: Address): Sequence<Address> =
     slotPointers(vftable).asSequence().mapNotNull { runCatching { pointerAt(it) }.getOrNull() }

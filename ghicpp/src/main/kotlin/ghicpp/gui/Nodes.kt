@@ -7,6 +7,7 @@ import generic.theme.GColor
 import generic.theme.GIcon
 import ghicpp.Access
 import ghicpp.ClassNaming
+import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.MemberAttrs
 import ghicpp.VirtKind
 import ghicpp.gui.Hues.*
@@ -462,8 +463,9 @@ private fun byBase(own: List<String>?, entries: List<Slotted>): List<GTreeNode> 
     }
 }
 
-/** A whole vtable, a VTT or an RTTI object ([RttiNode]). */
-private val Member.isRtti get() = kind == MemberKind.VTABLE || kind == MemberKind.VTT || kind == MemberKind.RTTI
+/** A whole vtable, a VTT, an RTTI object or a construction vtable's table ([RttiNode]). */
+private val Member.isRtti get() =
+    kind == MemberKind.VTABLE || kind == MemberKind.VTT || kind == MemberKind.RTTI || CONSTRUCTION_INFIX in name
 
 /** The class whose members [this] is among, above any vftable and base grouping it. */
 val GTreeNode.listingClass: ClassNode? get() =
