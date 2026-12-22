@@ -9,6 +9,7 @@ import com.github.ajalt.mordant.animation.progress.execute
 import com.github.ajalt.mordant.rendering.OverflowWrap
 import com.github.ajalt.mordant.rendering.TextAlign
 import com.github.ajalt.mordant.rendering.TextColors.*
+import com.github.ajalt.mordant.rendering.TextStyle
 import com.github.ajalt.mordant.rendering.TextStyles.*
 import com.github.ajalt.mordant.rendering.Whitespace
 import com.github.ajalt.mordant.table.ColumnWidth
@@ -24,6 +25,7 @@ import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticMessage
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.Level
+import kotlin.time.Duration
 
 /** Level tag style paired with the body style, mirroring the old hand-rolled SGR pairs. */
 private val Level.styles get() = when (this) {
@@ -35,6 +37,18 @@ private val Level.styles get() = when (this) {
 
 /** Ghidra reports indeterminate work as a non-positive maximum; mordant spells that `null`. */
 private fun Long.orIndeterminate() = takeIf { it > 0 }
+
+private fun Duration.shortFormat() = toComponents { h, m, s, n ->
+    val hrs = if (h <= 0) "" else "$h:"
+    val mins = when {
+        m <= 0 -> ""
+        h <= 0 -> "$m:"
+        else -> "${m.toString().padStart(2, '0')}:"
+    }
+    val secs = s.toFloat() + n.toFloat() / 1_000_000_000
+    val seconds = if (mins.isEmpty()) "%.2fs".format(secs) else "%02.2f".format(secs)
+    "$hrs$mins$seconds"
+}
 
 /**
  * Ghidra's [TaskMonitorAdapter], [ErrorLogger] and our [DiagnosticSink] rendered as one mordant progress bar. Log
@@ -94,7 +108,7 @@ class BarLoggerMonitorSink(
      * animation runs until [stop].
      */
     private val animator = terminal.animation<Unit> { MultiProgressBarWidgetMaker.build(layout to bar.makeState()) }
-        .asRefreshable { false }
+        .asRefreshable()
         .animateOnThread(terminal)
 
     // Non-interactive output gets no interceptor, so a running animation would push a frame per
@@ -104,7 +118,10 @@ class BarLoggerMonitorSink(
         if (terminal.terminalInfo.outputInteractive) animator.execute()
     }
 
-    fun stop() = animator.stop()
+    fun stop() {
+        animator.clear()
+        out(Level.INFO, "Finished in ${bar.makeState().calculateTimeElapsed()?.shortFormat()}", "", style = bold.style)
+    }
 
     private fun out(
         level: Level,
@@ -112,6 +129,7 @@ class BarLoggerMonitorSink(
         category: String? = null,
         address: Address? = null,
         degrades: String? = null,
+        style: TextStyle? = null,
     ) {
         if (message.isBlank() || level < minLevel) return
         val (tag, cat, body) = level.styles
@@ -136,7 +154,7 @@ class BarLoggerMonitorSink(
                     listOfNotNull(
                         address?.let { green("@$it") },
                         degrades?.let { magenta(italic(it)) },
-                        body(message),
+                        (style ?: body) (message),
                     ).joinToString(" "),
                 ) {
                     whitespace = Whitespace.PRE_WRAP
