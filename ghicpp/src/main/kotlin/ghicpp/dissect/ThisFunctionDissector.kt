@@ -133,9 +133,7 @@ class ThisFunctionDissector(
     /** [inlined], with the vptr storers that call [foundNews] read again for the constructors they inline after it. */
     private fun inlinedAfter(inlined: List<InlinedConstruction>, monitor: TaskMonitor): List<InlinedConstruction> {
         val writes = program.vptrWriters(tables)
-        val callers = writes.keys.filter { f ->
-            f.getCalledFunctions(monitor).any { it.orThunked in foundNews }
-        }.toSet()
+        val callers = writes.keys.filterTo(mutableSetOf()) { f -> f.callees().any { it in foundNews } }
         cache.reads.keys.removeAll { it.func in callers }
         val again = decompile(callers, writes, monitor, "Decompiling constructors inlined after operator new")
         return inlined.filter { it.function !in callers } + again.inlined

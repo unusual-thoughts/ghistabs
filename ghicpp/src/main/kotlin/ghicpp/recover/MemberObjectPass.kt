@@ -368,12 +368,12 @@ class MemberObjectPass(
         private fun emptyBases(): Map<ClassDecl, List<NonPolymorphicClass>> {
             val ctors = found.roles.filterValues { (cls, role) -> role == CONSTRUCTOR && cls.vftables.isNotEmpty() }
                 .keys
-            val empty = ctors.flatMap { it.getCalledFunctions(monitor) }.distinct()
+            val empty = ctors.flatMap { it.callees() }.distinct()
                 .filter { it !in found.roles && it !in found.folded && !it.isExternal && it.hasEmptyBody() }
                 .filterNot { it.isAddressTaken() }
             if (empty.isEmpty()) return emptyMap()
             for (f in empty.filter { it.parameterCount == 0 }) runCatching { f.giveThis() }
-            val callers = ctors.filter { f -> f.getCalledFunctions(monitor).any { it in empty } }
+            val callers = ctors.filter { f -> f.callees().any { it in empty } }
             val uses = dissector.readCalls(callers, monitor, "Decompiling constructors that call empty functions")
             val byFunction = empty.associateWith { f -> NonPolymorphicClass().also { it.ctors += f } }
             return callers.groupBy({ found.roles.getValue(it).first }) { f ->
