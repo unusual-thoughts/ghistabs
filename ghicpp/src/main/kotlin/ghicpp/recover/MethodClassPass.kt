@@ -168,7 +168,9 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
         for (round in 1..(if (trustGuesses) MAX_ROUNDS else 1)) {
             if (evidence.isEmpty() || candidates.isEmpty()) break
             val what = if (round == 1) "methods and constructors' callers" else "guessed methods, round $round"
-            for ((f, made) in dissector.readCalls(evidence, monitor, "Decompiling $what").objectCalls) {
+            // A function is evidence only of the candidates it calls.
+            val callers = evidence.filter { f -> f.getCalledFunctions(monitor).any { it.orThunked in candidates } }
+            for ((f, made) in dissector.readCalls(callers, monitor, "Decompiling $what").objectCalls) {
                 calls += thisCalls(f, made, ctors, methods[f]).filter { it.callee in candidates }
             }
             val guesses = MethodClassGuesser(bases, known).guess(calls.filter { it.callee in candidates })
