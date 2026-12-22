@@ -1,7 +1,5 @@
-package ghistabs.integration
+package ghicpp.analyzers
 
-import ghicpp.analyzers.SjljContextAnalyzer
-import ghicpp.analyzers.SjljLsdaAnalyzer
 import ghicpp.eh.gcc.sjlj.SjljContextPass
 import ghicpp.eh.gcc.sjlj.SjljTypes
 import ghicpp.fixup.HullDisassemblyAnalyzer

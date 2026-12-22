@@ -1,7 +1,6 @@
-package ghistabs.integration
+package ghicpp.analyzers
 
 import ghicpp.ClassNaming
-import ghicpp.analyzers.GccVftableLayoutAnalyzer
 import ghicpp.recover.GccVftableLayoutPass
 import ghicpp.recover.GccVftableLayoutPass.Companion.areVftablesLaid
 import ghidra.app.util.NamespaceUtils

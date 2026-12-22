@@ -3,10 +3,10 @@ package ghicpp.abi.gcc2
 import ghidra.program.model.data.Structure
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
+import ghidrakt.test.Fixtures
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeNull
 import ghidrakt.test.mustBeTrue
-import ghistabs.integration.Fixtures
 import ghistabs.test.defaultContext
 import ghistabs.test.importAndAnalyze
 import org.junit.jupiter.api.AfterEach

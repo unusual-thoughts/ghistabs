@@ -8,11 +8,12 @@ import ghidra.program.model.listing.Program
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.test.Fixtures
+import ghidrakt.test.disableWindowsResourceAnalyzer
 import ghidrakt.test.must
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustNot
 import ghidrakt.test.mustNotBeEmpty
-import ghistabs.test.disableWindowsResourceAnalyzer
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertAll

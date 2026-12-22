@@ -3,12 +3,12 @@ package ghicpp
 import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
 import ghidrakt.*
+import ghidrakt.test.Fixtures
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeEmpty
 import ghidrakt.test.mustNotBeEmpty
 import ghistabs.index.vptrOffsetBytesOf
 import ghistabs.integration.FeatureFixtureTest
-import ghistabs.integration.Fixtures
 import ghistabs.parse.TypeDecl
 import ghistabs.test.defaultContext
 import ghistabs.test.importAndAnalyze

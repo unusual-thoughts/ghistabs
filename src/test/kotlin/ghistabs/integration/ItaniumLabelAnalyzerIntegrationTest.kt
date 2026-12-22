@@ -11,6 +11,7 @@ import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DummySink
+import ghidrakt.test.Fixtures
 import ghidrakt.test.mustBe
 import ghistabs.test.defaultContext
 import ghistabs.test.importAndAnalyze

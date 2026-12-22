@@ -8,6 +8,8 @@ import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
 import ghidrakt.diagnose.Level
+import ghidrakt.test.Fixtures
+import ghidrakt.test.disableWindowsResourceAnalyzer
 import ghidrakt.test.mustBeEmpty
 import ghidrakt.test.mustNotBeNull
 import ghistabs.entrypoints.StabsAnalyzer
@@ -15,7 +17,6 @@ import ghistabs.importer.ImportContext
 import ghistabs.importer.ImportOptions
 import ghistabs.importer.ImportOptions.Companion.enableStabsAnalyzer
 import ghistabs.importer.ImportProbe
-import ghistabs.test.disableWindowsResourceAnalyzer
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 

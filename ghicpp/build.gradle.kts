@@ -82,6 +82,12 @@ registerHeadlessTest(
 }
 
 registerHeadlessTest(
+    "noReturnTest",
+    "Non-returning roster for one fixture (-Pfixture=<file>; add -PdisableAnalyzers=reachability for before)",
+    tag = "integration",
+) { filter { includeTestsMatching("ghicpp.fixup.NoReturnFixtureIntegrationTest") } }
+
+registerHeadlessTest(
     "probes",
     "Run ghicpp's @Tag(\"probe\") diagnostic dumps (not part of integrationTest)",
     tag = "probe",
