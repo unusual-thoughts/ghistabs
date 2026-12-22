@@ -45,6 +45,9 @@ class PendingRenames(private val doRename: (Map<DataType, String>) -> Unit) {
         if (queue != null) queue[dt] = name else doRename(mapOf(dt to name))
     }
 
+    /** Whether a rename queued in the enclosing [naming] block takes [path]. */
+    fun isClaimed(path: DataTypePath) = pending?.any { (dt, name) -> dt.categoryPath.at(name) == path } == true
+
     /**
      * Runs [block], then makes the renames it asked for together, even if it threw. A nested call leaves that to
      * the outer one.
