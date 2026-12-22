@@ -169,7 +169,7 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
             if (evidence.isEmpty() || candidates.isEmpty()) break
             val what = if (round == 1) "methods and constructors' callers" else "guessed methods, round $round"
             // A function is evidence only of the candidates it calls.
-            val callers = evidence.filter { it.flowsInto(candidates) }
+            val callers = evidence.filter { f -> f.callees().any { it in candidates } }
             for ((f, made) in dissector.readCalls(callers, monitor, "Decompiling $what").objectCalls) {
                 calls += thisCalls(f, made, ctors, methods[f]).filter { it.callee in candidates }
             }
@@ -186,14 +186,6 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
             evidence = placed.keys
         }
         return perRound
-    }
-
-    /**
-     * Whether an instruction of [this] calls or jumps to one of [funcs], or a thunk of one, by its flows: what the
-     * decompiler reads a direct call off, references or not.
-     */
-    private fun Function.flowsInto(funcs: Set<Function>) = program.listing.getInstructions(body, true).any { insn ->
-        insn.flows.any { program.functionManager.getFunctionAt(it)?.orThunked in funcs }
     }
 
     /** An unnamed global function whose first argument comes in where `this` does ([takesThisAt]). */
