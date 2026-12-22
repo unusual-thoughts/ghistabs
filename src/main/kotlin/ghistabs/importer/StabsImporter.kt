@@ -101,7 +101,7 @@ internal fun ImportContext<*>.runOnRecords(stabs: StabReader.Result): ImportResu
         }.also {
             applyAfterSymbols(registry)
             // The stabs type the pure virtuals they declare, not those of a base they don't describe.
-            if (options.buildClasses) program.typeAndCommentSlots(this)
+            if (options.buildClasses) program.typeAndCommentSlots(this, monitor)
         }
     }
     // The class pass claimed its tables: a layout run from before this import has more to leave alone now.

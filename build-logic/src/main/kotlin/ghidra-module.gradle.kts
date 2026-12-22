@@ -1,3 +1,4 @@
+import ghistabs.build.allowUnsafeMemoryAccess
 import ghistabs.build.ghidraAtLeast
 import ghistabs.build.ghidraJavaVersion
 import ghistabs.build.sourceSets
@@ -69,4 +70,6 @@ tasks.withType<Test>().configureEach {
     // CI runs with --build-cache, to reuse a main run's compiled classes; a test it restored from there
     // instead of running would pass without having run.
     outputs.doNotCacheIf("tests always run") { true }
+    // Test JVMs run on the toolchain, which is at ghidraJavaVersion.
+    jvmArgs(listOfNotNull(allowUnsafeMemoryAccess(ghidraJavaVersion)))
 }

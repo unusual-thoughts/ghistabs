@@ -1,5 +1,6 @@
 package ghidrakt
 
+import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.database.data.DataTypeUtilities
 import ghidra.program.model.data.*
 
@@ -7,6 +8,81 @@ val DataType.nameWithoutConflict: String get() = DataTypeUtilities.getNameWithou
 fun DataType.isConflict() = nameWithoutConflict != name
 fun DataTypeManager.conflictBase(dt: DataType): DataType? = getDataType(dt.categoryPath, dt.nameWithoutConflict)
 fun CategoryPath.at(name: String) = DataTypePath(this, name)
+
+/**
+ * Renames each data type of [renames], in order, and returns the ones that kept their old name, each with the
+ * name it couldn't take and why.
+ *
+ * Ghidra 12.3 sorts its list of every type by name on each rename, once anything has asked for that list.
+ * Looking a class struct up by name, reading a signature, replacing a type or deleting one asks for it. On a
+ * program with thousands of types, each rename then costs a full sort. Dropping the caches first, once, lets
+ * the renames together sort nothing. Dropping them also reloads the Data Type Manager window.
+ */
+fun DataTypeManager.renameAll(renames: Map<out DataType, String>): Map<DataType, Pair<String, Throwable>> {
+    if (renames.size > 1) (this as? DataTypeManagerDB)?.invalidateCache()
+    return renames.mapNotNull { (dt, name) ->
+        runCatching { dt.name = name }.exceptionOrNull()?.let { dt to (name to it) }
+    }.toMap()
+}
+
+/**
+ * Renames data types at once, or, inside [naming], together once its block is done. A pass that reads function
+ * signatures between its renames makes Ghidra sort its list of every type on each one; [renameAll] on the whole
+ * batch sorts nothing. Thread-safe: a rename from another thread during a [naming] block joins its batch.
+ */
+class PendingRenames(private val doRename: (Map<DataType, String>) -> Unit) {
+    /** Renames through [dtm]'s [renameAll]; [onError] gets each type that kept its old name, its new name and why. */
+    constructor(
+        dtm: DataTypeManager,
+        onError: (DataType, Pair<String, Throwable>) -> Unit = { _, _ -> },
+    ) : this({ dtm.renameAll(it).forEach(onError) })
+
+    private var pending: MutableMap<DataType, String>? = null
+
+    // The path each queued rename takes, to the type taking it.
+    private val claims = mutableMapOf<DataTypePath, DataType>()
+
+    /** Renames [dt] to [name]: now, or when the enclosing [naming] block is done. The last name given wins. */
+    fun rename(dt: DataType, name: String) {
+        val queued = synchronized(claims) {
+            pending?.let { queue ->
+                queue.put(dt, name)?.let { claims.remove(dt.categoryPath.at(it), dt) }
+                claims[dt.categoryPath.at(name)] = dt
+            } != null
+        }
+        if (!queued) doRename(mapOf(dt to name))
+    }
+
+    /** Whether a rename queued in the enclosing [naming] block takes [path]. */
+    fun isClaimed(path: DataTypePath) = synchronized(claims) { path in claims }
+
+    /**
+     * Runs [block], then makes the renames it asked for together, even if it threw. A nested call leaves that to
+     * the outer one.
+     */
+    fun <T> naming(block: PendingRenames.() -> T): T {
+        val queue = synchronized(claims) {
+            if (pending != null) null else mutableMapOf<DataType, String>().also { pending = it }
+        } ?: return block()
+        return try {
+            block()
+        } finally {
+            synchronized(claims) {
+                pending = null
+                claims.clear()
+            }
+            if (queue.isNotEmpty()) doRename(queue)
+        }
+    }
+
+    companion object {
+        fun <T> of(
+            dtm: DataTypeManager,
+            onError: (DataType, Pair<String, Throwable>) -> Unit = { _, _ -> },
+            block: PendingRenames.() -> T,
+        ): T = PendingRenames(dtm, onError).naming(block)
+    }
+}
 
 /** These segments, outermost first, as a category under [root]; [root] itself when there are none. */
 fun List<String>.toCategoryPath(root: CategoryPath = CategoryPath.ROOT): CategoryPath =

@@ -187,10 +187,8 @@ class ClassApplier(
         // A stripped binary's vtables and typeinfos are only found by their symbols, which the Itanium RTTI
         // symbols analyzer has put back by now: it runs at FORMAT_ANALYSIS, well ahead of the import.
         val classes = registry.classesBasesFirst()
-        monitor.initialize(classes.size.toLong(), "Stabs: building classes")
         var built = 0
-        for (group in classes) {
-            monitor.increment()
+        for (group in classes.monitored(monitor, "Stabs: building classes")) {
             try {
                 group.resolve()?.apply {
                     buildAndApply()

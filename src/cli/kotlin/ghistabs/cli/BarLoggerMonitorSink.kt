@@ -9,6 +9,7 @@ import com.github.ajalt.mordant.animation.progress.execute
 import com.github.ajalt.mordant.rendering.OverflowWrap
 import com.github.ajalt.mordant.rendering.TextAlign
 import com.github.ajalt.mordant.rendering.TextColors.*
+import com.github.ajalt.mordant.rendering.TextStyle
 import com.github.ajalt.mordant.rendering.TextStyles.*
 import com.github.ajalt.mordant.rendering.Whitespace
 import com.github.ajalt.mordant.table.ColumnWidth
@@ -21,8 +22,10 @@ import ghidra.program.model.address.Address
 import ghidra.util.ErrorLogger
 import ghidra.util.task.TaskMonitorAdapter
 import ghidrakt.*
+import ghidrakt.diagnose.DiagnosticMessage
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.Level
+import kotlin.time.Duration
 
 /** Level tag style paired with the body style, mirroring the old hand-rolled SGR pairs. */
 private val Level.styles get() = when (this) {
@@ -34,6 +37,18 @@ private val Level.styles get() = when (this) {
 
 /** Ghidra reports indeterminate work as a non-positive maximum; mordant spells that `null`. */
 private fun Long.orIndeterminate() = takeIf { it > 0 }
+
+private fun Duration.shortFormat() = toComponents { h, m, s, n ->
+    val hrs = if (h <= 0) "" else "$h:"
+    val mins = when {
+        m <= 0 -> ""
+        h <= 0 -> "$m:"
+        else -> "${m.toString().padStart(2, '0')}:"
+    }
+    val secs = s.toFloat() + n.toFloat() / 1_000_000_000
+    val seconds = if (mins.isEmpty()) "%.2fs".format(secs) else "%02.2f".format(secs)
+    "$hrs$mins$seconds"
+}
 
 /**
  * Ghidra's [TaskMonitorAdapter], [ErrorLogger] and our [DiagnosticSink] rendered as one mordant progress bar. Log
@@ -93,7 +108,7 @@ class BarLoggerMonitorSink(
      * animation runs until [stop].
      */
     private val animator = terminal.animation<Unit> { MultiProgressBarWidgetMaker.build(layout to bar.makeState()) }
-        .asRefreshable { false }
+        .asRefreshable()
         .animateOnThread(terminal)
 
     // Non-interactive output gets no interceptor, so a running animation would push a frame per
@@ -103,7 +118,10 @@ class BarLoggerMonitorSink(
         if (terminal.terminalInfo.outputInteractive) animator.execute()
     }
 
-    fun stop() = animator.stop()
+    fun stop() {
+        animator.clear()
+        out(Level.INFO, "in ${bar.makeState().calculateTimeElapsed()?.shortFormat()}", "Finished", style = bold.style)
+    }
 
     private fun out(
         level: Level,
@@ -111,6 +129,7 @@ class BarLoggerMonitorSink(
         category: String? = null,
         address: Address? = null,
         degrades: String? = null,
+        style: TextStyle? = null,
     ) {
         if (message.isBlank() || level < minLevel) return
         val (tag, cat, body) = level.styles
@@ -135,14 +154,13 @@ class BarLoggerMonitorSink(
                     listOfNotNull(
                         address?.let { green("@$it") },
                         degrades?.let { magenta(italic(it)) },
-                        body(message),
+                        (style ?: body) (message),
                     ).joinToString(" "),
                 ) {
                     whitespace = Whitespace.PRE_WRAP
                     overflowWrap = OverflowWrap.BREAK_WORD
                 }
             },
-
         )
     }
 
@@ -158,8 +176,30 @@ class BarLoggerMonitorSink(
     }
 
     fun Throwable.exception(level: Level) {
-        message?.let { out(level, it) }
-        terminal.println(stackTraceToString(), whitespace = Whitespace.PRE)
+        message?.let { out(level, it, javaClass.simpleName) }
+        for ((i, trace) in stackTrace.withIndex()) {
+            terminal.println(
+                horizontalLayout {
+                    column(0) { width = ColumnWidth.Fixed(1) }
+                    column(1) { width = ColumnWidth.Fixed(24) }
+                    column(2) { width = ColumnWidth.Fixed(3) }
+                    cell(null)
+                    cell(null)
+                    cell(
+                        brightRed(
+                            when (i) {
+                                stackTrace.size - 1 -> "└──"
+                                else -> "├──"
+                            },
+                        ),
+                    )
+                    cell((dim + red) ("$trace")) {
+                        whitespace = Whitespace.PRE
+                        overflowWrap = OverflowWrap.BREAK_WORD
+                    }
+                },
+            )
+        }
     }
 
     private val Any.tag get() = when (this) {
@@ -168,38 +208,33 @@ class BarLoggerMonitorSink(
         else -> this::class.simpleName
     }
 
-    fun logGhidra(message: Any?, originator: Any?, level: Level) {
+    fun logGhidra(message: Any?, originator: Any?, level: Level, throwable: Throwable? = null) {
         if (!ghidra) return
-        when (val msg = message?.toString()) {
+        if (message is DiagnosticMessage) return message.logTo(this, level)
+        val ex = throwable?.takeIf { it.message == null }?.javaClass?.name
+        when (val msg = listOfNotNull(message, ex).ifEmpty { null }?.joinToString("\n")) {
             null -> {}
             else if msg.startsWith("WARNING! ") -> out(Level.WARN, msg.substring(9), originator?.tag)
             else -> out(level, msg, originator?.tag)
         }
+        throwable?.exception(level)
     }
 
     override fun error(originator: Any?, message: Any?) = logGhidra(message, originator, Level.ERROR)
-    override fun error(originator: Any?, message: Any?, throwable: Throwable?) {
-        error(originator, message)
-        throwable?.exception(Level.ERROR)
-    }
+    override fun error(originator: Any?, message: Any?, throwable: Throwable?) =
+        logGhidra(message, originator, Level.ERROR, throwable)
 
     override fun warn(originator: Any?, message: Any?) = logGhidra(message, originator, Level.WARN)
-    override fun warn(originator: Any?, message: Any?, throwable: Throwable?) {
-        warn(originator, message)
-        throwable?.exception(Level.WARN)
-    }
+    override fun warn(originator: Any?, message: Any?, throwable: Throwable?) =
+        logGhidra(message, originator, Level.WARN, throwable)
 
     override fun info(originator: Any?, message: Any?) = logGhidra(message, originator, Level.INFO)
-    override fun info(originator: Any?, message: Any?, throwable: Throwable?) {
-        info(originator, message)
-        throwable?.exception(Level.INFO)
-    }
+    override fun info(originator: Any?, message: Any?, throwable: Throwable?) =
+        logGhidra(message, originator, Level.INFO, throwable)
 
     override fun debug(originator: Any?, message: Any?) = logGhidra(message, originator, Level.DEBUG)
-    override fun debug(originator: Any?, message: Any?, throwable: Throwable?) {
-        debug(originator, message)
-        throwable?.exception(Level.DEBUG)
-    }
+    override fun debug(originator: Any?, message: Any?, throwable: Throwable?) =
+        logGhidra(message, originator, Level.DEBUG, throwable)
 
     override fun trace(originator: Any?, message: Any?) { }
     override fun trace(originator: Any?, message: Any?, throwable: Throwable?) { }
@@ -240,8 +275,10 @@ class BarLoggerMonitorSink(
 internal class ForwardingMessageLog(private val sink: DiagnosticSink) : MessageLog() {
     override fun appendMsg(message: String) = appendMsg(null, message)
 
-    override fun appendMsg(originator: String?, message: String) =
-        sink.log(originator ?: "analysis", message, if (message.startsWith("ERROR: ")) Level.ERROR else Level.WARN)
+    override fun appendMsg(originator: String?, message: String) {
+        val text = message.removePrefix("ERROR: ")
+        sink.log(originator ?: "analysis", text, if (text != message) Level.ERROR else Level.WARN)
+    }
 
     override fun appendMsg(lineNum: Int, message: String) = appendMsg("Line #$lineNum - $message")
 

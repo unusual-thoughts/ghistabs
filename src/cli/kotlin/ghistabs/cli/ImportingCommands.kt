@@ -103,6 +103,7 @@ internal abstract class ImportingCommand(name: String) : StabsCommand(name = nam
             shared.dumpHarvest(it.harvest)
             shared.dumpRegistry(it)
             shared.dumpDegradations(diagnostics)
+        }.also {
             classHierarchyJson?.let { file ->
                 ClassHierarchy.of(program).also { hierarchy ->
                     file.writeDump(hierarchy)

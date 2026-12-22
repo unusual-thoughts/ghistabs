@@ -89,9 +89,7 @@ class ClassPass(
         stubStructs(read.classes)
         val structors = found.roles
         var moved = 0
-        monitor.initialize(owners.size.toLong(), "Moving virtual functions into their classes")
-        for ((func, owner) in owners) {
-            monitor.increment()
+        for ((func, owner) in owners.entries.monitored(monitor, "Moving virtual functions into their classes")) {
             val holders = read.holders.getValue(func)
             val name = if (func in structors) null else owner?.let { slotName(func, it, holders) }
             if (owner != null && attach(func, owner, name)) moved++
@@ -100,9 +98,10 @@ class ClassPass(
         if (shared > 0) {
             debug("class-vfunction-shared", "$shared held by no one class", count = shared.toLong())
         }
-        monitor.initialize(structors.size.toLong(), "Naming constructors and destructors")
-        val named = structors.count { (func, structor) ->
-            monitor.increment()
+        val named = structors.entries.monitored(
+            monitor,
+            "Naming constructors and destructors",
+        ).count { (func, structor) ->
             val cls = structor.first.ns?.toClass() ?: return@count false
             nameStructor(func, cls, structor.second)
         }
@@ -130,8 +129,7 @@ class ClassPass(
         monitor.message = "Naming and typing slots after their functions"
         program.syncLaidSlots(placed.map { it.first })
         writeRecords(read.recorded)
-        monitor.message = "Typing pure virtual slots"
-        program.typeAndCommentSlots(this)
+        program.typeAndCommentSlots(this, monitor)
         Result(read.recorded.size, owners.size - shared, moved, shared, named, sizes.size, filled)
             .also { it.found = found }
     }

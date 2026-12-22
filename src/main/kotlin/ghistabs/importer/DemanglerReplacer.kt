@@ -141,12 +141,10 @@ class DemanglerReplacer(
      * Runs first in [replace] so the `/Demangler/...` stubs it creates are visible to the scan below.
      */
     private fun demangleMangledLabels() {
-        monitor.initialize(program.symbolTable.numSymbols.toLong(), "Stabs: demangling labels")
         var attempted = 0
         var demangled = 0
         val failures = mutableMapOf<String, MutableList<String>>()
-        for (sym in program.symbolTable.symbolIterator) {
-            monitor.increment()
+        for (sym in program.symbolTable.allSymbols(monitor, "Stabs: demangling labels")) {
             val name = sym.name
             if (!abi.isProbablyMangled(name)) continue
             mangledByAddress.putIfAbsent(sym.address, name)

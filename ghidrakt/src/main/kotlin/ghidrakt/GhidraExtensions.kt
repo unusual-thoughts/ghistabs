@@ -3,6 +3,7 @@ package ghidrakt
 import ghidra.app.decompiler.DecompInterface
 import ghidra.program.model.data.DataTypeManager
 import ghidra.program.model.listing.Program
+import ghidra.program.model.symbol.SymbolTable
 import ghidra.util.task.CancelOnlyWrappingTaskMonitor
 import ghidra.util.task.TaskMonitor
 
@@ -11,6 +12,26 @@ import ghidra.util.task.TaskMonitor
  * progress of: `DisassembleCommand` and `CreateFunctionCmd` set a monitor's maximum, progress and message.
  */
 val TaskMonitor.cancelOnly: TaskMonitor get() = CancelOnlyWrappingTaskMonitor(this)
+
+/**
+ * These, with [monitor] showing [message] and stepping once for each as it is reached, and throwing
+ * `CancelledException` at the next one once cancelled. Lazy: the monitor starts over when iteration starts.
+ */
+fun <T> Collection<T>.monitored(monitor: TaskMonitor, message: String): Sequence<T> =
+    asSequence().monitored(monitor, message, size.toLong())
+
+/** [Collection.monitored] over [count] items, for a sequence that knows its size only from elsewhere. */
+fun <T> Sequence<T>.monitored(monitor: TaskMonitor, message: String, count: Long): Sequence<T> = sequence {
+    monitor.initialize(count, message)
+    for (x in this@monitored) {
+        monitor.increment()
+        yield(x)
+    }
+}
+
+/** The symbols, with [monitor] showing [message] and stepping once per symbol */
+fun SymbolTable.allSymbols(monitor: TaskMonitor, message: String) =
+    symbolIterator.seq.monitored(monitor, message, numSymbols.toLong())
 
 /**
  * [Program] rather than `DomainObject`: 11.1 folded `UndoableDomainObject`'s transaction API into

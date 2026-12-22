@@ -33,12 +33,11 @@ val dumpJson by lazy {
     }
 }
 
-fun File.writeDump(text: () -> String) {
+@OptIn(ExperimentalSerializationApi::class)
+inline fun <reified T> File.writeDump(obj: T) {
     parentFile?.mkdirs()
-    writeText(text())
+    dumpJson.encodeToStream(obj, outputStream())
 }
-
-inline fun <reified T> File.writeDump(obj: T) = writeDump { dumpJson.encodeToString(obj) }
 
 /**
  * Snapshot what the importer actually produced — compromised DataTypes (anonymous / empty-placeholder

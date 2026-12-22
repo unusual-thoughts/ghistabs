@@ -6,6 +6,7 @@ import ghicpp.abi.itanium.Itanium
 import ghidra.program.model.address.AddressOutOfBoundsException
 import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
+import ghidrakt.monitored
 import ghistabs.harvest.LineEntry
 import ghistabs.index.SourceIndex
 
@@ -61,9 +62,7 @@ class SourceMapApplier(private val ctx: ImportContext<*>, private val sources: S
 
         fun identity(entry: LineEntry) = folds[entry.source]?.let { entry.copy(source = it) } ?: entry
         // Grouped by outcome, `""` being published.
-        ctx.monitor.initialize(entries.size.toLong(), "Stabs: publishing source map")
-        val byError = entries.groupBy { entry ->
-            ctx.monitor.increment()
+        val byError = entries.monitored(ctx.monitor, "Stabs: publishing source map").groupBy { entry ->
             runCatching {
                 manager.addSourceMapEntry(entry.source, entry.line, entry.addr, 0)
             }.exceptionOrNull()?.let {

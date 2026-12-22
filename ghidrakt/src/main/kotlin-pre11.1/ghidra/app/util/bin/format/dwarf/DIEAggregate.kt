@@ -67,6 +67,7 @@ enum class DWARFTag(val code: Int) {
     DW_TAG_const_type(Dwarf4Tag.DW_TAG_const_type),
     DW_TAG_subprogram(Dwarf4Tag.DW_TAG_subprogram),
     DW_TAG_volatile_type(Dwarf4Tag.DW_TAG_volatile_type),
+    DW_TAG_namespace(Dwarf4Tag.DW_TAG_namespace),
     ;
 
     companion object {

@@ -141,9 +141,7 @@ class MemberObjectPass(
         val derived = addEmptyBases(objects.emptyBases.mapValues { (_, bases) -> bases.map { it.merged } })
         val classes = objects.drafts.filter { it.cls != null }
         val sizes = objects.sizes(classes, bases)
-        monitor.initialize(classes.size.toLong(), "Naming member object classes' constructors and destructors")
-        for (m in classes) {
-            monitor.increment()
+        for (m in classes.monitored(monitor, "Naming member object classes' constructors and destructors")) {
             val ns = m.cls?.ns?.toClass() ?: continue
             // Its struct first, so its structors' `this` is typed with it, not a placeholder of Ghidra's.
             runCatching { program.stubClassStruct(ns) }.onFailure {
@@ -166,9 +164,7 @@ class MemberObjectPass(
         )
         // A polymorphic class at 0 is whole already: it goes in first.
         val laid = atZero + objects.subobjects
-        monitor.initialize(laid.size.toLong(), "Laying member objects in their classes")
-        for ((sub, what) in laid) {
-            monitor.increment()
+        for ((sub, what) in laid.monitored(monitor, "Laying member objects in their classes")) {
             val member = what.decl?.let(::structOf)?.takeUnless { it.isZeroLength } ?: continue
             // A runtime's layout ([knownLayout]) holds its members already.
             val holder = sub.container.decl?.let(::structOf)?.takeUnless { it.isKnownLayout() } ?: continue

@@ -109,11 +109,9 @@ class SymbolApplier(private val ctx: ImportContext<*>, private val registry: Dat
     }
 
     internal fun applyAllFunctions(): Int {
-        ctx.monitor.initialize(harvest.functions.size.toLong(), "Stabs: applying functions")
         var functions = 0
 
-        for (open in harvest.functions) {
-            ctx.monitor.increment()
+        for (open in harvest.functions.monitored(ctx.monitor, "Stabs: applying functions")) {
             try {
                 val func = funMgr.getFunctionAt(open.addr)
                     ?: tryCreateFunctionFromStab(open)
@@ -197,18 +195,15 @@ class SymbolApplier(private val ctx: ImportContext<*>, private val registry: Dat
     }
 
     internal fun applyAllGlobals(): Int {
-        ctx.monitor.initialize(harvest.statics.size.toLong(), "Stabs: applying globals")
         var globals = 0
 
         // Globals + file-statics.
-        for ((cu, harvested) in harvest.sources) {
-            for (sym in harvested.cu?.statics.orEmpty()) {
-                ctx.monitor.increment()
-                try {
-                    if (sym.applyStatic()) globals++
-                } catch (t: Throwable) {
-                    err("apply-error", "symbol ${sym.body.name} in $cu: ${t.message}")
-                }
+        val statics = harvest.sources.flatMap { (cu, harvested) -> harvested.cu?.statics.orEmpty().map { cu to it } }
+        for ((cu, sym) in statics.monitored(ctx.monitor, "Stabs: applying globals")) {
+            try {
+                if (sym.applyStatic()) globals++
+            } catch (t: Throwable) {
+                err("apply-error", "symbol ${sym.body.name} in $cu: ${t.message}")
             }
         }
 
@@ -229,9 +224,7 @@ class SymbolApplier(private val ctx: ImportContext<*>, private val registry: Dat
         val enums = LinkedHashMap<Pair<List<String>, Int>, LinkedHashMap<String, Long>>()
         var applied = 0
 
-        ctx.monitor.initialize(harvest.constants.size.toLong(), "Stabs: applying constants")
-        for ((name, type, value) in harvest.constants) {
-            ctx.monitor.increment()
+        for ((name, type, value) in harvest.constants.monitored(ctx.monitor, "Stabs: applying constants")) {
             // demangledName() is the unqualified leaf; rebuild the qualified name from the
             // namespace chain so the equate reads `CryptoPP::INFINITE_TIME`, not `INFINITE_TIME`.
             val path = Demangler.of(name)?.fullName ?: listOf(name)
@@ -730,9 +723,7 @@ class SymbolApplier(private val ctx: ImportContext<*>, private val registry: Dat
         // One class is re-declared per including CU, so the same member arrives N times.
         val seen = mutableSetOf<String>()
         var applied = 0
-        ctx.monitor.initialize(registry.types.allTypes.size.toLong(), "Stabs: applying static members")
-        for (ast in registry.types.allTypes) {
-            ctx.monitor.increment()
+        for (ast in registry.types.allTypes.monitored(ctx.monitor, "Stabs: applying static members")) {
             val body = ast.body as? TypeDecl.Aggregate<GlobalTypeId> ?: continue
             for (field in body.fields) {
                 val mangled = field.mangled ?: continue
