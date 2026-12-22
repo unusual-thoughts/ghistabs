@@ -45,7 +45,9 @@ class BaseSplitter(
         val baseDt = baseComp?.dataType as? Structure ?: return false
         val ptr = pointerSize
         val vptrInBase = vptrInBase(baseDt, vptrOffset - baseComp.offset)
-        val split = splitAround(baseDt.length, vptrInBase, ptr) ?: return false
+        // Ghidra's DWARF import lays a base with virtual bases as its non-virtual part, in a component shorter than
+        // the base's struct.
+        val split = splitAround(minOf(baseDt.length, baseComp.length), vptrInBase, ptr) ?: return false
         val baseOff = baseComp.offset
         val tailFrom = vptrInBase + ptr
 
@@ -96,17 +98,19 @@ class BaseSplitter(
 
     /**
      * The span of [run] holding [baseDt]'s own data members: everything in it but `{vfptr}` and the
-     * base subobjects, which stay where the class's inheritance is read off. The whole run when it
-     * holds neither, so the base and its deriving classes hold one struct. Null when there are no own
+     * base subobjects, which stay where the class's inheritance is read off, and any component that
+     * crosses the run's edge. The whole run when it holds none, so the base and its deriving classes
+     * hold one struct. Null when there are no own
      * members, or when one of those sits between two of them and no one struct can hold them alone.
      */
     private fun ownSpan(baseDt: Structure, run: IntRange): IntRange? {
         val inRun = baseDt.definedComponents.filter(run::holds)
         fun DataTypeComponent.isKept() = isBaseField() || fieldName == ClassUtils.VFPTR
         val own = inRun.filterNot { it.isKept() }.ifEmpty { return null }
-        if (inRun.none { it.isKept() }) return run
+        val kept = inRun.filter { it.isKept() } + baseDt.definedComponents.filter { run.overlaps(it) && !run.holds(it) }
+        if (kept.isEmpty()) return run
         val span = own.minOf { it.offset }..<own.maxOf { it.offset + it.length }
-        return span.takeUnless { inRun.any { it.isKept() && span.overlaps(it) } }
+        return span.takeUnless { kept.any { span.overlaps(it) } }
     }
 
     /**
@@ -208,30 +212,44 @@ class BaseSplitter(
             StructureDataType(baseDt.categoryPath, name, length, dtm).apply {
                 description = "${baseDt.name} as a base subobject (+$first..${last + 1}): its fields " +
                     "without the vptr the deriving class now owns"
-                // A zero-length member (`T x[0]`) overlaps nothing, so it is kept where the run holds it.
-                for (it in baseDt.definedComponents.filter { overlaps(it) || (it.length == 0 && holds(it)) }) {
-                    val inner = it.dataType as? Structure
-                    // A base of the base that the vptr word cuts, as a runtime's layout holds it whole
-                    // (`exception` in `runtime_error`): its own fields in the run, cut the same way.
-                    val part = if (holds(it) || inner == null) {
-                        it.takeIf(::holds)?.dataType
-                    } else {
-                        (maxOf(first, it.offset) - it.offset..minOf(last, it.endOffset) - it.offset)
-                            .baseFieldsRun(inner)
-                    }
-                    val at = maxOf(first, it.offset)
-                    if (part != null) {
-                        runCatching {
-                            if (it.length == 0) {
-                                insertAtOffset(at - first, part, 0, it.fieldName, it.comment)
-                            } else {
-                                replaceAtOffset(at - first, part, part.length, it.fieldName, it.comment)
-                            }
+                for ((at, it) in baseDt.partsIn(this@baseFieldsRun)) {
+                    val end = at + it.length - 1
+                    val from = maxOf(first, at)
+                    // A base of the base that the vptr word cuts ([partsIn]): its own run, cut the same way.
+                    val inner = (it.dataType as? Structure)?.takeIf { at < first || end > last }
+                    val cut = inner?.let { (from - at..minOf(last, end) - at).baseFieldsRun(it) }
+                    if (inner != null && cut == null) continue
+                    runCatching {
+                        when {
+                            cut != null -> replaceAtOffset(from - first, cut, cut.length, it.fieldName, it.comment)
+                            it.length == 0 -> insertAtOffset(at - first, it.dataType, 0, it.fieldName, it.comment)
+                            else -> replaceAtOffset(at - first, it.dataType, it.length, it.fieldName, it.comment)
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * This base's components in [range], by offset, with a base subobject or own `_fields` run that crosses its edge opened
+ * into its own. A deriving class can lay the base in fewer bytes than its struct, reusing its tail padding, and a base
+ * with no vftable of its own keeps its vptr in its own base, so a split around it starts inside that base. Any other
+ * struct that crosses the edge is listed whole, for the run to cut: a base of the base, as a runtime's layout holds it
+ * (`exception` in `runtime_error`).
+ */
+private fun Structure.partsIn(range: IntRange): List<Pair<Int, DataTypeComponent>> = definedComponents.flatMap { c ->
+    val inner = c.dataType as? Structure
+    when {
+        range.holds(c) -> listOf(c.offset to c)
+
+        inner != null && range.overlaps(c) && (c.isBaseField() || isOwnFields(c)) ->
+            inner.partsIn(range.first - c.offset..range.last - c.offset).map { (at, f) -> c.offset + at to f }
+
+        inner != null && range.overlaps(c) -> listOf(c.offset to c)
+
+        else -> emptyList()
     }
 }
 

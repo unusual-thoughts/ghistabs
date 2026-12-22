@@ -257,7 +257,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
                 c.fieldName.orEmpty().startsWith(GHIDRA_BASE_PREFIX) && placed.any { it.offset == c.offset.toLong() } ->
                     ClassNaming.baseFieldName(false, c.dataType.name, placed.size)
 
-                VPTR.matches(c.fieldName.orEmpty()) -> ClassUtils.VFPTR
+                isVptrFieldName(c.fieldName.orEmpty()) -> ClassUtils.VFPTR
 
                 else -> continue
             }
@@ -291,6 +291,5 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
 
         /** The field name Ghidra's DWARF import gives a base subobject: `super_<Base>`. */
         const val GHIDRA_BASE_PREFIX = "super_"
-        val VPTR = Regex("""_vptr[.$].+""")
     }
 }
