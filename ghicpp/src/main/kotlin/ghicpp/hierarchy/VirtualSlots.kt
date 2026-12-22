@@ -259,17 +259,24 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
                 if (up.holdsStub()) found.getOrPut(up) { mutableListOf() } += Override(slot, func, hops + 1)
             }
         }
-        return found.count { (slot, overrides) -> slot.typeFrom(overrides) }
+        // The names its queued renames take, which the type manager doesn't know of yet.
+        val claimed = mutableSetOf<DataTypePath>()
+        return namingSlots { found.count { (slot, overrides) -> typeFrom(slot, overrides, claimed) } }
     }
 
     /** An override of a pure virtual slot: [slot] holds [func], [hops] tables down from it. */
     private class Override(val slot: VirtualSlot, val func: Function, val hops: Int)
 
     /**
-     * Types the pure virtual [this] off the best of [overrides]; whether that changed it. A slot typed so
-     * before is typed again in place, as the overrides' signatures may have grown since, and their names.
+     * Types the pure virtual [slot] off the best of [overrides]; whether that changed it. A slot typed so
+     * before is typed again in place, as the overrides' signatures may have grown since, and their names: the
+     * rename is queued, its name added to [claimed].
      */
-    private fun VirtualSlot.typeFrom(overrides: List<Override>): Boolean {
+    private fun PendingRenames.typeFrom(
+        slot: VirtualSlot,
+        overrides: List<Override>,
+        claimed: MutableSet<DataTypePath>,
+    ): Boolean = with(slot) {
         val (struct, field) = field() ?: return false
         val old = definition() ?: return false
         val dtm = program.dataTypeManager
@@ -295,13 +302,16 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         val leaf = owner[table]?.name?.takeIf { overrides[chosen].slot.isDestructor() }
             ?.let(vtableAbi::slotDestructorName)
             ?: from.name
-        val name = struct.freeFieldName(leaf, field) {
-            dtm.getDataType(category, it).let { dt -> dt == null || (again && dt == old) }
-        }
+        val name = struct.freeFieldName(leaf, field) { isFree(category.at(it), old.takeIf { again }, claimed) }
         val def = FunctionDefinitionDataType(category, name, typed[chosen], dtm)
         val comment = slotComment(declarerIn(field.comment), TYPED_OFF + from.qualifiedName)
+        // Its prototype keeps the old name until the queued rename, so the name is compared apart.
+        val renamed = again && old.name != name
         if (again) {
-            if (old.name != name) old.name = name
+            if (renamed) {
+                rename(old, name)
+                claimed += category.at(name)
+            }
             old.replaceWith(def)
             field.fieldName = name
             field.comment = comment
@@ -310,7 +320,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             struct.replace(field.ordinal, PointerDataType(added, dtm), field.length, name, comment)
         }
         val now = field()?.second ?: return true
-        return before != Triple(definition()?.getPrototypeString(true), now.fieldName, now.comment)
+        return renamed || before != Triple(definition()?.getPrototypeString(true), now.fieldName, now.comment)
     }
 
     /**
@@ -323,6 +333,10 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         return !(def.arguments.isNotEmpty() && field()?.second?.isTypedOff() != true) &&
             pointee()?.let { program.holdsPureVirtualStub(it, PlainVtables::isPureVirtualStub) } == true
     }
+
+    /** Whether a definition can take [path]: no type has it but [mine], and no queued rename in [claimed] takes it. */
+    private fun isFree(path: DataTypePath, mine: DataType?, claimed: Set<DataTypePath>) =
+        path !in claimed && program.dataTypeManager.getDataType(path).let { it == null || it == mine }
 
     private fun DataTypeComponent.isTypedOff() = slotNote(comment)?.startsWith(TYPED_OFF) == true
 
