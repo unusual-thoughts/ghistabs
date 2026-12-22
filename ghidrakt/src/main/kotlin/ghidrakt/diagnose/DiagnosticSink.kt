@@ -134,7 +134,7 @@ class MessageLogSink(
 ) : DiagnosticSink {
     companion object {
         /**
-         * Takes warnings and errors in place of the [MessageLog], when set. A front end without Ghidra's
+         * Takes every diagnostic in place of the [MessageLog] and [Msg], when set. A front end without Ghidra's
          * analysis dialog sets it, since AutoAnalysisManager clears its MessageLog unread once analysis ends.
          */
         @Volatile
@@ -151,13 +151,12 @@ class MessageLogSink(
     ) {
         if (diagnosticText(degrades, message) == null || level < minLevel) return
         val diagnostic = DiagnosticMessage(category, message, address, degrades)
-        val forward = forward
-        when {
-            forward != null && level >= Level.WARN -> diagnostic.logTo(forward, level)
-            level == Level.ERROR -> messageLog.appendMsg(originator, "ERROR: $diagnostic")
-            level == Level.WARN -> messageLog.appendMsg(originator, "$diagnostic")
-            level == Level.INFO -> Msg.info(originator, diagnostic)
-            else -> Msg.debug(originator, diagnostic)
+        forward?.let { return diagnostic.logTo(it, level) }
+        when (level) {
+            Level.ERROR -> messageLog.appendMsg(originator, "ERROR: $diagnostic")
+            Level.WARN -> messageLog.appendMsg(originator, "$diagnostic")
+            Level.INFO -> Msg.info(originator, diagnostic)
+            Level.DEBUG -> Msg.debug(originator, diagnostic)
         }
     }
 }
