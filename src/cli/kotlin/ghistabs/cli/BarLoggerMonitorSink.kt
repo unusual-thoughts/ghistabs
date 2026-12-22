@@ -171,10 +171,7 @@ class BarLoggerMonitorSink(
 
     fun logGhidra(message: Any?, originator: Any?, level: Level) {
         if (!ghidra) return
-        if (message is DiagnosticMessage) {
-            val body = listOfNotNull(message.category, message.message).joinToString(": ")
-            return out(level, body, originator?.tag, message.address, message.degrades)
-        }
+        if (message is DiagnosticMessage) return message.logTo(this, originator?.tag ?: "analysis", level)
         when (val msg = message?.toString()) {
             null -> {}
             else if msg.startsWith("WARNING! ") -> out(Level.WARN, msg.substring(9), originator?.tag)

@@ -117,6 +117,10 @@ data class DiagnosticMessage(val category: String, val message: String?, val add
         val text = diagnosticText(degrades, message)?.let { ": $it" }.orEmpty()
         return if (address != null) "$category at $address$text" else "$category$text"
     }
+
+    /** Logs this to [sink] with [originator] as the category, for a sink that shows one category per line. */
+    fun logTo(sink: DiagnosticSink, originator: String, level: Level) =
+        sink.log(originator, listOfNotNull(category, message).joinToString(": "), level, address, degrades)
 }
 
 /**
@@ -130,6 +134,15 @@ class MessageLogSink(
     // The analyzer (or exporter) writing. Msg's log4j logger takes a String originator as its logger name.
     private val originator: String,
 ) : DiagnosticSink {
+    companion object {
+        /**
+         * Takes warnings and errors in place of the [MessageLog], when set. A front end without Ghidra's
+         * analysis dialog sets it, since AutoAnalysisManager clears its MessageLog unread once analysis ends.
+         */
+        @Volatile
+        var forward: DiagnosticSink? = null
+    }
+
     override fun log(
         category: String,
         message: String?,
@@ -140,11 +153,13 @@ class MessageLogSink(
     ) {
         if (diagnosticText(degrades, message) == null || level < minLevel) return
         val diagnostic = DiagnosticMessage(category, message, address, degrades)
-        when (level) {
-            Level.ERROR -> messageLog.appendMsg(originator, "ERROR: $diagnostic")
-            Level.WARN -> messageLog.appendMsg(originator, "$diagnostic")
-            Level.INFO -> Msg.info(originator, diagnostic)
-            Level.DEBUG -> Msg.debug(originator, diagnostic)
+        val forward = forward
+        when {
+            forward != null && level >= Level.WARN -> diagnostic.logTo(forward, originator, level)
+            level == Level.ERROR -> messageLog.appendMsg(originator, "ERROR: $diagnostic")
+            level == Level.WARN -> messageLog.appendMsg(originator, "$diagnostic")
+            level == Level.INFO -> Msg.info(originator, diagnostic)
+            else -> Msg.debug(originator, diagnostic)
         }
     }
 }
