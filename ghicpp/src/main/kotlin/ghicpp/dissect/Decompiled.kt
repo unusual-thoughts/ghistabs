@@ -23,8 +23,7 @@ private const val DECOMPILE_CHUNK = 64
 
 /**
  * Decompiles each of [funcs] and hands [block] what it made of each, in the order of [funcs], until [monitor] is
- * cancelled, reporting progress under [message]. A function that doesn't decompile within [timeoutSeconds] goes to
- * [undecompiled].
+ * cancelled, reporting progress under [message]. A function that doesn't decompile goes to [undecompiled].
  *
  * Ghidra's shared pool of decompilers decompiles a chunk of [funcs] at a time, in parallel. [block] runs on the
  * calling thread once its chunk is decompiled, so the decompiler sees what [block] changes in the program only from
@@ -35,13 +34,12 @@ fun Program.decompileEach(
     monitor: TaskMonitor,
     message: String,
     undecompiled: (Function) -> Unit = {},
-    timeoutSeconds: Int = DECOMPILE_TIMEOUT_SECONDS,
     block: (Function, HighFunction) -> Unit,
 ) {
     monitor.initialize(funcs.size.toLong(), message)
     val callback = object : DecompilerCallback<Pair<Function, HighFunction?>>(this, {}) {
         override fun process(results: DecompileResults, monitor: TaskMonitor) = results.function to results.highFunction
-    }.apply { setTimeout(timeoutSeconds) }
+    }.apply { setTimeout(DECOMPILE_TIMEOUT_SECONDS) }
     val queueMonitor = CancelOnlyWrappingTaskMonitor(monitor)
     try {
         for (chunk in funcs.chunked(DECOMPILE_CHUNK)) {

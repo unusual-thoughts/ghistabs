@@ -1,6 +1,6 @@
 package ghicpp.fixup
 
-import ghicpp.dissect.decompileEach
+import ghidra.app.decompiler.DecompInterface
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
 import ghidra.app.services.AnalyzerType
@@ -84,21 +84,15 @@ class DeferredPopAnalyzer :
             .mapNotNull { f -> EspWalk(program, f).plan()?.let { f to it } }
             .toList()
         plans.forEach { (_, plan) -> plan.unfixed.forEach { (merge, into) -> program.bookmarkUnfixed(merge, into) } }
-        val fixable = plans.filter { it.second.pops.isNotEmpty() }.toMap()
-        if (fixable.isEmpty()) return true
-        // The overrides change only their own function's decompile, so each step can take every function at once.
-        val before = program.pointerStores(fixable.keys, monitor, "Decompiling before popping")
-        var refused = 0
-        val written = fixable.filterKeys { it in before }.entries.monitored(monitor, "Popping deferred arguments")
-            .associate { (f, plan) -> f to program.writeOverrides(f, plan.pops) { refused++ } }
-            .filterValues { it.isNotEmpty() }
-        val after = program.pointerStores(written.keys, monitor, "Decompiling after popping")
-        val kept = written.count { (f, calls) ->
-            program.keepOrUndo(f, calls, fixable.getValue(f).pops, before.getValue(f), after[f])
-        }
-        if (kept > 0) report("popped deferred arguments in $kept function(s)")
-        if (refused > 0) log.appendMsg(NAME, "could not override $refused call(s); the debug log says why")
-        return true
+        val fixable = plans.filter { it.second.pops.isNotEmpty() }
+        return fixable.isEmpty() || DecompInterface().useWith(program) { decomp ->
+            var refused = 0
+            val kept = fixable.monitored(monitor, "Popping deferred arguments").count { (f, plan) ->
+                program.applyExtraPops(decomp, f, plan.pops, monitor) { refused++ }
+            }
+            if (kept > 0) report("popped deferred arguments in $kept function(s)")
+            if (refused > 0) log.appendMsg(NAME, "could not override $refused call(s); the debug log says why")
+        } != null
     }
 
     companion object {
@@ -106,23 +100,32 @@ class DeferredPopAnalyzer :
     }
 }
 
-/** Writes the overrides popping [pops]: the calls written, each with its convention. */
-private fun Program.writeOverrides(f: Function, pops: Map<Address, Pop>, refused: () -> Unit) =
-    pops.mapNotNull { (call, pop) ->
-        override(f, call, pop.extra).also { if (it == null) refused() }?.let { call to it }
-    }
-
-/** Keeps the overrides [written] in [f] if they cut its stores through pointers, else takes them out again. */
-private fun Program.keepOrUndo(
+private fun Program.applyExtraPops(
+    decomp: DecompInterface,
     f: Function,
-    written: List<Pair<Address, String>>,
     pops: Map<Address, Pop>,
-    before: Int,
-    after: Int?,
+    monitor: TaskMonitor,
+    refused: () -> Unit,
 ): Boolean {
+    val before = decomp.pointerStores(f, monitor) ?: return false
+    val written = pops.mapNotNull { (call, pop) ->
+        val convention = override(f, call, pop.extra)
+        if (convention == null) refused()
+        convention?.let { call to it }
+    }
+    if (written.isEmpty()) return false
+    val after = decomp.pointerStores(f, monitor)
     val kept = after != null && after < before
     if (kept) {
-        for ((call, convention) in written) bookmarkCall(call, convention, pops.getValue(call), before, after)
+        for ((call, convention) in written) {
+            bookmarkCall(
+                call,
+                convention,
+                pops.getValue(call),
+                before,
+                after,
+            )
+        }
     } else {
         removeOverrides(f, written.map { it.first }.toSet())
     }
@@ -210,12 +213,9 @@ internal fun Program.fixImportPurges(): Int = functionManager.getFunctions(true)
 
 private val STDCALL_SUFFIX = Regex("@(\\d+)$")
 
-/** Stores through a pointer in each of [funcs]: what the decompiler turns pushes into when it loses track of ESP. */
-private fun Program.pointerStores(funcs: Collection<Function>, monitor: TaskMonitor, message: String) = buildMap {
-    decompileEach(funcs, monitor, message, timeoutSeconds = DECOMPILE_TIMEOUT_SECONDS) { f, high ->
-        put(f, high.stores())
-    }
-}
+/** Stores the decompiler makes through a pointer — what an untracked stack pointer turns pushes into. */
+private fun DecompInterface.pointerStores(f: Function, monitor: TaskMonitor): Int? =
+    decompileFunction(f, DECOMPILE_TIMEOUT_SECONDS, monitor).highFunction?.stores()
 
 private fun HighFunction.stores() = pcodeOps.asSequence().count { it.opcode == PcodeOp.STORE }
 
