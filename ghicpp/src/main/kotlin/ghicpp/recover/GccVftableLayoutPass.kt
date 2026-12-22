@@ -160,12 +160,13 @@ class GccVftableLayoutPass(
      * alone, and so is a word already covered, which a vftable the debug info typed running long can do.
      */
     private fun layVtts(monitor: TaskMonitor = TaskMonitor.DUMMY) {
-        val symbols = symtab.symbolIterator.toList()
-        val names = symbols.mapNotNull { sym -> typeinfoTypeOf(sym.name)?.let { sym.address to it } }.toMap()
-        val dynamic = symbols.filter { Itanium.looksLikeVtable(it.name) || looksLikeZtc(it.name) }
+        val names = symtab.symbolIterator.mapNotNull { sym ->
+            typeinfoTypeOf(sym.name)?.let { sym.address to it }
+        }.toMap()
+        val dynamic = symtab.symbolIterator.filter { Itanium.looksLikeVtable(it.name) || looksLikeZtc(it.name) }
             .mapNotNullTo(HashSet()) { Itanium.recordAt(program, it.address).rttiOf(program) }
         val reader = VttReader(program, TypeinfoReader(program), names, dynamic)
-        for (sym in symbols.filter { looksLikeZtt(it.name) }.distinctBy { it.address }
+        for (sym in symtab.symbolIterator.filter { looksLikeZtt(it.name) }.distinctBy { it.address }
             .monitored(monitor, "Laying VTTs")) {
             val vtt = reader.vttAt(sym.address) ?: run {
                 debug("vtt-unread", sym.name, sym.address)

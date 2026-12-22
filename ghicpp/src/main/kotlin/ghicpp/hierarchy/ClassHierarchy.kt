@@ -334,12 +334,16 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         cls.bases.isEmpty() && derivedOf(cls).isEmpty()
 
     companion object {
-        /** [program]'s classes. Throws [ghidra.util.exception.CancelledException] once [monitor] is cancelled. */
-        fun of(program: Program, monitor: TaskMonitor = TaskMonitor.DUMMY): ClassHierarchy =
-            Builder(program, monitor).build()
+        /**
+         * [program]'s classes. Throws [ghidra.util.exception.CancelledException] once [monitor] is cancelled.
+         * Without [members], each class has no members, inherited or unfilled slots: only its bases, vftables
+         * and struct. Reading every method's prototype is most of the cost on a program with thousands.
+         */
+        fun of(program: Program, monitor: TaskMonitor = TaskMonitor.DUMMY, members: Boolean = true): ClassHierarchy =
+            Builder(program, monitor, members).build()
     }
 
-    private class Builder(val program: Program, val monitor: TaskMonitor) {
+    private class Builder(val program: Program, val monitor: TaskMonitor, val withMembers: Boolean) {
         val symtab: SymbolTable = program.symbolTable
         val record = program.readClassRecord().orEmpty()
         val rtti = TypeinfoReader(program)
@@ -405,18 +409,23 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                     structId = struct?.let(program.dataTypeManager::getID)?.takeIf { it >= 0 },
                     structName = struct?.name,
                     isAbstract = ns.vftables.any { (addr, _) -> hasPureVirtualSlot(addr, rttiAbi) },
-                    members = membersOf(ns, group - ns),
+                    members = if (withMembers) membersOf(ns, group - ns) else emptyList(),
                     bases = basesOf(ns, typeinfo, idOf) { path -> byPath[path]?.id },
                     size = struct?.takeUnless { it.isZeroLength }?.length?.toLong(),
                     basesEdited = ns.id in edits,
                 )
-            }.sortedBy { it.qualifiedName }.toList()
-            return VirtualSlots(program, ClassHierarchy(classes)).run {
-                ClassHierarchy(
-                    classes.monitored(monitor, "Building class hierarchy slots").map {
-                        it.withSlots()
-                    }.toList(),
+            }
+            val built = ClassHierarchy(classes.sortedBy { it.qualifiedName }.toList())
+            return when {
+                withMembers -> ClassHierarchy(
+                    VirtualSlots(program, built).run {
+                        built.classes.monitored(monitor, "Building class hierarchy slots").map {
+                            it.withSlots()
+                        }.toList()
+                    },
                 )
+
+                else -> built
             }
         }
 
