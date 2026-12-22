@@ -39,14 +39,18 @@ class PendingRenames(private val doRename: (Map<DataType, String>) -> Unit) {
 
     private var pending: MutableMap<DataType, String>? = null
 
+    // The path each queued rename takes, to the type taking it.
+    private val claims = mutableMapOf<DataTypePath, DataType>()
+
     /** Renames [dt] to [name]: now, or when the enclosing [naming] block is done. The last name given wins. */
     fun rename(dt: DataType, name: String) {
-        val queue = pending
-        if (queue != null) queue[dt] = name else doRename(mapOf(dt to name))
+        val queue = pending ?: return doRename(mapOf(dt to name))
+        queue.put(dt, name)?.let { claims.remove(dt.categoryPath.at(it), dt) }
+        claims[dt.categoryPath.at(name)] = dt
     }
 
     /** Whether a rename queued in the enclosing [naming] block takes [path]. */
-    fun isClaimed(path: DataTypePath) = pending?.any { (dt, name) -> dt.categoryPath.at(name) == path } == true
+    fun isClaimed(path: DataTypePath) = path in claims
 
     /**
      * Runs [block], then makes the renames it asked for together, even if it threw. A nested call leaves that to
@@ -59,6 +63,7 @@ class PendingRenames(private val doRename: (Map<DataType, String>) -> Unit) {
             block()
         } finally {
             pending = null
+            claims.clear()
             if (queue.isNotEmpty()) doRename(queue)
         }
     }
