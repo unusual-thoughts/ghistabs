@@ -28,7 +28,7 @@ fun DataTypeManager.renameAll(renames: Map<out DataType, String>): Map<DataType,
 /**
  * Renames data types at once, or, inside [naming], together once its block is done. A pass that reads function
  * signatures between its renames makes Ghidra sort its list of every type on each one; [renameAll] on the whole
- * batch sorts nothing. Not thread-safe.
+ * batch sorts nothing. Thread-safe: a rename from another thread during a [naming] block joins its batch.
  */
 class PendingRenames(private val doRename: (Map<DataType, String>) -> Unit) {
     /** Renames through [dtm]'s [renameAll]; [onError] gets each type that kept its old name, its new name and why. */
@@ -39,23 +39,38 @@ class PendingRenames(private val doRename: (Map<DataType, String>) -> Unit) {
 
     private var pending: MutableMap<DataType, String>? = null
 
+    // The path each queued rename takes, to the type taking it.
+    private val claims = mutableMapOf<DataTypePath, DataType>()
+
     /** Renames [dt] to [name]: now, or when the enclosing [naming] block is done. The last name given wins. */
     fun rename(dt: DataType, name: String) {
-        val queue = pending
-        if (queue != null) queue[dt] = name else doRename(mapOf(dt to name))
+        val queued = synchronized(claims) {
+            pending?.let { queue ->
+                queue.put(dt, name)?.let { claims.remove(dt.categoryPath.at(it), dt) }
+                claims[dt.categoryPath.at(name)] = dt
+            } != null
+        }
+        if (!queued) doRename(mapOf(dt to name))
     }
+
+    /** Whether a rename queued in the enclosing [naming] block takes [path]. */
+    fun isClaimed(path: DataTypePath) = synchronized(claims) { path in claims }
 
     /**
      * Runs [block], then makes the renames it asked for together, even if it threw. A nested call leaves that to
      * the outer one.
      */
     fun <T> naming(block: PendingRenames.() -> T): T {
-        if (pending != null) return block()
-        val queue = mutableMapOf<DataType, String>().also { pending = it }
+        val queue = synchronized(claims) {
+            if (pending != null) null else mutableMapOf<DataType, String>().also { pending = it }
+        } ?: return block()
         return try {
             block()
         } finally {
-            pending = null
+            synchronized(claims) {
+                pending = null
+                claims.clear()
+            }
             if (queue.isNotEmpty()) doRename(queue)
         }
     }
