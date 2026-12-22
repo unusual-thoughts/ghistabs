@@ -151,14 +151,16 @@ class OoFactExporter(private val program: Program, private val monitor: TaskMoni
         }
         val methods = mutableSetOf<Address>()
         val calls = mutableListOf<List<ObjectCall>>()
-        val decomp = DecompInterface()
-        decomp.decompileEach(program, all.filter { !it.isThunk }, monitor, "Exporting OOAnalyzer facts") { f, high ->
-            val read = FunctionFacts(f, high).apply { read() }
-            if (read.thisVar != null) {
-                methods += f.entryPoint
-                if (!read.returnsValue) f.returnsSelfOnceTyped(high, decomp)
+        // The pool decompiles each function once; a method re-typed for `returnsSelf` goes through its own decompiler.
+        DecompInterface().useWith(program) { decomp ->
+            program.decompileEach(all.filter { !it.isThunk }, monitor, "Exporting OOAnalyzer facts") { f, high ->
+                val read = FunctionFacts(f, high).apply { read() }
+                if (read.thisVar != null) {
+                    methods += f.entryPoint
+                    if (!read.returnsValue) f.returnsSelfOnceTyped(high, decomp)
+                }
+                calls += high.objectCalls(f.thisAt(thisStorage)).filter { it.callee.takesThisAt(thisStorage) }
             }
-            calls += high.objectCalls(f.thisAt(thisStorage)).filter { it.callee.takesThisAt(thisStorage) }
         }
         orderFacts(methods, calls)
         for ((_, pfns) in vftables) {
