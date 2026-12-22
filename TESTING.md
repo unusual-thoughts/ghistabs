@@ -96,6 +96,9 @@ them. `-Pregression` *includes*, so it does exactly that on purpose.
   it. Same for `src/test/resources/corpus/` descriptor exports. Generated dumps go to
   `build/test-output/` so `./gradlew clean` regenerates them.
 - The class scorecards' ground truth and baselines live in `ghicpp/src/test/resources/ghicpp/scorecard/`.
+  Each scorecard's cases are in an abstract `<Name>Scorecards` class, and `:ghicpp:generateScorecardShards`
+  generates its test classes, `<Name>ScorecardIntegrationTest1` to `8`, each scoring every eighth case, so the
+  test JVMs share them. Run one scorecard with `--tests 'ghicpp.score.DwarfScorecardIntegrationTest*'`.
   Each case's baseline is its counters (`<case>.json`) and every false positive and false negative they
   count, one `<counter> <instance>` line each (`<case>.instances.txt`); either moving fails the case.
 - **No assertion may be keyed to a fixture name.** A test gated on `binaryName == "foo.exe"`, or
