@@ -330,6 +330,8 @@ private fun ClassTree.applySlotNames(of: VirtualSlots.() -> List<VirtualSlot>) {
     val p = program ?: return
     val h = shown ?: return
     val done = p.runTransaction("Apply slot names to vftables") { VirtualSlots(p, h).run { applyNames(of(this)) } }
+    tool.statusInfo = "Named ${done.fields} vftable slot(s)"
+    warnKept("Apply Slot Names", done.skipped)
     if (done.skipped.isEmpty()) {
         Msg.showInfo(this, component, "Apply Slot Names to Vftables", slotNamesResult(done))
     } else {
@@ -352,6 +354,7 @@ private fun ClassTree.renameSlot(current: String, rename: VirtualSlots.(String) 
     }
         .getOrElse { return Msg.showError(this, component, "Rename Virtual Slot", it.message) }
     tool.statusInfo = "Renamed ${done.functions} function(s) and ${done.fields} vftable slot(s)"
+    warnKept("Rename Virtual Slot", done.skipped)
     warnKept("Rename Virtual Slot", done.skipped)
 }
 
