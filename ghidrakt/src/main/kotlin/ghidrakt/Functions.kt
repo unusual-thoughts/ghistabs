@@ -46,6 +46,17 @@ val Function.thunked get(): Function? = getThunkedFunction(true)
 val Function.orThunked get() = thunked ?: this
 
 /**
+ * The functions [this] calls, or jumps to as a tail call, by the flow references Ghidra made from its body, each
+ * through its thunks ([orThunked]). [Function.getCalledFunctions] leaves out the jumps, which the decompiler reads
+ * as calls too.
+ */
+fun Function.callees(): Sequence<Function> = with(program.referenceManager) {
+    Sequence { getReferenceSourceIterator(body, true) }.flatMap { getFlowReferencesFrom(it).asSequence() }
+        .filter { it.referenceType.run { isCall || isJump } }
+        .mapNotNull { program.functionManager.getFunctionAt(it.toAddress)?.orThunked }
+}
+
+/**
  * The function at [addr], made there if code with none sits there: disassembled first, as nothing may have
  * reached code only a pointer leads to (a function called only through its vtable). Null outside initialized
  * code, inside another function's body, or where Ghidra can't make one.
