@@ -103,6 +103,7 @@ class DwarfClassRecordSource : ClassRecordSource {
                     val members = recordMembers()
                     monitor.message = "DWARF classes: restoring namespaces"
                     val namespaces = restoreNamespaces(old.keys + entries.keys)
+                    monitor.message = "DWARF classes: replacing demangler placeholders"
                     Count(entries.size, members, old.isEmpty(), namespaces, replaceDemanglerStubs())
                 }
             } ?: Count(0, 0)
