@@ -120,7 +120,7 @@ class BarLoggerMonitorSink(
 
     fun stop() {
         animator.clear()
-        out(Level.INFO, "Finished in ${bar.makeState().calculateTimeElapsed()?.shortFormat()}", "", style = bold.style)
+        out(Level.INFO, "in ${bar.makeState().calculateTimeElapsed()?.shortFormat()}", "Finished", style = bold.style)
     }
 
     private fun out(
@@ -161,7 +161,6 @@ class BarLoggerMonitorSink(
                     overflowWrap = OverflowWrap.BREAK_WORD
                 }
             },
-
         )
     }
 
@@ -177,8 +176,30 @@ class BarLoggerMonitorSink(
     }
 
     fun Throwable.exception(level: Level) {
-        message?.let { out(level, it) }
-        terminal.println(stackTraceToString(), whitespace = Whitespace.PRE)
+        message?.let { out(level, it, javaClass.simpleName) }
+        for ((i, trace) in stackTrace.withIndex()) {
+            terminal.println(
+                horizontalLayout {
+                    column(0) { width = ColumnWidth.Fixed(1) }
+                    column(1) { width = ColumnWidth.Fixed(24) }
+                    column(2) { width = ColumnWidth.Fixed(3) }
+                    cell(null)
+                    cell(null)
+                    cell(
+                        brightRed(
+                            when (i) {
+                                stackTrace.size - 1 -> "└──"
+                                else -> "├──"
+                            },
+                        ),
+                    )
+                    cell((dim + red) ("$trace")) {
+                        whitespace = Whitespace.PRE
+                        overflowWrap = OverflowWrap.BREAK_WORD
+                    }
+                },
+            )
+        }
     }
 
     private val Any.tag get() = when (this) {
@@ -187,39 +208,33 @@ class BarLoggerMonitorSink(
         else -> this::class.simpleName
     }
 
-    fun logGhidra(message: Any?, originator: Any?, level: Level) {
+    fun logGhidra(message: Any?, originator: Any?, level: Level, throwable: Throwable? = null) {
         if (!ghidra) return
         if (message is DiagnosticMessage) return message.logTo(this, level)
-        when (val msg = message?.toString()) {
+        val ex = throwable?.takeIf { it.message == null }?.javaClass?.name
+        when (val msg = listOfNotNull(message, ex).ifEmpty { null }?.joinToString("\n")) {
             null -> {}
             else if msg.startsWith("WARNING! ") -> out(Level.WARN, msg.substring(9), originator?.tag)
             else -> out(level, msg, originator?.tag)
         }
+        throwable?.exception(level)
     }
 
     override fun error(originator: Any?, message: Any?) = logGhidra(message, originator, Level.ERROR)
-    override fun error(originator: Any?, message: Any?, throwable: Throwable?) {
-        error(originator, message)
-        throwable?.exception(Level.ERROR)
-    }
+    override fun error(originator: Any?, message: Any?, throwable: Throwable?) =
+        logGhidra(message, originator, Level.ERROR, throwable)
 
     override fun warn(originator: Any?, message: Any?) = logGhidra(message, originator, Level.WARN)
-    override fun warn(originator: Any?, message: Any?, throwable: Throwable?) {
-        warn(originator, message)
-        throwable?.exception(Level.WARN)
-    }
+    override fun warn(originator: Any?, message: Any?, throwable: Throwable?) =
+        logGhidra(message, originator, Level.WARN, throwable)
 
     override fun info(originator: Any?, message: Any?) = logGhidra(message, originator, Level.INFO)
-    override fun info(originator: Any?, message: Any?, throwable: Throwable?) {
-        info(originator, message)
-        throwable?.exception(Level.INFO)
-    }
+    override fun info(originator: Any?, message: Any?, throwable: Throwable?) =
+        logGhidra(message, originator, Level.INFO, throwable)
 
     override fun debug(originator: Any?, message: Any?) = logGhidra(message, originator, Level.DEBUG)
-    override fun debug(originator: Any?, message: Any?, throwable: Throwable?) {
-        debug(originator, message)
-        throwable?.exception(Level.DEBUG)
-    }
+    override fun debug(originator: Any?, message: Any?, throwable: Throwable?) =
+        logGhidra(message, originator, Level.DEBUG, throwable)
 
     override fun trace(originator: Any?, message: Any?) { }
     override fun trace(originator: Any?, message: Any?, throwable: Throwable?) { }
