@@ -263,7 +263,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         // The clicked table's own function first: a slot it fills is the one meant, whatever else shares it.
         (at + same).firstNotNullOfOrNull { it.target() }?.let { return it.rename(newName) }
         val skipped = mutableListOf<String>()
-        return SlotRenames(0, same.count { it.nameSlot(newName, skipped) }, skipped)
+        return namingSlots { SlotRenames(0, same.count { nameSlot(it, newName, skipped) }, skipped) }
     }
 
     /** Names each of [slots] after the function it holds, when that function has a name of its own. */
