@@ -21,6 +21,7 @@ import ghidra.program.model.address.Address
 import ghidra.util.ErrorLogger
 import ghidra.util.task.TaskMonitorAdapter
 import ghidrakt.*
+import ghidrakt.diagnose.DiagnosticMessage
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.Level
 
@@ -170,6 +171,7 @@ class BarLoggerMonitorSink(
 
     fun logGhidra(message: Any?, originator: Any?, level: Level) {
         if (!ghidra) return
+        if (message is DiagnosticMessage) return message.logTo(this, level)
         when (val msg = message?.toString()) {
             null -> {}
             else if msg.startsWith("WARNING! ") -> out(Level.WARN, msg.substring(9), originator?.tag)
@@ -240,8 +242,10 @@ class BarLoggerMonitorSink(
 internal class ForwardingMessageLog(private val sink: DiagnosticSink) : MessageLog() {
     override fun appendMsg(message: String) = appendMsg(null, message)
 
-    override fun appendMsg(originator: String?, message: String) =
-        sink.log(originator ?: "analysis", message, if (message.startsWith("ERROR: ")) Level.ERROR else Level.WARN)
+    override fun appendMsg(originator: String?, message: String) {
+        val text = message.removePrefix("ERROR: ")
+        sink.log(originator ?: "analysis", text, if (text != message) Level.ERROR else Level.WARN)
+    }
 
     override fun appendMsg(lineNum: Int, message: String) = appendMsg("Line #$lineNum - $message")
 

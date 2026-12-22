@@ -18,6 +18,7 @@ import ghidra.framework.HeadlessGhidraApplicationConfiguration
 import ghidra.util.Msg
 import ghidrakt.*
 import ghidrakt.diagnose.Level
+import ghidrakt.diagnose.MessageLogSink
 import ghidrakt.diagnose.TeeSink
 import ghidrakt.diagnose.WriterSink
 import ghistabs.harvest.Harvest
@@ -227,7 +228,8 @@ internal abstract class StabsCommand(name: String) : CliktCommand(name = name) {
                 loadProgram(binary, log = msgLog, monitor = monitor)
             }
             loaded.use {
-                val ctx = ImportContext(it.program, monitor, TeeSink(monitor, fileSink), options)
+                val terminal = TeeSink(monitor, fileSink).also { sink -> MessageLogSink.forward = sink }
+                val ctx = ImportContext(it.program, monitor, terminal, options)
                 ctx.execute()
                 fileWriter?.apply {
                     msgLog.toString().takeIf { it.isNotBlank() }?.let { append("--- loader MessageLog ---\n$it\n") }

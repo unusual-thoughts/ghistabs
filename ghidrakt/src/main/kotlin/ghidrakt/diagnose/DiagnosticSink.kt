@@ -109,6 +109,19 @@ class TeeSink(private vararg val sinks: DiagnosticSink?) : DiagnosticSink {
 }
 
 /**
+ * A diagnostic in transit through [Msg], as the message object. An [ghidra.util.ErrorLogger] that knows this
+ * type can keep the fields apart. Every other logger prints [toString], which is the same line [MessageLog] gets.
+ */
+data class DiagnosticMessage(val category: String, val message: String?, val address: Address?, val degrades: String?) {
+    override fun toString(): String {
+        val text = diagnosticText(degrades, message)?.let { ": $it" }.orEmpty()
+        return if (address != null) "$category at $address$text" else "$category$text"
+    }
+
+    fun logTo(sink: DiagnosticSink, level: Level) = sink.log(category, message, level, address, degrades)
+}
+
+/**
  * Writes message-bearing diagnostics at/above [minLevel]: warnings and errors to Ghidra's [MessageLog],
  * which Ghidra shows in a "warnings/errors issued during analysis" dialog when analysis ends, and the
  * rest to the application log ([Msg]), where an analyzer's account of what it did belongs.
@@ -116,9 +129,18 @@ class TeeSink(private vararg val sinks: DiagnosticSink?) : DiagnosticSink {
 class MessageLogSink(
     private val messageLog: MessageLog,
     private val minLevel: Level = Level.INFO,
-    // The analyzer (or exporter) writing: a cli forwarding the log files each line under it.
+    // The analyzer (or exporter) writing. Msg's log4j logger takes a String originator as its logger name.
     private val originator: String,
 ) : DiagnosticSink {
+    companion object {
+        /**
+         * Takes every diagnostic in place of the [MessageLog] and [Msg], when set. A front end without Ghidra's
+         * analysis dialog sets it, since AutoAnalysisManager clears its MessageLog unread once analysis ends.
+         */
+        @Volatile
+        var forward: DiagnosticSink? = null
+    }
+
     override fun log(
         category: String,
         message: String?,
@@ -127,16 +149,14 @@ class MessageLogSink(
         degrades: String?,
         count: Long,
     ) {
-        val text = diagnosticText(degrades, message)
-        if (text == null || level < minLevel) return
-        val prefix = "[${level.name}]"
-        val line = if (address != null) "$prefix $category at $address: $text" else "$prefix $category: $text"
-
+        if (diagnosticText(degrades, message) == null || level < minLevel) return
+        val diagnostic = DiagnosticMessage(category, message, address, degrades)
+        forward?.let { return diagnostic.logTo(it, level) }
         when (level) {
-            Level.ERROR -> messageLog.appendMsg(originator, "ERROR: $line")
-            Level.WARN -> messageLog.appendMsg(originator, line)
-            Level.INFO -> Msg.info(this, "$originator: $line")
-            Level.DEBUG -> Msg.debug(this, "$originator: $line")
+            Level.ERROR -> messageLog.appendMsg(originator, "ERROR: $diagnostic")
+            Level.WARN -> messageLog.appendMsg(originator, "$diagnostic")
+            Level.INFO -> Msg.info(originator, diagnostic)
+            Level.DEBUG -> Msg.debug(originator, diagnostic)
         }
     }
 }
