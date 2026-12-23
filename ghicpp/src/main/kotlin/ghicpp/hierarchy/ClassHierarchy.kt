@@ -205,11 +205,16 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         VTT,
 
         /**
-         * A label of a construction vtable (`_ZTC`) that a base's structors use inside the class: the group's
-         * `construction-vtable` or one of its `construction-vftable`s, in a `<Base>-in-<Class>` namespace beside
-         * the class.
+         * A construction vtable (`_ZTC`) that a base's structors use inside the class: the group's
+         * `construction-vtable` label, in a `<Base>-in-<Class>` namespace beside the class.
          */
         CONSTRUCTION_VTABLE,
+
+        /**
+         * A vftable of a [CONSTRUCTION_VTABLE]: `construction-vftable`, or `construction-vftable_for_<Base>` once the
+         * group has several.
+         */
+        CONSTRUCTION_VFTABLE,
 
         /**
          * A run-time type information object: an Itanium `typeinfo` (`_ZTI`) or `typeinfo-name` (`_ZTS`), an MSVC
@@ -510,7 +515,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                     ?: m
             }
             val constructionTables = ns.constructionVtableLabels(construction).map { (table, sym) ->
-                Member("$table::${sym.name}", sym.address, MemberKind.CONSTRUCTION_VTABLE, symbolId = sym.id)
+                Member("$table::${sym.name}", sym.address, sym.constructionKind, symbolId = sym.id)
             }
             val overloaded = filled.filter { it.parameters != null }.groupingBy { it.name }.eachCount()
                 .filterValues { it > 1 }.keys
@@ -612,6 +617,12 @@ private fun memberOrder(className: String): Comparator<ClassHierarchy.Member> {
         .thenBy { it.variants.firstOrNull() }
         .thenBy { it.label }
         .thenBy { it.address }
+}
+
+/** The kind of a label in a `<Base>-in-<Class>` namespace: one of its vftables, or the group itself. */
+private val Symbol.constructionKind get() = when {
+    ClassNaming.isVftableLabel(name) -> ClassHierarchy.MemberKind.CONSTRUCTION_VFTABLE
+    else -> ClassHierarchy.MemberKind.CONSTRUCTION_VTABLE
 }
 
 // The demangler's labels for Itanium special names, for when only those are left (the mangled names go
