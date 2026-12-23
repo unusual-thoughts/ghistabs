@@ -16,14 +16,16 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import java.io.File
 
 /**
  * The Class Hierarchy model of a stabs build and a DWARF build of `features/hello.cc`, compared class by class.
  * Each pair comes from one compiler, so the two debug formats describe the same classes: the same bases and size,
  * the same members with the same access, virtuality, cv-qualifiers and parameters, and the same static data members.
  *
- * A line only one build shows is a bug in one of the two readers. [KNOWN] lists the differences not yet fixed, so a
- * fix fails this test until its line is taken out.
+ * A line only one build shows is a bug in one of the two readers. `baselines/stabs-dwarf/<DWARF build>.txt` lists the
+ * differences not yet fixed, so a fix fails this test until its line is taken out. `-PregenerateBaselines=true`
+ * rewrites those files from what the builds show.
  */
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -35,7 +37,14 @@ class StabsDwarfParityIntegrationTest : AbstractGhidraHeadlessIntegrationTest() 
     fun `the DWARF describes each class as the stabs do`(stabs: String, dwarf: String) {
         val (fromStabs, fromDwarf) = listOf(stabs, dwarf).map { described.getOrPut(it) { describe(it) } }
         val diff = (fromStabs - fromDwarf).map { "stabs only: $it" } + (fromDwarf - fromStabs).map { "DWARF only: $it" }
-        diff.sorted().joinToString("\n") mustBe KNOWN[dwarf].orEmpty().sorted().joinToString("\n")
+        val text = diff.sorted().joinToString("") { "$it\n" }
+        val baseline = File(BASELINES, "${dwarf.removeSuffix(".exe")}.txt")
+        if (System.getProperty("regenerateBaselines") == "true") {
+            baseline.parentFile.mkdirs()
+            baseline.writeText(text)
+        } else {
+            text mustBe baseline.takeIf { it.isFile }?.readText().orEmpty()
+        }
     }
 
     private fun describe(fixture: String) = loadProgram(TestBinaries.file("features/$fixture")).use { loaded ->
@@ -57,7 +66,9 @@ class StabsDwarfParityIntegrationTest : AbstractGhidraHeadlessIntegrationTest() 
         fun Member.facts() = listOfNotNull(
             parameters,
             signature,
-            attrs?.run { listOfNotNull(access?.name, virt?.name, "const".takeIf { isConst }, "volatile".takeIf { isVolatile }) }
+            attrs?.run {
+                listOfNotNull(access?.name, virt?.name, "const".takeIf { isConst }, "volatile".takeIf { isVolatile })
+            }
                 ?.joinToString(" "),
             variants.takeIf { it.isNotEmpty() }?.joinToString(",", "[", "]") { it.code },
             overridden(cls, this)?.let { "overrides ${it.signature}" },
@@ -65,15 +76,24 @@ class StabsDwarfParityIntegrationTest : AbstractGhidraHeadlessIntegrationTest() 
         val members = cls.members.map { m ->
             listOf(m.kind.name, m.name) + (m.facts().takeIf { m.kind >= MemberKind.FUNCTION }.orEmpty())
         }
-        (listOfNotNull(
-            cls.bases.joinToString(", ", "bases ") {
-                listOfNotNull("virtual".takeIf { _ -> it.isVirtual }, it.access?.name, it.name, it.offset?.let { o -> "@$o" })
-                    .joinToString(" ")
-            },
-            cls.size?.let { "size $it" },
-            "abstract".takeIf { cls.isAbstract },
-        ) + members.map { it.joinToString(" | ") } + cls.inherited.map { "inherits ${it.label}" } +
-            cls.unfilled.map { "unfilled ${it.name}" }).map { "${cls.qualifiedName}: $it" }
+        (
+            listOfNotNull(
+                cls.bases.joinToString(", ", "bases ") {
+                    listOfNotNull(
+                        "virtual".takeIf { _ ->
+                            it.isVirtual
+                        },
+                        it.access?.name,
+                        it.name,
+                        it.offset?.let { o -> "@$o" },
+                    )
+                        .joinToString(" ")
+                },
+                cls.size?.let { "size $it" },
+                "abstract".takeIf { cls.isAbstract },
+            ) + members.map { it.joinToString(" | ") } + cls.inherited.map { "inherits ${it.label}" } +
+                cls.unfilled.map { "unfilled ${it.name}" }
+            ).map { "${cls.qualifiedName}: $it" }
     }.toSet()
 
     private fun pairs() = PAIRS.map { (stabs, dwarf) -> Arguments.of(stabs, dwarf) }
@@ -87,6 +107,6 @@ class StabsDwarfParityIntegrationTest : AbstractGhidraHeadlessIntegrationTest() 
             "hello_gcc421.exe" to "hello_gcc421_dwarf2.exe",
         )
 
-        val KNOWN = emptyMap<String, List<String>>()
+        val BASELINES = File("src/test/resources/baselines/stabs-dwarf")
     }
 }
