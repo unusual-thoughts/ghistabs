@@ -514,7 +514,9 @@ data class ClassHierarchy(val classes: List<ClassView>) {
             }
             val overloaded = filled.filter { it.parameters != null }.groupingBy { it.name }.eachCount()
                 .filterValues { it > 1 }.keys
-            return (filled.map { if (it.name in overloaded) it.copy(isOverloaded = true) else it } + constructionTables)
+            // A label that shares a function's name, as a virtual thunk's demangled name does, overloads nothing.
+            val marked = filled.map { it.copy(isOverloaded = it.name in overloaded && it.parameters != null) }
+            return (marked + constructionTables)
                 .sortedWith(memberOrder(ns.name))
         }
 
@@ -629,7 +631,7 @@ private const val VTT_PREFIX = "_ZTT"
 private val RTTI_LABELS = setOf(ClassNaming.TYPEINFO, "typeinfo-name")
 
 /** The parameters gcc adds to a constructor or destructor, which its debug info lists as `this` is listed. */
-private val IMPLICIT_PARAMS = setOf(Gcc2.IN_CHARGE, Itanium.VTT_PARM)
+private val IMPLICIT_PARAMS = Itanium.VTT_PARAMS + Gcc2.IN_CHARGE
 
 /**
  * These symbols less the labels that only spell again a member they sit on: a function's mangled

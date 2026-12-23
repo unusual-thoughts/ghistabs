@@ -58,10 +58,11 @@ object Itanium : CxxAbi {
     val ITANIUM_ONLY_NAME = Regex("N.*E|St.*")
 
     /**
-     * The artificial `void ** __vtt_parm` that gcc's debug info gives the constructors and destructors of a class
-     * with virtual bases. Like `this`, the source doesn't declare it.
+     * The artificial `void **` parameter that the debug info gives the base-object constructors and destructors of
+     * a class with virtual bases: gcc names it `__vtt_parm` and clang `vtt`. Like `this`, the source doesn't declare
+     * it.
      */
-    const val VTT_PARM = "__vtt_parm"
+    val VTT_PARAMS = setOf("__vtt_parm", "vtt")
 
     /** A thunk adjusting `this` by a fixed offset. */
     const val NON_VIRTUAL_THUNK_PREFIX = "_ZTh"
