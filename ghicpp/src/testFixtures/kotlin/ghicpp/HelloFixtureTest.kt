@@ -31,14 +31,7 @@ abstract class HelloFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
 
     protected fun load(fixture: String) {
         assumeTrue(Fixtures.accepts(fixture), "excluded by -Pfixture")
-        loaded = loadProgram(TestBinaries.file("features/$fixture"), "gcc")
-        program.runTransaction("ghicpp analyzers") {
-            for (analyzer in analyzers()) {
-                if (program.isAnalyzerEnabled(analyzer.name) && analyzer.canAnalyze(program)) {
-                    analyzer.added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
-                }
-            }
-        }
+        loaded = open(this, fixture)
     }
 
     @AfterEach
@@ -47,6 +40,19 @@ abstract class HelloFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     companion object {
+        /** [fixture] loaded for [consumer] and run through the analyzers. */
+        fun open(consumer: Any, fixture: String) = consumer.loadProgram(TestBinaries.file("features/$fixture"), "gcc")
+            .also { loaded ->
+                val program = loaded.program
+                program.runTransaction("ghicpp analyzers") {
+                    for (analyzer in analyzers()) {
+                        if (program.isAnalyzerEnabled(analyzer.name) && analyzer.canAnalyze(program)) {
+                            analyzer.added(program, program.memory, TaskMonitor.DUMMY, MessageLog())
+                        }
+                    }
+                }
+            }
+
         /** The gcc and clang builds of `features/hello.cc` with DWARF, whose classes come off it. */
         fun dwarfHellos() = TestBinaries.HELLOS.list().orEmpty().filter {
             it.startsWith("hello_") && "_dwarf" in it && listOf("_msvc", "_stripped").none(it::contains)

@@ -18,8 +18,11 @@ dependencies {
     // AbstractGhidraHeadlessIntegrationTest and its harness, from the standard install paths.
     testImplementation(fileTree(ghidraInstallDir.resolve("Ghidra/Features/Base/lib")) { include("Base.jar") })
     testImplementation(fileTree(ghidraInstallDir.resolve("Ghidra/Test")) { include("**/lib/*.jar") })
-    // The scorecards' truths and snapshots, which the root project writes the truths with.
+    // The scorecards' truths and snapshots, which the root project writes the truths with, and the Class
+    // Hierarchy checks, which it runs over the stabs.
     testFixturesApi(testFixtures(project(":ghidrakt")))
+    testFixturesApi(libs.bundles.junit)
+    testFixturesImplementation(fileTree(ghidraInstallDir.resolve("Ghidra/Test")) { include("**/lib/*.jar") })
     testFixturesImplementation(libs.kotlinx.serialization.json)
     testFixturesImplementation(fileTree(ghidraInstallDir.resolve("Ghidra/Features/Base/lib")) { include("Base.jar") })
 }

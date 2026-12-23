@@ -125,6 +125,11 @@ where ghicpp has a test of the same name: `ghicpp.gui.ClassHierarchyStabsIntegra
 `ghicpp.analyzers.ItaniumLabelStabsIntegrationTest`, `ghicpp.abi.gcc2.Gcc2SecondaryVtableStabsIntegrationTest`,
 `ghicpp.VxTableTagStabsIntegrationTest` and the like.
 
+Checks that hold whatever the classes come from live in an abstract class in ghicpp's test fixtures
+(`ghicpp/src/testFixtures/`), which a test in each project extends to run them over its own builds:
+`ghicpp.gui.ClassHierarchyChecks` runs in ghicpp's `ClassHierarchyIntegrationTest` over the RTTI and DWARF
+and in the root's `ClassHierarchyStabsIntegrationTest` over the stabs, so a regression either way shows.
+
 Run **`./gradlew listTests`** to see every ghistabs test class grouped by tag (it doesn't list ghicpp's), with its test count — the way to
 find where a test lives. It asks JUnit rather than reading sources, so it sees the generated fixture
 classes and tags inherited from a base class; the price is that it needs the tests compiled first.
