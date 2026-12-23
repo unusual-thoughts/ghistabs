@@ -5,6 +5,8 @@ package ghistabs.importer
 import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
 import ghicpp.abi.*
+import ghicpp.abi.gcc2.layGcc2Secondaries
+import ghicpp.abi.itanium.laySecondaries
 import ghicpp.abi.itanium.prefixWords
 import ghicpp.recover.GccVftableLayoutPass
 import ghidra.app.util.NamespaceUtils
