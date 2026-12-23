@@ -277,7 +277,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
         }
     }
 
-    /** A member's attributes. A member function's `this` parameter points at a cv-qualified class when the method is. */
+    /** A member's attributes. A method's `this` parameter points at a cv-qualified class when the method is. */
     private fun DIEAggregate.memberAttrs(): MemberAttrs {
         val self = functionParamList.firstOrNull()?.takeIf(DWARFUtil::isThisParam)
         val pointee = self?.typeRef?.unwrapped(CV)?.takeIf { it.tag == DW_TAG_pointer_type }?.typeRef
