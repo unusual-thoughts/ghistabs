@@ -6,6 +6,8 @@ import ghicpp.analyzers.ItaniumLabelAnalyzer
 import ghicpp.analyzers.ItaniumLayoutAnalyzer
 import ghicpp.analyzers.ItaniumRttiAnalyzer
 import ghicpp.analyzers.ItaniumVirtualBaseAnalyzer
+import ghicpp.analyzers.MethodClassAnalyzer
+import ghicpp.analyzers.MethodConventionAnalyzer
 import ghicpp.analyzers.SjljContextAnalyzer
 import ghidra.app.plugin.core.analysis.DWARFAnalyzer
 import ghidra.app.plugin.core.analysis.GnuDemanglerAnalyzer
@@ -21,9 +23,10 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assumptions.assumeTrue
 
 /**
- * A build of `features/hello.cc` with its symbols, through Ghidra's GNU demangler and ghicpp's Itanium analyzers
- * alone, in their analysis order: the demangled names, the RTTI labels, the vtable layouts, then the class pass
- * off the RTTI. The rest of Ghidra's auto-analysis does not run, so a test takes seconds.
+ * A build of `features/hello.cc` with its symbols, through Ghidra's GNU demangler and DWARF importer and ghicpp's
+ * class analyzers alone, in their analysis order: the demangled names, the RTTI labels, the DWARF classes, the
+ * vtable layouts, the class pass off the RTTI, then the methods' classes. The rest of Ghidra's auto-analysis does
+ * not run, so a test takes seconds.
  */
 abstract class HelloFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
     private lateinit var loaded: LoadedProgram
@@ -58,17 +61,25 @@ abstract class HelloFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
             it.startsWith("hello_") && "_dwarf" in it && listOf("_msvc", "_stripped").none(it::contains)
         }.sorted()
 
+        /**
+         * Every ghicpp analyzer that reads or makes a GNU build's classes, in auto-analysis's order. Left out: the
+         * MSVC RTTI and ARM landing pad analyzers, which take no x86 ELF build; the pointer table one, off by default;
+         * and those that fix up code or data the class passes don't read: the gcc fix-ups, startup arrays and SJLJ
+         * LSDAs.
+         */
         private fun analyzers() = listOf(
             GnuDemanglerAnalyzer(),
             DWARFAnalyzer(),
             ItaniumLabelAnalyzer(),
             SjljContextAnalyzer(),
             DwarfClassAnalyzer(),
+            MethodConventionAnalyzer(),
             ItaniumLayoutAnalyzer(),
             GccVftableLayoutAnalyzer(),
             ItaniumVirtualBaseAnalyzer(),
             ItaniumRttiAnalyzer(),
-        )
+            MethodClassAnalyzer(),
+        ).sortedBy { it.priority.priority() }
 
         /**
          * The builds of `features/hello.cc` whose classes come off their Itanium RTTI and symbols: all but the MSVC,
