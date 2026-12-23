@@ -10,7 +10,7 @@ import ghidra.util.task.TaskMonitor
 /** 12.1's constructor, which reads the sections without a monitor. */
 @Suppress("FunctionNaming", "FunctionName")
 fun DWARFProgram(program: Program, options: DWARFImportOptions, sections: DWARFSectionProvider) =
-    DWARFProgram(program, options, TaskMonitor.DUMMY, sections)
+    DWARFProgram(program, options.forBulkRead(), TaskMonitor.DUMMY, sections)
 
 /** What makes a DIE's aggregate from 12.1; the program itself before. */
 class DIEContainer(private val prog: DWARFProgram) {
