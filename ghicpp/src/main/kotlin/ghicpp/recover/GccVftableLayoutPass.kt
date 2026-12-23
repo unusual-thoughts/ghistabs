@@ -161,10 +161,7 @@ class GccVftableLayoutPass(
      */
     private fun layVtts(monitor: TaskMonitor = TaskMonitor.DUMMY) {
         val symbols = symtab.symbolIterator.toList()
-        val names = symbols.mapNotNull { sym -> typeinfoTypeOf(sym.name)?.let { sym.address to it } }.toMap()
-        val dynamic = symbols.filter { Itanium.looksLikeVtable(it.name) || looksLikeZtc(it.name) }
-            .mapNotNullTo(HashSet()) { Itanium.recordAt(program, it.address).rttiOf(program) }
-        val reader = VttReader(program, TypeinfoReader(program), names, dynamic)
+        val reader = program.vttReader(symbols)
         for (sym in symbols.filter { looksLikeZtt(it.name) }.distinctBy { it.address }
             .monitored(monitor, "Laying VTTs")) {
             val vtt = reader.vttAt(sym.address) ?: run {

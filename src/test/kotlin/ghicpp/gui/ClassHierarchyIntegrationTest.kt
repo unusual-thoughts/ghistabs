@@ -631,6 +631,30 @@ class ClassHierarchyIntegrationTest : FeatureFixtureTest() {
         (root.nodeAt(listOf(typeInfo.first().address)) as? MemberNode)?.member mustBe typeInfo.first()
     }
 
+    /**
+     * `Both : Up, Down`, each `: virtual Core`: its VTT holds its vtable, a sub-VTT for each of `Up` and `Down`
+     * (its construction vtable, then `Core` in it), then `Core` and `Down` in `Both`.
+     */
+    @ParameterizedTest
+    @MethodSource("hellos")
+    fun `a VTT's node holds its words, each sub-VTT's under its own`(fixture: String) {
+        load(fixture)
+        val hierarchy = ClassHierarchy.of(program)
+        val vtt = hierarchy.cls("Both").members.singleOrNull { it.kind == MemberKind.VTT }
+            ?: return assumeTrue(false, "no VTT")
+        fun GTreeNode.shape(): Any = if (isLeaf) name else name to children.map { it.shape() }
+        val node = ClassTreeRoot(program.name, hierarchy).nodeAt(listOf(vtt.address)) as MemberNode
+        node.children.map { it.shape() } mustBe listOf(
+            "[0] vtable",
+            "Up-in-Both" to listOf("[1] construction vtable", "[2] vptr for Core"),
+            "Down-in-Both" to listOf("[3] construction vtable", "[4] vptr for Core"),
+            "[5] vptr for Core",
+            "[6] vptr for Down",
+        )
+        val words = vtt.vtt.flatMap { it.parts.ifEmpty { listOf(it) } }
+        words.map { it.target } mustBe words.map { program.pointerAt(it.address) }
+    }
+
     @ParameterizedTest
     @MethodSource("hellos")
     fun `a class lists its classes, nested classes, vftables, RTTI, functions, then labels`(fixture: String) {
