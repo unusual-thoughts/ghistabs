@@ -3,6 +3,7 @@ package ghicpp.abi
 import ghicpp.ClassNaming
 import ghicpp.abi.itanium.*
 import ghidra.program.model.address.Address
+import ghidra.program.model.listing.CommentType
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
@@ -124,6 +125,26 @@ class VtableRecordIntegrationTest : FeatureFixtureTest() {
             it.name == ClassNaming.vtableLabel(internal = false, construction = true) &&
                 it.parentNamespace.name == "Right-in-Diamond"
         }.mustBeTrue("expected a construction-vtable label in Right-in-Diamond")
+    }
+
+    /**
+     * `Up` virtually inherits `Core`, so `Up-in-Both`, the construction vtable `_ZTC4Both0_2Up`, holds two vftables:
+     * Up's own and the one Up's view of `Core` uses. As with a class's own tables, the secondary is named after the
+     * base it serves, and the primary keeps its plain name because Up has no base at offset 0.
+     */
+    @ParameterizedTest
+    @MethodSource("itaniumElfHellos")
+    fun `a construction vtable's vftables are named after their bases`(fixture: String) {
+        load(fixture)
+        val ns = program.symbolTable.getNamespace("Up-in-Both", program.globalNamespace)
+        assumeTrue(ns != null, "$fixture has no Up-in-Both")
+        val vftables = ns!!.children.filter { ClassNaming.isVftableLabel(it.name) }.sortedBy { it.name }.toList()
+        // Both records of the group, the primary and Core's, are headed by the same plate.
+        val start = ns.children.single { it.name == ClassNaming.vtableLabel(internal = false, construction = true) }
+        val group = program.addressFactory.getAddressSet(start.address, vftables.maxOf { it.address })
+        val plated: Iterable<Address> = program.listing.getCommentAddressIterator(CommentType.PLATE, group, true)
+        plated.map { program.listing.getComment(CommentType.PLATE, it) } mustBe
+            List(2) { "Construction vtable for Up in Both" }
     }
 
     /**
