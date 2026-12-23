@@ -1,15 +1,20 @@
 package ghicpp.gui
 
+import docking.widgets.tree.GTreeNode
 import ghicpp.Access
+import ghicpp.ClassNaming
 import ghicpp.MemberAttrs
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.VirtKind
 import ghicpp.hierarchy.*
+import ghicpp.hierarchy.ClassHierarchy.MemberKind
+import ghicpp.hierarchy.ClassHierarchy.Origin
 import ghidra.program.model.data.Structure
+import ghidra.program.model.listing.GhidraClass
+import ghidra.program.model.listing.VariableUtilities
 import ghidra.program.model.symbol.SourceType
 import ghidrakt.*
-import ghidrakt.test.mustBe
-import ghidrakt.test.mustBeTrue
+import ghidrakt.test.*
 import ghistabs.importer.ImportOptions
 import ghistabs.integration.FeatureFixtureTest.Companion.feature
 import ghistabs.integration.FeatureFixtureTest.Companion.stabsHellos
@@ -19,12 +24,15 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
-import ghicpp.hierarchy.ClassHierarchy.Origin.Companion as Origin
+import java.awt.dnd.DnDConstants
 
 /**
  * [ClassHierarchyChecks] on every build of `features/hello.cc` with stabs, gcc 2.x included, whose classes,
  * bases and members come off the stabs import, and the checks only the stabs pass: the class-pass option and
- * the empty class, whose case only some stabs builds have.
+ * the empty class, whose case only some stabs builds have. Four
+ * checks the DWARF builds don't pass yet also stay here: a static data member's attributes, a destructor's
+ * override, a base placed by hand in a struct the DWARF import packs, and a class struct found again after a
+ * namespace move.
  */
 @Tag("integration")
 class ClassHierarchyStabsIntegrationTest : ClassHierarchyChecks() {
@@ -35,6 +43,86 @@ class ClassHierarchyStabsIntegrationTest : ClassHierarchyChecks() {
     private fun open(fixture: String, options: ImportOptions.() -> Unit) = loadProgram(feature(fixture)).also {
         val ctx = it.program.defaultContext().apply { this.options.options() }
         checkNotNull(ctx.importAndAnalyze().artifacts) { "$fixture carries no stabs" }
+    }
+
+    @ParameterizedTest
+    @MethodSource("hellos")
+    fun `a class lists its functions and labels, its vtable first`(fixture: String) {
+        load(fixture)
+        val hierarchy = ClassHierarchy.of(program)
+        val circle = hierarchy.cls("Circle").members
+        circle.first().kind mustBe MemberKind.VFTABLE
+        circle.single { it.name == "name" }.kind mustBe MemberKind.FUNCTION
+        // A static data member is a label, with the stabs' attributes, mangled or not.
+        val count = hierarchy.cls("Shape").members.single { it.name == "count" }
+        count.kind mustBe MemberKind.LABEL
+        count.attrs mustBe MemberAttrs(Access.PUBLIC, VirtKind.STATIC, source = SourceType.IMPORTED)
+        circle.single { it.name == "name" }.attrs mustBe
+            MemberAttrs(Access.PUBLIC, VirtKind.VIRTUAL, isConst = true, source = SourceType.IMPORTED)
+        // Only an overloaded function spells its parameters.
+        circle.single { it.name == "name" }.label mustBe "name"
+        for (m in hierarchy.classes.flatMap { it.members }.filter { it.isOverloaded }) {
+            m.label.startsWith(m.name + "(").mustBeTrue("${m.label} spells its parameters")
+            ("this" in m.label).mustBeFalse()
+        }
+        // gcc 2.x: a destructor's `int __in_chrg` is no more the source's than `this`, and 2.95's
+        // `__thunk_16__._7Diamond` is a thunk.
+        val diamond = hierarchy.cls("Diamond").members.filter { it.name == "~Diamond" }
+        diamond.all { it.label.substringBefore(" [") in setOf("~Diamond", "~Diamond()") }
+            .mustBeTrue("${diamond.map { it.label }}")
+        // gcc >= 3 emits it once per variant, which its linkage name says; gcc 2.x once, with `__in_chrg`.
+        val variants = diamond.flatMap { it.variants }
+        if (fixture in setOf("hello_elf_gcc272", "hello_elf_gcc295")) {
+            variants mustBe emptyList()
+        } else {
+            variants.isNotEmpty().mustBeTrue("${diamond.map { it.label }}")
+            variants.all { it.code.startsWith("D") }.mustBeTrue("$variants")
+        }
+        if (fixture == "hello_elf_gcc295") diamond.count { it.kind == MemberKind.THUNK } mustBe 1
+
+        // The members straight under a class, and its RTTI under its group.
+        fun GTreeNode.listed() = (children + children.filterIsInstance<RttiNode>().flatMap { it.children })
+            .filterIsInstance<MemberNode>().map { it.member }.toSet()
+        val node = ClassTreeRoot(program.name, hierarchy).children.single { it.name == "Circle" }
+        node.children.first().name mustBe "Shape"
+        // All its members, its RTTI in one group.
+        (node as ClassNode).memberNodes().map { it.member }.toSet() mustBe circle.toSet()
+        //node.listed() mustBe circle.filter { it.slot == null }.toSet()
+        // Under a base, a class shows only its own bases.
+        node.children.first().children.none { it is MemberNode }.mustBeTrue()
+        ClassTreeRoot(program.name, hierarchy, memberKinds = emptySet()).children.single { it.name == "Circle" }
+            .children.none { it is MemberNode }.mustBeTrue()
+        // Only the kinds shown: here its tables and RTTI, not its functions.
+        ClassTreeRoot(program.name, hierarchy, memberKinds = TABLES_AND_RTTI)
+            .children.single { it.name == "Circle" }.listed() mustBe
+            circle.filter { it.kind in TABLES_AND_RTTI }.toSet()
+    }
+
+    @ParameterizedTest
+    @MethodSource("hellos")
+    fun `a virtual function goes to the base function it overrides`(fixture: String) {
+        load(fixture)
+        val hierarchy = ClassHierarchy.of(program)
+        val circle = hierarchy.cls("Circle")
+        val shape = hierarchy.cls("Shape")
+        fun ClassHierarchy.ClassView.function(name: String) =
+            members.single { it.name == name && it.kind == MemberKind.FUNCTION }
+
+        hierarchy.overridden(circle, circle.function("name")) mustBe shape.function("name")
+        // Shape's own is the first declaration, and a pure virtual has no function to go to.
+        hierarchy.overridden(shape, shape.function("name")) mustBe null
+        hierarchy.overridden(circle, circle.function("area")) mustBe null
+        // A destructor overrides its base's: the same variant when the base emitted it, else another.
+        val named = hierarchy.cls("Named")
+        val diamond = hierarchy.cls("Diamond")
+        for (dtor in diamond.members.filter { it.name == "~Diamond" && it.kind == MemberKind.FUNCTION }) {
+            val base = hierarchy.overridden(diamond, dtor)
+            base?.name mustBe "~Named"
+            (base in named.members).mustBeTrue("${base?.label} is Named's")
+            val sameVariant = named.members.filter { it.name == "~Named" }
+                .firstOrNull { it.variants.any(dtor.variants::contains) }
+            if (sameVariant != null) base mustBe sameVariant
+        }
     }
 
     @ParameterizedTest
