@@ -139,12 +139,27 @@ class VtableRecordIntegrationTest : FeatureFixtureTest() {
         val ns = program.symbolTable.getNamespace("Up-in-Both", program.globalNamespace)
         assumeTrue(ns != null, "$fixture has no Up-in-Both")
         val vftables = ns!!.children.filter { ClassNaming.isVftableLabel(it.name) }.sortedBy { it.name }.toList()
-        // Both records of the group, the primary and Core's, are headed by the same plate.
+        // The group's two records are plated apart, the secondary by the base it serves.
         val start = ns.children.single { it.name == ClassNaming.vtableLabel(internal = false, construction = true) }
         val group = program.addressFactory.getAddressSet(start.address, vftables.maxOf { it.address })
         val plated: Iterable<Address> = program.listing.getCommentAddressIterator(CommentType.PLATE, group, true)
         plated.map { program.listing.getComment(CommentType.PLATE, it) } mustBe
-            List(2) { "Construction vtable for Up in Both" }
+            listOf("", ", for its Core subobject").map { "Construction vtable for Up in Both$it" }
+    }
+
+    /** `Both` has a vptr of its own at 0 and one in its `Down` and `Core` subobjects, each record plated apart. */
+    @ParameterizedTest
+    @MethodSource("itaniumElfHellos")
+    fun `a class's secondary vtables are plated by the subobject they serve`(fixture: String) {
+        load(fixture)
+        val ztv = program.symbolTable.getSymbols("_ZTV4Both").firstOrNull()?.address
+        assumeTrue(ztv != null, "$fixture has no _ZTV4Both")
+        val both = program.symbolTable.getSymbols(ztv!!).first { it.parentNamespace.name == "Both" }.parentNamespace
+        val last = both.children.filter { ClassNaming.isClassVftableLabel(it.name) }.maxOf { it.address }
+        val group = program.addressFactory.getAddressSet(ztv, last)
+        val plated: Iterable<Address> = program.listing.getCommentAddressIterator(CommentType.PLATE, group, true)
+        plated.map { program.listing.getComment(CommentType.PLATE, it) } mustBe
+            listOf("", ", for its Down subobject", ", for its Core subobject").map { "Vtable for Both$it" }
     }
 
     /**
