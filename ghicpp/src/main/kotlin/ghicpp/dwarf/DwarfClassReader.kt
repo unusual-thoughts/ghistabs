@@ -96,15 +96,17 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
         ?: demangled[dwarf.getName(cls).namespacePath.asFormattedString().spelled]?.singleOrNull()?.toClass()
         ?: cls.classNamespace()
 
-    fun classEntries(): Map<Long, ClassHierarchyRecords.Entry> = classes.values.mapNotNull { cls ->
-        val ns = namespaces[cls.key] ?: return@mapNotNull null
-        val bases = cls.bases.map { base -> base.baseOf(cls) }
-        val struct = structs[cls.key]?.also {
-            it.adoptFieldNames(bases)
-            it.adoptName(ns)
-        }
-        ns.id to ClassHierarchyRecords.Entry(struct?.let(dtm::getID)?.takeIf { it >= 0 }, bases)
-    }.toMap()
+    fun classEntries(): Map<Long, ClassHierarchyRecords.Entry> = PendingRenames.of(dtm) {
+        classes.values.mapNotNull { cls ->
+            val ns = namespaces[cls.key] ?: return@mapNotNull null
+            val bases = cls.bases.map { base -> base.baseOf(cls) }
+            val struct = structs[cls.key]?.also {
+                it.adoptFieldNames(bases)
+                adoptName(it, ns)
+            }
+            ns.id to ClassHierarchyRecords.Entry(struct?.let(dtm::getID)?.takeIf { it >= 0 }, bases)
+        }.toMap()
+    }
 
     /** Writes the attributes of each member function with code, and returns how many it wrote. */
     fun recordMembers(): Int = dwarf.allAggregates().asSequence()
@@ -237,12 +239,12 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     }
 
     /**
-     * Renames [this] class struct after [ns], when [ns] is the demangler's namespace the DWARF one folded into. Ghidra
+     * Renames the class [struct] after [ns], when [ns] is the demangler's namespace the DWARF one folded into. Ghidra
      * types a method's `this` with the struct named after its class namespace, under a category ending in the
      * namespace's path, and makes an empty one when it finds none.
      */
-    private fun Structure.adoptName(ns: GhidraClass) {
-        if (name != ns.name && name.spelled == ns.name.spelled) runCatching { name = ns.name }
+    private fun PendingRenames.adoptName(struct: Structure, ns: GhidraClass) {
+        if (struct.name != ns.name && struct.name.spelled == ns.name.spelled) rename(struct, ns.name)
     }
 
     /**
