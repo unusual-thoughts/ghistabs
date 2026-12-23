@@ -434,26 +434,6 @@ class ConstructionGroupNode(val table: String, members: List<Member>) : GTreeNod
 }
 
 /**
- * The construction vtable [table] (`Base-in-Class`) of the class above it: its `construction-vtable` and its
- * `construction-vftable`s, by their bare labels.
- */
-class ConstructionGroupNode(val table: String, members: List<Member>) : GTreeNode() {
-    init {
-        setChildren(members.map { MemberNode(it, it.label.removePrefix("$table::")) })
-    }
-
-    override fun getName() = table
-    override fun getIcon(expanded: Boolean): Icon = memberKindIcon(MemberKind.CONSTRUCTION_VTABLE)
-    override fun getToolTip() =
-        "<html>the construction vtable for ${escape(table.replace(ClassNaming.CONSTRUCTION_INFIX, " in "))}"
-    override fun isLeaf() = false
-
-    private val identity = Any()
-    override fun equals(other: Any?) = other is ConstructionGroupNode && other.identity === identity
-    override fun hashCode() = identity.hashCode()
-}
-
-/**
  * The slots of a vftable that the base at [path] first declares, the class's overrides among them, from
  * [entry], where the first of them is in the table.
  */

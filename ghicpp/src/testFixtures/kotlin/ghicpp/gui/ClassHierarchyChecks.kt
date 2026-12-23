@@ -564,8 +564,9 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
             .filterIsInstance<MemberNode>().map { it.member }.toSet()
         val node = ClassTreeRoot(program.name, hierarchy).children.single { it.name == "Circle" }
         node.children.first().name mustBe "Shape"
-        // All its members, its RTTI in one group.
+        // Its virtual functions under its vftable, the rest in its order.
         (node as ClassNode).memberNodes().map { it.member }.toSet() mustBe circle.toSet()
+        node.listed() mustBe circle.filter { it.slot == null }.toSet()
         // Under a base, a class shows only its own bases.
         node.children.first().children.none { it is MemberNode }.mustBeTrue()
         ClassTreeRoot(program.name, hierarchy, memberKinds = emptySet()).children.single { it.name == "Circle" }
