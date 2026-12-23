@@ -128,16 +128,14 @@ internal class VttReader(
         else -> "vptr for ${entry.subobject.shown}"
     }
 
-    /** What [entry] points into, as `vtable for X-in-D` or `construction vtable for B-in-D`. */
+    /** What [entry] points into: `construction vtable for B in D, for its X subobject`, as a plate says it. */
     private fun comment(entry: Entry, root: Subobject): String {
-        val inRoot = "$CONSTRUCTION_INFIX${root.shown}"
-        val owner = if (entry.owner === root) "${root.shown}" else "${entry.owner.shown}$inRoot"
-        return when {
-            entry.head && entry.owner === root -> "vtable for $owner"
-            entry.head -> "construction vtable for $owner"
-            entry.owner === root -> "vtable for ${entry.subobject.shown}$CONSTRUCTION_INFIX$owner"
-            else -> "vtable for ${entry.subobject.shown}$CONSTRUCTION_INFIX$owner, in its construction vtable"
+        val table = if (entry.owner === root) {
+            "vtable for ${root.shown}"
+        } else {
+            "construction vtable for ${entry.owner.shown} in ${root.shown}"
         }
+        return if (entry.head) table else "$table, for its ${entry.subobject.shown} subobject"
     }
 
     /** The VTT at [at], or null if it isn't the one the typeinfo of the class its first word names describes. */
