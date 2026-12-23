@@ -2,6 +2,7 @@ package ghicpp.recover
 
 import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.hierarchy.ClassHierarchy
+import ghicpp.hierarchy.ClassHierarchy.MemberKind.CONSTRUCTION_VTABLE
 import ghicpp.leafName
 import ghidra.app.cmd.label.DemanglerCmd
 import ghidra.program.database.ProgramBuilder
@@ -70,7 +71,10 @@ class ConstructionVtableIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
             listOf(label)
         program.symbolTable.symbolIterator.map { it.getName(true) }
             .filter { CONSTRUCTION_INFIX in it && !it.startsWith(table) }.toList() mustBe emptyList()
-        ClassHierarchy.of(program).classes.single { it.qualifiedName == derived }.members.map { it.name } mustBe
-            listOf("${table.leafName}::construction-vftable", "${table.leafName}::construction-vtable")
+        val members = ClassHierarchy.of(program).classes.single { it.qualifiedName == derived }.members
+        members.map { it.name to it.kind } mustBe
+            listOf("construction-vftable", "construction-vtable").map {
+                "${table.leafName}::$it" to CONSTRUCTION_VTABLE
+            }
     }
 }

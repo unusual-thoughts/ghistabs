@@ -14,6 +14,7 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.Symbol
+import ghidra.program.model.symbol.SymbolType
 import ghidrakt.*
 
 // A class's vftables as laid and labelled, read back: which label is the primary, the struct over each, where
@@ -120,11 +121,12 @@ internal fun Namespace.constructionSlotTargets(construction: Map<Long, List<Name
         .flatMapTo(HashSet()) { symbol.program.slotTargets(it.address) }
 
 /**
- * The namespaces of the construction vtables [this] is built with, of the [construction] namespaces. The layout pass
- * lays `_ZTC4Both0_2Up` in an `Up-in-Both` namespace beside Both, which no class lists as its own.
+ * The labels of the construction vtables [this] is built with, each with its namespace's name, of the [construction]
+ * namespaces. The layout pass lays `_ZTC4Both0_2Up` in an `Up-in-Both` namespace beside Both, which is no class.
  */
-internal fun Namespace.constructionVtables(construction: Map<Long, List<Namespace>>): List<Namespace> =
+internal fun Namespace.constructionVtableLabels(construction: Map<Long, List<Namespace>>): List<Pair<String, Symbol>> =
     construction[parentNamespace.id].orEmpty().filter { it.name.endsWith("$CONSTRUCTION_INFIX$name") }
+        .flatMap { table -> table.children.filter { it.symbolType == SymbolType.LABEL }.map { table.name to it } }
 
 /** What [vftable]'s slots point at, empty and pure virtual ones among them ([slotPointers]). */
 internal fun Program.slotTargets(vftable: Address): Sequence<Address> =

@@ -1,6 +1,5 @@
-package ghistabs.integration
+package ghicpp.analyzers
 
-import ghicpp.analyzers.SjljLsdaAnalyzer
 import ghicpp.eh.gcc.sjlj.MIN_UNNAMED_PERSONALITY
 import ghicpp.eh.gcc.sjlj.SjljLsdaPass
 import ghidra.app.plugin.exceptionhandlers.gcc.datatype.DwarfEncodingModeDataType

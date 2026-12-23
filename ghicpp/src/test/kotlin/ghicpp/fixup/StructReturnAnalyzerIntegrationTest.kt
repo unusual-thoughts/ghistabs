@@ -1,8 +1,5 @@
-package ghistabs.integration
+package ghicpp.fixup
 
-import ghicpp.fixup.Correction
-import ghicpp.fixup.STRUCT_RETURN_ANALYZER_NAME
-import ghicpp.fixup.StructReturnAnalyzer
 import ghidra.app.cmd.function.FunctionPurgeAnalysisCmd
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.database.ProgramBuilder

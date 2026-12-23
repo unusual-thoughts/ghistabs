@@ -1,13 +1,14 @@
 package ghicpp.abi
 
 import ghicpp.ClassNaming
+import ghicpp.HelloFixtureTest
 import ghicpp.abi.itanium.*
 import ghidra.program.model.address.Address
+import ghidra.program.model.listing.CommentType
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeTrue
-import ghistabs.integration.FeatureFixtureTest
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -24,10 +25,10 @@ import java.io.File
  *  - gcc 3.3–4.9 link `.rodata` into the R-X text segment, so the rtti word points into executable
  *    memory the way a slot does, and ended the scan before it was looked at.
  *  - gcc ≥ 6 build PIE, which Ghidra loads at 0x10000. The loader has already relocated the words in
- *    memory; moving them by the stab base fixup as well sent every one of them past its target.
+ *    memory, so moving them again sends every one of them past its target.
  */
 @Tag("integration")
-class VtableRecordIntegrationTest : FeatureFixtureTest() {
+class VtableRecordIntegrationTest : HelloFixtureTest() {
     @ParameterizedTest
     @MethodSource("itaniumElfHellos")
     fun `a primary record's vbase offset is not taken for its offset_to_top`(fixture: String) {
@@ -53,7 +54,6 @@ class VtableRecordIntegrationTest : FeatureFixtureTest() {
      */
     @Test
     fun `a primary record with no typeinfo ends its header where its slots start`() {
-        // No stabs to import: the loader's symbols are enough.
         loadProgram(File(TestBinaries.HELLOS, "hello_elf64_gcc13_nortti"), "gcc").use { loaded ->
             val program = loaded.program
             for (name in listOf("_ZTV7Diamond", "_ZTV4Down", "_ZTV4Both")) {
@@ -127,6 +127,41 @@ class VtableRecordIntegrationTest : FeatureFixtureTest() {
     }
 
     /**
+     * `Up` virtually inherits `Core`, so `Up-in-Both`, the construction vtable `_ZTC4Both0_2Up`, holds two vftables:
+     * Up's own and the one Up's view of `Core` uses. As with a class's own tables, the secondary is named after the
+     * base it serves, and the primary keeps its plain name because Up has no base at offset 0.
+     */
+    @ParameterizedTest
+    @MethodSource("itaniumElfHellos")
+    fun `a construction vtable's vftables are named after their bases`(fixture: String) {
+        load(fixture)
+        val ns = program.symbolTable.getNamespace("Up-in-Both", program.globalNamespace)
+        assumeTrue(ns != null, "$fixture has no Up-in-Both")
+        val vftables = ns!!.children.filter { ClassNaming.isVftableLabel(it.name) }.sortedBy { it.name }.toList()
+        // The group's two records are plated apart, the secondary by the base it serves.
+        val start = ns.children.single { it.name == ClassNaming.vtableLabel(internal = false, construction = true) }
+        val group = program.addressFactory.getAddressSet(start.address, vftables.maxOf { it.address })
+        val plated: Iterable<Address> = program.listing.getCommentAddressIterator(CommentType.PLATE, group, true)
+        plated.map { program.listing.getComment(CommentType.PLATE, it) } mustBe
+            listOf("", ", for its Core subobject").map { "Construction vtable for Up in Both$it" }
+    }
+
+    /** `Both` has a vptr of its own at 0 and one in its `Down` and `Core` subobjects, each record plated apart. */
+    @ParameterizedTest
+    @MethodSource("itaniumElfHellos")
+    fun `a class's secondary vtables are plated by the subobject they serve`(fixture: String) {
+        load(fixture)
+        val ztv = program.symbolTable.getSymbols("_ZTV4Both").firstOrNull()?.address
+        assumeTrue(ztv != null, "$fixture has no _ZTV4Both")
+        val both = program.symbolTable.getSymbols(ztv!!).first { it.parentNamespace.name == "Both" }.parentNamespace
+        val last = both.children.filter { ClassNaming.isClassVftableLabel(it.name) }.maxOf { it.address }
+        val group = program.addressFactory.getAddressSet(ztv, last)
+        val plated: Iterable<Address> = program.listing.getCommentAddressIterator(CommentType.PLATE, group, true)
+        plated.map { program.listing.getComment(CommentType.PLATE, it) } mustBe
+            listOf("", ", for its Down subobject", ", for its Core subobject").map { "Vtable for Both$it" }
+    }
+
+    /**
      * `Diamond`'s typeinfo is a `__vmi_class_type_info` with one entry per direct base, whose offsets
      * read in decimal.
      */
@@ -150,7 +185,7 @@ class VtableRecordIntegrationTest : FeatureFixtureTest() {
 
     companion object {
         @JvmStatic
-        fun itaniumHellos() = stabsHellos().filter { "gcc2" !in it }
+        fun itaniumHellos() = rttiHellos()
 
         @JvmStatic
         fun itaniumElfHellos() = itaniumHellos().filter { it.startsWith("hello_elf_") }

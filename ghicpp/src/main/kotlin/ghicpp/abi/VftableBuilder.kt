@@ -71,6 +71,7 @@ class VftableBuilder(
         base: String? = null,
         virtualBases: List<String> = emptyList(),
         source: SourceType = SourceType.IMPORTED,
+        plate: String = "Vtable for ${ns.qualifiedName}",
     ): Address {
         val at = record.addressPoint
         if (record.address != at) {
@@ -78,7 +79,7 @@ class VftableBuilder(
             program.labelVtable(record.address, label, ns, source)
         }
         record.header?.let {
-            program.listing.setComment(record.address, CommentType.PLATE, "Vtable for ${ns.qualifiedName}")
+            program.listing.setComment(record.address, CommentType.PLATE, plate)
             program.forceCreateData(record.address, registry.resolveLayout(it))
         }
         for ((addr, comment) in record.abi.headerComments(record, virtualBases)) {
@@ -93,7 +94,7 @@ class VftableBuilder(
      * Lays the secondary vtables behind [primary], found off memory, as the debug info may declare fewer
      * virtuals than the table holds. Once there are several, each table, [primaryVftable] included, is
      * named after the base whose vptr points into it, as Ghidra's `RTTIGccClassRecoverer` does
-     * ([ClassNaming.vftableName]); a construction group's labels stay as they are.
+     * ([ClassNaming.vftableName]). Each secondary's plate is [plate] followed by the subobject it serves.
      */
     fun laySecondaries(
         primary: VtableRecord,
@@ -101,6 +102,7 @@ class VftableBuilder(
         leaf: String,
         ns: Namespace,
         source: SourceType = SourceType.IMPORTED,
+        plate: String = "Vtable for ${ns.qualifiedName}",
     ) {
         val abi = primary.abi
         val construction = primary.construction
@@ -126,7 +128,9 @@ class VftableBuilder(
             val at = path.categoryPath.at(ClassNaming.vftableName(path, index, offsets.size, base))
             val vftable = internalVftable(at, ClassNaming.internalSlotCategory(path, i), sub.targets, abi)
             vftable.describeVxTable(leaf, ClassNaming.vftableLabel(internal = true, construction, base), offsets[index])
-            val laidAt = lay(sub.record, vftable, ns, base, source = source)
+            val subobject = base?.let { "its $it subobject" } ?: offsets[index]?.let { "its subobject at $it" }
+            val subPlate = "$plate, for ${subobject ?: "a base"}"
+            val laidAt = lay(sub.record, vftable, ns, base, source = source, plate = subPlate)
             debug("vtable-secondary", "class=$leaf index=$index base=$base slots=${sub.targets.size}", address = laidAt)
         }
     }

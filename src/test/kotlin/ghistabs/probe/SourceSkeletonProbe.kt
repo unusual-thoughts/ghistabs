@@ -8,14 +8,14 @@ import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.Level
 import ghidrakt.options.set
+import ghidrakt.test.disableAnalyzersFromProperty
+import ghidrakt.test.disableWindowsResourceAnalyzer
 import ghistabs.importer.ImportOptions.Companion.LOG_LEVEL
 import ghistabs.importer.ImportOptions.Companion.SHORTEN_TYPEDEFS
 import ghistabs.parse.StabReader
 import ghistabs.render.Renderer
 import ghistabs.render.Renderer.Mode
 import ghistabs.test.defaultContext
-import ghistabs.test.disableAnalyzersFromProperty
-import ghistabs.test.disableWindowsResourceAnalyzer
 import ghistabs.test.hintsOf
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
@@ -48,7 +48,7 @@ import java.io.File
 @Tag("probe")
 class SourceSkeletonProbe : AbstractGhidraHeadlessIntegrationTest() {
     @ParameterizedTest
-    @MethodSource("ghistabs.integration.Fixtures#all")
+    @MethodSource("ghidrakt.test.Fixtures#all")
     fun writeRenderings(binaryName: String) = runPipeline(binaryName)
 
     private val Mode.outDirName get() = when (this) {

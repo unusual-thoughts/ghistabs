@@ -1,4 +1,4 @@
-package ghistabs.integration
+package ghidrakt.test
 
 import org.junit.jupiter.api.Assumptions
 import java.io.File
@@ -8,11 +8,10 @@ import java.util.stream.Stream
  * Fixture corpus for the parameterized probe suites, narrowed by `-Pfixture=<filename>[,…]`
  * (→ `-DfixtureFilter`). The regression suite does not use this: it has one generated class per
  * fixture × mode, selected by gradle's test filter (see `:generateFixtureTests`). Binaries are
- * hand-placed under `src/test/resources/binaries/`; an absent one is
- * skipped by the individual test.
+ * hand-placed under [TestBinaries.DIR]; an absent one is skipped by the individual test.
  */
 object Fixtures {
-    private val dir = File("src/test/resources/binaries")
+    private val dir = TestBinaries.DIR
 
     /** The directory listing IS the corpus — a binary on disk can never sit silently untested.
      *  `.md` is the folder's own README, not a fixture. */
