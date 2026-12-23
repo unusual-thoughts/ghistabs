@@ -108,10 +108,14 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
         }.toMap()
     }
 
-    /** Writes the attributes of each member function with code, and returns how many it wrote. */
+    /**
+     * Writes the attributes of each member function with code and each static data member with storage, and returns
+     * how many it wrote. A static data member's definition is a `DW_TAG_variable` whose specification the class
+     * declares.
+     */
     fun recordMembers(): Int = dwarf.allAggregates().asSequence()
-        .filter { it.tag == DW_TAG_subprogram && it.declParent?.tag in CLASS_TAGS }
-        .mapNotNull { fn -> fn.entry?.let { it to fn.memberAttrs() } }
+        .filter { it.declParent?.tag in CLASS_TAGS }
+        .mapNotNull { m -> m.memberAddress?.let { it to m.memberAttrs() } }
         .distinctBy { it.first }
         .count { (at, attrs) ->
             val old = program.memberAttrs(at)?.source
@@ -175,6 +179,12 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
 
     private val DIEAggregate.bases get() = getChildren(DW_TAG_inheritance).map(program.dieContainer::getAggregate)
     private val DIEAggregate.entry get() = pcRange.takeUnless { it.isEmpty }?.let { program.getCodeAddress(it.from) }
+
+    private val DIEAggregate.memberAddress get() = when (tag) {
+        DW_TAG_subprogram -> entry
+        DW_TAG_variable -> DWARFVariable.readGlobalVariable(this)?.ramAddress
+        else -> null
+    }
 
     /** The class [this] `DW_TAG_inheritance` names, past typedefs and cv-qualifiers. */
     private fun DIEAggregate.baseClass() = typeRef?.unwrapped(WRAPPERS)?.takeIf { it.tag in CLASS_TAGS }
@@ -267,7 +277,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
         }
     }
 
-    /** A member function's attributes. Its `this` parameter points at a cv-qualified class when the method is. */
+    /** A member's attributes. A member function's `this` parameter points at a cv-qualified class when the method is. */
     private fun DIEAggregate.memberAttrs(): MemberAttrs {
         val self = functionParamList.firstOrNull()?.takeIf(DWARFUtil::isThisParam)
         val pointee = self?.typeRef?.unwrapped(CV)?.takeIf { it.tag == DW_TAG_pointer_type }?.typeRef
