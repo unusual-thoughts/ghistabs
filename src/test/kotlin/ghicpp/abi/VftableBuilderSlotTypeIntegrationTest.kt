@@ -1,4 +1,4 @@
-package ghistabs.integration
+package ghicpp.abi
 
 import ghidra.app.util.demangler.DemangledFunction
 import ghidra.program.database.ProgramBuilder

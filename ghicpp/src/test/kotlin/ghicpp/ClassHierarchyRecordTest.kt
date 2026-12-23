@@ -1,6 +1,5 @@
-package ghistabs.materialize
+package ghicpp
 
-import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Base
 import ghicpp.ClassHierarchyRecords.Entry
 import ghidra.framework.options.GProperties

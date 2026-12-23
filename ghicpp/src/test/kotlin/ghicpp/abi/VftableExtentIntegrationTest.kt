@@ -1,10 +1,10 @@
 package ghicpp.abi
 
+import ghicpp.HelloFixtureTest
 import ghicpp.abi.itanium.Itanium
 import ghidra.program.model.data.Structure
 import ghidrakt.*
 import ghidrakt.test.mustBe
-import ghistabs.integration.FeatureFixtureTest
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -18,10 +18,10 @@ import org.junit.jupiter.params.provider.MethodSource
  * VTT, whose words point at other tables' address points.
  */
 @Tag("integration")
-class VftableExtentIntegrationTest : FeatureFixtureTest() {
+class VftableExtentIntegrationTest : HelloFixtureTest() {
     /**
      * No laid vftable struct holds a symbol past its start: the next `_ZTV`/`_ZTT`/`_ZTI`, or the `VTT` and
-     * `vtable` labels the import put on them.
+     * `vtable` labels the analyzers put on them.
      */
     @ParameterizedTest
     @MethodSource("itaniumHellos")
@@ -55,6 +55,6 @@ class VftableExtentIntegrationTest : FeatureFixtureTest() {
 
     companion object {
         @JvmStatic
-        fun itaniumHellos() = stabsHellos().filter { "gcc2" !in it }
+        fun itaniumHellos() = rttiHellos()
     }
 }

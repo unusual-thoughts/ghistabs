@@ -1,11 +1,11 @@
-package ghistabs.integration
+package ghicpp.recover
 
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.itanium.ItaniumRttiParser
-import ghicpp.recover.VirtualBasePass
 import ghidra.app.util.opinion.ElfLoader
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.*
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.CommentType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest

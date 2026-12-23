@@ -1,8 +1,5 @@
-package ghistabs.integration
+package ghicpp.fixup
 
-import ghicpp.fixup.NO_RETURN_ANALYZER_NAME
-import ghicpp.fixup.NoReturnAnalyzer
-import ghicpp.fixup.markNoReturn
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.Function
@@ -10,11 +7,12 @@ import ghidra.program.model.listing.Program
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.test.Fixtures
+import ghidrakt.test.disableAnalyzersFromProperty
+import ghidrakt.test.disableWindowsResourceAnalyzer
 import ghidrakt.test.must
 import ghidrakt.test.mustBeA
 import ghidrakt.test.mustBeEmpty
-import ghistabs.test.disableAnalyzersFromProperty
-import ghistabs.test.disableWindowsResourceAnalyzer
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import java.io.File

@@ -1,6 +1,7 @@
 package ghicpp.abi
 
 import ghicpp.ClassNaming
+import ghicpp.HelloFixtureTest
 import ghicpp.abi.itanium.*
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.CommentType
@@ -8,7 +9,6 @@ import ghidrakt.*
 import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeTrue
-import ghistabs.integration.FeatureFixtureTest
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -25,10 +25,10 @@ import java.io.File
  *  - gcc 3.3–4.9 link `.rodata` into the R-X text segment, so the rtti word points into executable
  *    memory the way a slot does, and ended the scan before it was looked at.
  *  - gcc ≥ 6 build PIE, which Ghidra loads at 0x10000. The loader has already relocated the words in
- *    memory; moving them by the stab base fixup as well sent every one of them past its target.
+ *    memory, so moving them again sends every one of them past its target.
  */
 @Tag("integration")
-class VtableRecordIntegrationTest : FeatureFixtureTest() {
+class VtableRecordIntegrationTest : HelloFixtureTest() {
     @ParameterizedTest
     @MethodSource("itaniumElfHellos")
     fun `a primary record's vbase offset is not taken for its offset_to_top`(fixture: String) {
@@ -54,7 +54,6 @@ class VtableRecordIntegrationTest : FeatureFixtureTest() {
      */
     @Test
     fun `a primary record with no typeinfo ends its header where its slots start`() {
-        // No stabs to import: the loader's symbols are enough.
         loadProgram(File(TestBinaries.HELLOS, "hello_elf64_gcc13_nortti"), "gcc").use { loaded ->
             val program = loaded.program
             for (name in listOf("_ZTV7Diamond", "_ZTV4Down", "_ZTV4Both")) {
@@ -188,7 +187,7 @@ class VtableRecordIntegrationTest : FeatureFixtureTest() {
 
     companion object {
         @JvmStatic
-        fun itaniumHellos() = stabsHellos().filter { "gcc2" !in it }
+        fun itaniumHellos() = rttiHellos()
 
         @JvmStatic
         fun itaniumElfHellos() = itaniumHellos().filter { it.startsWith("hello_elf_") }

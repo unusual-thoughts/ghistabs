@@ -5,6 +5,7 @@ import ghidra.program.model.data.Undefined
 import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
+import ghidrakt.test.Fixtures
 import ghidrakt.test.must
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustNot
