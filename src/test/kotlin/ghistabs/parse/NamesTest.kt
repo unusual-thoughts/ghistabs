@@ -1,5 +1,6 @@
 package ghistabs.parse
 
+import ghicpp.isVptrFieldName
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Test
 

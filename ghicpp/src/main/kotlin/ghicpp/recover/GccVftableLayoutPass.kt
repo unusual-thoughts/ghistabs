@@ -172,20 +172,6 @@ class GccVftableLayoutPass(
     }
 
     /**
-     * Deletes the labels at [at] that the demangler filed under a namespace it split from `A::B-in-A::C`, and the
-     * namespaces they leave empty. [ns] gets the same labels, in the namespace beside the derived class.
-     */
-    private fun dropMisfiledLabels(at: Address, ns: Namespace) {
-        fun isMisfiled(scope: Namespace) = scope != ns && scope.path.any { CONSTRUCTION_INFIX in it }
-        for (sym in symtab.getSymbols(at).filter { isMisfiled(it.parentNamespace) }) {
-            val scopes = generateSequence(sym.parentNamespace) { it.parentNamespace }.takeWhile(::isMisfiled).toList()
-            debug("vtable-construction-misfiled", sym.getName(true), at)
-            sym.delete()
-            scopes.asSequence().takeWhile { it.children.none() }.forEach { it.symbol.delete() }
-        }
-    }
-
-    /**
      * Lays every VTT (`_ZTT`, ABI §2.6.2) as pointers, each commented with the vtable it points into
      * ([VttReader]): `construction vtable for Left-in-Diamond`. One that doesn't match its typeinfo is left
      * alone, and so is a word already covered, which a vftable the debug info typed running long can do.
