@@ -529,7 +529,7 @@ internal fun memberKindIcon(kind: MemberKind): Icon = MEMBER_ICONS.getValue(kind
 private val MEMBER_ICONS: Map<MemberKind, Pair<Icon, Float>> = mapOf(
     MemberKind.VFTABLE to (GIcon("icon.table") to TEAL.hue),
     MemberKind.VTABLE to (GIcon("icon.plugin.composite.editor.provider.structure") to TEAL.hue),
-    MemberKind.VTT to (GIcon("icon.plugin.composite.editor.array") to TEAL.hue),
+    MemberKind.VTT to (GIcon("icon.ghicpp.classtree.vtt") to TEAL.hue),
     MemberKind.CONSTRUCTION_VTABLE to (GIcon("icon.plugin.composite.editor.provider.structure") to TEAL.hue),
     MemberKind.RTTI to (GIcon("icon.information") to TEAL.hue),
     MemberKind.FUNCTION to (GIcon("icon.plugin.symboltree.node.function") to MAGENTA.hue),
