@@ -1,3 +1,4 @@
+import ghistabs.build.API_RENAMES
 import ghistabs.build.allowUnsafeMemoryAccess
 import ghistabs.build.ghidraAtLeast
 import ghistabs.build.ghidraJavaVersion
@@ -40,6 +41,22 @@ detekt {
     buildUponDefaultConfig = true
     config.from(rootProject.files(".detekt.yml"))
     baseline = rootProject.file(".detekt-baseline.xml")
+}
+
+// On a Ghidra older than an API rename (ApiRenames.kt), each source set compiles a copy of its sources with
+// the old star imports.
+val renames = API_RENAMES.filterNot { ghidraAtLeast(it.before) }
+if (renames.isNotEmpty()) {
+    for (set in listOf("main", "test")) {
+        val sources = projectDir.resolve("src/$set/kotlin").takeIf { it.isDirectory } ?: continue
+        val renamed = tasks.register<Sync>("renamed${set.replaceFirstChar(Char::uppercase)}Sources") {
+            from(sources)
+            into(layout.buildDirectory.dir("renamed/$set/kotlin"))
+            filter { line -> renames.fold(line) { text, rename -> rename.rewrite(text) } }
+        }
+        the<KotlinJvmProjectExtension>().sourceSets.named(set) { kotlin.setSrcDirs(listOf(renamed, "src/$set/java")) }
+    }
+    ktlint { filter { exclude { it.file.toPath().startsWith(layout.buildDirectory.get().asFile.toPath()) } } }
 }
 
 // Ghidra backwards-compatibility shims: `src/<set>/kotlin-since<v>` builds against Ghidra <v> and

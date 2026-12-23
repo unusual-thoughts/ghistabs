@@ -18,7 +18,6 @@ import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.Symbol
 import ghidrakt.*
-import ghidrakt.compat.DwarfTag
 
 internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     private val program = dwarf.ghidraProgram
@@ -176,7 +175,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
         (categoryPath.pathElements.drop(DEMANGLER_CATEGORY.pathElements.size) + nameWithoutConflict)
             .joinToString(Namespace.DELIMITER)
 
-    private fun DIEAggregate.hasChildren(tag: DwarfTag) = getChildren(tag).isNotEmpty()
+    private fun DIEAggregate.hasChildren(tag: DWARFTag) = getChildren(tag).isNotEmpty()
 
     private val DIEAggregate.bases get() = getChildren(DW_TAG_inheritance).map(program.dieContainer::getAggregate)
     private val DIEAggregate.entry get() = pcRange.takeUnless { it.isEmpty }?.let { program.getCodeAddress(it.from) }
@@ -190,10 +189,10 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     /** The class [this] `DW_TAG_inheritance` names, past typedefs and cv-qualifiers. */
     private fun DIEAggregate.baseClass() = typeRef?.unwrapped(WRAPPERS)?.takeIf { it.tag in CLASS_TAGS }
 
-    private fun DIEAggregate.unwrapTags(tags: Set<DwarfTag>) =
+    private fun DIEAggregate.unwrapTags(tags: Set<DWARFTag>) =
         generateSequence(this) { if (it.tag in tags) it.typeRef else null }
 
-    private fun DIEAggregate.unwrapped(tags: Set<DwarfTag>) = unwrapTags(tags).last()
+    private fun DIEAggregate.unwrapped(tags: Set<DWARFTag>) = unwrapTags(tags).last()
 
     private fun DIEAggregate.classNamespace(): GhidraClass? =
         program.getName(this).asNamespace(program.ghidraProgram).toClass()
