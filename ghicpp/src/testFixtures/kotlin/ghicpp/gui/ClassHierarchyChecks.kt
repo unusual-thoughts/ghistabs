@@ -45,6 +45,9 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
     /** [fixture], a build of `features/hello.cc`, loaded with its classes analysed. */
     protected abstract fun open(fixture: String): LoadedProgram
 
+    /** The source a described build's classes and members are recorded with. */
+    protected abstract val debugInfo: String
+
     protected fun load(fixture: String, open: (String) -> LoadedProgram = ::open) {
         assumeTrue(Fixtures.accepts(fixture), "excluded by -Pfixture")
         loaded = open(fixture)
@@ -299,7 +302,7 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
         val hierarchy = ClassHierarchy.of(program)
 
         val diamond = hierarchy.cls("Diamond")
-        diamond.origin mustBe Origin.described("DWARF")
+        diamond.origin mustBe Origin.described(debugInfo)
         diamond.baseSpelling() mustBe listOf("public Left", "public Right", "public Named")
         diamond.bases.all { hierarchy[it] != null }.mustBeTrue("Diamond's bases resolve to classes: ${diamond.bases}")
         // Laid one after another from the start; a virtual base has no fixed place.
@@ -339,7 +342,7 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
         val after = ClassHierarchy.of(program)
         val figure = after.cls("Figure")
         figure.id mustBe shape.id
-        figure.origin mustBe Origin.described("DWARF")
+        figure.origin mustBe Origin.described(debugInfo)
         figure.members.filter { it.kind == MemberKind.FUNCTION }.map { it.name }.toSet()
             .containsAll(setOf("Figure", "~Figure")).mustBeTrue("${figure.members.map { it.name }}")
         figure.members.none { it.name == "Shape" || it.name == "~Shape" }.mustBeTrue()
@@ -367,7 +370,7 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
         val (circle, named) = listOf("Circle", "Named").map { h.cls(it) }
         val area = circle.members.single { it.name == "area" && it.kind == MemberKind.FUNCTION }
 
-        program.memberSource(area) mustBe "DWARF"
+        program.memberSource(area) mustBe debugInfo
         area.isMovable.mustBeTrue()
         // A vtable's or typeinfo's label names its class, so it doesn't drag.
         circle.members.filter { it.kind in TABLES_AND_RTTI }.none { it.isMovable }

@@ -29,43 +29,21 @@ import java.awt.dnd.DnDConstants
 
 /**
  * [ClassHierarchyChecks] on every build of `features/hello.cc` with stabs, gcc 2.x included, whose classes,
- * bases and members come off the stabs import, and the checks only the stabs pass. Those are the stabs' own
- * bases and origin, the class-pass option and the empty class, whose case only some stabs builds have. Four
+ * bases and members come off the stabs import, and the checks only the stabs pass: the class-pass option and
+ * the empty class, whose case only some stabs builds have. Four
  * checks the DWARF builds don't pass yet also stay here: a static data member's attributes, a destructor's
  * override, a base placed by hand in a struct the DWARF import packs, and a class struct found again after a
  * namespace move.
  */
 @Tag("integration")
 class ClassHierarchyStabsIntegrationTest : ClassHierarchyChecks() {
+    override val debugInfo = "stabs"
+
     override fun open(fixture: String) = open(fixture) {}
 
     private fun open(fixture: String, options: ImportOptions.() -> Unit) = loadProgram(feature(fixture)).also {
         val ctx = it.program.defaultContext().apply { this.options.options() }
         checkNotNull(ctx.importAndAnalyze().artifacts) { "$fixture carries no stabs" }
-    }
-
-    @ParameterizedTest
-    @MethodSource("hellos")
-    fun `each class lists the bases its stab gives, virtual ones marked`(fixture: String) {
-        load(fixture)
-        val hierarchy = ClassHierarchy.of(program)
-
-        val diamond = hierarchy.cls("Diamond")
-        diamond.origin mustBe Origin.described("stabs")
-        diamond.baseSpelling() mustBe listOf("public Left", "public Right", "public Named")
-        diamond.bases.all { hierarchy[it] != null }.mustBeTrue("Diamond's bases resolve to classes: ${diamond.bases}")
-        // Laid one after another from the start; a virtual base has no fixed place.
-        val offsets = diamond.bases.map { it.offset }
-        offsets.first() mustBe 0L
-        offsets.zipWithNext().all { (a, b) -> a != null && b != null && a < b }.mustBeTrue("increasing: $offsets")
-        hierarchy.cls("Left").bases.single().offset mustBe null
-
-        for (side in listOf("Left", "Right")) hierarchy.cls(side).baseSpelling() mustBe listOf("virtual public Base")
-        hierarchy.cls("Circle").bases.map { hierarchy[it]?.qualifiedName to it.access } mustBe
-            listOf("Shape" to Access.PUBLIC)
-        // `Base` has no member functions, so the stabs make it a plain struct, not a class: gcc ≥ 4.1
-        // emits no typeinfo for it either, and the base is only a name.
-        hierarchy[hierarchy.cls("Left").bases.single()]?.qualifiedName mustBeIn setOf(null, "Base")
     }
 
     @ParameterizedTest

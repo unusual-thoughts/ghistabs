@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Tag
  */
 @Tag("integration")
 class ClassHierarchyIntegrationTest : ClassHierarchyChecks() {
+    override val debugInfo = "DWARF"
+
     override fun open(fixture: String) = HelloFixtureTest.open(this, fixture)
 
     companion object {
