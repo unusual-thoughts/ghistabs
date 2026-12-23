@@ -174,7 +174,7 @@ class GccVftableLayoutPass(
 
     /**
      * Lays every VTT (`_ZTT`, ABI §2.6.2) as pointers, each commented with the vtable it points into
-     * ([VttReader]): `construction vtable for Left-in-Diamond`. One that doesn't match its typeinfo is left
+     * ([VttReader]): `construction vtable for Left in Diamond`. One that doesn't match its typeinfo is left
      * alone, and so is a word already covered, which a vftable the debug info typed running long can do.
      */
     private fun layVtts(monitor: TaskMonitor = TaskMonitor.DUMMY) {

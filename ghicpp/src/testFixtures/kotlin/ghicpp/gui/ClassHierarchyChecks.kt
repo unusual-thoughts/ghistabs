@@ -282,8 +282,8 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
         val node = ClassTreeRoot(program.name, hierarchy).nodeAt(listOf(vtt.address)) as MemberNode
         node.children.map { it.shape() } mustBe listOf(
             "[0] vtable",
-            "Up-in-Both" to listOf("[1] construction vtable", "[2] vptr for Core"),
-            "Down-in-Both" to listOf("[3] construction vtable", "[4] vptr for Core"),
+            "sub-VTT for Up" to listOf("[1] construction vtable", "[2] vptr for Core"),
+            "sub-VTT for Down" to listOf("[3] construction vtable", "[4] vptr for Core"),
             "[5] vptr for Core",
             "[6] vptr for Down",
         )

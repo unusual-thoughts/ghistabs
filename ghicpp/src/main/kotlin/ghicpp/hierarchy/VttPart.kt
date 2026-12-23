@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
 /**
- * A part of a VTT: a sub-VTT ([parts], named `Left-in-Diamond`, at its first word), or one word, named by its
+ * A part of a VTT: a sub-VTT ([parts], named `sub-VTT for Left`, at its first word), or one word, named by its
  * index and what it is there (`[2] vptr for Named`), with the address point it holds ([target]).
  */
 @Serializable

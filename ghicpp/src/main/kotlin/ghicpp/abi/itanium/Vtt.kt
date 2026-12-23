@@ -1,6 +1,5 @@
 package ghicpp.abi.itanium
 
-import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.leafName
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Program
@@ -10,7 +9,7 @@ import ghidrakt.*
 /**
  * A VTT word at [address]: a [comment] saying which vtable it points into, and for a sub-VTT's first, that
  * construction vtable's `_ZTC` name and its primary record's `offset_to_top` word. [within] names the sub-VTTs
- * holding it, outermost first (`Left-in-Diamond`), and [role] what it is there: `vtable`, `construction vtable`
+ * holding it, outermost first (`sub-VTT for Left`), and [role] what it is there: `vtable`, `construction vtable`
  * or `vptr for Base`.
  */
 internal data class VttWord(
@@ -128,16 +127,14 @@ internal class VttReader(
         else -> "vptr for ${entry.subobject.shown}"
     }
 
-    /** What [entry] points into, as `vtable for X-in-D` or `construction vtable for B-in-D`. */
+    /** What [entry] points into: `construction vtable for B in D, for its X subobject`, as a plate says it. */
     private fun comment(entry: Entry, root: Subobject): String {
-        val inRoot = "$CONSTRUCTION_INFIX${root.shown}"
-        val owner = if (entry.owner === root) "${root.shown}" else "${entry.owner.shown}$inRoot"
-        return when {
-            entry.head && entry.owner === root -> "vtable for $owner"
-            entry.head -> "construction vtable for $owner"
-            entry.owner === root -> "vtable for ${entry.subobject.shown}$CONSTRUCTION_INFIX$owner"
-            else -> "vtable for ${entry.subobject.shown}$CONSTRUCTION_INFIX$owner, in its construction vtable"
+        val table = if (entry.owner === root) {
+            "vtable for ${root.shown}"
+        } else {
+            "construction vtable for ${entry.owner.shown} in ${root.shown}"
         }
+        return if (entry.head) table else "$table, for its ${entry.subobject.shown} subobject"
     }
 
     /** The VTT at [at], or null if it isn't the one the typeinfo of the class its first word names describes. */
@@ -161,7 +158,7 @@ internal class VttReader(
             } else {
                 null
             }
-            val within = entry.within.map { "${it.shown}$CONSTRUCTION_INFIX${root.shown}" }
+            val within = entry.within.map { "sub-VTT for ${it.shown}" }
             VttWord(at.add(i * ptr), comment(entry, root), construction, within, role(entry, root))
         }
         return Vtt(at, words)
