@@ -173,6 +173,7 @@ class ClassNode private constructor(
         fun under(n: GTreeNode): List<MemberNode> = when (n) {
             is VftableNode -> listOf(n) + n.children.flatMap(::under)
             is RttiNode -> n.members().flatMap(::under)
+            is ConstructionGroupNode -> n.children.flatMap(::under)
             is BaseSlotsNode -> n.children.flatMap(::under)
             is MemberNode -> listOf(n)
             else -> emptyList()
@@ -433,6 +434,26 @@ class ConstructionGroupNode(val table: String, members: List<Member>) : GTreeNod
 }
 
 /**
+ * The construction vtable [table] (`Base-in-Class`) of the class above it: its `construction-vtable` and its
+ * `construction-vftable`s, by their bare labels.
+ */
+class ConstructionGroupNode(val table: String, members: List<Member>) : GTreeNode() {
+    init {
+        setChildren(members.map { MemberNode(it, it.label.removePrefix("$table::")) })
+    }
+
+    override fun getName() = table
+    override fun getIcon(expanded: Boolean): Icon = memberKindIcon(MemberKind.CONSTRUCTION_VTABLE)
+    override fun getToolTip() =
+        "<html>the construction vtable for ${escape(table.replace(ClassNaming.CONSTRUCTION_INFIX, " in "))}"
+    override fun isLeaf() = false
+
+    private val identity = Any()
+    override fun equals(other: Any?) = other is ConstructionGroupNode && other.identity === identity
+    override fun hashCode() = identity.hashCode()
+}
+
+/**
  * The slots of a vftable that the base at [path] first declares, the class's overrides among them, from
  * [entry], where the first of them is in the table.
  */
@@ -481,7 +502,12 @@ private fun bySlotTable(
     val rtti = members.filter { it.isRtti && it !in tables }
     return buildList {
         addAll(vftables.sortedBy { vftableRank(it.member.name) })
-        if (rtti.isNotEmpty()) add(RttiNode(rtti.map(::MemberNode)))
+        // A construction vtable's members go in one group, where the first of them is.
+        val grouped = rtti.groupBy { m -> m.name.substringBeforeLast("::").takeIf { m.kind.isConstruction } ?: m }
+            .map { (table, held) ->
+                if (table is String) ConstructionGroupNode(table, held) else MemberNode(held.single())
+            }
+        if (grouped.isNotEmpty()) add(RttiNode(grouped))
         val rest = members.filter { it.kind >= MemberKind.FUNCTION && it !in slotted }
         rest.sortedBy { it.kind == MemberKind.LABEL }.mapTo(this, ::MemberNode)
     }
