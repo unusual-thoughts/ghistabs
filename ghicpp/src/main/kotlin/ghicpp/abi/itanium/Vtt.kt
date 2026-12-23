@@ -1,6 +1,5 @@
 package ghicpp.abi.itanium
 
-import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.leafName
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Program
@@ -10,7 +9,7 @@ import ghidrakt.*
 /**
  * A VTT word at [address]: a [comment] saying which vtable it points into, and for a sub-VTT's first, that
  * construction vtable's `_ZTC` name and its primary record's `offset_to_top` word. [within] names the sub-VTTs
- * holding it, outermost first (`Left-in-Diamond`), and [role] what it is there: `vtable`, `construction vtable`
+ * holding it, outermost first (`sub-VTT for Left`), and [role] what it is there: `vtable`, `construction vtable`
  * or `vptr for Base`.
  */
 internal data class VttWord(
@@ -159,7 +158,7 @@ internal class VttReader(
             } else {
                 null
             }
-            val within = entry.within.map { "${it.shown}$CONSTRUCTION_INFIX${root.shown}" }
+            val within = entry.within.map { "sub-VTT for ${it.shown}" }
             VttWord(at.add(i * ptr), comment(entry, root), construction, within, role(entry, root))
         }
         return Vtt(at, words)
