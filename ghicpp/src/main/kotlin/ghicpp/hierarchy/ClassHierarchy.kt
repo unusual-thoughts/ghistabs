@@ -528,7 +528,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 ?.paramTypes
                 ?.filterNot { it.isVoid && it.pointerLevels == 0 && !it.isReference }
                 ?.map { it.signature }
-                ?: parameters.filterNot { it.isInjected || it.name == Gcc2.IN_CHARGE }.map { it.dataType.displayName }
+                ?: parameters.filterNot { it.isInjected || it.name in IMPLICIT_PARAMS }.map { it.dataType.displayName }
             ).let { types -> (if (hasVarArgs()) types + "..." else types).joinToString(", ", "(", ")") }
 
         /** The external library an imported symbol comes from. */
@@ -627,6 +627,9 @@ private const val VTT = "VTT"
 private const val VTT_PREFIX = "_ZTT"
 
 private val RTTI_LABELS = setOf(ClassNaming.TYPEINFO, "typeinfo-name")
+
+/** The parameters gcc adds to a constructor or destructor, which its debug info lists as `this` is listed. */
+private val IMPLICIT_PARAMS = setOf(Gcc2.IN_CHARGE, Itanium.VTT_PARM)
 
 /**
  * These symbols less the labels that only spell again a member they sit on: a function's mangled

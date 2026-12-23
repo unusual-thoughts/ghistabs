@@ -57,6 +57,12 @@ object Itanium : CxxAbi {
     /** Typeinfo names only Itanium spells: a nested name, or one in `std`. gcc 2.x writes `Q2…`, `9type_info`. */
     val ITANIUM_ONLY_NAME = Regex("N.*E|St.*")
 
+    /**
+     * The artificial `void ** __vtt_parm` that gcc's debug info gives the constructors and destructors of a class
+     * with virtual bases. Like `this`, the source doesn't declare it.
+     */
+    const val VTT_PARM = "__vtt_parm"
+
     /** A thunk adjusting `this` by a fixed offset. */
     const val NON_VIRTUAL_THUNK_PREFIX = "_ZTh"
 
