@@ -1,7 +1,7 @@
 package ghistabs.audit
 
+import ghidrakt.test.Fixtures
 import ghidrakt.test.mustBeEmpty
-import ghistabs.integration.Fixtures
 import ghistabs.integration.StabsImportRegressionBase
 import ghistabs.test.ExpectedToFail
 import org.junit.jupiter.api.Assumptions.assumeTrue
