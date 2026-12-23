@@ -541,8 +541,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 .filterValues { it > 1 }.keys
             // A label that shares a function's name, as a virtual thunk's demangled name does, overloads nothing.
             val marked = filled.map { it.copy(isOverloaded = it.name in overloaded && it.parameters != null) }
-            return (marked + constructionTables)
-                .sortedWith(memberOrder(ns.name))
+            return (marked + constructionTables).sortedWith(memberOrder(ns.name))
         }
 
         /**

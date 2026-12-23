@@ -1,6 +1,5 @@
 package ghicpp.hierarchy
 
-import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Member
 import ghicpp.hierarchy.ClassHierarchy.MemberKind
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
@@ -8,9 +7,9 @@ import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
+import ghidrakt.test.disableWindowsResourceAnalyzer
 import ghidrakt.test.mustBe
 import ghistabs.importer.ImportOptions.Companion.enableStabsAnalyzer
-import ghistabs.test.disableWindowsResourceAnalyzer
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
