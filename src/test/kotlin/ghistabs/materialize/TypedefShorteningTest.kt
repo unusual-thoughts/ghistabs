@@ -1,6 +1,5 @@
 package ghistabs.materialize
 
-import ghicpp.canonTemplateName
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeEmpty
 import org.junit.jupiter.api.Test
@@ -22,12 +21,6 @@ class TypedefShorteningTest {
             "std::allocator<std::basic_string<char, std::char_traits<char>, std::allocator<char> > > >"
 
     private val aliases = mapOf("string" to basicString, "StringVec" to stringVec)
-
-    @Test
-    fun `canonical spelling strips whitespace only around template punctuation`() {
-        canonTemplateName(basicString) mustBe "basic_string<char,std::char_traits<char>,std::allocator<char>>"
-        canonTemplateName("short unsigned int") mustBe "short unsigned int"
-    }
 
     @Test
     fun `pass rewrites targets inside other templates and leaves whole-name matches alone`() {

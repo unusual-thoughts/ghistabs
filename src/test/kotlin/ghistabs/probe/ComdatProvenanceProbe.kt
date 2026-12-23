@@ -45,7 +45,7 @@ class ComdatProvenanceProbe : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @ParameterizedTest
-    @MethodSource("ghistabs.integration.Fixtures#all")
+    @MethodSource("ghidrakt.test.Fixtures#all")
     fun dumpComdatProvenance(binaryName: String) {
         val fixture = File("src/test/resources/binaries/$binaryName")
         assumeTrue(fixture.exists(), "fixture absent")

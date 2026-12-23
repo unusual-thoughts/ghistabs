@@ -1,9 +1,5 @@
-package ghistabs.integration
+package ghicpp.fixup
 
-import ghicpp.fixup.CALL_BOOKMARK
-import ghicpp.fixup.DeferredPopAnalyzer
-import ghicpp.fixup.MERGE_BOOKMARK
-import ghicpp.fixup.UNFIXED_BOOKMARK
 import ghidra.app.decompiler.DecompInterface
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.database.ProgramBuilder

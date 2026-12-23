@@ -133,7 +133,10 @@ class GccVftableLayoutPass(
     private fun layConstructionVtables(monitor: TaskMonitor = TaskMonitor.DUMMY) {
         val groups = symtab.symbolIterator.filter { looksLikeZtc(it.name) }.distinctBy { it.address }
         for (sym in groups.monitored(monitor, "Laying construction vtables")) {
-            val ns = constructionNamespace(sym.name) ?: continue
+            val (base, derived) = constructionOwner(sym.name) ?: continue
+            val ns = constructionNamespace(base, derived)
+            val plate = "Construction vtable for $base in $derived"
+            dropMisfiledLabels(sym.address, ns)
             val record = Itanium.recordAt(program, sym.address).copy(construction = true)
             val targets = record.slots(program)
             val path = ClassNaming.vftablePath(ns)
@@ -148,9 +151,23 @@ class GccVftableLayoutPass(
                     }
                 }
             }
-            val at = builder.lay(record, vftable, ns, source = LAYOUT_SOURCE)
+            val at = builder.lay(record, vftable, ns, source = LAYOUT_SOURCE, plate = plate)
             debug("vtable-construction", "${ns.qualifiedName}: ${targets.size} slot(s)", at)
-            builder.laySecondaries(record, vftable, ns.name, ns, LAYOUT_SOURCE)
+            builder.laySecondaries(record, vftable, ns.name, ns, LAYOUT_SOURCE, plate)
+        }
+    }
+
+    /**
+     * Deletes the labels at [at] that the demangler filed under a namespace it split from `A::B-in-A::C`, and the
+     * namespaces they leave empty. [ns] gets the same labels, in the namespace beside the derived class.
+     */
+    private fun dropMisfiledLabels(at: Address, ns: Namespace) {
+        fun isMisfiled(scope: Namespace) = scope != ns && scope.path.any { CONSTRUCTION_INFIX in it }
+        for (sym in symtab.getSymbols(at).filter { isMisfiled(it.parentNamespace) }) {
+            val scopes = generateSequence(sym.parentNamespace) { it.parentNamespace }.takeWhile(::isMisfiled).toList()
+            debug("vtable-construction-misfiled", sym.getName(true), at)
+            sym.delete()
+            scopes.asSequence().takeWhile { it.children.none() }.forEach { it.symbol.delete() }
         }
     }
 
@@ -181,13 +198,16 @@ class GccVftableLayoutPass(
         }
     }
 
+    /** The base and the derived class of the construction vtable [ztc], as its demangled owner spells them. */
+    private fun constructionOwner(ztc: String): Pair<String, String>? =
+        Demangler.of(ztc)?.namespace?.namespaceString?.split(CONSTRUCTION_INFIX, limit = 2)
+            ?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
+
     /**
-     * The `<Base>-in-<Derived>` namespace beside the derived class that [ztc]'s labels go in. Not the
-     * demangler's, which splits `A::B-in-A::C` at every `::`.
+     * The `<Base>-in-<Derived>` namespace beside the [derived] class that a construction vtable's labels go in. Not
+     * the demangler's, which splits `A::B-in-A::C` at every `::`.
      */
-    private fun constructionNamespace(ztc: String): Namespace? {
-        val text = Demangler.of(ztc)?.namespace?.namespaceString ?: return null
-        val (base, derived) = text.split(CONSTRUCTION_INFIX, limit = 2).takeIf { it.size == 2 } ?: return null
+    private fun constructionNamespace(base: String, derived: String): Namespace {
         val cls = symtab.buildClassNamespaces(derived.nameSegments, LAYOUT_SOURCE)
         val name = "${canonTemplateName(base.leafName)}$CONSTRUCTION_INFIX${cls.name}"
         return symtab.getNamespace(name, cls.parentNamespace)

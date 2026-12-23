@@ -3,12 +3,12 @@ package ghicpp
 import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
 import ghidrakt.*
+import ghidrakt.test.Fixtures
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeEmpty
 import ghidrakt.test.mustNotBeEmpty
 import ghistabs.index.vptrOffsetBytesOf
 import ghistabs.integration.FeatureFixtureTest
-import ghistabs.integration.Fixtures
 import ghistabs.parse.TypeDecl
 import ghistabs.test.defaultContext
 import ghistabs.test.importAndAnalyze
@@ -21,18 +21,12 @@ import java.io.File
 
 /**
  * Every `<Class>_vftable` the import fills carries the offset tag `ClassUtils.isVTable` (12.1+)
- * recognises a table by, at the offset of the `{vfptr}` that points at it — which the stab states:
+ * recognises a table by, at the offset of the `{vfptr}` that points at it, which the stab states:
  * 0 under Itanium, after the class's own fields under gcc 2.x (`Shape`'s at +12, `Named`'s at +8).
+ * ghicpp's `VxTableTagIntegrationTest` checks the tags its own analyzers leave.
  */
 @Tag("integration")
-class VxTableTagIntegrationTest : FeatureFixtureTest() {
-    @ParameterizedTest
-    @MethodSource("hellos")
-    fun `every filled vftable is one ClassUtils recognises`(fixture: String) {
-        load(fixture)
-        val untagged = filledVftables().filterNot(ClassUtils::isVTable).map { "${it.pathName}: ${it.description}" }
-        untagged.mustBeEmpty("vftables isVTable does not recognise")
-    }
+class VxTableTagStabsIntegrationTest : FeatureFixtureTest() {
 
     @ParameterizedTest
     @MethodSource("hellos")
@@ -47,25 +41,6 @@ class VxTableTagIntegrationTest : FeatureFixtureTest() {
             val expected = body(declaring).vptrOffsetBytesOf()?.toLong() ?: 0L
             ClassUtils.validateVtableDescriptionOffsetTag(vft.description).mustBe(expected, "${vft.name}'s tag")
         }
-    }
-
-    /**
-     * `Diamond : Left, Right, Named` has two secondaries under Itanium: `Right`'s at +8, which has no
-     * virtuals and so no slots, then `Named`'s at +16 with its destructor thunks. The walk has to step
-     * over the first to reach the second, and the table laid there, `Diamond_vftable_for_Named`, is tagged
-     * at +16, its own vptr.
-     */
-    @ParameterizedTest
-    @MethodSource("hellos")
-    fun `a secondary behind a slotless one is laid, tagged at its own vptr`(fixture: String) {
-        load(fixture)
-        assumeTrue("gcc2" !in fixture, "gcc 2.x gives each secondary its own symbol; nothing to walk")
-        assumeTrue(filledVftables().any { it.name.startsWith("Diamond_vftable") }, "$fixture laid no Diamond vftable")
-
-        val secondaries = filledVftables()
-            .filter { it.name == "Diamond_vftable_for_Named" }
-            .map { ClassUtils.validateVtableDescriptionOffsetTag(it.description) }
-        secondaries mustBe listOf(16L)
     }
 
     /**

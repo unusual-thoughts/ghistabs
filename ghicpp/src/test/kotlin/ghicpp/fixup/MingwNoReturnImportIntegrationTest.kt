@@ -1,6 +1,5 @@
-package ghistabs.integration
+package ghicpp.fixup
 
-import ghicpp.fixup.markNoReturn
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.listing.Function
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest

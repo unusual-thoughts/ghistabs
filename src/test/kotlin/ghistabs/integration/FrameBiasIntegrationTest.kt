@@ -3,6 +3,7 @@ package ghistabs.integration
 import ghidra.program.model.listing.CommentType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
+import ghidrakt.test.Fixtures
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeIn
 import ghistabs.test.defaultContext

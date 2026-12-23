@@ -1026,6 +1026,10 @@
             "min": 241,
             "max": 241
         },
+        "vtable-construction-misfiled": {
+            "min": 0,
+            "max": 241
+        },
         "vtable-reconstructed": {
             "min": 460,
             "max": 460,
