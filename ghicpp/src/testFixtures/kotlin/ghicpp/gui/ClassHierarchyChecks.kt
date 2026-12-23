@@ -184,7 +184,9 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
                 val sym = symtab.getSymbol(m.symbolId ?: fail("no symbol id for ${cls.qualifiedName}::${m.name}"))
                     ?: fail("no symbol for ${cls.qualifiedName}::${m.name}")
                 // A construction vtable's label, `<Base>-in-<Class>::<label>`, from that namespace beside the class.
-                val table = m.name.substringBeforeLast("::").takeIf { m.kind == MemberKind.CONSTRUCTION_VTABLE }
+                val table = sym.parentNamespace.name.takeIf {
+                    m.kind == MemberKind.CONSTRUCTION_VTABLE || m.kind == MemberKind.CONSTRUCTION_VFTABLE
+                }
                 (sym.name to sym.address) mustBe ((table?.let { m.name.removePrefix("$it::") } ?: m.name) to m.address)
                 // An import, from the class's namespace under its library.
                 when {
@@ -259,7 +261,7 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
             groups mustBe emptyList()
             return
         }
-        groups.single().children.map { (it as MemberNode).member } mustBe typeInfo
+        groups.single().members().map { (it as MemberNode).member } mustBe typeInfo
         node.children.filterIsInstance<MemberNode>().none { it.member in typeInfo }.mustBeTrue()
         val root = ClassTreeRoot(program.name, hierarchy)
         (root.nodeAt(listOf(typeInfo.first().address)) as? MemberNode)?.member mustBe typeInfo.first()

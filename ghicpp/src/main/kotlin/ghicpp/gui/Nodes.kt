@@ -168,11 +168,11 @@ class ClassNode private constructor(
     /** Whether it lists the slots no function fills, as its root shows them. */
     internal var showUnfilled = false
 
-    /** Its members' nodes, under its vftables' too: its bases and nested classes left out. */
+    /** Its members' nodes, its RTTI group's too: its bases and nested classes left out. */
     fun memberNodes(): List<MemberNode> {
         fun under(n: GTreeNode): List<MemberNode> = when (n) {
             is VftableNode -> listOf(n) + n.children.flatMap(::under)
-            is RttiNode -> n.children.flatMap(::under)
+            is RttiNode -> n.members().flatMap(::under)
             is BaseSlotsNode -> n.children.flatMap(::under)
             is MemberNode -> listOf(n)
             else -> emptyList()
@@ -273,12 +273,12 @@ class ClassNode private constructor(
  * A function or label of the class above it. Its icon's colour, and its text's ([color]), say its access
  * and virtuality, or that it is imported, and a `c`/`v` badge on the icon its cv-qualifiers ([memberIcon]).
  */
-open class MemberNode(val member: Member) : GTreeNode() {
+open class MemberNode(val member: Member, private val shown: String = member.label) : GTreeNode() {
     init {
         if (member.vtt.isNotEmpty()) setChildren(member.vtt.map(::VttPartNode))
     }
 
-    override fun getName() = member.label
+    override fun getName() = shown
     override fun getIcon(expanded: Boolean): Icon = memberIcon(member.kind, member.attrs, member.library != null)
     override fun getToolTip(): String = buildString {
         append("<html>").append(escape(member.signature ?: member.name))
@@ -404,8 +404,31 @@ class RttiNode(objects: List<GTreeNode>) : GTreeNode() {
     override fun getToolTip() = "<html>the class's RTTI, and its tables that are not vftables"
     override fun isLeaf() = false
 
+    /** Its members' nodes, those in its construction groups too. */
+    fun members(): List<GTreeNode> = children.flatMap { if (it is ConstructionGroupNode) it.children else listOf(it) }
+
     private val identity = Any()
     override fun equals(other: Any?) = other is RttiNode && other.identity === identity
+    override fun hashCode() = identity.hashCode()
+}
+
+/**
+ * The construction vtable [table] (`Base-in-Class`) of the class above it: its `construction-vtable` and its
+ * `construction-vftable`s, by their bare labels.
+ */
+class ConstructionGroupNode(val table: String, members: List<Member>) : GTreeNode() {
+    init {
+        setChildren(members.map { MemberNode(it, it.label.removePrefix("$table::")) })
+    }
+
+    override fun getName() = table
+    override fun getIcon(expanded: Boolean): Icon = memberKindIcon(MemberKind.CONSTRUCTION_VTABLE)
+    override fun getToolTip() =
+        "<html>the construction vtable for ${escape(table.replace(ClassNaming.CONSTRUCTION_INFIX, " in "))}"
+    override fun isLeaf() = false
+
+    private val identity = Any()
+    override fun equals(other: Any?) = other is ConstructionGroupNode && other.identity === identity
     override fun hashCode() = identity.hashCode()
 }
 
@@ -487,6 +510,9 @@ private fun byBase(own: List<String>?, entries: List<Slotted>): List<GTreeNode> 
 /** A whole vtable, a VTT, a construction vtable or an RTTI object ([RttiNode]). */
 private val Member.isRtti get() = kind < MemberKind.FUNCTION && kind != MemberKind.VFTABLE
 
+private val MemberKind.isConstruction
+    get() = this == MemberKind.CONSTRUCTION_VTABLE || this == MemberKind.CONSTRUCTION_VFTABLE
+
 /** The class whose members [this] is among, above any vftable and base grouping it. */
 val GTreeNode.listingClass: ClassNode? get() =
     generateSequence(parent) { it.parent }.firstNotNullOfOrNull { it as? ClassNode }
@@ -524,13 +550,14 @@ enum class Hues(val hue: Float) {
 internal fun memberKindIcon(kind: MemberKind): Icon = MEMBER_ICONS.getValue(kind).first
 
 // One icon per kind: the Symbol Tree's own, but for the ABI's objects: a table for a vftable, a struct for a
-// whole vtable, which is its header and its vftables, and for a construction vtable's labels, an array for a VTT,
+// whole vtable, which is its header and its vftables, both for a construction vtable's too, an array for a VTT,
 // an info sign for RTTI. Each with the hue, in degrees, it is drawn in, which a tint turns from.
 private val MEMBER_ICONS: Map<MemberKind, Pair<Icon, Float>> = mapOf(
     MemberKind.VFTABLE to (GIcon("icon.table") to TEAL.hue),
     MemberKind.VTABLE to (GIcon("icon.plugin.composite.editor.provider.structure") to TEAL.hue),
     MemberKind.VTT to (GIcon("icon.plugin.composite.editor.array") to TEAL.hue),
     MemberKind.CONSTRUCTION_VTABLE to (GIcon("icon.plugin.composite.editor.provider.structure") to TEAL.hue),
+    MemberKind.CONSTRUCTION_VFTABLE to (GIcon("icon.table") to TEAL.hue),
     MemberKind.RTTI to (GIcon("icon.information") to TEAL.hue),
     MemberKind.FUNCTION to (GIcon("icon.plugin.symboltree.node.function") to MAGENTA.hue),
     MemberKind.THUNK to (GIcon("icon.plugin.symboltree.node.function.thunk") to MAGENTA.hue),

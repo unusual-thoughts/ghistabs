@@ -70,7 +70,7 @@ class ClassHierarchyStabsIntegrationTest : ClassHierarchyChecks() {
         if (fixture == "hello_elf_gcc295") diamond.count { it.kind == MemberKind.THUNK } mustBe 1
 
         // The members straight under a class, and its RTTI under its group.
-        fun GTreeNode.listed() = (children + children.filterIsInstance<RttiNode>().flatMap { it.children })
+        fun GTreeNode.listed() = (children + children.filterIsInstance<RttiNode>().flatMap { it.members() })
             .filterIsInstance<MemberNode>().map { it.member }.toSet()
         val node = ClassTreeRoot(program.name, hierarchy).children.single { it.name == "Circle" }
         node.children.first().name mustBe "Shape"

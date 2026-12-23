@@ -138,6 +138,8 @@ class VtableRecordIntegrationTest : HelloFixtureTest() {
         val ns = program.symbolTable.getNamespace("Up-in-Both", program.globalNamespace)
         assumeTrue(ns != null, "$fixture has no Up-in-Both")
         val vftables = ns!!.children.filter { ClassNaming.isVftableLabel(it.name) }.sortedBy { it.name }.toList()
+        vftables.map { it.name } mustBe
+            listOf(null, "Core").map { ClassNaming.vftableLabel(internal = false, construction = true, base = it) }
         // The group's two records are plated apart, the secondary by the base it serves.
         val start = ns.children.single { it.name == ClassNaming.vtableLabel(internal = false, construction = true) }
         val group = program.addressFactory.getAddressSet(start.address, vftables.maxOf { it.address })

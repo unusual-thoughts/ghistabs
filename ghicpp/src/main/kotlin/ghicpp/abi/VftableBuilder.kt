@@ -4,10 +4,6 @@ package ghicpp.abi
 
 import ghicpp.*
 import ghicpp.abi.gcc2.Gcc2
-import ghicpp.abi.itanium.TypeinfoReader
-import ghicpp.abi.itanium.rttiOf
-import ghicpp.abi.itanium.secondaryVtables
-import ghicpp.abi.itanium.vbaseOffset
 import ghidra.app.util.demangler.DemangledDataType
 import ghidra.app.util.demangler.DemangledFunction
 import ghidra.program.model.address.Address
@@ -28,7 +24,8 @@ import ghidrakt.diagnose.DummySink
  * the class pass ([ghicpp.recover.ClassStructFiller]) and the layout pass ([ghicpp.recover.GccVftableLayoutPass])
  * share.
  * [importedType] gives a demangled parameter's type as the import made it, before Ghidra's lookup, which misses
- * `std::_Ios_Openmode` filed under no namespace; null for none.
+ * `std::_Ios_Openmode` filed under no namespace; null for none. An ABI's secondary tables are laid by its own
+ * extensions: [ghicpp.abi.itanium.laySecondaries], [ghicpp.abi.gcc2.layGcc2Secondaries].
  */
 class VftableBuilder(
     internal val registry: DtmRegistry,
@@ -218,7 +215,7 @@ class VftableBuilder(
     }.distinctBy { it.first }.toMap()
 
     /** The base each table at [offsets] is for, its template arguments dropped unless that makes two alike. */
-    private fun baseNames(offsets: List<Long?>, subobjects: Map<Long, String>): List<String?> {
+    internal fun baseNames(offsets: List<Long?>, subobjects: Map<Long, String>): List<String?> {
         val whole = offsets.map { off -> off?.let(subobjects::get)?.let { canonTemplateName(it.leafName) } }
         val short = whole.map { it?.substringBefore('<') }
         return whole.indices.map { i ->
@@ -236,7 +233,7 @@ class VftableBuilder(
      * Names a primary table [name]: at once, or once the block of an enclosing [namingTables] is done. It replaces
      * an earlier table of that name, so that no `.conflict` copy is forked.
      */
-    private fun nameTable(vftable: Structure, name: String, label: String, leaf: String, vfptrAt: Long?) {
+    internal fun nameTable(vftable: Structure, name: String, label: String, leaf: String, vfptrAt: Long?) {
         if (vftable.name != name) {
             dtm.getDataType(vftable.categoryPath, name)?.takeIf { it != vftable }
                 ?.let { dtm.replaceDataType(it, vftable, false) }
@@ -255,7 +252,7 @@ class VftableBuilder(
      * The secondary table at [at], typed off its [targets]. Its slot definitions go in their own
      * [slotCategory], or a thunk named like its target would fork a `.conflict`.
      */
-    private fun internalVftable(
+    internal fun internalVftable(
         at: DataTypePath,
         slotCategory: CategoryPath,
         targets: List<Address>,
@@ -347,7 +344,7 @@ internal fun Program.labelVtable(at: Address, label: String, ns: Namespace, sour
 }
 
 /** Renames [ns]'s [from] label at [at] to [to], or drops it for a [to] already there. */
-private fun Program.renameVtableLabel(at: Address, from: String, to: String, ns: Namespace) {
+internal fun Program.renameVtableLabel(at: Address, from: String, to: String, ns: Namespace) {
     if (from == to) return
     val here = symbolTable.getSymbols(at).filter { it.parentNamespace == ns }
     val old = here.firstOrNull { it.name == from } ?: return

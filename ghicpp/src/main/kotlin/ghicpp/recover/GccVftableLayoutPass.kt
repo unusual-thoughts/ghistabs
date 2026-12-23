@@ -4,6 +4,7 @@ import ghicpp.*
 import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.abi.VftableBuilder
 import ghicpp.abi.definedVtableRecord
+import ghicpp.abi.gcc2.layGcc2Secondaries
 import ghicpp.abi.isVtableClaimed
 import ghicpp.abi.itanium.*
 import ghicpp.abi.slots
