@@ -57,14 +57,25 @@ fun VftableBuilder.laySecondaries(
     }
 }
 
-/** The bases of [primary]'s class by subobject offset, direct and virtual, as its typeinfo [rtti] says. */
+/**
+ * The bases of [primary]'s class by subobject offset, as its typeinfo [rtti] says: its non-virtual bases at any
+ * depth, the outermost at an offset first, and its virtual bases.
+ */
 private fun VftableBuilder.baseSubobjects(primary: VtableRecord, rtti: Address): Map<Long, String> =
     TypeinfoReader(program).run {
-        basesOf(rtti).orEmpty() + virtualBasesOf(rtti)
-    }.mapNotNull { base ->
-        // A virtual base's typeinfo offset locates its vbase offset in the vtable.
-        when {
-            base.isVirtual -> primary.vbaseOffset(program, base)
-            else -> base.offset
-        }?.let { it to base.className }
+        val virtual = virtualBasesOf(rtti).mapNotNull { base ->
+            // A virtual base's typeinfo offset locates its vbase offset in the vtable.
+            primary.vbaseOffset(program, base)?.let { it to base.className }
+        }
+        nonVirtualSubobjects(rtti) + virtual
     }.distinctBy { it.first }.toMap()
+
+/**
+ * The non-virtual bases of the class whose typeinfo is [zti], at any depth, each by its offset in the class
+ * [zti] sits at [at] in: a base before its own bases, so the outermost at an offset comes first.
+ */
+private fun TypeinfoReader.nonVirtualSubobjects(zti: Address, at: Long = 0, depth: Int = 0): List<Pair<Long, String>> =
+    basesOf(zti).orEmpty().filterNot { it.isVirtual || depth > Typeinfo.MAX_BASE_DEPTH }.flatMap { base ->
+        val off = at + base.offset
+        listOf(off to base.className) + nonVirtualSubobjects(base.typeinfo, off, depth + 1)
+    }
