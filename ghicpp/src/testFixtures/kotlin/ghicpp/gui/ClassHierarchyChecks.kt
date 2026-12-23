@@ -234,7 +234,7 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
                 val node =
                     root.nodeAt(listOf(member.address)) as? MemberNode ?: fail("$name: no node at ${member.address}")
                 node.member mustBe member
-                (node.parent as ClassNode).info?.id mustBe cls.id
+                node.listingClass?.info?.id mustBe cls.id
             }
             root.nodeAt(listOf(program.addressFactory.defaultAddressSpace.getAddress(0xffffffffL))) mustBe null
         }
@@ -271,7 +271,7 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
 
             n is ClassNode -> 0
 
-            n is MemberNode && n.member.kind == MemberKind.VFTABLE -> when {
+            n is VftableNode || (n is MemberNode && n.member.kind == MemberKind.VFTABLE) -> when {
                 n.name == ClassNaming.VFTABLE -> 2
                 n.name.startsWith(ClassNaming.INTERNAL_PREFIX) -> 4
                 else -> 3
@@ -428,7 +428,7 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
 
         steps(after.find(leftSteps) ?: fail("Diamond/Left is gone")) mustBe leftSteps
         val rebuilt = after.find(circleSteps) ?: fail("Circle is gone")
-        rebuilt.children.map { it.name }.let { names ->
+        (rebuilt as ClassNode).memberNodes().map { it.name }.let { names ->
             ("label" in names).mustBeTrue("$names")
             ("name" in names).mustBeFalse()
         }
@@ -475,22 +475,23 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
             cls.inherited.map { it.address }.distinct().size mustBe cls.inherited.size
         }
 
+        // Its members, those under its vftables and their bases' groups too, in tree order.
+        fun GTreeNode.flat(): List<GTreeNode> =
+            children.flatMap { listOf(it) + if (it is VftableNode || it is BaseSlotsNode) it.flat() else emptyList() }
         fun labelChildren(show: Boolean) = ClassTreeRoot(program.name, hierarchy, showInherited = show)
-            .children.single { it.name == "Label" }.children
+            .children.single { it.name == "Label" }.flat()
         labelChildren(false).none { it is InheritedSlotNode }.mustBeTrue("hidden by default")
         val shown = labelChildren(true)
         shown.filterIsInstance<InheritedSlotNode>().map { it.name }.containsAll(listOf("Shape::name", "Rect::perim"))
             .mustBeTrue("shown: ${shown.map { it.name }}")
-        // By slot among the class's own virtual functions, after its vtables and typeinfo.
+        // By slot among the class's own virtual functions.
         val names = shown.map { it.name }
         val order = listOf("area", "Shape::name", "Rect::perim").map(names::indexOf)
         (order.all { it >= 0 } && order == order.sorted()).mustBeTrue("by slot: $names")
-        val lastAbi = shown.indexOfLast { it is MemberNode && it.member.kind < MemberKind.FUNCTION }
-        (lastAbi < order.first()).mustBeTrue("after the vtables: $names")
         // Go to Base Method: the slot's function among its own class's members.
         val name = shown.filterIsInstance<InheritedSlotNode>().first { it.name == "Shape::name" }
         val base = ClassTreeRoot(program.name, hierarchy, showInherited = true).nodeAt(listOf(name.inherited.address))
-        ((base as? MemberNode)?.parent as? ClassNode)?.info?.qualifiedName mustBe "Shape"
+        (base as? MemberNode)?.listingClass?.info?.qualifiedName mustBe "Shape"
     }
 
     protected companion object {
