@@ -205,6 +205,13 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         VTT,
 
         /**
+         * A label of a construction vtable (`_ZTC`) that a base's structors use inside the class: the group's
+         * `construction-vtable` or one of its `construction-vftable`s, in a `<Base>-in-<Class>` namespace beside
+         * the class.
+         */
+        CONSTRUCTION_VTABLE,
+
+        /**
          * A run-time type information object: an Itanium `typeinfo` (`_ZTI`) or `typeinfo-name` (`_ZTS`), an MSVC
          * `RTTI_` record or the meta pointer before a vftable. Any other Itanium special name too, such as a guard
          * variable (`_ZG`).
@@ -502,9 +509,12 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 stated[m.name to m.parameters]?.takeIf { m.attrs?.access == null }?.let { m.copy(attrs = it.attrs) }
                     ?: m
             }
+            val constructionTables = ns.constructionVtableLabels(construction).map { (table, sym) ->
+                Member("$table::${sym.name}", sym.address, MemberKind.CONSTRUCTION_VTABLE, symbolId = sym.id)
+            }
             val overloaded = filled.filter { it.parameters != null }.groupingBy { it.name }.eachCount()
                 .filterValues { it > 1 }.keys
-            return filled.map { if (it.name in overloaded) it.copy(isOverloaded = true) else it }
+            return (filled.map { if (it.name in overloaded) it.copy(isOverloaded = true) else it } + constructionTables)
                 .sortedWith(memberOrder(ns.name))
         }
 

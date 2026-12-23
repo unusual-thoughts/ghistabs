@@ -405,8 +405,8 @@ private fun vftableRank(name: String) = when {
     else -> 1
 }
 
-/** A whole vtable, a VTT or an RTTI object ([RttiNode]). */
-private val Member.isRtti get() = kind == MemberKind.VTABLE || kind == MemberKind.VTT || kind == MemberKind.RTTI
+/** A whole vtable, a VTT, a construction vtable or an RTTI object ([RttiNode]). */
+private val Member.isRtti get() = kind < MemberKind.FUNCTION && kind != MemberKind.VFTABLE
 
 /** The class whose members [this] is among, above any group holding it. */
 val GTreeNode.listingClass: ClassNode? get() =
@@ -443,12 +443,13 @@ enum class Hues(val hue: Float) {
 internal fun memberKindIcon(kind: MemberKind): Icon = MEMBER_ICONS.getValue(kind).first
 
 // One icon per kind: the Symbol Tree's own, but for the ABI's objects: a table for a vftable, a struct for a
-// whole vtable, which is its header and its vftables, an array for a VTT, an info sign for RTTI. Each with the
-// hue, in degrees, it is drawn in, which a tint turns from.
+// whole vtable, which is its header and its vftables, and for a construction vtable's labels, an array for a VTT,
+// an info sign for RTTI. Each with the hue, in degrees, it is drawn in, which a tint turns from.
 private val MEMBER_ICONS: Map<MemberKind, Pair<Icon, Float>> = mapOf(
     MemberKind.VFTABLE to (GIcon("icon.table") to TEAL.hue),
     MemberKind.VTABLE to (GIcon("icon.plugin.composite.editor.provider.structure") to TEAL.hue),
     MemberKind.VTT to (GIcon("icon.plugin.composite.editor.array") to TEAL.hue),
+    MemberKind.CONSTRUCTION_VTABLE to (GIcon("icon.plugin.composite.editor.provider.structure") to TEAL.hue),
     MemberKind.RTTI to (GIcon("icon.information") to TEAL.hue),
     MemberKind.FUNCTION to (GIcon("icon.plugin.symboltree.node.function") to MAGENTA.hue),
     MemberKind.THUNK to (GIcon("icon.plugin.symboltree.node.function.thunk") to MAGENTA.hue),

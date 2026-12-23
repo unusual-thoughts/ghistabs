@@ -136,7 +136,7 @@ class GccVftableLayoutPass(
             val (base, derived) = constructionOwner(sym.name) ?: continue
             val ns = constructionNamespace(base, derived)
             val plate = "Construction vtable for $base in $derived"
-
+            dropMisfiledLabels(sym.address, ns)
             val record = Itanium.recordAt(program, sym.address).copy(construction = true)
             val targets = record.slots(program)
             val path = ClassNaming.vftablePath(ns)
@@ -154,6 +154,20 @@ class GccVftableLayoutPass(
             val at = builder.lay(record, vftable, ns, source = LAYOUT_SOURCE, plate = plate)
             debug("vtable-construction", "${ns.qualifiedName}: ${targets.size} slot(s)", at)
             builder.laySecondaries(record, vftable, ns.name, ns, LAYOUT_SOURCE, plate)
+        }
+    }
+
+    /**
+     * Deletes the labels at [at] that the demangler filed under a namespace it split from `A::B-in-A::C`, and the
+     * namespaces they leave empty. [ns] gets the same labels, in the namespace beside the derived class.
+     */
+    private fun dropMisfiledLabels(at: Address, ns: Namespace) {
+        fun isMisfiled(scope: Namespace) = scope != ns && scope.path.any { CONSTRUCTION_INFIX in it }
+        for (sym in symtab.getSymbols(at).filter { isMisfiled(it.parentNamespace) }) {
+            val scopes = generateSequence(sym.parentNamespace) { it.parentNamespace }.takeWhile(::isMisfiled).toList()
+            debug("vtable-construction-misfiled", sym.getName(true), at)
+            sym.delete()
+            scopes.asSequence().takeWhile { it.children.none() }.forEach { it.symbol.delete() }
         }
     }
 
