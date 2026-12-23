@@ -1,4 +1,4 @@
-package ghistabs.integration
+package ghicpp.abi.gcc2
 
 import ghidra.program.model.data.Structure
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest

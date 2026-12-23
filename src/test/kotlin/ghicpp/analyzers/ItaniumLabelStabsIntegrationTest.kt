@@ -1,4 +1,4 @@
-package ghistabs.integration
+package ghicpp.analyzers
 
 import ghicpp.ClassNaming
 import ghicpp.abi.itanium.Itanium

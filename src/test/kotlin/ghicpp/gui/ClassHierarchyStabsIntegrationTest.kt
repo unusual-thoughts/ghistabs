@@ -1,4 +1,4 @@
-package ghistabs.integration
+package ghicpp.gui
 
 import docking.widgets.tree.GTreeNode
 import ghicpp.Access
@@ -6,7 +6,6 @@ import ghicpp.ClassNaming
 import ghicpp.MemberAttrs
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.VirtKind
-import ghicpp.gui.*
 import ghicpp.hierarchy.*
 import ghicpp.hierarchy.ClassHierarchy.MemberKind
 import ghicpp.hierarchy.ClassHierarchy.Origin
@@ -16,6 +15,7 @@ import ghidra.program.model.listing.VariableUtilities
 import ghidra.program.model.symbol.SourceType
 import ghidrakt.*
 import ghidrakt.test.*
+import ghistabs.integration.FeatureFixtureTest
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
@@ -39,7 +39,8 @@ import java.awt.dnd.DnDConstants
  * the DWARF builds don't pass yet: a static data member's attributes, a destructor's override, a base placed
  * by hand in a struct the DWARF import packs, and a class struct found again after a namespace move. With
  * them stay the stabs import's own bases and origin, its class-pass option, and the empty-class check, whose
- * case only some stabs builds have.
+ * case only some stabs builds have. Four of ghicpp's checks run here on the gcc 2.x builds as well, since
+ * their pure virtual stub, tables and typeinfo differ from Itanium's.
  */
 @Tag("integration")
 class ClassHierarchyStabsIntegrationTest : FeatureFixtureTest() {
@@ -265,10 +266,106 @@ class ClassHierarchyStabsIntegrationTest : FeatureFixtureTest() {
         name mustBe MemberAttrs(Access.PUBLIC, VirtKind.VIRTUAL, isConst = true, source = SourceType.IMPORTED)
     }
 
+    /**
+     * Read off the vftable's slots, so only where the pure slot's target is a function: with no
+     * auto-analysis (as here), a dynamically linked `__cxa_pure_virtual` is a bare PLT entry.
+     */
+    @ParameterizedTest
+    @MethodSource("gcc2Hellos")
+    fun `a class with a pure virtual slot is abstract`(fixture: String) {
+        load(fixture)
+        val hierarchy = ClassHierarchy.of(program)
+        val pure = program.symbolTable.getSymbols("__cxa_pure_virtual").toList() +
+            program.symbolTable.getSymbols("__pure_virtual").toList()
+        if (pure.any { !it.isExternal && program.functionManager.getFunctionAt(it.address)?.isThunk == false }) {
+            hierarchy.cls("Shape").isAbstract.mustBeTrue("Shape declares area() = 0")
+        }
+        hierarchy.cls("Circle").isAbstract.mustBeFalse()
+    }
+
+    /** What the window's action context hands the symbol actions: a member's symbol, a class's namespace's. */
+    @ParameterizedTest
+    @MethodSource("gcc2Hellos")
+    fun `each member and class finds its symbol again`(fixture: String) {
+        load(fixture)
+        val hierarchy = ClassHierarchy.of(program)
+        val symtab = program.symbolTable
+        for (cls in hierarchy.classes) {
+            symtab.getSymbol(cls.id)?.name mustBe cls.name
+            for (m in cls.members) {
+                val sym = symtab.getSymbol(m.symbolId ?: fail("no symbol id for ${cls.qualifiedName}::${m.name}"))
+                    ?: fail("no symbol for ${cls.qualifiedName}::${m.name}")
+                (sym.name to sym.address) mustBe (m.name to m.address)
+                // An import, from the class's namespace under its library.
+                if (m.library == null) sym.parentNamespace.id mustBe cls.id
+                if (m.library != null) sym.parentNamespace.path mustBe cls.path
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("gcc2Hellos")
+    fun `a class's RTTI goes in one group, its whole vtable among it`(fixture: String) {
+        load(fixture)
+        val hierarchy = ClassHierarchy.of(program)
+        val circle = hierarchy.cls("Circle")
+        val typeInfo = circle.members.filter {
+            it.kind in TABLES_AND_RTTI && it.kind != MemberKind.VFTABLE
+        }
+        val node = ClassTreeRoot(program.name, hierarchy).children.single { it.name == "Circle" } as ClassNode
+        val groups = node.children.filterIsInstance<RttiNode>()
+        if (typeInfo.isEmpty()) {
+            groups mustBe emptyList()
+            return
+        }
+        groups.single().children.map { (it as MemberNode).member } mustBe typeInfo
+        node.children.filterIsInstance<MemberNode>().none { it.member in typeInfo }.mustBeTrue()
+        val root = ClassTreeRoot(program.name, hierarchy)
+        (root.nodeAt(listOf(typeInfo.first().address)) as? MemberNode)?.member mustBe typeInfo.first()
+    }
+
+    @ParameterizedTest
+    @MethodSource("gcc2Hellos")
+    fun `a class lists its classes, nested classes, vftables, RTTI, functions, then labels`(fixture: String) {
+        load(fixture)
+        val hierarchy = ClassHierarchy.of(program)
+        fun rank(n: GTreeNode, cls: ClassNode): Int = when {
+            n is ClassNode && n.edge == null -> 1
+
+            n is ClassNode -> 0
+
+            n is MemberNode && n.member.kind == MemberKind.VFTABLE -> when {
+                n.name == ClassNaming.VFTABLE -> 2
+                n.name.startsWith(ClassNaming.INTERNAL_PREFIX) -> 4
+                else -> 3
+            }
+
+            n is RttiNode -> 5
+
+            n is MemberNode && n.member.kind == MemberKind.LABEL -> 7
+
+            n is MemberNode -> 6
+
+            else -> fail("unexpected ${n.name} under ${cls.name}")
+        }
+        for (inverted in listOf(false, true)) {
+            val root = ClassTreeRoot(program.name, hierarchy, inverted = inverted)
+            for (c in hierarchy.classes) {
+                val node = root.nodeOf(c) ?: continue
+                val ranks = node.children.map { rank(it, node) }
+                ranks mustBe ranks.sorted()
+            }
+        }
+    }
+
     companion object {
         private val TABLES_AND_RTTI = setOf(MemberKind.VFTABLE, MemberKind.VTABLE, MemberKind.VTT, MemberKind.RTTI)
 
         @JvmStatic
         fun hellos() = stabsHellos()
+
+        /** The gcc 2.x builds, which ghicpp's own analysis has no classes for, so its checks don't reach them. */
+        @JvmStatic
+        fun gcc2Hellos() = stabsHellos().filter { "_gcc2" in it }
     }
 }

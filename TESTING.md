@@ -118,12 +118,12 @@ to the SUT — e.g. `ghistabs.importer` holds `DemanglerReplaceCoreTest` (unit) 
 
 A test sits in ghicpp when it needs nothing of ghistabs, and in the root otherwise, so a ghicpp-only
 change is covered by ghicpp's suite alone. ghicpp's tests over a `hello.cc` build extend `HelloFixtureTest`,
-which runs ghicpp's Itanium analyzers on it instead of a stabs import. A check on C++ code that needs what
-only the stabs give (member functions and their attributes, the stabs' origin, gcc 2.x classes) stays in
-the root, in a `ghistabs` package and named for the stabs: `ClassHierarchyStabsIntegrationTest`,
-`VxTableTagStabsIntegrationTest`, `ItaniumLabelStabsIntegrationTest` and
-`Gcc2SecondaryVtableStabsIntegrationTest` (`ghistabs.integration`), `StabsClassRecordSourceIntegrationTest`
-(`ghistabs.entrypoints`).
+which runs Ghidra's DWARF and demangler analyzers and ghicpp's own on it instead of a stabs import. A test of
+C++ code that needs what only the stabs give (gcc 2.x classes, the stabs' own records, origin or options)
+stays in the root, under `src/test/kotlin/ghicpp/` in the package of the code it tests, named for the stabs
+where ghicpp has a test of the same name: `ghicpp.gui.ClassHierarchyStabsIntegrationTest`,
+`ghicpp.analyzers.ItaniumLabelStabsIntegrationTest`, `ghicpp.abi.gcc2.Gcc2SecondaryVtableStabsIntegrationTest`,
+`ghicpp.VxTableTagStabsIntegrationTest` and the like.
 
 Run **`./gradlew listTests`** to see every ghistabs test class grouped by tag (it doesn't list ghicpp's), with its test count — the way to
 find where a test lives. It asks JUnit rather than reading sources, so it sees the generated fixture
@@ -150,7 +150,8 @@ narrowing — parameterised suites draw their list from it (`select(...)` or `@M
 - A suite that needs *a* fixture of a given shape rather than the corpus → `Fixtures
   .orDefault("<committed fixture>")`, which `-Pfixture` can still redirect.
 - Logic testable without a real binary → a `test` (unit) test, or a synthetic behavioural class.
-- A C++ test → `ghicpp/src/test/`, unless it imports stabs; then the root's `src/test/`, in a `ghistabs` package.
+- A C++ test → `ghicpp/src/test/`, unless it imports stabs; then the root's `src/test/kotlin/ghicpp/`, in the
+  package of the code it tests.
 - A diagnostic dump with no assertion → tag it `@Tag("probe")`, not `integration`.
 
 ## In CI

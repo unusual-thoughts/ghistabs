@@ -1,4 +1,4 @@
-package ghistabs.integration
+package ghicpp
 
 import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
@@ -8,6 +8,7 @@ import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeEmpty
 import ghidrakt.test.mustNotBeEmpty
 import ghistabs.index.vptrOffsetBytesOf
+import ghistabs.integration.FeatureFixtureTest
 import ghistabs.parse.TypeDecl
 import ghistabs.test.defaultContext
 import ghistabs.test.importAndAnalyze

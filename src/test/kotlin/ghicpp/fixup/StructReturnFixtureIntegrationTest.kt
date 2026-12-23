@@ -1,6 +1,5 @@
-package ghistabs.integration
+package ghicpp.fixup
 
-import ghicpp.fixup.Correction
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.Function

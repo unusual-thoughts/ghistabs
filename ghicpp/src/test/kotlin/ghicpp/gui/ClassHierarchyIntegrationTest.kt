@@ -40,13 +40,13 @@ class ClassHierarchyIntegrationTest : HelloFixtureTest() {
     private fun ClassHierarchy.cls(name: String) = classes.singleOrNull { it.qualifiedName == name }
         ?: fail("no class $name in ${classes.map { it.qualifiedName }}")
 
+    private fun ClassHierarchy.ClassView.baseSpelling() =
+        bases.map { (if (it.isVirtual) "virtual " else "") + it.access?.name?.lowercase() + " " + it.name }
+
     /**
      * Read off the vftable's slots, so only where the pure slot's target is a function: with no
      * auto-analysis (as here), a dynamically linked `__cxa_pure_virtual` is a bare PLT entry.
      */
-    private fun ClassHierarchy.ClassView.baseSpelling() =
-        bases.map { (if (it.isVirtual) "virtual " else "") + it.access?.name?.lowercase() + " " + it.name }
-
     @ParameterizedTest
     @MethodSource("hellos")
     fun `a class with a pure virtual slot is abstract`(fixture: String) {
