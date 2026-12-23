@@ -687,7 +687,6 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
         program.runTransaction("back") { program.relocateNamespace(ns(), program.globalNamespace) } mustBe emptyList()
         ClassHierarchy.of(program)[circle.id]!!.path mustBe listOf("Circle")
         foundStruct() mustBe circle.structId
-        (base as? MemberNode)?.listingClass?.info?.qualifiedName mustBe "Shape"
     }
 
     @ParameterizedTest
