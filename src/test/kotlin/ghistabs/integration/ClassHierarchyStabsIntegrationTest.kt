@@ -34,9 +34,12 @@ import java.awt.dnd.DnDConstants
  * struct Diamond : Left, Right, Named { int d; };
  * ```
  *
- * The bases are the stabs' own, virtuality included, gcc 2.x as much as Itanium. These are the checks that need
- * what only the stabs give: the member functions and their attributes, the overrides and the stabs' origin.
- * ghicpp's `ClassHierarchyIntegrationTest` checks the rest of the model over its own analysis.
+ * The bases are the stabs' own, virtuality included, gcc 2.x as much as Itanium. ghicpp's
+ * `ClassHierarchyIntegrationTest` checks the model over its own RTTI and DWARF analysis. These are the checks
+ * the DWARF builds don't pass yet: a static data member's attributes, a destructor's override, a base placed
+ * by hand in a struct the DWARF import packs, and a class struct found again after a namespace move. With
+ * them stay the stabs import's own bases and origin, its class-pass option, and the empty-class check, whose
+ * case only some stabs builds have.
  */
 @Tag("integration")
 class ClassHierarchyStabsIntegrationTest : FeatureFixtureTest() {
@@ -151,50 +154,6 @@ class ClassHierarchyStabsIntegrationTest : FeatureFixtureTest() {
 
     @ParameterizedTest
     @MethodSource("hellos")
-    fun `renaming a class renames its structors, structs and what derived classes name after it`(fixture: String) {
-        load(fixture)
-        val before = ClassHierarchy.of(program)
-        val dtm = program.dataTypeManager
-        val shape = before.cls("Shape")
-        val selfBases = dtm.allDataTypes.asSequence().count {
-            it.name == "Shape" && "!internal" in it.categoryPath.path
-        }
-        val vftables = dtm.allDataTypes.asSequence().filter { it.name.startsWith("Shape_vftable") }.count()
-        val runs = dtm.allDataTypes.asSequence().count { it.name.startsWith("Shape_fields_") }
-        val left = before.cls("Left")
-        val diamondStruct = { program.dataTypeManager.getDataType(before.cls("Diamond").structId!!) as Structure }
-        val leftField = diamondStruct().definedComponents.any { it.fieldName == "_base_Left" }
-
-        program.runTransaction("rename") {
-            program.renameClass(before, shape, "Figure") mustBe emptyList()
-            program.renameClass(before, left, "Port") mustBe emptyList()
-        }
-
-        val after = ClassHierarchy.of(program)
-        val figure = after.cls("Figure")
-        figure.id mustBe shape.id
-        figure.origin mustBe Origin.described("stabs")
-        figure.members.filter { it.kind == MemberKind.FUNCTION }.map { it.name }.toSet()
-            .containsAll(setOf("Figure", "~Figure")).mustBeTrue("${figure.members.map { it.name }}")
-        figure.members.none { it.name == "Shape" || it.name == "~Shape" }.mustBeTrue()
-        dtm.getDataType(figure.structId!!).name mustBe "Figure"
-        dtm.allDataTypes.asSequence().count { it.name.startsWith("Figure_vftable") } mustBe vftables
-        dtm.allDataTypes.asSequence().none { it.name.startsWith("Shape_vftable") }.mustBeTrue()
-        dtm.allDataTypes.asSequence().none { it.name.startsWith("Shape_fields_") }.mustBeTrue()
-        dtm.allDataTypes.asSequence().count { it.name.startsWith("Figure_fields_") } mustBe runs
-        dtm.allDataTypes.asSequence().none { it.name == "Shape" && "!internal" in it.categoryPath.path }.mustBeTrue()
-        dtm.allDataTypes.asSequence().count { it.name == "Figure" && "!internal" in it.categoryPath.path } mustBe
-            selfBases
-        after.cls("Circle").baseSpelling() mustBe listOf("public Figure")
-        // Diamond's base field and vftable label for Left follow it.
-        val fields = diamondStruct().definedComponents.map { it.fieldName }
-        ("_base_Left" in fields).mustBeFalse()
-        ("_base_Port" in fields) mustBe leftField
-        after.cls("Diamond").members.none { it.name == "vftable_for_Left" }.mustBeTrue()
-    }
-
-    @ParameterizedTest
-    @MethodSource("hellos")
     fun `bases set by hand stand over the stabs', placed in the struct at their offset`(fixture: String) {
         load(fixture)
         val h = ClassHierarchy.of(program)
@@ -221,26 +180,6 @@ class ClassHierarchyStabsIntegrationTest : FeatureFixtureTest() {
         field.dataType.isEquivalent(program.embeddingOf(named)).mustBeTrue("${field.dataType}")
         // The lone base field it had takes its base's name, now there are two.
         struct().definedComponents.none { it.fieldName == "_base_" }.mustBeTrue()
-    }
-
-    @ParameterizedTest
-    @MethodSource("hellos")
-    fun `a member dropped on a class moves into its namespace`(fixture: String) {
-        load(fixture)
-        val h = ClassHierarchy.of(program)
-        val (circle, named) = listOf("Circle", "Named").map { h.cls(it) }
-        val area = circle.members.single { it.name == "area" && it.kind == MemberKind.FUNCTION }
-
-        program.memberSource(area) mustBe "stabs"
-        area.isMovable.mustBeTrue()
-        // A vtable's or typeinfo's label names its class, so it doesn't drag.
-        circle.members.filter { it.kind in TABLES_AND_RTTI }.none { it.isMovable }
-            .mustBeTrue()
-        program.runTransaction("move") { program.moveMember(area, named) }
-
-        val after = ClassHierarchy.of(program)
-        after.cls("Named").members.any { it.name == "area" && it.address == area.address }.mustBeTrue()
-        after.cls("Circle").members.none { it.name == "area" }.mustBeTrue()
     }
 
     @ParameterizedTest
@@ -299,33 +238,6 @@ class ClassHierarchyStabsIntegrationTest : FeatureFixtureTest() {
         foundStruct() mustBe circle.structId
     }
 
-    /** A function's mangled label, or a static member's second one, isn't a member of its own. */
-    @ParameterizedTest
-    @MethodSource("hellos")
-    fun `a label spelling again a member it sits on is left out, and shown in its tooltip`(fixture: String) {
-        load(fixture)
-        val before = ClassHierarchy.of(program)
-        val area = before.cls("Circle").members.single { it.name == "area" && it.kind == MemberKind.FUNCTION }
-        val count = before.cls("Shape").members.singleOrNull { it.name == "count" && it.kind == MemberKind.LABEL }
-        assumeTrue(count != null, "$fixture lists no Shape::count")
-        val st = program.symbolTable
-        fun ns(cls: String) = st.getSymbol(before.cls(cls).id).`object` as GhidraClass
-        program.runTransaction("labels") {
-            st.createLabel(area.address, "_ZNK6Circle4areaEv", ns("Circle"), SourceType.IMPORTED)
-            st.createLabel(count!!.address, "_ZN5Shape5countE", ns("Shape"), SourceType.IMPORTED)
-        }
-
-        val after = ClassHierarchy.of(program)
-        val circle = after.cls("Circle").members
-        circle.none { it.name == "_ZNK6Circle4areaEv" }.mustBeTrue("${circle.map { it.label }}")
-        val shown = circle.single { it.name == "area" && it.kind == MemberKind.FUNCTION }
-        ("_ZNK6Circle4areaEv" in shown.aliases).mustBeTrue("${shown.aliases}")
-        ("_ZNK6Circle4areaEv" in MemberNode(shown).toolTip).mustBeTrue()
-        val shape = after.cls("Shape").members.filter { it.kind == MemberKind.LABEL && it.address == count!!.address }
-        shape.map { it.name } mustBe listOf("count")
-        ("_ZN5Shape5countE" in shape.single().aliases).mustBeTrue("${shape.single().aliases}")
-    }
-
     /** `Builtins` is a plain struct whose implicit members g++ never emitted: hidden until asked for. */
     @ParameterizedTest
     @MethodSource("hellos")
@@ -351,91 +263,6 @@ class ClassHierarchyStabsIntegrationTest : FeatureFixtureTest() {
             .filter { it.getName(true).let { n -> "Circle" in n && "name" in n } }
             .firstNotNullOfOrNull { program.memberAttrs(it.address) }
         name mustBe MemberAttrs(Access.PUBLIC, VirtKind.VIRTUAL, isConst = true, source = SourceType.IMPORTED)
-    }
-
-    /** What [replaceRoot] carries over: a path by names, found again in the rebuilt tree. */
-    @ParameterizedTest
-    @MethodSource("hellos")
-    fun `a path in the tree is found again after a rebuild for a renamed member`(fixture: String) {
-        load(fixture)
-        val before = ClassTreeRoot(program.name, ClassHierarchy.of(program))
-        val left = before.children.single { it.name == "Diamond" }.children.first()
-        val circle = before.children.single { it.name == "Circle" }
-        val leftSteps = steps(left)
-        val circleSteps = steps(circle)
-        leftSteps mustBe listOf("Diamond" to 0, "Left" to 0)
-
-        val name = program.functionManager.getFunctions(true)
-            .first { it.name == "name" && it.parentNamespace.name == "Circle" }
-        program.runTransaction { name.setName("label", SourceType.USER_DEFINED) }
-        val after = ClassTreeRoot(program.name, ClassHierarchy.of(program))
-
-        steps(after.find(leftSteps) ?: fail("Diamond/Left is gone")) mustBe leftSteps
-        val rebuilt = after.find(circleSteps) ?: fail("Circle is gone")
-        rebuilt.children.map { it.name }.let { names ->
-            ("label" in names).mustBeTrue("$names")
-            ("name" in names).mustBeFalse()
-        }
-    }
-
-    /**
-     * [VirtualSlots] finds a table's slots by its ABI, laid or not: gcc 2.x's tables, which the stabs type as a
-     * plain array, as much as Itanium's. `name` is declared by `Shape`, overridden by `Circle`, inherited by
-     * `Rect` and `Label`: every one of their tables' slot for it implements it.
-     */
-    @ParameterizedTest
-    @MethodSource("hellos")
-    fun `every class's table slot for a virtual function implements it, laid as a struct or not`(fixture: String) {
-        load(fixture)
-        val hierarchy = ClassHierarchy.of(program)
-        VirtualSlots(program, hierarchy).apply {
-            val name = hierarchy.cls("Shape").members.first { it.name == "name" }
-            val func = program.functionManager.getFunctionAt(name.address)
-            val implementing = func.implementingSlots().toSet()
-            val holders = hierarchy.classes.filter { c -> c.slots.any { it in implementing } }.map { it.name }
-            holders.containsAll(listOf("Shape", "Circle", "Rect", "Label")).mustBeTrue("holders: $holders")
-        }
-    }
-
-    /**
-     * `Rect` overrides `area` but not `name`, `Label` neither `name` nor `perim`: their tables hold
-     * `Shape::name` and `Rect::perim`, listed as inherited. Their own functions and `Shape`'s pure `area`
-     * never are; the tree lists the inherited ones only once asked, muted among the class's own.
-     */
-    @ParameterizedTest
-    @MethodSource("hellos")
-    fun `the slots a class leaves to its bases are listed as inherited`(fixture: String) {
-        load(fixture)
-        val hierarchy = ClassHierarchy.of(program)
-        fun inherited(name: String) = hierarchy.cls(name).inherited.map { it.label }
-
-        "Shape::name" mustBeIn inherited("Rect")
-        for (label in listOf("Shape::name", "Rect::perim")) label mustBeIn inherited("Label")
-        inherited("Shape") mustBe emptyList()
-        for (cls in hierarchy.classes) {
-            for (slot in cls.inherited) {
-                slot.ownerPath mustNotBe cls.path
-                ("pure" !in slot.name).mustBeTrue("${cls.qualifiedName}: ${slot.label}")
-            }
-            cls.inherited.map { it.address }.distinct().size mustBe cls.inherited.size
-        }
-
-        fun labelChildren(show: Boolean) = ClassTreeRoot(program.name, hierarchy, showInherited = show)
-            .children.single { it.name == "Label" }.children
-        labelChildren(false).none { it is InheritedSlotNode }.mustBeTrue("hidden by default")
-        val shown = labelChildren(true)
-        shown.filterIsInstance<InheritedSlotNode>().map { it.name }.containsAll(listOf("Shape::name", "Rect::perim"))
-            .mustBeTrue("shown: ${shown.map { it.name }}")
-        // By slot among the class's own virtual functions, after its vtables and typeinfo.
-        val names = shown.map { it.name }
-        val order = listOf("area", "Shape::name", "Rect::perim").map(names::indexOf)
-        (order.all { it >= 0 } && order == order.sorted()).mustBeTrue("by slot: $names")
-        val lastAbi = shown.indexOfLast { it is MemberNode && it.member.kind < MemberKind.FUNCTION }
-        (lastAbi < order.first()).mustBeTrue("after the vtables: $names")
-        // Go to Base Method: the slot's function among its own class's members.
-        val name = shown.filterIsInstance<InheritedSlotNode>().first { it.name == "Shape::name" }
-        val base = ClassTreeRoot(program.name, hierarchy, showInherited = true).nodeAt(listOf(name.inherited.address))
-        ((base as? MemberNode)?.parent as? ClassNode)?.info?.qualifiedName mustBe "Shape"
     }
 
     companion object {

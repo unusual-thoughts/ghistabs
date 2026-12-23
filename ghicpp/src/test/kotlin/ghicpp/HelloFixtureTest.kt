@@ -1,11 +1,13 @@
 package ghicpp
 
+import ghicpp.analyzers.DwarfClassAnalyzer
 import ghicpp.analyzers.GccVftableLayoutAnalyzer
 import ghicpp.analyzers.ItaniumLabelAnalyzer
 import ghicpp.analyzers.ItaniumLayoutAnalyzer
 import ghicpp.analyzers.ItaniumRttiAnalyzer
 import ghicpp.analyzers.ItaniumVirtualBaseAnalyzer
 import ghicpp.analyzers.SjljContextAnalyzer
+import ghidra.app.plugin.core.analysis.DWARFAnalyzer
 import ghidra.app.plugin.core.analysis.GnuDemanglerAnalyzer
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.Program
@@ -45,10 +47,17 @@ abstract class HelloFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     companion object {
+        /** The gcc and clang builds of `features/hello.cc` with DWARF, whose classes come off it. */
+        fun dwarfHellos() = TestBinaries.HELLOS.list().orEmpty().filter {
+            it.startsWith("hello_") && "_dwarf" in it && listOf("_msvc", "_stripped").none(it::contains)
+        }.sorted()
+
         private fun analyzers() = listOf(
             GnuDemanglerAnalyzer(),
+            DWARFAnalyzer(),
             ItaniumLabelAnalyzer(),
             SjljContextAnalyzer(),
+            DwarfClassAnalyzer(),
             ItaniumLayoutAnalyzer(),
             GccVftableLayoutAnalyzer(),
             ItaniumVirtualBaseAnalyzer(),
