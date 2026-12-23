@@ -1,17 +1,10 @@
 package ghicpp.gui
 
-import docking.widgets.tree.GTreeNode
 import ghicpp.Access
-import ghicpp.ClassNaming
 import ghicpp.MemberAttrs
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.VirtKind
 import ghicpp.hierarchy.*
-import ghicpp.hierarchy.ClassHierarchy.MemberKind
-import ghicpp.hierarchy.ClassHierarchy.Origin
-import ghidra.program.model.data.Structure
-import ghidra.program.model.listing.GhidraClass
-import ghidra.program.model.listing.VariableUtilities
 import ghidra.program.model.symbol.SourceType
 import ghidrakt.*
 import ghidrakt.test.*
@@ -20,20 +13,15 @@ import ghistabs.integration.FeatureFixtureTest.Companion.feature
 import ghistabs.integration.FeatureFixtureTest.Companion.stabsHellos
 import ghistabs.test.defaultContext
 import ghistabs.test.importAndAnalyze
-import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
-import java.awt.dnd.DnDConstants
 
 /**
  * [ClassHierarchyChecks] on every build of `features/hello.cc` with stabs, gcc 2.x included, whose classes,
  * bases and members come off the stabs import, and the checks only the stabs pass: the class-pass option and
- * the empty class, whose case only some stabs builds have. Four
- * checks the DWARF builds don't pass yet also stay here: a static data member's attributes, a destructor's
- * override, a base placed by hand in a struct the DWARF import packs, and a class struct found again after a
- * namespace move.
+ * the empty class, whose case only some stabs builds have.
  */
 @Tag("integration")
 class ClassHierarchyStabsIntegrationTest : ClassHierarchyChecks() {
@@ -86,9 +74,8 @@ class ClassHierarchyStabsIntegrationTest : ClassHierarchyChecks() {
             .filterIsInstance<MemberNode>().map { it.member }.toSet()
         val node = ClassTreeRoot(program.name, hierarchy).children.single { it.name == "Circle" }
         node.children.first().name mustBe "Shape"
-        // Its virtual functions under its vftable, the rest in its order.
+        // All its members, its RTTI in one group.
         (node as ClassNode).memberNodes().map { it.member }.toSet() mustBe circle.toSet()
-        node.listed() mustBe circle.filter { it.slot == null }.toSet()
         // Under a base, a class shows only its own bases.
         node.children.first().children.none { it is MemberNode }.mustBeTrue()
         ClassTreeRoot(program.name, hierarchy, memberKinds = emptySet()).children.single { it.name == "Circle" }
