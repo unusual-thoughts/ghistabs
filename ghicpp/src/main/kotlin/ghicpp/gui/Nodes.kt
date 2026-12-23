@@ -168,7 +168,7 @@ class ClassNode private constructor(
 
     /** Its members' nodes, its RTTI group's too: its bases and nested classes left out. */
     fun memberNodes(): List<MemberNode> =
-        children.flatMap { if (it is RttiNode) it.children else listOf(it) }.filterIsInstance<MemberNode>()
+        children.flatMap { if (it is RttiNode) it.members() else listOf(it) }.filterIsInstance<MemberNode>()
 
     // Normally only the class filed under its namespace lists its members: under a base, they'd repeat.
     // Inverted, only the basal classes are filed, so every class lists them.
@@ -260,8 +260,8 @@ class ClassNode private constructor(
  * A function or label of the class above it. Its icon's colour, and its text's ([color]), say its access
  * and virtuality, or that it is imported, and a `c`/`v` badge on the icon its cv-qualifiers ([memberIcon]).
  */
-class MemberNode(val member: Member) : GTreeNode() {
-    override fun getName() = member.label
+class MemberNode(val member: Member, private val shown: String = member.label) : GTreeNode() {
+    override fun getName() = shown
     override fun getIcon(expanded: Boolean): Icon = memberIcon(member.kind, member.attrs, member.library != null)
     override fun getToolTip(): String = buildString {
         append("<html>").append(escape(member.signature ?: member.name))
@@ -377,8 +377,31 @@ class RttiNode(objects: List<GTreeNode>) : GTreeNode() {
     override fun getToolTip() = "<html>the class's RTTI, and its tables that are not vftables"
     override fun isLeaf() = false
 
+    /** Its members' nodes, those in its construction groups too. */
+    fun members(): List<GTreeNode> = children.flatMap { if (it is ConstructionGroupNode) it.children else listOf(it) }
+
     private val identity = Any()
     override fun equals(other: Any?) = other is RttiNode && other.identity === identity
+    override fun hashCode() = identity.hashCode()
+}
+
+/**
+ * The construction vtable [table] (`Base-in-Class`) of the class above it: its `construction-vtable` and its
+ * `construction-vftable`s, by their bare labels.
+ */
+class ConstructionGroupNode(val table: String, members: List<Member>) : GTreeNode() {
+    init {
+        setChildren(members.map { MemberNode(it, it.label.removePrefix("$table::")) })
+    }
+
+    override fun getName() = table
+    override fun getIcon(expanded: Boolean): Icon = memberKindIcon(MemberKind.CONSTRUCTION_VTABLE)
+    override fun getToolTip() =
+        "<html>the construction vtable for ${escape(table.replace(ClassNaming.CONSTRUCTION_INFIX, " in "))}"
+    override fun isLeaf() = false
+
+    private val identity = Any()
+    override fun equals(other: Any?) = other is ConstructionGroupNode && other.identity === identity
     override fun hashCode() = identity.hashCode()
 }
 
@@ -391,10 +414,13 @@ private fun byKind(
     inherited: List<InheritedSlot>,
     unfilled: List<UnfilledSlot>,
 ): List<GTreeNode> {
+    // A construction vtable's members go in one group, where the first of them is.
     val rtti = members.filter { it.isRtti }
+        .groupBy { m -> m.name.substringBeforeLast("::").takeIf { m.kind.isConstruction } ?: m }
+        .map { (table, held) -> if (table is String) ConstructionGroupNode(table, held) else MemberNode(held.single()) }
     val rest = members.filter { it.kind >= MemberKind.FUNCTION }.sortedBy { it.kind == MemberKind.LABEL }
     return members.filter { it.kind == MemberKind.VFTABLE }.sortedBy { vftableRank(it.name) }.map(::MemberNode) +
-        listOfNotNull(rtti.takeIf { it.isNotEmpty() }?.let { RttiNode(it.map(::MemberNode)) }) +
+        listOfNotNull(rtti.takeIf { it.isNotEmpty() }?.let(::RttiNode)) +
         withInherited(rest, inherited, unfilled)
 }
 
@@ -407,6 +433,9 @@ private fun vftableRank(name: String) = when {
 
 /** A whole vtable, a VTT, a construction vtable or an RTTI object ([RttiNode]). */
 private val Member.isRtti get() = kind < MemberKind.FUNCTION && kind != MemberKind.VFTABLE
+
+private val MemberKind.isConstruction
+    get() = this == MemberKind.CONSTRUCTION_VTABLE || this == MemberKind.CONSTRUCTION_VFTABLE
 
 /** The class whose members [this] is among, above any group holding it. */
 val GTreeNode.listingClass: ClassNode? get() =
