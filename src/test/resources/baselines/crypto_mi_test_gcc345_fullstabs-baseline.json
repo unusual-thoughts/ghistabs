@@ -917,13 +917,17 @@
             "min": 11,
             "max": 11
         },
+        "vfptr-inherited-from-base": {
+            "min": 7,
+            "max": 7
+        },
         "vfptr-normalized": {
             "min": 50,
             "max": 50
         },
         "vfptr-split-from-base": {
-            "min": 472,
-            "max": 472
+            "min": 465,
+            "max": 465
         },
         "vftable-pure-slot-typed": {
             "min": 440,
@@ -1402,5 +1406,5 @@
             "max": 67
         }
     },
-    "source": "crypto_mi_test_gcc345_fullstabs.exe - generated from snapshotCounters()"
+    "source": "crypto_mi_test_gcc345_fullstabs.exe - shifted from committed"
 }
