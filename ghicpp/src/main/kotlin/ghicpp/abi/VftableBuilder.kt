@@ -55,8 +55,8 @@ class VftableBuilder(
 
     /**
      * Labels and lays [record] as [ns]'s table serving [base], and returns its address point, where the
-     * [vftable] struct and the `vftable` label go. A record starting before its address point is labelled
-     * `vtable` at its start, and its [VtableRecord.header] is laid there. The ABI comments the header
+     * [vftable] struct and, if it has slots, the `vftable` label go. A record starting before its address point is
+     * labelled `vtable` at its start, and its [VtableRecord.header] is laid there. The ABI comments the header
      * ([VtableLayout.headerComments]), with [virtualBases] naming its vbase offsets.
      */
     fun lay(
@@ -81,7 +81,10 @@ class VftableBuilder(
             program.listing.setComment(addr, CommentType.EOL, comment)
         }
         if (record.abi.laysVftableStruct) vftable?.let { program.forceCreateData(at, it) }
-        program.labelVtable(at, ClassNaming.vftableLabel(record.internal, record.construction, base), ns, source)
+        // A table without slots ends at its address point, where the next table may start: no label of its own there.
+        if (record.slots(program).isNotEmpty()) {
+            program.labelVtable(at, ClassNaming.vftableLabel(record.internal, record.construction, base), ns, source)
+        }
         return at
     }
 
