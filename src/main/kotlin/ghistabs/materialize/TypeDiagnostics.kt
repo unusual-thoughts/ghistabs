@@ -106,7 +106,7 @@ internal fun DataTypeManager.conflictPaths(): Set<String> =
  * type we already built, so a nonzero delta over the construction-time baseline is a degradation.
  */
 fun DataTypeRegistry.reportConflictDelta() {
-    val conflicts = dtm.allDataTypes.asSequence().filter { it.isConflict() }.toList()
+    val conflicts = allDataTypes.asSequence().filter { it.isConflict() }.toList()
     debug("dtm-conflicts-pre", count = conflictsBefore.size.toLong())
     debug("dtm-conflicts-post", count = conflicts.size.toLong())
     // Only the forks *this import* introduced: Ghidra's own analysis may have forked some before we
@@ -132,7 +132,7 @@ fun DataTypeRegistry.reportConflictDelta() {
 private fun DataTypeRegistry.reportDemanglerIncumbents(conflicts: List<DataType>) {
     conflicts.filter { it.categoryPath.isAncestorOrSelf(DEMANGLER_CATEGORY) }
         .forEach { fork ->
-            val incumbent = dtm.conflictBase(fork)
+            val incumbent = conflictBase(fork)
             degradation(
                 "dtm-conflict-demangler-incumbent",
                 fork.pathName,

@@ -28,8 +28,7 @@ class DataTypeRegistry(
     internal val diagnostics: StabsDiagnostics,
     internal val hints: SourceHints,
     internal val monitor: TaskMonitor = TaskMonitor.DUMMY,
-) : DtmRegistry(dtm),
-    DiagnosticSink by sink {
+) : DtmRegistry(dtm, sink) {
     internal val harvest = hints.harvest
     internal val types = hints.types
 
