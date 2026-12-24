@@ -40,7 +40,9 @@ class BaseSplitter(private val registry: DtmRegistry, sink: DiagnosticSink) : Di
         val baseDt = baseComp?.dataType as? Structure ?: return false
         val ptr = dtm.dataOrganization.pointerSize
         val vptrInBase = vptrInBase(baseDt, vptrOffset - baseComp.offset)
-        val split = splitAround(baseDt.length, vptrInBase, ptr) ?: return false
+        // Ghidra's DWARF import lays a base with virtual bases as its non-virtual part, in a component shorter than
+        // the base's struct.
+        val split = splitAround(minOf(baseDt.length, baseComp.length), vptrInBase, ptr) ?: return false
         val baseOff = baseComp.offset
         val tailFrom = vptrInBase + ptr
 
@@ -202,17 +204,33 @@ class BaseSplitter(private val registry: DtmRegistry, sink: DiagnosticSink) : Di
             StructureDataType(baseDt.categoryPath, name, length, dtm).apply {
                 description = "${baseDt.name} as a base subobject (+$first..${last + 1}): its fields " +
                     "without the vptr the deriving class now owns"
-                for (it in baseDt.definedComponents.filter(::holds)) {
+                for ((at, it) in baseDt.partsIn(this@baseFieldsRun)) {
                     runCatching {
                         if (it.length == 0) {
-                            insertAtOffset(it.offset - first, it.dataType, 0, it.fieldName, it.comment)
+                            insertAtOffset(at - first, it.dataType, 0, it.fieldName, it.comment)
                         } else {
-                            replaceAtOffset(it.offset - first, it.dataType, it.length, it.fieldName, it.comment)
+                            replaceAtOffset(at - first, it.dataType, it.length, it.fieldName, it.comment)
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * This base's components in [range], by offset, with an own `_fields` run that crosses its edge opened into its fields.
+ * A deriving class can lay the base in fewer bytes than its struct, reusing its tail padding, so a run that ends in
+ * that padding crosses the edge.
+ */
+private fun Structure.partsIn(range: IntRange): List<Pair<Int, DataTypeComponent>> = definedComponents.flatMap { c ->
+    when {
+        range.holds(c) -> listOf(c.offset to c)
+
+        isOwnFields(c) -> (c.dataType as Structure).definedComponents.map { c.offset + it.offset to it }
+            .filter { (at, f) -> range.includes(at.withLength(f.length)) }
+
+        else -> emptyList()
     }
 }
 
