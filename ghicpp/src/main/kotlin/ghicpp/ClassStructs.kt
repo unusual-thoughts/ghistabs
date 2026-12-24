@@ -138,7 +138,7 @@ fun Program.sizeClassStruct(ns: GhidraClass, size: Int) {
  *
  * But for [owner]'s own vptr right where it goes: one of a class's vptrs past its start is a secondary one, and what
  * its constructors build there is the base subobject holding it, as a member couldn't. It goes over that vptr, then
- * gives it back to [owner], split around it as a base is ([BaseSplitter.splitBase]), where the member has a vptr
+ * gives it back to [owner], split around it as a base is ([splitBase]), where the member has a vptr
  * there; one known only from its constructors, which store the vptr as a plain field, keeps it whole.
  */
 internal fun DiagnosticSink.placeMember(owner: Structure, at: Int, member: Structure) {
@@ -189,7 +189,7 @@ internal fun DiagnosticSink.placeMember(owner: Structure, at: Int, member: Struc
             into.settleHolders()
             owner.settleHolders()
             if (vfptr != null && into == owner && member.holdsVfptrAt(0)) {
-                BaseSplitter(DtmRegistry(owner.dataTypeManager), this)
+                DtmRegistry(owner.dataTypeManager, this)
                     .splitBase(owner, listOf(owner.name), at, laid, vfptr)
             }
         }
@@ -247,7 +247,7 @@ fun Structure.isOwnData(part: DataTypeComponent) = (part.dataType as? Structure)
 
 /**
  * Whether [part] holds one of this class struct's own `<Class>_fields` runs, its own fields and those of its
- * bases laid inside it, without the vptr a deriving class took over ([BaseSplitter]); filed beside it, or
+ * bases laid inside it, without the vptr a deriving class took over ([splitBase]); filed beside it, or
  * beside its self-base.
  */
 fun Structure.isOwnFields(part: DataTypeComponent) = (part.dataType as? Structure)?.let(::holdsRun) == true
@@ -318,7 +318,7 @@ fun Structure.copyNonVirtualPart(cls: Structure, onFailure: (DataTypeComponent, 
 /** Whether this is a virtual base's field. */
 fun DataTypeComponent.isVirtualBaseField() = fieldName.orEmpty().startsWith(ClassNaming.VBASE_PREFIX)
 
-/** A base's `_fields` run ([BaseSplitter]): `<Base>_fields_<from>_<to>`, filed beside the base. */
+/** A base's `_fields` run ([splitBase]): `<Base>_fields_<from>_<to>`, filed beside the base. */
 private val BASE_RUN = Regex("(.+)${ClassNaming.FIELDS}_(\\d+)_(\\d+)")
 
 /**

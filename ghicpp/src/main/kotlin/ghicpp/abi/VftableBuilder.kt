@@ -17,7 +17,6 @@ import ghidra.program.model.symbol.SourceType
 import ghidrakt.*
 import ghidrakt.compat.*
 import ghidrakt.diagnose.DiagnosticSink
-import ghidrakt.diagnose.DummySink
 
 /**
  * Lays vftables and their slots, typed off the functions the slots point at: the toolkit a debug-info import,
@@ -30,13 +29,12 @@ import ghidrakt.diagnose.DummySink
 class VftableBuilder(
     internal val registry: DtmRegistry,
     internal val program: Program,
-    private val sink: DiagnosticSink = DummySink,
     private val importedType: (DemangledDataType) -> DataType? = { null },
-) : DiagnosticSink by sink {
+) : DiagnosticSink by registry {
     internal val symtab = program.symbolTable
     val dtm = program.dataTypeManager
 
-    fun DemangledDataType.slotParameterType(category: String, degrades: String) = importedType(this)
+    fun DemangledDataType.slotParameterType(category: String, degrades: String): DataType = importedType(this)
         ?: parameterType(dtm)
         ?: Undefined4DataType.dataType.also { degradation(category, degrades, "demangler gave no type for $this") }
 
@@ -109,7 +107,7 @@ class VftableBuilder(
     internal fun nameTable(vftable: Structure, name: String, label: String, leaf: String, vfptrAt: Long?) {
         if (vftable.name != name) {
             dtm.getDataType(vftable.categoryPath, name)?.takeIf { it != vftable }
-                ?.let { dtm.replaceDataType(it, vftable, false) }
+                ?.let { registry.replaceDataType(it, vftable, false) }
             renames.rename(vftable, name)
         }
         vftable.describeVxTable(leaf, label, vfptrAt)
