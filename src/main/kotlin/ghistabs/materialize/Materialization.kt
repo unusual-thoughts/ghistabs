@@ -2,6 +2,7 @@
 
 package ghistabs.materialize
 
+import ghicpp.isVptrFieldName
 import ghidra.program.model.data.*
 import ghidra.program.model.lang.CompilerSpec
 import ghidrakt.*

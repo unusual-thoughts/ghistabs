@@ -1,21 +1,21 @@
-package ghistabs.materialize
+package ghicpp
 
-import ghicpp.*
-import ghidra.program.model.data.DataType
-import ghidra.program.model.data.DataTypeComponent
-import ghidra.program.model.data.Structure
-import ghidra.program.model.data.Undefined1DataType
+import ghidra.program.model.data.*
 import ghidra.program.model.gclass.ClassUtils
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
-import ghistabs.parse.isVptrFieldName
+
+/**
+ * gcc's vtable-pointer member: `_vptr$<Class>` through 4.x, `_vptr.<Class>` from 12, `_vptr` between, and clang's
+ * `_vptr$<Class>`. Its type is shared by every class, so only the name tells.
+ */
+fun isVptrFieldName(name: String) = name.startsWith("_vptr$") || name.startsWith("_vptr.") || name == "_vptr"
 
 /**
  * Where a polymorphic class's `{vfptr}` goes, and what happens to the base subobject that would
  * otherwise own it. See [VfptrModel] for what the choice costs a virtual call.
  */
-internal class VfptrPlacer(private val registry: DtmRegistry, private val model: VfptrModel) :
-    DiagnosticSink by registry {
+class VfptrPlacer(private val registry: DtmRegistry, private val model: VfptrModel) : DiagnosticSink by registry {
 
     /**
      * Put `{vfptr}` at [vptrOffset] in [structDt], or at 0 when the debug info names none, as [vfptr], else as a
@@ -30,7 +30,7 @@ internal class VfptrPlacer(private val registry: DtmRegistry, private val model:
         vptrOffset: Int?,
         polyBase: BaseDecl?,
         vfptr: DataType? = null,
-    ) {
+    ): Boolean {
         val targetOffset = vptrOffset ?: 0
         val existingComp = runCatching { structDt.getComponentAt(targetOffset) }.getOrNull()
         val snapshot = existingComp?.let {
@@ -38,22 +38,26 @@ internal class VfptrPlacer(private val registry: DtmRegistry, private val model:
                 fieldName = it.fieldName,
                 offsetBytes = it.offset,
                 isUndefined = it.dataType is Undefined1DataType,
+                pointsAtStruct = (it.dataType as? Pointer)?.dataType is Structure,
             )
         }
-        when (val action = chooseVfptrAction(polyBase != null, vptrOffset, snapshot, ClassUtils.VFPTR)) {
+        return when (val action = chooseVfptrAction(polyBase != null, vptrOffset, snapshot, ClassUtils.VFPTR)) {
             is VfptrAction.SkipInheritedFromBase -> {
-                val owner = polyBase?.ownerOfInheritedVptr(structDt) ?: existingComp
+                val owner = (polyBase?.ownerOfInheritedVptr(structDt) ?: existingComp)
+                    ?.takeIf { polyBase == null || it.holdsVfptr() }
                 val split = model == VfptrModel.SPLIT_BASE &&
                     registry.splitBase(structDt, classPath, targetOffset, owner, vfptr ?: registry.ownVfptr(classPath))
                 debug(if (split) "vfptr-split-from-base" else "vfptr-inherited-from-base")
+                split
             }
 
-            is VfptrAction.AlreadyCanonical -> return
+            is VfptrAction.AlreadyCanonical -> false
 
             is VfptrAction.Insert -> {
                 val ptr = vfptr ?: registry.ownVfptr(classPath)
                 structDt.insertAtOffset(action.offsetBytes, ptr, ptr.length, ClassUtils.VFPTR, "vtable pointer")
                 debug("vfptr-inserted")
+                true
             }
 
             is VfptrAction.Replace -> {
@@ -67,13 +71,17 @@ internal class VfptrPlacer(private val registry: DtmRegistry, private val model:
                     "vtable pointer$was",
                 )
                 debug("vfptr-normalized")
+                true
             }
 
-            is VfptrAction.CollisionAt -> degradation(
-                "vfptr-collision",
-                classPath.last(),
-                "cannot place {vfptr} at +${action.offsetBytes} (occupied by ${action.occupantFieldName})",
-            )
+            is VfptrAction.CollisionAt -> {
+                degradation(
+                    "vfptr-collision",
+                    classPath.last(),
+                    "cannot place {vfptr} at +${action.offsetBytes} (occupied by ${action.occupantFieldName})",
+                )
+                false
+            }
         }
     }
 
@@ -87,10 +95,25 @@ internal class VfptrPlacer(private val registry: DtmRegistry, private val model:
     private fun BaseDecl.ownerOfInheritedVptr(structDt: Structure) = offset?.takeUnless { isVirtual }
         ?.let { at -> runCatching { structDt.getComponentAt(at.toInt()) }.getOrNull() }
         ?.takeIf(DataTypeComponent::isBaseField)
+
+    /**
+     * Whether this base subobject holds a vptr to take over. A base polymorphic only through a virtual base holds
+     * none in its non-virtual part: gcc 2.x `iostream`'s vptr is its virtual `ios`'s, and `istream` at +0 holds the
+     * `_vb$` pointer it reaches `ios` through, which a split would overwrite.
+     */
+    private fun DataTypeComponent.holdsVfptr() = (dataType as? Structure)?.vfptrOffset() != null
 }
 
-/** Component snapshot at a target offset, fed into [chooseVfptrAction]. */
-data class FirstComponentSnapshot(val fieldName: String?, val offsetBytes: Int, val isUndefined: Boolean)
+/**
+ * Component snapshot at a target offset, fed into [chooseVfptrAction]. [pointsAtStruct] tells a `{vfptr}` already
+ * typed from one the debug info left as a pointer to function pointers, as DWARF does.
+ */
+data class FirstComponentSnapshot(
+    val fieldName: String?,
+    val offsetBytes: Int,
+    val isUndefined: Boolean,
+    val pointsAtStruct: Boolean = true,
+)
 
 sealed class VfptrAction {
     object SkipInheritedFromBase : VfptrAction()
@@ -110,7 +133,7 @@ fun chooseVfptrAction(
     if (hasPolymorphicBaseSubobject) return VfptrAction.SkipInheritedFromBase
     val targetOffset = parserVptrOffsetBytes ?: 0
     val at = componentAtTargetOffset?.takeIf { it.offsetBytes == targetOffset }
-    if (at?.fieldName == canonicalVfptrFieldName) return VfptrAction.AlreadyCanonical
+    if (at?.fieldName == canonicalVfptrFieldName && at.pointsAtStruct) return VfptrAction.AlreadyCanonical
     if (componentAtTargetOffset == null || componentAtTargetOffset.isUndefined) return VfptrAction.Insert(targetOffset)
     val name = componentAtTargetOffset.fieldName
     return when {
