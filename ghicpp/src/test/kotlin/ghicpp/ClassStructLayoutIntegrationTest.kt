@@ -187,7 +187,7 @@ class ClassStructLayoutIntegrationTest : AbstractGhidraHeadlessIntegrationTest()
         val derived = edit {
             add(StructureDataType(CategoryPath("/ClassDataTypes/Derived"), "Derived", 0x28)).also {
                 val laid = it.replaceAtOffset(0, base, base.length, ClassNaming.baseFieldName(false, "Owner", 1), null)
-                BaseSplitter(DtmRegistry(program.dataTypeManager), sink)
+                DtmRegistry(program.dataTypeManager, sink)
                     .splitBase(it, listOf("Derived"), 0, laid, PointerDataType.dataType) mustBe true
             }
         }
@@ -224,7 +224,7 @@ class ClassStructLayoutIntegrationTest : AbstractGhidraHeadlessIntegrationTest()
         val derived = edit {
             add(StructureDataType(CategoryPath("/ClassDataTypes/Derived"), "Derived", 12)).also {
                 val laid = it.replaceAtOffset(0, middle, 12, ClassNaming.baseFieldName(false, "Middle", 1), null)
-                BaseSplitter(DtmRegistry(program.dataTypeManager), sink)
+                DtmRegistry(program.dataTypeManager, sink)
                     .splitBase(it, listOf("Derived"), 0, laid, PointerDataType.dataType) mustBe true
             }
         }
@@ -252,7 +252,7 @@ class ClassStructLayoutIntegrationTest : AbstractGhidraHeadlessIntegrationTest()
         val derived = edit {
             add(StructureDataType(CategoryPath("/ClassDataTypes/Derived"), "Derived", 0x28)).also {
                 val laid = it.replaceAtOffset(0, base, base.length, ClassNaming.baseFieldName(false, "Owner", 1), null)
-                BaseSplitter(DtmRegistry(program.dataTypeManager), sink)
+                DtmRegistry(program.dataTypeManager, sink)
                     .splitBase(it, listOf("Derived"), 0, laid, PointerDataType.dataType) mustBe true
             }
         }
@@ -279,7 +279,7 @@ class ClassStructLayoutIntegrationTest : AbstractGhidraHeadlessIntegrationTest()
         val derived = edit {
             add(StructureDataType(CategoryPath("/ClassDataTypes/Derived"), "Derived", 0x28)).also {
                 val laid = it.replaceAtOffset(4, base, base.length, ClassNaming.baseFieldName(false, "Owner", 1), null)
-                val splitter = BaseSplitter(DtmRegistry(program.dataTypeManager), sink)
+                val splitter = DtmRegistry(program.dataTypeManager, sink)
                 splitter.splitBase(it, listOf("Derived"), 4, laid, PointerDataType.dataType) mustBe true
                 splitter.splitBase(it, listOf("Derived"), 8, it.getComponentAt(8), PointerDataType.dataType) mustBe true
             }

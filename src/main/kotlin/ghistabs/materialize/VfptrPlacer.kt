@@ -1,7 +1,10 @@
 package ghistabs.materialize
 
 import ghicpp.*
-import ghidra.program.model.data.*
+import ghidra.program.model.data.DataType
+import ghidra.program.model.data.DataTypeComponent
+import ghidra.program.model.data.Structure
+import ghidra.program.model.data.Undefined1DataType
 import ghidra.program.model.gclass.ClassUtils
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
@@ -11,10 +14,8 @@ import ghistabs.parse.isVptrFieldName
  * Where a polymorphic class's `{vfptr}` goes, and what happens to the base subobject that would
  * otherwise own it. See [VfptrModel] for what the choice costs a virtual call.
  */
-internal class VfptrPlacer(private val registry: DtmRegistry, private val model: VfptrModel, sink: DiagnosticSink) :
-    DiagnosticSink by sink {
-    private val dtm = registry.dtm
-    private val splitter = BaseSplitter(registry, sink)
+internal class VfptrPlacer(private val registry: DtmRegistry, private val model: VfptrModel) :
+    DiagnosticSink by registry {
 
     /**
      * Put `{vfptr}` at [vptrOffset] in [structDt], or at 0 when the debug info names none, as [vfptr], else as a
@@ -43,21 +44,21 @@ internal class VfptrPlacer(private val registry: DtmRegistry, private val model:
             is VfptrAction.SkipInheritedFromBase -> {
                 val owner = polyBase?.ownerOfInheritedVptr(structDt) ?: existingComp
                 val split = model == VfptrModel.SPLIT_BASE &&
-                    splitter.splitBase(structDt, classPath, targetOffset, owner, vfptr ?: ownVfptr(classPath))
+                    registry.splitBase(structDt, classPath, targetOffset, owner, vfptr ?: registry.ownVfptr(classPath))
                 debug(if (split) "vfptr-split-from-base" else "vfptr-inherited-from-base")
             }
 
             is VfptrAction.AlreadyCanonical -> return
 
             is VfptrAction.Insert -> {
-                val ptr = vfptr ?: ownVfptr(classPath)
+                val ptr = vfptr ?: registry.ownVfptr(classPath)
                 structDt.insertAtOffset(action.offsetBytes, ptr, ptr.length, ClassUtils.VFPTR, "vtable pointer")
                 debug("vfptr-inserted")
             }
 
             is VfptrAction.Replace -> {
                 val was = action.wasFieldName.takeIf { it != ClassUtils.VFPTR }?.let { " (was: $it)" }.orEmpty()
-                val ptr = vfptr ?: ownVfptr(classPath)
+                val ptr = vfptr ?: registry.ownVfptr(classPath)
                 structDt.replaceAtOffset(
                     action.offsetBytes,
                     ptr,
@@ -86,9 +87,6 @@ internal class VfptrPlacer(private val registry: DtmRegistry, private val model:
     private fun BaseDecl.ownerOfInheritedVptr(structDt: Structure) = offset?.takeUnless { isVirtual }
         ?.let { at -> runCatching { structDt.getComponentAt(at.toInt()) }.getOrNull() }
         ?.takeIf(DataTypeComponent::isBaseField)
-
-    /** {vfptr} points at the function-pointer array at the vtable's address point, not at the record. */
-    private fun ownVfptr(classPath: List<String>) = PointerDataType.getPointer(registry.vftableOf(classPath), dtm)
 }
 
 /** Component snapshot at a target offset, fed into [chooseVfptrAction]. */

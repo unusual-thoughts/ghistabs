@@ -228,7 +228,7 @@ class GccVftableLayoutAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegratio
     fun leavesAnImportedVtable() {
         builder.createLabel(hex(externalBlock()), "_ZTVN10__cxxabiv117__class_type_infoE")
         val sink = CountingSink()
-        val layoutPass = GccVftableLayoutPass(DtmRegistry(program.dataTypeManager), program, sink)
+        val layoutPass = GccVftableLayoutPass(DtmRegistry(program.dataTypeManager, sink), program)
         program.runTransaction("layout") { layoutPass.run(TaskMonitor.DUMMY) }.mustBe(1)
         sink.counts["vftable-laid-empty"].mustBe(null, "laid the import")
     }

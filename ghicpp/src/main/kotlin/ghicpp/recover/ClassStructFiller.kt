@@ -17,7 +17,7 @@ import ghidrakt.diagnose.DiagnosticSink
 /**
  * Fills each class struct a class pass sized but left empty, off what the pass knows of the class: each
  * non-virtual base at its offset, then a `{vfptr}` at each of its vptrs, typed to that vftable's struct. A
- * vptr inside a base subobject replaces the base's, which is split around it as [BaseSplitter] splits an
+ * vptr inside a base subobject replaces the base's, which is split around it as [ghicpp.splitBase] splits an
  * imported class's primary base. In between, the virtual bases ([VirtualBasePass]), so their vptrs split them
  * too. A vftable no analysis typed gets a struct, a slot per function, as `RecoverClassesFromRTTIScript`
  * makes one. Bases go first, so a class embeds its bases filled: a base with virtual bases as its
@@ -34,9 +34,8 @@ class ClassStructFiller(
     private val vfptrModel: VfptrModel = VfptrModel.OPTION.default,
 ) : DiagnosticSink by sink {
     private val dtm = program.dataTypeManager
-    private val registry = DtmRegistry(dtm)
-    private val vfptrs = BaseSplitter(registry, sink)
-    private val slots = VftableBuilder(registry, program, sink)
+    private val registry = DtmRegistry(dtm, sink)
+    private val slots = VftableBuilder(registry, program)
     private val vbases = VirtualBasePass(program, abi, sink)
 
     /**
@@ -178,7 +177,7 @@ class ClassStructFiller(
     private fun Structure.placeVfptr(at: Int, vfptr: DataType, ns: GhidraClass) {
         val holder = getComponentContaining(at)?.takeIf { it.isBaseField() }
         if (holder != null) {
-            val split = vfptrModel == VfptrModel.SPLIT_BASE && vfptrs.splitBase(this, ns.path, at, holder, vfptr)
+            val split = vfptrModel == VfptrModel.SPLIT_BASE && registry.splitBase(this, ns.path, at, holder, vfptr)
             if (!split) {
                 debug("vfptr-inherited-from-base", ns.qualifiedName)
             }

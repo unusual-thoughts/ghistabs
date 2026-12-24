@@ -4,6 +4,7 @@ import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.DataUtilities
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
+import ghidrakt.diagnose.DummySink
 import ghidrakt.test.mustBeEmpty
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -25,14 +26,14 @@ class TypeinfoStructsDedupIntegrationTest : AbstractGhidraHeadlessIntegrationTes
         val dtm = program.dataTypeManager
         try {
             program.runTransaction("rtti-dedup") {
-                val registry = DtmRegistry(dtm)
+                val registry = DtmRegistry(dtm, DummySink)
                 // Both the plain (PointerTypedef) and Si (nested ClassTypeInfoStructure*) layouts,
                 // each applied at several distinct addresses — the COMDAT-duplication pattern — and
                 // resolved afresh each time, by a fresh registry, as ItaniumLayoutAnalyzer runs do.
                 for ((slot, name) in listOf(Itanium.CLASS_TYPE_INFO_PSEUDO, Itanium.SI_CLASS_TYPE_INFO_PSEUDO)
                     .withIndex()) {
                     repeat(5) { i ->
-                        val layout = (if (i % 2 == 0) registry else DtmRegistry(dtm))
+                        val layout = (if (i % 2 == 0) registry else DtmRegistry(dtm, DummySink))
                             .resolveLayout(Typeinfo(dtm).structFor(name)!!)
                         val addr = program.addressFactory.defaultAddressSpace
                             .getAddress(0x401000L + slot * 0x100 + i * 0x20)

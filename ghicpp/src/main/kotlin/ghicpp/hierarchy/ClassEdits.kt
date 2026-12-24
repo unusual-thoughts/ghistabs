@@ -201,7 +201,7 @@ fun Program.placeBase(cls: ClassView, base: ClassView, offset: Int, isVirtual: B
     // Where it can't be (no fields either side of the vptr), the base stays whole and its vptr serves, as
     // a class pass leaves it.
     kept?.let { (at, vfptr) ->
-        BaseSplitter(DtmRegistry(dataTypeManager), DummySink).splitBase(struct, listOf(cls.name), at, laid, vfptr)
+        DtmRegistry(dataTypeManager, DummySink).splitBase(struct, listOf(cls.name), at, laid, vfptr)
     }
     return null
 }

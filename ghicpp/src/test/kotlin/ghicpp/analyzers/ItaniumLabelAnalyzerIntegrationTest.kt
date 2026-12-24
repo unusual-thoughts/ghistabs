@@ -95,8 +95,8 @@ class ItaniumLabelAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTes
     fun `every VTT is laid word by word, each commented with what it points at`(stripped: String) {
         loaded = loadProgram(TestBinaries.file(stripped.replace("_stripped", "")))
         program.runTransaction("layout") {
-            val registry = DtmRegistry(program.dataTypeManager)
-            GccVftableLayoutPass(registry, program, DummySink).run(TaskMonitor.DUMMY)
+            val registry = DtmRegistry(program.dataTypeManager, DummySink)
+            GccVftableLayoutPass(registry, program).run(TaskMonitor.DUMMY)
         }
         val ptr = program.defaultPointerSize
         val vtts = program.symbolTable.getAllSymbols(false).filter { it.name.substringAfter("_ZT", "").startsWith("T") }
