@@ -279,7 +279,7 @@ private class ClassStructBuilder(val registry: DataTypeRegistry, val vfptrs: Vfp
         val placer = vfptrs ?: return
         val polyBase = types.firstPolymorphicBase(located.classBody)
         if (polyBase == null && !located.classBody.declaresVptr) return
-        placer.place(struct, located.vftablePath(types), located.classBody, polyBase)
+        placer.place(struct, located.vftablePath(types), located.classBody.vptrOffsetBytesOf(), polyBase)
     }
 
     /** The bases [fillStructBases] left: [basesFilledByClassStructBuilder], then any virtual base. */
