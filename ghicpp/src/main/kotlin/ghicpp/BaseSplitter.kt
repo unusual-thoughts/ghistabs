@@ -92,17 +92,19 @@ class BaseSplitter(private val registry: DtmRegistry, sink: DiagnosticSink) : Di
 
     /**
      * The span of [run] holding [baseDt]'s own data members: everything in it but `{vfptr}` and the
-     * base subobjects, which stay where the class's inheritance is read off. The whole run when it
-     * holds neither, so the base and its deriving classes hold one struct. Null when there are no own
+     * base subobjects, which stay where the class's inheritance is read off, and any component that
+     * crosses the run's edge. The whole run when it holds none, so the base and its deriving classes
+     * hold one struct. Null when there are no own
      * members, or when one of those sits between two of them and no one struct can hold them alone.
      */
     private fun ownSpan(baseDt: Structure, run: IntRange): IntRange? {
         val inRun = baseDt.definedComponents.filter(run::holds)
         fun DataTypeComponent.isKept() = isBaseField() || fieldName == ClassUtils.VFPTR
         val own = inRun.filterNot { it.isKept() }.ifEmpty { return null }
-        if (inRun.none { it.isKept() }) return run
+        val kept = inRun.filter { it.isKept() } + baseDt.definedComponents.filter { run.overlaps(it) && !run.holds(it) }
+        if (kept.isEmpty()) return run
         val span = own.minOf { it.offset }..<own.maxOf { it.offset + it.length }
-        return span.takeUnless { inRun.any { it.isKept() && span.overlaps(it) } }
+        return span.takeUnless { kept.any { span.overlaps(it) } }
     }
 
     /**
@@ -219,16 +221,17 @@ class BaseSplitter(private val registry: DtmRegistry, sink: DiagnosticSink) : Di
 }
 
 /**
- * This base's components in [range], by offset, with an own `_fields` run that crosses its edge opened into its fields.
- * A deriving class can lay the base in fewer bytes than its struct, reusing its tail padding, so a run that ends in
- * that padding crosses the edge.
+ * This base's components in [range], by offset, with a base subobject or own `_fields` run that crosses its edge opened
+ * into its own. A deriving class can lay the base in fewer bytes than its struct, reusing its tail padding, and a base
+ * with no vftable of its own keeps its vptr in its own base, so a split around it starts inside that base.
  */
 private fun Structure.partsIn(range: IntRange): List<Pair<Int, DataTypeComponent>> = definedComponents.flatMap { c ->
+    val inner = c.dataType as? Structure
     when {
         range.holds(c) -> listOf(c.offset to c)
 
-        isOwnFields(c) -> (c.dataType as Structure).definedComponents.map { c.offset + it.offset to it }
-            .filter { (at, f) -> range.includes(at.withLength(f.length)) }
+        inner != null && range.overlaps(c) && (c.isBaseField() || isOwnFields(c)) ->
+            inner.partsIn(range.first - c.offset..range.last - c.offset).map { (at, f) -> c.offset + at to f }
 
         else -> emptyList()
     }
