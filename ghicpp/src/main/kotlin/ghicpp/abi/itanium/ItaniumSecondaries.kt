@@ -1,9 +1,11 @@
 package ghicpp.abi.itanium
 
-import ghicpp.*
+import ghicpp.ClassNaming
+import ghicpp.VtableRecord
 import ghicpp.abi.VftableBuilder
 import ghicpp.abi.renameVtableLabel
 import ghicpp.abi.slots
+import ghicpp.describeVxTable
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.Structure
 import ghidra.program.model.symbol.Namespace

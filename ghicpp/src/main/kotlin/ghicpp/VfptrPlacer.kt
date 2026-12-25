@@ -1,11 +1,6 @@
 package ghicpp
 
-import ghidra.program.model.data.DataType
-import ghidra.program.model.data.DataTypeComponent
-import ghidra.program.model.data.Pointer
-import ghidra.program.model.data.PointerDataType
-import ghidra.program.model.data.Structure
-import ghidra.program.model.data.Undefined1DataType
+import ghidra.program.model.data.*
 import ghidra.program.model.gclass.ClassUtils
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
@@ -20,14 +15,12 @@ fun isVptrFieldName(name: String) = name.startsWith("_vptr$") || name.startsWith
  * Where a polymorphic class's `{vfptr}` goes, and what happens to the base subobject that would
  * otherwise own it. See [VfptrModel] for what the choice costs a virtual call.
  */
-class VfptrPlacer(private val registry: DtmRegistry, private val model: VfptrModel, sink: DiagnosticSink) :
-    DiagnosticSink by sink {
-    private val dtm = registry.dtm
-    private val splitter = BaseSplitter(registry, sink)
+class VfptrPlacer(private val registry: DtmRegistry, private val model: VfptrModel) : DiagnosticSink by registry {
 
     /**
-     * Put `{vfptr}` at [vptrOffset] in [structDt], or at 0 when the debug info names none, as [vfptr]: by default
-     * a pointer to the own vftable of the class [classPath] names, its namespace path with the class itself last.
+     * Put `{vfptr}` at [vptrOffset] in [structDt], or at 0 when the debug info names none, as [vfptr], else as a
+     * pointer to the own vftable of the class [classPath] names, its namespace path with the class itself last, which
+     * is only registered once a pointer goes in.
      * [polyBase] is the class's first polymorphic base, whose subobject owns the vptr the class inherits.
      * True when the struct changed.
      */
@@ -36,7 +29,7 @@ class VfptrPlacer(private val registry: DtmRegistry, private val model: VfptrMod
         classPath: List<String>,
         vptrOffset: Int?,
         polyBase: BaseDecl?,
-        vfptr: DataType = ownVfptr(classPath),
+        vfptr: DataType? = null,
     ): Boolean {
         val targetOffset = vptrOffset ?: 0
         val existingComp = runCatching { structDt.getComponentAt(targetOffset) }.getOrNull()
@@ -53,7 +46,7 @@ class VfptrPlacer(private val registry: DtmRegistry, private val model: VfptrMod
                 val owner = (polyBase?.ownerOfInheritedVptr(structDt) ?: existingComp)
                     ?.takeIf { polyBase == null || it.holdsVfptr() }
                 val split = model == VfptrModel.SPLIT_BASE &&
-                    splitter.splitBase(structDt, classPath, targetOffset, owner, vfptr)
+                    registry.splitBase(structDt, classPath, targetOffset, owner, vfptr ?: registry.ownVfptr(classPath))
                 debug(if (split) "vfptr-split-from-base" else "vfptr-inherited-from-base")
                 split
             }
@@ -61,17 +54,19 @@ class VfptrPlacer(private val registry: DtmRegistry, private val model: VfptrMod
             is VfptrAction.AlreadyCanonical -> false
 
             is VfptrAction.Insert -> {
-                structDt.insertAtOffset(action.offsetBytes, vfptr, vfptr.length, ClassUtils.VFPTR, "vtable pointer")
+                val ptr = vfptr ?: registry.ownVfptr(classPath)
+                structDt.insertAtOffset(action.offsetBytes, ptr, ptr.length, ClassUtils.VFPTR, "vtable pointer")
                 debug("vfptr-inserted")
                 true
             }
 
             is VfptrAction.Replace -> {
                 val was = action.wasFieldName.takeIf { it != ClassUtils.VFPTR }?.let { " (was: $it)" }.orEmpty()
+                val ptr = vfptr ?: registry.ownVfptr(classPath)
                 structDt.replaceAtOffset(
                     action.offsetBytes,
-                    vfptr,
-                    vfptr.length,
+                    ptr,
+                    ptr.length,
                     ClassUtils.VFPTR,
                     "vtable pointer$was",
                 )
@@ -107,9 +102,6 @@ class VfptrPlacer(private val registry: DtmRegistry, private val model: VfptrMod
      * `_vb$` pointer it reaches `ios` through, which a split would overwrite.
      */
     private fun DataTypeComponent.holdsVfptr() = (dataType as? Structure)?.vfptrOffset() != null
-
-    /** {vfptr} points at the function-pointer array at the vtable's address point, not at the record. */
-    private fun ownVfptr(classPath: List<String>) = PointerDataType.getPointer(registry.vftableOf(classPath), dtm)
 }
 
 /**

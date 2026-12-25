@@ -526,6 +526,51 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
 
     @ParameterizedTest
     @MethodSource("describedHellos")
+    fun `grouped, a class's virtual slots go under their vftable, by the base that declares each`(fixture: String) {
+        load(fixture)
+        val hierarchy = ClassHierarchy.of(program)
+        fun names(nodes: List<GTreeNode>) = nodes.map { it.name }
+        fun classNode(name: String) = ClassTreeRoot(program.name, hierarchy, showInherited = true).children.single {
+            it.name == name
+        } as ClassNode
+
+        // Label : Rect : Shape. Its primary table holds Shape's slots, its override of area among them,
+        // then Rect's perim, which it inherits.
+        val label = classNode("Label")
+        val tables = label.children.filterIsInstance<VftableNode>()
+        val primary = tables.firstOrNull { t -> t.children.any { it is BaseSlotsNode && it.name == "from Rect" } }
+            ?: fail("no table with Rect's slots: ${tables.map { it.name to names(it.children) }}")
+        val byBase = primary.children.filterIsInstance<BaseSlotsNode>().associate { it.name to names(it.children) }
+        listOf("area", "Shape::name").forEach {
+            it mustBeIn byBase["from Shape"].orEmpty()
+        }
+        "Rect::perim" mustBeIn byBase["from Rect"].orEmpty()
+        // Shape's slots first, in slot order.
+        names(primary.children).let { (it.indexOf("from Shape") < it.indexOf("from Rect")).mustBeTrue("$it") }
+        // Each base's group goes to where its first slot is in the table: Rect's at perim's, after Shape's.
+        val groups = primary.children.filterIsInstance<BaseSlotsNode>().associateBy { it.name }
+        val perim = hierarchy.cls("Label").inherited.single { it.name == "perim" }.entry ?: fail("perim has no slot")
+        groups.getValue("from Rect").entry mustBe perim
+        (groups.getValue("from Shape").entry ?: fail("Shape's group has no slot") < perim).mustBeTrue()
+        // Nothing slotted is left directly under the class, and its other members still are.
+        val loose = label.children.filter { n ->
+            n is InheritedSlotNode || (n is MemberNode && n !is VftableNode && n.member.slot != null)
+        }
+        loose mustBe emptyList()
+        label.memberNodes().map { it.member }.toSet() mustBe hierarchy.cls("Label").members.toSet()
+
+        // Rect's own perim is new: straight under its one table, which opens with it, after Shape's slots.
+        val rect = classNode("Rect").loneVftable() ?: fail("Rect has one vftable")
+        names(rect.children).let { (it.indexOf("from Shape") in 0 until it.indexOf("perim")).mustBeTrue("$it") }
+
+        // Found again under the grouping, and the class still lists it.
+        val ownPerim = hierarchy.cls("Rect").members.first { it.name == "perim" }
+        val root = ClassTreeRoot(program.name, hierarchy)
+        (root.nodeAt(listOf(ownPerim.address)) as? MemberNode)?.member mustBe ownPerim
+    }
+
+    @ParameterizedTest
+    @MethodSource("describedHellos")
     fun `a class lists its functions and labels, its vtable first`(fixture: String) {
         load(fixture)
         val hierarchy = ClassHierarchy.of(program)
@@ -688,51 +733,6 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
         program.runTransaction("back") { program.relocateNamespace(ns(), program.globalNamespace) } mustBe emptyList()
         ClassHierarchy.of(program)[circle.id]!!.path mustBe listOf("Circle")
         foundStruct() mustBe circle.structId
-    }
-
-    @ParameterizedTest
-    @MethodSource("describedHellos")
-    fun `grouped, a class's virtual slots go under their vftable, by the base that declares each`(fixture: String) {
-        load(fixture)
-        val hierarchy = ClassHierarchy.of(program)
-        fun names(nodes: List<GTreeNode>) = nodes.map { it.name }
-        fun classNode(name: String) = ClassTreeRoot(program.name, hierarchy, showInherited = true).children.single {
-            it.name == name
-        } as ClassNode
-
-        // Label : Rect : Shape. Its primary table holds Shape's slots, its override of area among them,
-        // then Rect's perim, which it inherits.
-        val label = classNode("Label")
-        val tables = label.children.filterIsInstance<VftableNode>()
-        val primary = tables.firstOrNull { t -> t.children.any { it is BaseSlotsNode && it.name == "from Rect" } }
-            ?: fail("no table with Rect's slots: ${tables.map { it.name to names(it.children) }}")
-        val byBase = primary.children.filterIsInstance<BaseSlotsNode>().associate { it.name to names(it.children) }
-        listOf("area", "Shape::name").forEach {
-            it mustBeIn byBase["from Shape"].orEmpty()
-        }
-        "Rect::perim" mustBeIn byBase["from Rect"].orEmpty()
-        // Shape's slots first, in slot order.
-        names(primary.children).let { (it.indexOf("from Shape") < it.indexOf("from Rect")).mustBeTrue("$it") }
-        // Each base's group goes to where its first slot is in the table: Rect's at perim's, after Shape's.
-        val groups = primary.children.filterIsInstance<BaseSlotsNode>().associateBy { it.name }
-        val perim = hierarchy.cls("Label").inherited.single { it.name == "perim" }.entry ?: fail("perim has no slot")
-        groups.getValue("from Rect").entry mustBe perim
-        (groups.getValue("from Shape").entry ?: fail("Shape's group has no slot") < perim).mustBeTrue()
-        // Nothing slotted is left directly under the class, and its other members still are.
-        val loose = label.children.filter { n ->
-            n is InheritedSlotNode || (n is MemberNode && n !is VftableNode && n.member.slot != null)
-        }
-        loose mustBe emptyList()
-        label.memberNodes().map { it.member }.toSet() mustBe hierarchy.cls("Label").members.toSet()
-
-        // Rect's own perim is new: straight under its one table, which opens with it, after Shape's slots.
-        val rect = classNode("Rect").loneVftable() ?: fail("Rect has one vftable")
-        names(rect.children).let { (it.indexOf("from Shape") in 0 until it.indexOf("perim")).mustBeTrue("$it") }
-
-        // Found again under the grouping, and the class still lists it.
-        val ownPerim = hierarchy.cls("Rect").members.first { it.name == "perim" }
-        val root = ClassTreeRoot(program.name, hierarchy)
-        (root.nodeAt(listOf(ownPerim.address)) as? MemberNode)?.member mustBe ownPerim
     }
 
     protected companion object {

@@ -1,10 +1,10 @@
-package ghistabs.parse
+package ghicpp
 
 import ghicpp.isVptrFieldName
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Test
 
-class NamesTest {
+class VptrFieldNameTest {
     @Test
     fun `recognizes all three vptr field spellings gcc emits`() {
         isVptrFieldName($$"_vptr$Foo") mustBe true

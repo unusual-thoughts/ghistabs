@@ -1,7 +1,7 @@
 package ghicpp.stl
 
-import ghicpp.BaseSplitter
 import ghicpp.ClassNaming
+import ghicpp.splitBase
 import ghicpp.vfptrOffset
 import ghicpp.vptrInBase
 import ghidra.program.model.data.CategoryPath
@@ -26,7 +26,7 @@ import ghidrakt.diagnose.DummySink
  * 2. A class holding its own vptr gets its `<Class>_vftable` ([StlVftables.lay]).
  * 3. A class sharing its primary base's vptr that introduces slots gets a `<Class>_vftable` too, the base's
  *    slots and then its own, and takes the vptr over: the base goes in as its fields around it, as
- *    [BaseSplitter] splits a program's class. Bases come first, so a base is split before its deriving
+ *    [splitBase] splits a program's class. Bases come first, so a base is split before its deriving
  *    classes copy its table.
  */
 object StlShape {
@@ -43,14 +43,14 @@ object StlShape {
         val bases = classes.sumOf { nameBases(dtm, it) }
         nameVfptrs(dtm)
         val vftables = StlVftables.lay(dtm, classes, pointerSize, typeOf)
-        val splitter = BaseSplitter(DtmRegistry(dtm), DummySink, pointerSize)
+        val splitter = DtmRegistry(dtm, DummySink)
         val split = baseFirst(classes).count { split(dtm, splitter, it, pointerSize, typeOf) }
         dropEmptyRuns(dtm)
         return Result(bases, vftables, split)
     }
 
     /**
-     * Takes out the empty runs a split leaves where a base is nothing but its vptr ([BaseSplitter.splitBase]'s
+     * Takes out the empty runs a split leaves where a base is nothing but its vptr ([splitBase]'s
      * zero-length `_base_`), and the components holding them. A Ghidra before 11 cannot hold an empty struct
      * in a component without it taking a byte, so an archive keeping them reads back a byte longer there.
      */
@@ -108,7 +108,7 @@ object StlShape {
 
     private fun split(
         dtm: DataTypeManager,
-        splitter: BaseSplitter,
+        splitter: DtmRegistry,
         cls: StdClass,
         pointerSize: Int,
         typeOf: (StdClass, StdSlot) -> DataType?,
@@ -129,7 +129,14 @@ object StlShape {
         }
         val laid = dtm.resolve(table, DataTypeConflictHandler.REPLACE_HANDLER)
         val vptr = holder.offset + vptrInBase(holder.dataType as Structure, inBase)
-        return splitter.splitBase(struct, cls.segments, vptr, holder, PointerDataType(laid, pointerSize, dtm))
+        return splitter.splitBase(
+            struct,
+            cls.segments,
+            vptr,
+            holder,
+            PointerDataType(laid, pointerSize, dtm),
+            pointerSize,
+        )
     }
 
     /** The vftable the vptr [at] bytes into [struct] points at, its own or a base subobject's. */

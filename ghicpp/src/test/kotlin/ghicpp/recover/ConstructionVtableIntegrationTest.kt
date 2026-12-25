@@ -15,6 +15,7 @@ import ghidra.program.model.listing.CommentType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.diagnose.DummySink
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Tag
@@ -68,7 +69,7 @@ class ConstructionVtableIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
         val at = builder.addr("0x401000")
         program.runTransaction {
             DemanglerCmd(at, ztc).applyTo(program, TaskMonitor.DUMMY)
-            GccVftableLayoutPass(DtmRegistry(program.dataTypeManager), program).run(TaskMonitor.DUMMY)
+            GccVftableLayoutPass(DtmRegistry(program.dataTypeManager, DummySink), program).run(TaskMonitor.DUMMY)
         }
 
         program.listing.getComment(CommentType.PLATE, at) mustBe

@@ -16,6 +16,7 @@ import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.compat.*
+import ghidrakt.diagnose.DummySink
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -216,7 +217,8 @@ class PureSlotsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val dtm = program.dataTypeManager
         val category = ClassNaming.vftableCategory(ns)
         val vftable = dtm.addDataType(StructureDataType(category, name, 0), null) as Structure
-        VftableBuilder(DtmRegistry(dtm), program).addSlots(vftable, category, listOf(builder.addr(target)), Itanium)
+        VftableBuilder(DtmRegistry(dtm, DummySink), program)
+            .addSlots(vftable, category, listOf(builder.addr(target)), Itanium)
         program.listing.createData(builder.addr(at), vftable)
         program.symbolTable.createLabel(builder.addr(at), label, ns, SourceType.IMPORTED)
     }
