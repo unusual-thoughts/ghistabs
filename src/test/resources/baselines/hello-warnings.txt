@@ -1,0 +1,11 @@
+# Warnings each build of features/hello.cc gives through the whole analysis, checked by HelloWarningsIntegrationTest.
+# A fixture not listed gives none. A failing run writes each fixture's warnings to build/test-output/hello-warnings/.
+hello_elf_gcc12_stripped: [WARN][base-size-guessed] Secret::Point :: 4 bytes from the deriving class
+hello_elf_gcc12_stripped: [WARN][vbase-size-guessed] /ClassDataTypes/Diamond/Diamond::Base :: 4 bytes from the deriving class
+hello_gcc421_stripped.exe: [WARN][base-size-guessed] Secret::Point :: 4 bytes from the deriving class
+hello_gcc421_stripped.exe: [WARN][vbase-size-guessed] /ClassDataTypes/Diamond/Diamond::Base :: 4 bytes from the deriving class
+hello_msvc.exe: [WARN][base-size-guessed] Secret::Point :: 4 bytes from the deriving class
+hello_msvc.exe: [WARN][vbase-size-guessed] /ClassDataTypes/Diamond/Diamond::Base :: 4 bytes from the deriving class
+hello_msvc_clang.exe: [WARN][base-size-guessed] Secret::Point :: 4 bytes from the deriving class
+hello_msvc_clang.exe: [WARN][member-unplaced] Diamond::field_0x14 :: Left overlaps _base_Right at +0x14, _data at +0x1c
+hello_msvc_clang.exe: [WARN][vbase-size-guessed] /ClassDataTypes/Diamond/Diamond::Base :: 4 bytes from the deriving class
