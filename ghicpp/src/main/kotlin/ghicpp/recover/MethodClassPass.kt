@@ -334,7 +334,7 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
         }
     }
 
-    /** The objects [calls] built with one of [ctors], by where they point, from the constructor's argument and result. */
+    /** The objects [calls] built with one of [ctors], by where they point. */
     private fun builtBy(calls: List<ObjectCall>, ctors: Map<Function, GhidraClass>) = buildMap {
         for (call in calls.filterNot { it.slot }) {
             val cls = ctors[call.callee] ?: continue
