@@ -2,6 +2,7 @@ package ghicpp.dissect
 
 import ghicpp.*
 import ghicpp.StructorRole.*
+import ghidra.program.database.data.DataTypeUtilities
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.DataType
 import ghidra.program.model.data.NoisyStructureBuilder
@@ -444,7 +445,8 @@ internal fun Structure.fillData(store: Stores): Int =
  */
 internal fun Structure.fillRun(offset: Int, store: Stores, flat: Boolean): Int {
     val inside = store.filter { (at, dt) ->
-        offset.withLength(length).includes(at.withLength(dt.length)) && (dt is Pointer || !dt.dependsOn(this))
+        offset.withLength(length).includes(at.withLength(dt.length)) &&
+            (dt is Pointer || !DataTypeUtilities.isSecondPartOfFirst(dt, this))
     }
     val merged = NoisyStructureBuilder().also { it.populateOriginalStructure(this) }
     for ((at, dt) in inside) merged.addDataType(at.toLong() - offset, dt)
