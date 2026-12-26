@@ -97,4 +97,24 @@ class MethodClassPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     fun `a guess is no evidence for another`() {
         guess(listOf(call("d", "f"), call("f", "g")))["g"].mustBeNull()
     }
+
+    private fun member(vararg uses: Pair<GhidraClass, Boolean>) =
+        MethodClassGuesser(mapOf(a to null, b to a, c to a, d to b)).memberClass(
+            uses.map {
+                MemberUse(it.first, it.second)
+            },
+        )
+
+    @Test
+    fun `a field that methods of a class and of its base are called through points to the derived class`() {
+        member(b to true, d to true, a to true) mustBe d
+        member(b to true, c to true).mustBeNull()
+    }
+
+    @Test
+    fun `a field holding objects built as a class and as its base points to the base, and a call decides`() {
+        member(d to false, b to false) mustBe b
+        member(b to false, c to false).mustBeNull()
+        member(d to false, b to true) mustBe b
+    }
 }

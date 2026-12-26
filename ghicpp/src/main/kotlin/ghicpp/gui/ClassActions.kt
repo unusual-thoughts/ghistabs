@@ -17,6 +17,7 @@ import ghidra.app.plugin.core.symboltree.actions.PinSymbolAction
 import ghidra.app.services.CodeViewerService
 import ghidra.app.services.DataTypeManagerService
 import ghidra.app.util.AddEditDialog
+import ghidra.program.model.address.Address
 import ghidra.program.model.data.DataTypeConflictHandler
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.VariableUtilities
@@ -27,6 +28,9 @@ import ghidra.util.HTMLUtilities
 import ghidra.util.Msg
 import ghidra.util.task.TaskLauncher
 import ghidrakt.*
+import ghidrakt.diagnose.DiagnosticSink
+import ghidrakt.diagnose.Level
+import ghidrakt.diagnose.diagnosticText
 import resources.Icons
 
 private val STRUCT_ICON = GIcon("icon.plugin.datatypes.structure")
@@ -113,27 +117,35 @@ private fun ClassTree.addClassActions() {
         },
     )
 
-    addLocalAction(
-        object : DockingAction("Update Class Field Types", owner) {
-            override fun actionPerformed(context: ActionContext?) {
-                selectedClass?.let { updateFieldTypes(listOf(it to null)) }
-            }
-        }.apply {
-            popupMenuData = MenuData(arrayOf("Update Field Types..."), PROCESS_ICON, "2")
-            popupWhen { selectedClass?.let { it.structId != null && it.origin != Origin.LIBRARY } == true }
-        },
-    )
+    for (derived in listOf(false, true)) {
+        addLocalAction(
+            object : DockingAction(if (derived) "Type Class and Derived Fields" else "Type Class Fields", owner) {
+                override fun actionPerformed(context: ActionContext?) = typeFields(typable(derived).map { it to null })
+            }.apply {
+                val label = if (derived) "Type Fields with Derived Classes..." else "Type Fields..."
+                popupMenuData = MenuData(arrayOf(label), PROCESS_ICON, "2")
+                popupWhen { if (derived) typable(true).size > typable(false).size else typable(false).isNotEmpty() }
+            },
+        )
+    }
+}
+
+/** The selected classes that have a struct to type, and with [derived] every class deriving from one of them. */
+private fun ClassTree.typable(derived: Boolean): List<ClassView> {
+    val picked = selectedClasses
+    val all = if (derived) picked + picked.flatMap { shown?.descendantsOf(it).orEmpty() } else picked
+    return all.distinctBy { it.id }.filter { it.structId != null && it.origin != Origin.LIBRARY }
 }
 
 /** The popup actions on the selected members: their field types, the function overridden, their attributes. */
 private fun ClassTree.addMemberActions() {
     addLocalAction(
-        object : DockingAction("Update Field Types from Method", owner) {
+        object : DockingAction("Type Fields from Methods", owner) {
             override fun actionPerformed(context: ActionContext?) {
-                updateFieldTypes(selectedMethods().groupBy({ it.second }, { it.first }).toList())
+                typeFields(selectedMethods().groupBy({ it.second }, { it.first }).toList())
             }
         }.apply {
-            popupMenuData = MenuData(arrayOf("Update Field Types..."), PROCESS_ICON)
+            popupMenuData = MenuData(arrayOf("Type Fields..."), PROCESS_ICON)
             popupWhen {
                 selectedMethods().let { sel -> sel.isNotEmpty() && sel.all { (_, cls) -> cls.structId != null } }
             }
@@ -284,17 +296,51 @@ private fun memberSymbols(context: ActionContext): List<Symbol> =
         .orEmpty()
 
 /**
- * Retypes each class's fields off the methods paired with it, or off all its own when null, decompiling
- * them in a task that can be cancelled: what it retyped before then stays.
+ * Types the fields of each class of [targets] from the methods paired with it, or from all of its own when they
+ * are null ([typeFields]), in a task that can be cancelled. A dialog then lists the fields it typed and the
+ * warnings, and the log lists them all.
  */
-private fun ClassTree.updateFieldTypes(targets: List<Pair<ClassView, List<Function>?>>) {
+private fun ClassTree.typeFields(targets: List<Pair<ClassView, List<Function>?>>) {
     val p = program ?: return
-    TaskLauncher.launchModal("Update Field Types") { monitor ->
-        p.runTransaction("Update field types") {
-            for ((cls, methods) in targets) {
-                if (!monitor.isCancelled) p.updateFieldTypes(cls, methods, monitor)
-            }
+    val log = TypingLog()
+    TaskLauncher.launchModal("Type Fields") { monitor ->
+        p.runTransaction("Type fields") { p.typeFields(targets, monitor, log) }
+    }
+    (log.typed + log.warnings).forEach { Msg.info(this, it) }
+    val sections = listOf("Typed" to log.typed, "Not typed" to log.warnings).filter { it.second.isNotEmpty() }
+    val text = sections.joinToString("\n\n") { (title, lines) -> "$title:\n" + lines.listed() }
+    Msg.showInfo(this, component, "Type Fields", text.ifEmpty { "Nothing changed." })
+}
+
+/** The first [MAX_LISTED] of these, one per line, and how many more the log holds. */
+private fun List<String>.listed() =
+    take(MAX_LISTED).joinToString("\n") + if (size > MAX_LISTED) "\nand ${size - MAX_LISTED} more, in the log" else ""
+
+/** How many lines a section of the dialog lists at most. */
+private const val MAX_LISTED = 40
+
+/** The fields a typing run logs as typed, and its warnings. */
+private class TypingLog : DiagnosticSink {
+    val typed = mutableListOf<String>()
+    val warnings = mutableListOf<String>()
+
+    override fun log(
+        category: String,
+        message: String?,
+        level: Level,
+        address: Address?,
+        degrades: String?,
+        count: Long,
+    ) {
+        val text = diagnosticText(degrades, message) ?: return
+        when {
+            category in TYPED -> typed += text
+            level >= Level.WARN -> warnings += "[$category] $text" + address?.let { " at $it" }.orEmpty()
         }
+    }
+
+    private companion object {
+        val TYPED = setOf("member-pointer-typed", "field-typed")
     }
 }
 

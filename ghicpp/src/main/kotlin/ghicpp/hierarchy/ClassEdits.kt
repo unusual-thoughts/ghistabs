@@ -4,8 +4,9 @@ import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassEdit
 import ghicpp.MemberAttrs.Companion.memberAttrs
-import ghicpp.dissect.updateFieldTypes
 import ghicpp.hierarchy.ClassHierarchy.*
+import ghicpp.recover.MethodClassPass
+import ghicpp.recover.MethodFieldPass
 import ghidra.program.model.data.Category
 import ghidra.program.model.data.DataTypeComponent
 import ghidra.program.model.data.Structure
@@ -19,6 +20,7 @@ import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.SymbolType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
 
 sealed interface Drop {
@@ -243,12 +245,23 @@ internal fun Program.functionOf(m: Member): Function? = m.takeIf { it.kind == Me
     ?.let { functionManager.getFunctionAt(it.address) }
 
 /**
- * Retypes [cls]'s own fields off what [methods] load and store through `this`, or off all of [methodsOf] its
- * namespace's when null.
+ * Types the fields of each class in [targets] from the methods paired with it, or from all of its own methods when
+ * those are null, and returns how many it typed. [sink] gets each one, as `member-pointer-typed` or `field-typed`,
+ * and the warnings. A field that holds a known class's object becomes a pointer to
+ * that class ([MethodClassPass.typeFields]). The loads and stores through `this` then type the class's own fields
+ * ([MethodFieldPass.typeFields]). Only fields still undefined change, so a type set by hand stays.
  */
-internal fun Program.updateFieldTypes(cls: ClassView, methods: List<Function>?, monitor: TaskMonitor) {
-    val ns = resolve(cls) ?: return
-    updateFieldTypes(ns, methods ?: methodsOf(ns), monitor)
+internal fun Program.typeFields(
+    targets: List<Pair<ClassView, List<Function>?>>,
+    monitor: TaskMonitor,
+    sink: DiagnosticSink,
+): Int {
+    val fill = MethodFieldPass(this, sink)
+    val methods = targets.mapNotNull { (cls, fs) ->
+        resolve(cls)?.let { ns -> ns to (fs ?: with(fill) { methodsOf(ns) - ns.adjustedThis() }) }
+    }.toMap()
+    return MethodClassPass(this, sink).typeFields(methods.values.flatten(), monitor) +
+        fill.typeFields(methods, monitor, keepTyped = true)
 }
 
 /**
