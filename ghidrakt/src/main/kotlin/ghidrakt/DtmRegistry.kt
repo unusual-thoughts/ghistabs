@@ -3,18 +3,25 @@
 package ghidrakt
 import ghidra.docking.settings.FormatSettingsDefinition
 import ghidra.program.model.data.*
+import ghidra.util.task.TaskMonitor
 import ghidrakt.compat.*
+import ghidrakt.diagnose.DiagnosticSink
 import ghidra.program.model.data.Array as DataArray
 import ghidra.program.model.data.Enum as GhidraEnum
 
 /**
- * Thin layer over [dtm]: resolves types into it under one shared conflict handler, and records which
- * of them this import registered. Lookups always go to the DTM itself; [registered] is provenance, not
- * a cache. The DTM can't say "is this ours": analysis, the loader's archives and the demangler file
- * types in the same categories, and a re-import's type replaced or adopted in place keeps its earlier
- * DTM id.
+ * Thin layer over [dtm]: a [DataTypeManager] that hands every call to it as it stands, and on top resolves
+ * types into it under one shared conflict handler ([register], [getOrRegister], [resolveLayout]), recording
+ * which of them this import registered. A type added through its own [DataTypeManager] calls is recorded
+ * too, whatever the handler, so whatever is handed the registry as a DTM writes this import's types. Lookups
+ * always go to the DTM itself; [registered] is provenance, not a cache. The DTM can't say "is this ours":
+ * analysis, the loader's archives and the demangler file types in the same categories, and a re-import's type
+ * replaced or adopted in place keeps its earlier DTM id.
  */
-open class DtmRegistry(val dtm: DataTypeManager) {
+@Suppress("JavaDefaultMethodsNotOverriddenByDelegation")
+open class DtmRegistry(private val dtm: DataTypeManager, sink: DiagnosticSink) :
+    DataTypeManager by dtm,
+    DiagnosticSink by sink {
     // Replace-empty, not keep: when we file a type under its namespace category (scope attribution), it
     // collides with the empty this-param shadow Ghidra's demangler forged there (`std::X::method` → empty
     // `/std/X`). KEEP_HANDLER would return that empty shadow and discard our filled type, so every
@@ -66,8 +73,12 @@ open class DtmRegistry(val dtm: DataTypeManager) {
     /** What this import registered here: typedefs, vftable and base-subobject structs, slot definitions. */
     private val registered = LinkedHashSet<DataType>()
 
-    /** Everything [register]ed or [adopt]ed so far. */
-    val registeredTypes: Set<DataType> get() = registered
+    /**
+     * Everything [register]ed or [adopt]ed so far that the DTM still holds. A type goes when it is removed or
+     * replaced, or with a type it depends on, through this registry or past it, and `remove`'s signature
+     * differs across Ghidra versions, so this drops what the DTM no longer [contains] rather than track it.
+     */
+    val registeredTypes: Set<DataType> get() = registered.apply { removeIf { !dtm.contains(it) } }
 
     /** [resolveIntoDtm], recorded in [registered]. Returns the DTM-resolved instance (may differ). */
     fun register(dt: DataType, handler: DataTypeConflictHandler = conflictHandler) =
@@ -86,7 +97,7 @@ open class DtmRegistry(val dtm: DataTypeManager) {
         path: DataTypePath,
         handler: DataTypeConflictHandler = conflictHandler,
         build: () -> T,
-    ): T = when (val dt = dtm.getDataType(path)) {
+    ): T = when (val dt = getDataType(path)) {
         is T -> adopt(dt)
         else -> register(build(), handler) as T
     }
@@ -112,6 +123,30 @@ open class DtmRegistry(val dtm: DataTypeManager) {
     fun resolveLayout(layout: StructureDataType) =
         getOrRegister<Structure>(layout.dataTypePath, DataTypeConflictHandler.KEEP_HANDLER) { layout }
             .apply { copyFormats(layout) }
+
+    /** [DataTypeManager.resolve] as the DTM does it, [register]ed. */
+    override fun resolve(dataType: DataType, handler: DataTypeConflictHandler?): DataType =
+        dtm.resolve(dataType, handler).also { registered.add(it) }
+
+    /** [DataTypeManager.addDataType] as the DTM does it, [register]ed. */
+    override fun addDataType(dataType: DataType, handler: DataTypeConflictHandler?): DataType =
+        dtm.addDataType(dataType, handler).also { registered.add(it) }
+
+    /**
+     * [DataTypeManager.addDataTypes] one [resolve] at a time, as the DTM's own loop does, since it doesn't say
+     * which type each became.
+     */
+    override fun addDataTypes(
+        dataTypes: Collection<DataType>,
+        handler: DataTypeConflictHandler?,
+        monitor: TaskMonitor,
+    ) {
+        for (dt in dataTypes.monitored(monitor, "Adding datatypes...")) resolve(dt, handler)
+    }
+
+    /** [DataTypeManager.replaceDataType] as the DTM does it, with what [existing] became [register]ed. */
+    override fun replaceDataType(existing: DataType, replacement: DataType, updatePath: Boolean): DataType =
+        dtm.replaceDataType(existing, replacement, updatePath).also { registered.add(it) }
 }
 
 private val DataType.element: DataType get() = (this as? DataArray)?.dataType?.element ?: this

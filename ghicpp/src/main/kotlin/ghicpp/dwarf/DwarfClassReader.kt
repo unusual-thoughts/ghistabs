@@ -6,6 +6,8 @@ import ghicpp.MemberAttrs.Companion.writeMember
 import ghidra.app.util.bin.format.dwarf.*
 import ghidra.app.util.bin.format.dwarf.DWARFTag.*
 import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.*
+import ghidra.program.database.data.DataTypeManagerDB
+import ghidra.program.database.data.replaceDataTypesBatched
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypePath
 import ghidra.program.model.data.Structure
@@ -22,13 +24,22 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     private val dtm = program.dataTypeManager
     private val table = program.symbolTable
 
-    /** The definitions of every class with a base or a member function, and of every class one names as a base. */
-    private val classes: Map<String, DIEAggregate> by lazy {
-        val defined = dwarf.allAggregates().asSequence()
+    /** The definition of every named class, by [key]. */
+    private val defined: Map<String, DIEAggregate> by lazy {
+        dwarf.allAggregates().asSequence()
             .filter { it.tag in CLASS_TAGS && !it.hasAttribute(DW_AT_declaration) && it.name != null }
             // A class defined by several CUs is one class: keep the fullest definition.
             .groupBy { it.key }
             .mapValues { (_, defs) -> defs.maxBy { it.headFragment.children.size } }
+    }
+
+    /** The struct Ghidra's DWARF import made for each class in [defined], by [key], before [adoptName] renames any. */
+    private val structs: Map<String, Structure> by lazy {
+        defined.mapNotNull { (key, cls) -> structOf(cls)?.let { key to it } }.toMap()
+    }
+
+    /** The definitions of every class with a base or a member function, and of every class one names as a base. */
+    private val classes: Map<String, DIEAggregate> by lazy {
         val described = defined.filterValues { it.hasChildren(DW_TAG_inheritance) || it.hasChildren(DW_TAG_subprogram) }
         generateSequence(described) { found ->
             val bases = found.values.flatMap { it.bases }.mapNotNull { it.baseClass() }
@@ -85,17 +96,26 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
         ?: demangled[dwarf.getName(cls).namespacePath.asFormattedString().spelled]?.singleOrNull()?.toClass()
         ?: cls.classNamespace()
 
-    fun classEntries(): Map<Long, ClassHierarchyRecords.Entry> = classes.values.mapNotNull { cls ->
-        val ns = namespaces[cls.key] ?: return@mapNotNull null
-        val bases = cls.bases.map { base -> base.baseOf(cls) }
-        val struct = structOf(cls)?.also { it.adoptFieldNames(bases) }
-        ns.id to ClassHierarchyRecords.Entry(struct?.let(dtm::getID)?.takeIf { it >= 0 }, bases)
-    }.toMap()
+    fun classEntries(): Map<Long, ClassHierarchyRecords.Entry> = PendingRenames.of(dtm) {
+        classes.values.mapNotNull { cls ->
+            val ns = namespaces[cls.key] ?: return@mapNotNull null
+            val bases = cls.bases.map { base -> base.baseOf(cls) }
+            val struct = structs[cls.key]?.also {
+                it.adoptFieldNames(bases)
+                adoptName(it, ns)
+            }
+            ns.id to ClassHierarchyRecords.Entry(struct?.let(dtm::getID)?.takeIf { it >= 0 }, bases)
+        }.toMap()
+    }
 
-    /** Writes the attributes of each member function with code, and returns how many it wrote. */
+    /**
+     * Writes the attributes of each member function with code and each static data member with storage, and returns
+     * how many it wrote. A static data member's definition is a `DW_TAG_variable` whose specification the class
+     * declares.
+     */
     fun recordMembers(): Int = dwarf.allAggregates().asSequence()
-        .filter { it.tag == DW_TAG_subprogram && it.declParent?.tag in CLASS_TAGS }
-        .mapNotNull { fn -> fn.entry?.let { it to fn.memberAttrs() } }
+        .filter { it.declParent?.tag in CLASS_TAGS }
+        .mapNotNull { m -> m.memberAddress?.let { it to m.memberAttrs() } }
         .distinctBy { it.first }
         .count { (at, attrs) ->
             val old = program.memberAttrs(at)?.source
@@ -126,10 +146,45 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
         return classes.size
     }
 
+    /**
+     * Replaces each empty `/Demangler` struct with the struct Ghidra's DWARF import made for the same class, and
+     * returns how many it replaced. The DWARF import spells a template's name as DWARF does, with an underscore for
+     * each space: `A<B,_C<D>_>`. The demangler writes `A<B,C<D>>`, finds no struct by that name, and types the `this`
+     * of the class's methods with an empty placeholder of its own. A name that several DWARF structs share keeps its
+     * placeholder.
+     */
+    fun replaceDemanglerStubs(): Int {
+        val bySpelling = defined.entries
+            .mapNotNull { (key, cls) -> structs[key]?.let { cls.spelledName to it } }
+            .groupBy({ it.first }, { it.second })
+            .mapNotNull { (name, found) -> found.distinctBy { it.pathName }.singleOrNull()?.let { name to it } }.toMap()
+        val pairs = dtm.allDataTypes.asSequence()
+            .filter { it.categoryPath.isAncestorOrSelf(DEMANGLER_CATEGORY) }
+            .filterIsInstance<Structure>()
+            .filter { it.isZeroLength || it.numComponents == 0 }
+            .mapNotNull { stub -> bySpelling[stub.qualifiedName.spelled]?.let { stub to it } }
+            .toList()
+        (dtm as DataTypeManagerDB).replaceDataTypesBatched(pairs)
+        return pairs.size
+    }
+
+    private val DIEAggregate.spelledName get() = dwarf.getName(this).namespacePath.asFormattedString().spelled
+
+    /** [this] `/Demangler` stub's name, qualified by the namespaces its category stands for. */
+    private val Structure.qualifiedName get() =
+        (categoryPath.pathElements.drop(DEMANGLER_CATEGORY.pathElements.size) + nameWithoutConflict)
+            .joinToString(Namespace.DELIMITER)
+
     private fun DIEAggregate.hasChildren(tag: DWARFTag) = getChildren(tag).isNotEmpty()
 
     private val DIEAggregate.bases get() = getChildren(DW_TAG_inheritance).map(program.dieContainer::getAggregate)
     private val DIEAggregate.entry get() = pcRange.takeUnless { it.isEmpty }?.let { program.getCodeAddress(it.from) }
+
+    private val DIEAggregate.memberAddress get() = when (tag) {
+        DW_TAG_subprogram -> entry
+        DW_TAG_variable -> DWARFVariable.readGlobalVariable(this)?.ramAddress
+        else -> null
+    }
 
     /** The class [this] `DW_TAG_inheritance` names, past typedefs and cv-qualifiers. */
     private fun DIEAggregate.baseClass() = typeRef?.unwrapped(WRAPPERS)?.takeIf { it.tag in CLASS_TAGS }
@@ -194,6 +249,15 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
     }
 
     /**
+     * Renames the class [struct] after [ns], when [ns] is the demangler's namespace the DWARF one folded into. Ghidra
+     * types a method's `this` with the struct named after its class namespace, under a category ending in the
+     * namespace's path, and makes an empty one when it finds none.
+     */
+    private fun PendingRenames.adoptName(struct: Structure, ns: GhidraClass) {
+        if (struct.name != ns.name && struct.name.spelled == ns.name.spelled) rename(struct, ns.name)
+    }
+
+    /**
      * Renames the fields Ghidra's DWARF import gave [this] class's bases and vptr to the names the class passes look
      * for. A base's `super_<Base>` field becomes `_base_<Base>`, and gcc's `_vptr.<Class>` or clang's
      * `_vptr$<Class>` becomes `{vfptr}`.
@@ -205,7 +269,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
                 c.fieldName.orEmpty().startsWith(GHIDRA_BASE_PREFIX) && placed.any { it.offset == c.offset.toLong() } ->
                     ClassNaming.baseFieldName(false, c.dataType.name, placed.size)
 
-                VPTR.matches(c.fieldName.orEmpty()) -> ClassUtils.VFPTR
+                isVptrFieldName(c.fieldName.orEmpty()) -> ClassUtils.VFPTR
 
                 else -> continue
             }
@@ -213,7 +277,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
         }
     }
 
-    /** A member function's attributes. Its `this` parameter points at a cv-qualified class when the method is. */
+    /** A member's attributes. A method's `this` parameter points at a cv-qualified class when the method is. */
     private fun DIEAggregate.memberAttrs(): MemberAttrs {
         val self = functionParamList.firstOrNull()?.takeIf(DWARFUtil::isThisParam)
         val pointee = self?.typeRef?.unwrapped(CV)?.takeIf { it.tag == DW_TAG_pointer_type }?.typeRef
@@ -239,6 +303,5 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
 
         /** The field name Ghidra's DWARF import gives a base subobject: `super_<Base>`. */
         const val GHIDRA_BASE_PREFIX = "super_"
-        val VPTR = Regex("""_vptr[.$].+""")
     }
 }

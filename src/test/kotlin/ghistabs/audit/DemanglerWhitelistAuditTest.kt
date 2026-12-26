@@ -1,7 +1,7 @@
 package ghistabs.audit
 
+import ghidrakt.test.Fixtures
 import ghidrakt.test.mustBeEmpty
-import ghistabs.integration.Fixtures
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test

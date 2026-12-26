@@ -33,7 +33,7 @@ class ItaniumLayoutAnalyzer :
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
         val sink = AnalysisProbe.sinkFor(program, MessageLogSink(log, Level.DEBUG, NAME))
-        val registry = DtmRegistry(program.dataTypeManager)
+        val registry = DtmRegistry(program.dataTypeManager, sink)
         val laid = program.layTypeinfos(registry, sink).size
         registry.replaceClassStubs(sink)
         if (laid > 0) report("laid $laid typeinfo(s)")
@@ -69,13 +69,13 @@ class ItaniumLayoutAnalyzer :
          * with their full structs ([Typeinfo.structFor]).
          */
         fun DtmRegistry.replaceClassStubs(sink: DiagnosticSink) {
-            val rtti = Typeinfo(dtm)
-            val stubs = dtm.allStructures.asSequence()
+            val rtti = Typeinfo(this)
+            val stubs = allStructures.asSequence()
                 .filter { it.isZeroLength || it.numComponents == 0 }
                 .mapNotNull { stub -> rtti.structFor(stub.name)?.let { stub to it } }
                 .toList()
             for ((stub, layout) in stubs) {
-                dtm.replaceDataType(stub, resolveLayout(layout), false)
+                replaceDataType(stub, resolveLayout(layout), false)
                 sink.debug("vtable-typeinfo-stub-laid", stub.pathName)
             }
         }

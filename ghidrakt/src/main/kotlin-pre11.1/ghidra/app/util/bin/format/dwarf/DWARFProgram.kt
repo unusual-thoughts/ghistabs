@@ -8,6 +8,7 @@ import ghidra.app.util.bin.format.dwarf4.DWARFUtil as Dwarf4Util
 import ghidra.app.util.bin.format.dwarf4.next.DWARFNameInfo
 import ghidra.app.util.bin.format.dwarf4.next.DWARFProgram as Dwarf4Program
 import ghidra.app.util.bin.format.dwarf4.next.DWARFSourceInfo as Dwarf4SourceInfo
+import ghidra.app.util.bin.format.dwarf4.next.DWARFVariable as Dwarf4Variable
 
 typealias DWARFImportOptions = ghidra.app.util.bin.format.dwarf4.next.DWARFImportOptions
 
@@ -64,4 +65,9 @@ class DWARFSourceInfo(private val raw: Dwarf4SourceInfo) {
 object DWARFUtil {
     @JvmStatic
     fun isThisParam(diea: DIEAggregate) = Dwarf4Util.isThisParam(diea.raw)
+}
+
+object DWARFVariable {
+    @JvmStatic
+    fun readGlobalVariable(diea: DIEAggregate): Dwarf4Variable? = Dwarf4Variable.readGlobalVariable(diea.raw)
 }

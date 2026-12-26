@@ -45,8 +45,7 @@ class DemanglerReplacer(
     private val program: Program,
     private val registry: DataTypeRegistry,
     private val monitor: TaskMonitor,
-    sink: DiagnosticSink,
-) : DiagnosticSink by sink {
+) : DiagnosticSink by registry {
     companion object {
         /**
          * Pure planner: which stubs can be safely replaced, and why the rest can't. Ghidra's
@@ -253,7 +252,7 @@ class DemanglerReplacer(
         val pairs = ops.mapNotNull { (stub, repl) ->
             when {
                 !dtm.contains(stub) -> null
-                !dtm.contains(repl) -> stub to dtm.resolve(repl, DataTypeConflictHandler.DEFAULT_HANDLER)
+                !dtm.contains(repl) -> stub to registry.resolve(repl, DataTypeConflictHandler.DEFAULT_HANDLER)
                 else -> stub to repl
             }
         }
