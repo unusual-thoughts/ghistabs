@@ -3,6 +3,7 @@ package ghicpp.recover
 import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
+import ghicpp.MemberAttrs.Companion.isGuessedClass
 import ghicpp.MemberAttrs.Companion.recordPlaced
 import ghicpp.StructorRole.CONSTRUCTOR
 import ghicpp.StructorRole.DESTRUCTOR
@@ -92,7 +93,7 @@ class MemberObjectPass(
         val functions get() = ctors + dtors
 
         val namedClass get() = functions.firstNotNullOfOrNull { f ->
-            (f.parentNamespace as? GhidraClass)?.takeIf { f.symbol.source != SourceType.DEFAULT }
+            (f.parentNamespace as? GhidraClass)?.takeIf { f.symbol.source != SourceType.DEFAULT || f.isGuessedClass() }
         }
 
         private var into: NonPolymorphicClass? = null
