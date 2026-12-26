@@ -125,6 +125,34 @@ private fun Varnode.loadedFromThis(thisAt: Address?): Long? {
 }
 
 /**
+ * A call at [at] through slot [slot] of the vtable whose pointer sits [offset] bytes into [obj], passing it
+ * arguments of [args] bytes each after `this`. The decompiler shows it raw, as
+ * `(**(code **)(*(obj + offset) + slot * 4))(obj + offset)`, where nothing types that pointer.
+ */
+data class VirtualCall(val at: Address, val obj: CalledObject, val offset: Long, val slot: Int, val args: List<Int>)
+
+/**
+ * The calls through a vtable that [this] makes, `this` being what comes in at [thisAt]. The object the vtable
+ * pointer is read from goes first where the call shows it passed; under `__thiscall` it may not.
+ */
+internal fun HighFunction.virtualCalls(thisAt: Address?): List<VirtualCall> {
+    val ptr = function.program.defaultPointerSize
+    return pcodeOps.asSequence().filter { it.opcode == PcodeOp.CALLIND }.mapNotNull { op ->
+        val (table, byte) = op[0]?.loadedFrom()?.offsetFrom() ?: return@mapNotNull null
+        val vptrAt = table.loadedFrom() ?: return@mapNotNull null
+        val vptr = vptrAt.pointerInto() ?: return@mapNotNull null
+        if (byte < 0 || byte % ptr != 0L) return@mapNotNull null
+        val obj = function.program.objectOf(vptrAt, vptr.root, thisAt)
+        val args = op.inputs.drop(if (op[1]?.pointerInto() == vptr) 2 else 1).map { it.size }
+        VirtualCall(op.seqnum.target, obj, vptr.offset, (byte / ptr).toInt(), args)
+    }.toList()
+}
+
+/** The address the value [this] is a copy of was loaded from; null where it wasn't loaded. */
+private fun Varnode.loadedFrom(): Varnode? = offsetFrom().takeIf { it.second == 0L }?.first?.def
+    ?.takeIf { it.opcode == PcodeOp.LOAD }?.get(1)
+
+/**
  * The objects that calls returned and [this] stores a pointer to into `this`, by the offset into `this` of each
  * field they go in, `this` being what comes in at [thisAt].
  */

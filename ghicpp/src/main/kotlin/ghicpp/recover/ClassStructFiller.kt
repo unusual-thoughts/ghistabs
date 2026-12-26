@@ -212,8 +212,12 @@ class ClassStructFiller(
         replaceAtOffset(at, vbptr, vbptr.length, ClassNaming.VBPTR, "vbtable pointer: its virtual bases' offsets")
     }
 
-    /** A `{vfptr}` of type [vfptr] at [at], in place of the one a base subobject there has. */
+    /**
+     * A `{vfptr}` of type [vfptr] at [at], in place of the one a base subobject there has, or of a generic one
+     * ([GenericVfptrs]).
+     */
     private fun Structure.placeVfptr(at: Int, vfptr: DataType, ns: GhidraClass) {
+        getComponentAt(at)?.takeIf { it.offset == at && it.isGenericVfptr() }?.let { clearAtOffset(at) }
         val holder = getComponentContaining(at)?.takeIf { it.isBaseField() }
         if (holder != null) {
             val split = vfptrModel == VfptrModel.SPLIT_BASE && registry.splitBase(this, ns.path, at, holder, vfptr)
@@ -251,6 +255,7 @@ class ClassStructFiller(
         val vftable = registry.getOrRegister<Structure>(primary.categoryPath.at(name)) {
             StructureDataType(primary.categoryPath, name, 0, dtm)
         }
+        if (vftable.isGenericVftable()) vftable.deleteAll()
         if (vftable.numComponents == 0) {
             record.slots(program).forEachIndexed { i, at ->
                 slots.addSlot(vftable, category, at, abi, defined = defined, slot = i)
