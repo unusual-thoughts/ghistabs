@@ -5,6 +5,9 @@ import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.dissect.ThisFunctionDissector
+import ghicpp.hierarchy.ClassHierarchy
+import ghicpp.hierarchy.ClassHierarchy.ClassView
+import ghicpp.hierarchy.typeFields
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressSet
@@ -263,6 +266,57 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             MethodFieldPass(program, DummySink).run(TaskMonitor.DUMMY) mustBe 1
         }
         structOf(member).getComponentAt(4).dataType.name mustBe "undefined4 *"
+    }
+
+    /**
+     * Builds the program with a method of the holder that stores through its field at 0x14 and calls the member's
+     * method on its field at 0x10, recovers the classes and places the member's method. The holder's method is moved
+     * into the holder by hand.
+     */
+    private fun buildFieldUser(): ClassView {
+        // mov eax, [ecx+0x14]; mov dword ptr [eax], 0; mov ecx, [ecx+0x10]; call MEMBER_METHOD; ret
+        build(extra = listOf(Extra(OTHER, "8b 41 14 c7 00 00 00 00 00 8b 49 10 e8 4f ff ff ff c3", fastcall = false)))
+        recover() mustBe 1
+        val holder = "${GenericVftableFinder.SEEDED_CLASS_PREFIX}00402010"
+        program.runTransaction("place") {
+            MethodClassPass(program, DummySink).run(TaskMonitor.DUMMY).moved mustBe 1
+            program.functionManager.getFunctionAt(addr(OTHER)).parentNamespace =
+                program.symbolTable.getClassSymbol(holder, program.globalNamespace).`object` as GhidraClass
+        }
+        return ClassHierarchy.of(program).classes.single { it.qualifiedName == holder }
+    }
+
+    /** The innermost struct holding the byte [at] bytes into [struct], with the offset into it. */
+    private fun innermost(struct: Structure, at: Int): Pair<Structure, Int> {
+        val part = struct.getComponentContaining(at)
+        val inner = part?.dataType as? Structure ?: return struct to at
+        return innermost(inner, at - part.offset)
+    }
+
+    private fun fieldType(struct: Structure, at: Int) =
+        innermost(struct, at).let { (inner, offset) -> inner.getComponentContaining(offset).dataType.name }
+
+    @Test
+    fun `typing a class's fields points a field at the class called through it, and a second run changes nothing`() {
+        val holder = buildFieldUser()
+        val struct = structOf(holder.qualifiedName)
+        val typed = program.runTransaction("type") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY) }
+        typed.map { "+0x${it.offset.toString(16)} ${it.new.name}" } mustBe
+            listOf("+0x10 ${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080 *", "+0x14 undefined4 *")
+        fieldType(struct, 0x10) mustBe "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080 *"
+        program.runTransaction("again") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY) } mustBe
+            emptyList()
+    }
+
+    @Test
+    fun `typing a class's fields keeps a field typed by hand`() {
+        val holder = buildFieldUser()
+        val struct = structOf(holder.qualifiedName)
+        val (own, at) = innermost(struct, 0x14)
+        program.runTransaction("by hand") { own.replaceAtOffset(at, IntegerDataType.dataType, 4, null, null) }
+        val typed = program.runTransaction("type") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY) }
+        typed.map { it.offset } mustBe listOf(0x10)
+        fieldType(struct, 0x14) mustBe "int"
     }
 
     @Test

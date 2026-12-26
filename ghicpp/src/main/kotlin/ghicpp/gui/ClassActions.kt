@@ -7,6 +7,7 @@ import docking.action.ToggleDockingAction
 import docking.action.ToolBarData
 import docking.widgets.dialogs.InputDialog
 import generic.theme.GIcon
+import ghicpp.dissect.FieldTyped
 import ghicpp.hierarchy.*
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghidra.app.cmd.label.SetLabelPrimaryCmd
@@ -113,27 +114,35 @@ private fun ClassTree.addClassActions() {
         },
     )
 
-    addLocalAction(
-        object : DockingAction("Update Class Field Types", owner) {
-            override fun actionPerformed(context: ActionContext?) {
-                selectedClass?.let { updateFieldTypes(listOf(it to null)) }
-            }
-        }.apply {
-            popupMenuData = MenuData(arrayOf("Update Field Types..."), PROCESS_ICON, "2")
-            popupWhen { selectedClass?.let { it.structId != null && it.origin != Origin.LIBRARY } == true }
-        },
-    )
+    for (derived in listOf(false, true)) {
+        addLocalAction(
+            object : DockingAction(if (derived) "Type Class and Derived Fields" else "Type Class Fields", owner) {
+                override fun actionPerformed(context: ActionContext?) = typeFields(typable(derived).map { it to null })
+            }.apply {
+                val label = if (derived) "Type Fields with Derived Classes..." else "Type Fields..."
+                popupMenuData = MenuData(arrayOf(label), PROCESS_ICON, "2")
+                popupWhen { if (derived) typable(true).size > typable(false).size else typable(false).isNotEmpty() }
+            },
+        )
+    }
+}
+
+/** The selected classes that have a struct to type, and with [derived] every class deriving from one of them. */
+private fun ClassTree.typable(derived: Boolean): List<ClassView> {
+    val picked = selectedClasses
+    val all = if (derived) picked + picked.flatMap { shown?.descendantsOf(it).orEmpty() } else picked
+    return all.distinctBy { it.id }.filter { it.structId != null && it.origin != Origin.LIBRARY }
 }
 
 /** The popup actions on the selected members: their field types, the function overridden, their attributes. */
 private fun ClassTree.addMemberActions() {
     addLocalAction(
-        object : DockingAction("Update Field Types from Method", owner) {
+        object : DockingAction("Type Fields from Methods", owner) {
             override fun actionPerformed(context: ActionContext?) {
-                updateFieldTypes(selectedMethods().groupBy({ it.second }, { it.first }).toList())
+                typeFields(selectedMethods().groupBy({ it.second }, { it.first }).toList())
             }
         }.apply {
-            popupMenuData = MenuData(arrayOf("Update Field Types..."), PROCESS_ICON)
+            popupMenuData = MenuData(arrayOf("Type Fields..."), PROCESS_ICON)
             popupWhen {
                 selectedMethods().let { sel -> sel.isNotEmpty() && sel.all { (_, cls) -> cls.structId != null } }
             }
@@ -284,19 +293,24 @@ private fun memberSymbols(context: ActionContext): List<Symbol> =
         .orEmpty()
 
 /**
- * Retypes each class's fields off the methods paired with it, or off all its own when null, decompiling
- * them in a task that can be cancelled: what it retyped before then stays.
+ * Types the fields of each class of [targets] from the methods paired with it, or from all of its own when they
+ * are null ([typeFields]), in a task that can be cancelled. A dialog then lists the fields it typed, and the log
+ * lists them all.
  */
-private fun ClassTree.updateFieldTypes(targets: List<Pair<ClassView, List<Function>?>>) {
+private fun ClassTree.typeFields(targets: List<Pair<ClassView, List<Function>?>>) {
     val p = program ?: return
-    TaskLauncher.launchModal("Update Field Types") { monitor ->
-        p.runTransaction("Update field types") {
-            for ((cls, methods) in targets) {
-                if (!monitor.isCancelled) p.updateFieldTypes(cls, methods, monitor)
-            }
-        }
+    var typed = emptyList<FieldTyped>()
+    TaskLauncher.launchModal("Type Fields") { monitor ->
+        typed = p.runTransaction("Type fields") { p.typeFields(targets, monitor) }
     }
+    typed.forEach { Msg.info(this, "Typed $it") }
+    val more = typed.size - MAX_LISTED
+    val listed = typed.take(MAX_LISTED).joinToString("\n") + if (more > 0) "\nand $more more, in the log" else ""
+    Msg.showInfo(this, component, "Type Fields", if (typed.isEmpty()) "No field changed." else "Typed:\n$listed")
 }
+
+/** How many typed fields the dialog lists at most. */
+private const val MAX_LISTED = 40
 
 /** The selected members' functions with their classes, when they are all functions; empty otherwise. */
 private fun ClassTree.selectedMethods(): List<Pair<Function, ClassView>> {

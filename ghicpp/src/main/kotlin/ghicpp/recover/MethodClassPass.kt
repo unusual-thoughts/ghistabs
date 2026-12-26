@@ -9,12 +9,14 @@ import ghicpp.MemberAttrs.Companion.recordGuessed
 import ghicpp.dissect.CalledObject
 import ghicpp.dissect.CalledObject.Member
 import ghicpp.dissect.CalledObject.Returned
+import ghicpp.dissect.FieldTyped
 import ghicpp.dissect.ObjectCall
 import ghicpp.dissect.ThisFunctionDissector
+import ghicpp.dissect.isOpen
+import ghidra.program.model.data.DataType
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.data.Structure
-import ghidra.program.model.data.Undefined
 import ghidra.program.model.listing.BookmarkType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
@@ -204,7 +206,7 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
             val callers = evidence.filter { f -> f.callees().any { it in candidates || it in methods } }
             val read = dissector.readCalls(callers, monitor, "Decompiling $what")
             read.objectCalls.forEach { (f, calls) -> reads[f] = calls to read.returnedStores[f].orEmpty() }
-            val fields = typeMembers(reads, methods, ctors)
+            val fields = typeMembers(reads, methods, ctors).size
             val calls = reads.flatMap { (f, r) -> thisCalls(f, r.first, ctors, methods[f]) }
                 .filter { it.callee in candidates }
             val guesses = MethodClassGuesser(bases, known).guess(calls)
@@ -224,14 +226,32 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
     }
 
     /**
+     * Types the pointer fields that the functions of [evidence] use, with the rules [run] uses, and returns the
+     * fields it typed. It moves no method. Every function in a recorded class counts as a method of that class. A
+     * function of [evidence] in no recorded class is left out.
+     */
+    fun typeFields(evidence: Collection<Function>, monitor: TaskMonitor): List<FieldTyped> {
+        val byId = bases.keys.associateBy { it.id }
+        val methods = program.functionManager.getFunctions(true)
+            .mapNotNull { f -> byId[f.parentNamespace.id]?.let { f to it } }.toMap()
+        val ctors = methods.filter { (f, cls) ->
+            program.memberAttrs(f.entryPoint)?.structor == StructorRole.CONSTRUCTOR || f.name == cls.name
+        }
+        val read = ThisFunctionDissector(program, emptyList(), this)
+            .readCalls(evidence.filter { it in methods }, monitor, "Decompiling the classes' methods")
+        val reads = read.objectCalls.mapValues { (f, calls) -> calls to read.returnedStores[f].orEmpty() }
+        return typeMembers(reads, methods, ctors)
+    }
+
+    /**
      * Types the pointer fields of [methods]' classes that their [reads] show pointing to an object of a class
-     * ([MethodClassGuesser.memberClass]), where the field is still undefined: how many it typed.
+     * ([MethodClassGuesser.memberClass]), where the field is still undefined, and returns the fields it typed.
      */
     private fun typeMembers(
         reads: Map<Function, Pair<List<ObjectCall>, Map<Long, List<Returned>>>>,
         methods: Map<Function, GhidraClass>,
         ctors: Map<Function, GhidraClass>,
-    ): Int {
+    ): List<FieldTyped> {
         val uses = reads.flatMap { (f, read) ->
             val own = methods[f] ?: return@flatMap emptyList()
             val (calls, stores) = read
@@ -248,34 +268,28 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
             }
         }.groupBy({ it.first }, { it.second })
         val guesser = MethodClassGuesser(bases)
-        return uses.count { (field, used) ->
+        return uses.mapNotNull { (field, used) ->
             val (own, at) = field
-            guesser.memberClass(used)?.let { typeMember(own, at, it, used.size) } == true
+            guesser.memberClass(used)?.let { typeMember(own, at, it, used.size) }
         }
     }
 
     /**
      * Types the field [at] bytes into [own]'s struct, inside its bases and `<Class>_data` structs, as a pointer to
-     * [cls]'s struct, where its bytes are undefined. True when it changed the field.
+     * [cls]'s struct, where its bytes are undefined ([isOpen]). Returns the field when it changed it.
      */
-    private fun typeMember(own: GhidraClass, at: Long, cls: GhidraClass, uses: Int): Boolean {
-        val target = program.classStruct(cls) ?: return false
-        val (struct, offset) = innermost(own, at) ?: return false
-        val ptr = program.defaultPointerSize
-        if (offset < 0 || offset + ptr > struct.length) return false
-        val parts = struct.componentsOverlapping(offset, ptr)
-        if (parts.any { it.offset < offset || !Undefined.isUndefined(it.dataType) }) return false
-        val name = parts.firstOrNull { it.offset == offset }?.fieldName ?: "field_0x${at.toString(16)}"
+    private fun typeMember(own: GhidraClass, at: Long, cls: GhidraClass, uses: Int): FieldTyped? {
+        val target = PointerDataType(program.classStruct(cls) ?: return null, program.dataTypeManager)
+        val (struct, offset) = innermost(own, at) ?: return null
+        if (offset < 0 || offset + target.length > struct.length || !struct.isOpen(offset, target)) return null
+        val old = struct.getComponentAt(offset)
+        val name = old?.fieldName ?: "field_0x${at.toString(16)}"
         return runCatching {
-            struct.replaceAtOffset(
-                offset,
-                PointerDataType(target, program.dataTypeManager),
-                ptr,
-                name,
-                "points to a ${cls.name}, as $uses use(s) show",
-            )
+            val was = old?.dataType?.takeUnless { it == DataType.DEFAULT }
+            struct.replaceAtOffset(offset, target, target.length, name, "points to a ${cls.name}, as $uses use(s) show")
             debug("member-pointer-typed", "${own.qualifiedName}+0x${at.toString(16)} -> ${cls.qualifiedName} *")
-        }.isSuccess
+            FieldTyped(program.classStruct(own)?.name ?: own.name, at.toInt(), was, target)
+        }.getOrNull()
     }
 
     /**
