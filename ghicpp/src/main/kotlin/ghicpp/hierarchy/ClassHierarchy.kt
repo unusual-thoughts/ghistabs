@@ -139,6 +139,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val introducedBy: List<String>? = null,
         /** Where [slot]'s pointer is, in its table ([VirtualSlots.pfn]). */
         val entry: Address? = null,
+        /** For a VTT, its words and sub-VTTs. */
+        val vtt: List<VttPart> = emptyList(),
     ) {
         val label: String get() = (if (isOverloaded && parameters != null) name + parameters else name) +
             (variants.map { it.label } + listOfNotNull(msvcStructor?.label))
@@ -455,6 +457,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
         val construction by lazy { program.constructionNamespaces() }
 
+        val vtts by lazy { program.vttReader() }
+
         // A program with MSVC RTTI, whose class pass names its structors `Foo`, `~Foo` and the deleting ones.
         val isMsvc by lazy { typeDescriptorByClass.isNotEmpty() }
 
@@ -499,6 +503,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                             symbolId = sym.id,
                             library = sym.library,
                             aliases = aliases[sym.address].orEmpty().takeIf { kind == MemberKind.LABEL }.orEmpty(),
+                            vtt = if (kind == MemberKind.VTT) vtts.partsAt(sym.address, program) else emptyList(),
                         )
                     }
 

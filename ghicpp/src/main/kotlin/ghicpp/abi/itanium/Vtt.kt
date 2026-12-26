@@ -1,16 +1,24 @@
 package ghicpp.abi.itanium
 
-import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.leafName
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Program
+import ghidra.program.model.symbol.Symbol
 import ghidrakt.*
 
 /**
  * A VTT word at [address]: a [comment] saying which vtable it points into, and for a sub-VTT's first, that
- * construction vtable's `_ZTC` name and its primary record's `offset_to_top` word.
+ * construction vtable's `_ZTC` name and its primary record's `offset_to_top` word. [within] names the sub-VTTs
+ * holding it, outermost first (`sub-VTT for Left`), and [role] what it is there: `vtable`, `construction vtable`
+ * or `vptr for Base`.
  */
-internal data class VttWord(val address: Address, val comment: String, val construction: Pair<String, Address>?)
+internal data class VttWord(
+    val address: Address,
+    val comment: String,
+    val construction: Pair<String, Address>?,
+    val within: List<String> = emptyList(),
+    val role: String = comment,
+)
 
 /** A class's VTT, as its typeinfo lays it out. */
 internal data class Vtt(val address: Address, val words: List<VttWord>) {
@@ -59,8 +67,16 @@ internal class VttReader(
             generateSequence(this) { it.parent }.takeWhile { it !== from }.any { it.isVirtual }
     }
 
-    /** A VTT word: [subobject]'s address point in [owner]'s group, the first of [owner]'s sub-VTT if [head]. */
-    private data class Entry(val owner: Subobject, val subobject: Subobject, val head: Boolean)
+    /**
+     * A VTT word: [subobject]'s address point in [owner]'s group, the first of [owner]'s sub-VTT if [head], in
+     * the sub-VTTs of [within], outermost first.
+     */
+    private data class Entry(
+        val owner: Subobject,
+        val subobject: Subobject,
+        val head: Boolean,
+        val within: List<Subobject>,
+    )
 
     /** [typeinfo]'s class and its bases, each virtual base once; null if a typeinfo on the way can't be read. */
     private fun hierarchy(typeinfo: Address): Subobject? {
@@ -94,26 +110,31 @@ internal class VttReader(
         }
     }
 
-    private fun MutableList<Entry>.addVtt(sub: Subobject, top: Boolean) {
+    private fun MutableList<Entry>.addVtt(sub: Subobject, top: Boolean, within: List<Subobject> = emptyList()) {
         if (!sub.hasVirtualBases) return
-        add(Entry(sub, sub, head = true))
-        sub.bases.filterNot { it.isVirtual }.forEach { addVtt(it, top = false) }
+        add(Entry(sub, sub, head = true, within))
+        sub.bases.filterNot { it.isVirtual }.forEach { addVtt(it, top = false, within + it) }
         fun wanted(x: Subobject) = x.isDynamic && (x === sub || x.hasVirtualBases || x.reachedVirtually(sub))
         preorder(sub, ::wanted).filter { it !== sub && wanted(it) && !it.isNonVirtualPrimary }
-            .forEach { add(Entry(sub, it, head = false)) }
-        if (top) preorder(sub).filter { it.isVirtual }.forEach { addVtt(it, top = false) }
+            .forEach { add(Entry(sub, it, head = false, within)) }
+        if (top) preorder(sub).filter { it.isVirtual }.forEach { addVtt(it, top = false, within + it) }
     }
 
-    /** What [entry] points into, as `vtable for X-in-D` or `construction vtable for B-in-D`. */
+    /** What [entry] is in its sub-VTT, or in the VTT. */
+    private fun role(entry: Entry, root: Subobject) = when {
+        entry.head && entry.owner === root -> "vtable"
+        entry.head -> "construction vtable"
+        else -> "vptr for ${entry.subobject.shown}"
+    }
+
+    /** What [entry] points into: `construction vtable for B in D, for its X subobject`, as a plate says it. */
     private fun comment(entry: Entry, root: Subobject): String {
-        val inRoot = "$CONSTRUCTION_INFIX${root.shown}"
-        val owner = if (entry.owner === root) "${root.shown}" else "${entry.owner.shown}$inRoot"
-        return when {
-            entry.head && entry.owner === root -> "vtable for $owner"
-            entry.head -> "construction vtable for $owner"
-            entry.owner === root -> "vtable for ${entry.subobject.shown}$CONSTRUCTION_INFIX$owner"
-            else -> "vtable for ${entry.subobject.shown}$CONSTRUCTION_INFIX$owner, in its construction vtable"
+        val table = if (entry.owner === root) {
+            "vtable for ${root.shown}"
+        } else {
+            "construction vtable for ${entry.owner.shown} in ${root.shown}"
         }
+        return if (entry.head) table else "$table, for its ${entry.subobject.shown} subobject"
     }
 
     /** The VTT at [at], or null if it isn't the one the typeinfo of the class its first word names describes. */
@@ -137,10 +158,22 @@ internal class VttReader(
             } else {
                 null
             }
-            VttWord(at.add(i * ptr), comment(entry, root), construction)
+            val within = entry.within.map { "sub-VTT for ${it.shown}" }
+            VttWord(at.add(i * ptr), comment(entry, root), construction, within, role(entry, root))
         }
         return Vtt(at, words)
     }
+}
+
+/**
+ * A reader for the VTTs of [symbols]' classes, off their `_ZTI` labels, and the typeinfos their vtables and
+ * construction vtables point at.
+ */
+internal fun Program.vttReader(symbols: List<Symbol> = symbolTable.symbolIterator.toList()): VttReader {
+    val names = symbols.mapNotNull { sym -> typeinfoTypeOf(sym.name)?.let { sym.address to it } }.toMap()
+    val dynamic = symbols.filter { Itanium.looksLikeVtable(it.name) || looksLikeZtc(it.name) }
+        .mapNotNullTo(HashSet()) { Itanium.recordAt(this, it.address).rttiOf(this) }
+    return VttReader(this, TypeinfoReader(this), names, dynamic)
 }
 
 /** `S_`, `S0_`, `S1_`…: a back-reference to an earlier component of the same mangled name. */
