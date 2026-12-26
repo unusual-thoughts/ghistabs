@@ -4,7 +4,6 @@ import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.abi.SlotTable
 import ghicpp.abi.slotTables
 import ghicpp.classStruct
-import ghicpp.dissect.FieldTyped
 import ghicpp.dissect.ThisFunctionDissector
 import ghicpp.dissect.fillData
 import ghicpp.dissect.mergedStores
@@ -28,26 +27,26 @@ class MethodFieldPass(private val program: Program, sink: DiagnosticSink) : Diag
     fun run(monitor: TaskMonitor): Int {
         val symbols = program.symbolTable
         val classes = program.readClassRecord().orEmpty().keys.mapNotNull { symbols.getSymbol(it)?.asClass() }
-        return typeFields(classes.associateWith { program.methodsOf(it) - it.adjustedThis() }, monitor).size
+        return typeFields(classes.associateWith { program.methodsOf(it) - it.adjustedThis() }, monitor)
     }
 
     /**
      * Types the fields of each class in [methods] from what the functions paired with it load and store through
-     * `this`, and returns the fields it typed. With [keepTyped], only fields that are still undefined change
-     * ([ghicpp.dissect.isOpen]).
+     * `this`, and returns how many fields it typed, each logged as `field-typed`. With [keepTyped], only fields that
+     * are still undefined change ([ghicpp.dissect.isOpen]).
      */
     fun typeFields(
         methods: Map<GhidraClass, Collection<Function>>,
         monitor: TaskMonitor,
         keepTyped: Boolean = false,
-    ): List<FieldTyped> {
+    ): Int {
         val fields = ThisFunctionDissector(program, emptyList(), this)
             .thisFields(methods.values.flatten().toSet(), monitor)
-        return methods.entries.flatMap { (ns, fs) ->
-            val struct = program.classStruct(ns) ?: return@flatMap emptyList()
-            runCatching { struct.fillData(fs.mapNotNull(fields::get).mergedStores(), keepTyped) }.onFailure {
+        return methods.entries.sumOf { (ns, fs) ->
+            val struct = program.classStruct(ns) ?: return@sumOf 0
+            runCatching { struct.fillData(fs.mapNotNull(fields::get).mergedStores(), keepTyped, this) }.onFailure {
                 warn("class-fields-untyped", "${ns.getName(true)}: $it")
-            }.getOrDefault(emptyList())
+            }.getOrDefault(0)
         }
     }
 

@@ -57,7 +57,7 @@ class MethodClassAnalyzer :
         val options = program.analyzerOptions(NAME)
         val result = MethodClassPass(program, sink, options[TRUST_GUESSES]).run(monitor)
         if (result.moved > 0) report("$result")
-        val params = if (options[TYPE_PARAMETERS]) ParameterTypePass(program, sink).run(monitor).size else 0
+        val params = if (options[TYPE_PARAMETERS]) ParameterTypePass(program, sink).run(monitor) else 0
         if (params > 0) report("$params parameter(s) typed from the objects their callers pass")
         val typed = if (options[TYPE_FIELDS]) MethodFieldPass(program, sink).run(monitor) else 0
         if (typed > 0) report("$typed field(s) typed from their classes' methods")

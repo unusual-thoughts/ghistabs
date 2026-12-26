@@ -118,8 +118,6 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
     private fun structOf(name: String): Structure = program.classStruct(classNamed(name))!!
 
-    private fun viewOf(name: String) = ClassHierarchy.of(program).classes.single { it.qualifiedName == name }
-
     @Test
     fun `a member a constructor builds at an offset gets a class laid there`() {
         build()
@@ -280,11 +278,13 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         // mov eax, [ecx+0x14]; mov dword ptr [eax], 0; mov ecx, [ecx+0x10]; call MEMBER_METHOD; ret
         build(extra = listOf(Extra(OTHER, "8b 41 14 c7 00 00 00 00 00 8b 49 10 e8 4f ff ff ff c3", fastcall = false)))
         recover() mustBe 1
+        val holder = "${GenericVftableFinder.SEEDED_CLASS_PREFIX}00402010"
         program.runTransaction("place") {
             MethodClassPass(program, DummySink).run(TaskMonitor.DUMMY).moved mustBe 1
-            program.functionManager.getFunctionAt(addr(OTHER)).parentNamespace = classNamed(HOLDER)
+            program.functionManager.getFunctionAt(addr(OTHER)).parentNamespace =
+                program.symbolTable.getClassSymbol(holder, program.globalNamespace).`object` as GhidraClass
         }
-        return viewOf(HOLDER)
+        return ClassHierarchy.of(program).classes.single { it.qualifiedName == holder }
     }
 
     /** The innermost struct holding the byte [at] bytes into [struct], with the offset into it. */
@@ -301,12 +301,15 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     fun `typing a class's fields points a field at the class called through it, and a second run changes nothing`() {
         val holder = buildFieldUser()
         val struct = structOf(holder.qualifiedName)
-        val typed = program.runTransaction("type") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY) }
-        typed.fields.map { "+0x${it.offset.toString(16)} ${it.new.name}" } mustBe
-            listOf("+0x10 $MEMBER *", "+0x14 undefined4 *")
-        fieldType(struct, 0x10) mustBe "$MEMBER *"
-        program.runTransaction("again") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY) }.lines mustBe
-            emptyList()
+        val sink = CapturingSink()
+        program.runTransaction("type") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY, sink) } mustBe 2
+        val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
+        sink.lines.filter { it.tag.endsWith("-typed") }.map { it.msg } mustBe listOf(
+            "${holder.qualifiedName}+0x10 -> $member *",
+            "${holder.qualifiedName}+0x14: undefined -> undefined4 *",
+        )
+        fieldType(struct, 0x10) mustBe "$member *"
+        program.runTransaction("again") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY, sink) } mustBe 0
     }
 
     @Test
@@ -315,8 +318,10 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val struct = structOf(holder.qualifiedName)
         val (own, at) = innermost(struct, 0x14)
         program.runTransaction("by hand") { own.replaceAtOffset(at, IntegerDataType.dataType, 4, null, null) }
-        val typed = program.runTransaction("type") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY) }
-        typed.fields.map { it.offset } mustBe listOf(0x10)
+        program.runTransaction("type") {
+            program.typeFields(listOf(holder to null), TaskMonitor.DUMMY, DummySink)
+        } mustBe
+            1
         fieldType(struct, 0x14) mustBe "int"
     }
 
@@ -331,18 +336,21 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             ),
         )
         recover() mustBe 1
+        val holder = "${GenericVftableFinder.SEEDED_CLASS_PREFIX}00402010"
+        val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
         program.runTransaction("place") {
             val attach = program.functionManager.getFunctionAt(addr(OTHER))
-            attach.parentNamespace = classNamed(MEMBER)
+            attach.parentNamespace = classNamed(member)
             val owner = ParameterImpl("owner", Undefined4DataType.dataType, program)
             attach.replaceParameters(DYNAMIC_STORAGE_FORMAL_PARAMS, true, SourceType.ANALYSIS, owner)
-            program.functionManager.getFunctionAt(addr(STACK_CALLER)).parentNamespace = classNamed(HOLDER)
+            program.functionManager.getFunctionAt(addr(STACK_CALLER)).parentNamespace = classNamed(holder)
         }
-        val typed = program.runTransaction("type") {
-            program.typeFields(listOf(viewOf(MEMBER) to null), TaskMonitor.DUMMY)
-        }
-        typed.parameters.map { "${it.index} ${it.new.name}" } mustBe listOf("1 $HOLDER *")
-        typed.fields.map { "+0x${it.offset.toString(16)} ${it.new.name}" } mustBe listOf("+0x4 $HOLDER *")
+        val view = ClassHierarchy.of(program).classes.single { it.qualifiedName == member }
+        val sink = CapturingSink()
+        program.runTransaction("type") { program.typeFields(listOf(view to null), TaskMonitor.DUMMY, sink) } mustBe 2
+        sink.lines.filter { it.tag.endsWith("-typed") }.map { it.tag } mustBe listOf("parameter-typed", "field-typed")
+        program.functionManager.getFunctionAt(addr(OTHER)).getParameter(1).dataType.name mustBe "$holder *"
+        structOf(member).getComponentAt(4).dataType.name mustBe "$holder *"
     }
 
     @Test
@@ -555,7 +563,5 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         const val BASE_DTOR = "0x4011e0"
         const val STACK_CALLER = "0x401180"
         const val TABLE = "0x402010"
-        const val HOLDER = "${GenericVftableFinder.SEEDED_CLASS_PREFIX}00402010"
-        const val MEMBER = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
     }
 }

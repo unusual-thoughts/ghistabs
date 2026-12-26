@@ -4,12 +4,10 @@ import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassEdit
 import ghicpp.MemberAttrs.Companion.memberAttrs
-import ghicpp.dissect.FieldTyped
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghicpp.recover.MethodClassPass
 import ghicpp.recover.MethodFieldPass
 import ghicpp.recover.ParameterTypePass
-import ghicpp.recover.ParameterTyped
 import ghidra.program.model.data.Category
 import ghidra.program.model.data.DataTypeComponent
 import ghidra.program.model.data.Structure
@@ -23,6 +21,7 @@ import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.SymbolType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
 
 sealed interface Drop {
@@ -246,29 +245,30 @@ internal fun Program.methodsOf(ns: GhidraClass): List<Function> = ns.children
 internal fun Program.functionOf(m: Member): Function? = m.takeIf { it.kind == MemberKind.FUNCTION }
     ?.let { functionManager.getFunctionAt(it.address) }
 
-/** What [typeFields] typed: the [parameters], then the [fields]. */
-data class Typed(val parameters: List<ParameterTyped>, val fields: List<FieldTyped>) {
-    val lines get() = parameters.map { it.toString() } + fields.map { it.toString() }
-}
-
 /**
  * Types the fields of each class in [targets] from the methods paired with it, or from all of its own methods when
- * those are null. A field that holds a known class's object becomes a pointer to that class
- * ([MethodClassPass.typeFields]). The methods' parameters then take the classes of the objects their callers pass
- * ([ParameterTypePass]). Last, the loads and stores through `this` type the class's own fields
- * ([MethodFieldPass.typeFields]), so a field a typed parameter is stored in takes its type. Only fields still
- * undefined and parameters still open change, so a type set by hand stays.
+ * those are null, and returns how many it typed. [sink] gets each one, as `member-pointer-typed` or `field-typed`,
+ * and the warnings. A field that holds a known class's object becomes a pointer to
+ * that class ([MethodClassPass.typeFields]). The methods' parameters then take the classes of the objects their
+ * callers pass ([ParameterTypePass]), each logged as `parameter-typed` and counted too. Last, the loads and stores
+ * through `this` type the class's own fields ([MethodFieldPass.typeFields]), so a field a typed parameter is
+ * stored in takes its type. Only fields still undefined and parameters still open change, so a type set by hand
+ * stays.
  */
-internal fun Program.typeFields(targets: List<Pair<ClassView, List<Function>?>>, monitor: TaskMonitor): Typed {
-    val fill = MethodFieldPass(this, DummySink)
+internal fun Program.typeFields(
+    targets: List<Pair<ClassView, List<Function>?>>,
+    monitor: TaskMonitor,
+    sink: DiagnosticSink,
+): Int {
+    val fill = MethodFieldPass(this, sink)
     val methods = targets.mapNotNull { (cls, fs) ->
         resolve(cls)?.let { ns -> ns to (fs ?: with(fill) { methodsOf(ns) - ns.adjustedThis() }) }
     }.toMap()
     val evidence = methods.values.flatten().toSet()
-    val pointers = MethodClassPass(this, DummySink).typeFields(evidence, monitor)
     val callers = evidence.flatMap { it.getCallingFunctions(monitor) }
-    val params = ParameterTypePass(this, DummySink).run(callers, monitor, callees = evidence)
-    return Typed(params, pointers + fill.typeFields(methods, monitor, keepTyped = true))
+    return MethodClassPass(this, sink).typeFields(evidence, monitor) +
+        ParameterTypePass(this, sink).run(callers, monitor, callees = evidence) +
+        fill.typeFields(methods, monitor, keepTyped = true)
 }
 
 /**

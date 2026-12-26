@@ -17,6 +17,7 @@ import ghidra.app.plugin.core.symboltree.actions.PinSymbolAction
 import ghidra.app.services.CodeViewerService
 import ghidra.app.services.DataTypeManagerService
 import ghidra.app.util.AddEditDialog
+import ghidra.program.model.address.Address
 import ghidra.program.model.data.DataTypeConflictHandler
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.VariableUtilities
@@ -27,6 +28,9 @@ import ghidra.util.HTMLUtilities
 import ghidra.util.Msg
 import ghidra.util.task.TaskLauncher
 import ghidrakt.*
+import ghidrakt.diagnose.DiagnosticSink
+import ghidrakt.diagnose.Level
+import ghidrakt.diagnose.diagnosticText
 import resources.Icons
 
 private val STRUCT_ICON = GIcon("icon.plugin.datatypes.structure")
@@ -293,23 +297,52 @@ private fun memberSymbols(context: ActionContext): List<Symbol> =
 
 /**
  * Types the fields of each class of [targets] from the methods paired with it, or from all of its own when they
- * are null, and those methods' parameters ([typeFields]), in a task that can be cancelled. A dialog then lists what
- * it typed, and the log lists it all.
+ * are null, and those methods' parameters ([typeFields]), in a task that can be cancelled. A dialog then lists
+ * what it typed and the warnings, and the log lists them all.
  */
 private fun ClassTree.typeFields(targets: List<Pair<ClassView, List<Function>?>>) {
     val p = program ?: return
-    var typed = emptyList<String>()
+    val log = TypingLog()
     TaskLauncher.launchModal("Type Fields") { monitor ->
-        typed = p.runTransaction("Type fields") { p.typeFields(targets, monitor) }.lines
+        p.runTransaction("Type fields") { p.typeFields(targets, monitor, log) }
     }
-    typed.forEach { Msg.info(this, "Typed $it") }
-    val more = typed.size - MAX_LISTED
-    val listed = typed.take(MAX_LISTED).joinToString("\n") + if (more > 0) "\nand $more more, in the log" else ""
-    Msg.showInfo(this, component, "Type Fields", if (typed.isEmpty()) "Nothing changed." else "Typed:\n$listed")
+    (log.typed + log.warnings).forEach { Msg.info(this, it) }
+    val sections = listOf("Typed" to log.typed, "Not typed" to log.warnings).filter { it.second.isNotEmpty() }
+    val text = sections.joinToString("\n\n") { (title, lines) -> "$title:\n" + lines.listed() }
+    Msg.showInfo(this, component, "Type Fields", text.ifEmpty { "Nothing changed." })
 }
 
-/** How many typed fields and parameters the dialog lists at most. */
+/** The first [MAX_LISTED] of these, one per line, and how many more the log holds. */
+private fun List<String>.listed() =
+    take(MAX_LISTED).joinToString("\n") + if (size > MAX_LISTED) "\nand ${size - MAX_LISTED} more, in the log" else ""
+
+/** How many lines a section of the dialog lists at most. */
 private const val MAX_LISTED = 40
+
+/** The fields and parameters a typing run logs as typed, and its warnings. */
+private class TypingLog : DiagnosticSink {
+    val typed = mutableListOf<String>()
+    val warnings = mutableListOf<String>()
+
+    override fun log(
+        category: String,
+        message: String?,
+        level: Level,
+        address: Address?,
+        degrades: String?,
+        count: Long,
+    ) {
+        val text = diagnosticText(degrades, message) ?: return
+        when {
+            category in TYPED -> typed += text
+            level >= Level.WARN -> warnings += "[$category] $text" + address?.let { " at $it" }.orEmpty()
+        }
+    }
+
+    private companion object {
+        val TYPED = setOf("member-pointer-typed", "parameter-typed", "field-typed")
+    }
+}
 
 /** The selected members' functions with their classes, when they are all functions; empty otherwise. */
 private fun ClassTree.selectedMethods(): List<Pair<Function, ClassView>> {

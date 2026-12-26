@@ -21,11 +21,6 @@ import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
 
-/** The parameter [index] of [function], typed [new] where it was [old]. */
-data class ParameterTyped(val function: Function, val index: Int, val old: DataType, val new: DataType) {
-    override fun toString() = "${function.getName(true)} parameter $index: ${old.displayName} -> ${new.displayName}"
-}
-
 /**
  * Types the parameters of functions from the class objects their callers pass. An argument is a class object when
  * the decompiler types it as a pointer to the struct of a class [addressBases] holds. That is the caller's own
@@ -44,9 +39,9 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
 
     /**
      * Types parameters from the calls that the recorded classes' methods, their constructors' callers and the
-     * functions taking a class object make, and returns the parameters it typed.
+     * functions taking a class object make, and returns how many it typed, each logged as `parameter-typed`.
      */
-    fun run(monitor: TaskMonitor): List<ParameterTyped> {
+    fun run(monitor: TaskMonitor): Int {
         val ids = bases.keys.mapTo(mutableSetOf()) { it.id }
         val functions = program.functionManager.getFunctions(true).filterNot { it.isThunk || it.isExternal }
         val methods = functions.filter { it.parentNamespace.id in ids }
@@ -57,20 +52,16 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
 
     /**
      * Types the parameters of [callees], or of any function when null, from the arguments [callers] pass, and
-     * returns the parameters it typed. A function whose parameter a round typed passes it on in the next round.
+     * returns how many it typed. A function whose parameter a round typed passes it on in the next round.
      */
-    fun run(
-        callers: Collection<Function>,
-        monitor: TaskMonitor,
-        callees: Set<Function>? = null,
-        round: Int = 1,
-    ): List<ParameterTyped> {
+    fun run(callers: Collection<Function>, monitor: TaskMonitor, callees: Set<Function>? = null, round: Int = 1): Int {
         val typed = typeFrom(callers.toSet(), callees, monitor)
-        if (typed.isEmpty() || round == MAX_ROUNDS) return typed
-        return typed + run(typed.map { it.function }, monitor, callees, round + 1)
+        if (typed.isEmpty() || round == MAX_ROUNDS) return typed.size
+        return typed.size + run(typed.distinct(), monitor, callees, round + 1)
     }
 
-    private fun typeFrom(callers: Set<Function>, callees: Set<Function>?, monitor: TaskMonitor): List<ParameterTyped> {
+    /** The function of each parameter it typed from what [callers] pass. */
+    private fun typeFrom(callers: Set<Function>, callees: Set<Function>?, monitor: TaskMonitor): List<Function> {
         val sites = mutableListOf<Site>()
         program.decompileEach(callers, monitor, "Decompiling callers for the objects they pass") { _, high ->
             high.pcodeOps.asSequence().filter { it.opcode == PcodeOp.CALL }.flatMapTo(sites, ::sitesOf)
@@ -106,16 +97,16 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
         return chains.first().firstOrNull { c -> chains.all { c in it } }
     }
 
-    /** Types the parameter [index] of [f] as a pointer to [cls]'s struct, where it is open. */
-    private fun type(f: Function, index: Int, cls: GhidraClass): ParameterTyped? {
+    /** Types the parameter [index] of [f] as a pointer to [cls]'s struct, where it is open, and returns [f] if so. */
+    private fun type(f: Function, index: Int, cls: GhidraClass): Function? {
         val param = f.getParameter(index)?.takeUnless { it.isAutoParameter } ?: return null
         val target = PointerDataType(program.classStruct(cls) ?: return null, program.dataTypeManager)
         if (target.length != param.length || !param.isOpen()) return null
-        val old = param.dataType
+        val old = param.dataType.displayName
         return runCatching {
             param.setDataType(target, SourceType.ANALYSIS)
-            debug("parameter-typed", "${f.getName(true)} parameter $index -> ${cls.getName(true)} *", f.entryPoint)
-            ParameterTyped(f, index, old, target)
+            debug("parameter-typed", "${f.getName(true)} parameter $index: $old -> ${target.displayName}", f.entryPoint)
+            f
         }.onFailure { warn("parameter-untyped", "${f.getName(true)} parameter $index: $it", f.entryPoint) }.getOrNull()
     }
 
