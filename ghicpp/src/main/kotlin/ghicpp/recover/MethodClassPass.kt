@@ -115,6 +115,16 @@ class MethodClassGuesser(
 
 private const val MAX_DEPTH = 64
 
+/** Each class [ClassHierarchyRecords][readClassRecord] holds, by namespace id, with the base at its address. */
+fun Program.addressBases(): Map<Long, GhidraClass?> {
+    val records = readClassRecord().orEmpty()
+    val classes = records.keys.mapNotNull { id -> classWithId(id)?.let { id to it } }.toMap()
+    return classes.mapValues { (id, _) ->
+        val base = records.getValue(id).bases.firstOrNull { !it.isVirtual && (it.offset ?: 0L) == 0L }
+        base?.namespaceId?.let(classes::get)
+    }
+}
+
 /**
  * Whether [this]'s class is known, not guessed: its name came with the program or its debug info, or from a user,
  * and not from an analysis such as a class pass or `RecoverClassesFromRTTIScript`.
@@ -154,14 +164,7 @@ class MethodClassPass(
     private val thisStorage = program.thisStorage()
 
     /** Each recorded class by its namespace id, with its non-virtual base at offset 0, the one at its address. */
-    val bases by lazy {
-        val records = program.readClassRecord().orEmpty()
-        val classes = records.keys.mapNotNull { id -> program.classWithId(id)?.let { id to it } }.toMap()
-        classes.mapValues { (id, _) ->
-            val base = records.getValue(id).bases.firstOrNull { !it.isVirtual && (it.offset ?: 0L) == 0L }
-            base?.namespaceId?.let(classes::get)
-        }
-    }
+    val bases by lazy { program.addressBases() }
 
     /**
      * How many it moved, round by round. Only the evidence is decompiled: the recorded classes' methods and
