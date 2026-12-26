@@ -5,6 +5,9 @@ import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.dissect.ThisFunctionDissector
+import ghicpp.hierarchy.ClassHierarchy
+import ghicpp.hierarchy.ClassHierarchy.ClassView
+import ghicpp.hierarchy.typeFields
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressSet
@@ -12,6 +15,7 @@ import ghidra.program.model.data.*
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.listing.*
 import ghidra.program.model.listing.Function
+import ghidra.program.model.listing.Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS
 import ghidra.program.model.symbol.RefType
 import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
@@ -38,13 +42,15 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     /**
      * Builds the program, with [afterMember] the 8 bytes of the constructor after it builds the member, and, where
      * [chained], the member's method calling [HELPER] on its own `this`; [memberCtor] the member's constructor's 16
-     * bytes, and [extra] more functions.
+     * bytes, [memberMethod] its method's, and [extra] more functions.
      */
     private fun build(
         afterMember: String = CALL_MEMBER_METHOD,
         chained: Boolean = false,
         memberCtor: String = STORING_MEMBER_CTOR,
         extra: List<Extra> = emptyList(),
+        // mov eax, ecx; mov dword ptr [eax+4], 1; (mov ecx, eax; call HELPER;) ret
+        memberMethod: String = "8b c1 c7 40 04 01 00 00 00" + (if (chained) " 8b c8 e8 10 00 00 00" else "") + " c3",
     ) {
         builder = ProgramBuilder("member-objects", ProgramBuilder._X86)
         builder.setExecute(builder.createMemory(".text", "0x401000", 0x200), true)
@@ -61,11 +67,7 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         )
         builder.setBytes(MEMBER_CTOR, memberCtor)
         for (e in extra) builder.setBytes(e.at, e.bytes)
-        // mov eax, ecx; mov dword ptr [eax+4], 1; (mov ecx, eax; call HELPER;) ret
-        builder.setBytes(
-            MEMBER_METHOD,
-            "8b c1 c7 40 04 01 00 00 00" + (if (chained) " 8b c8 e8 10 00 00 00" else "") + " c3",
-        )
+        builder.setBytes(MEMBER_METHOD, memberMethod)
         // mov eax, ecx; mov dword ptr [eax], 2; ret
         if (chained) builder.setBytes(HELPER, "8b c1 c7 00 02 00 00 00 c3")
         builder.setBytes(VF1, "c3")
@@ -73,7 +75,7 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
         builder.disassemble(CTOR, 0x2b)
         builder.disassemble(MEMBER_CTOR, 0x10)
-        val methodLength = if (chained) 0x11 else 0x0a
+        val methodLength = memberMethod.split(" ").size
         builder.disassemble(MEMBER_METHOD, methodLength)
         if (chained) builder.disassemble(HELPER, 0x09)
         for (e in extra) builder.disassemble(e.at, e.length)
@@ -111,10 +113,10 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
     private fun addr(at: String): Address = builder.addr(at)
 
-    private fun structOf(name: String): Structure {
-        val ns = program.symbolTable.getClassSymbol(name, program.globalNamespace).`object` as GhidraClass
-        return program.classStruct(ns)!!
-    }
+    private fun classNamed(name: String) =
+        program.symbolTable.getClassSymbol(name, program.globalNamespace).`object` as GhidraClass
+
+    private fun structOf(name: String): Structure = program.classStruct(classNamed(name))!!
 
     @Test
     fun `a member a constructor builds at an offset gets a class laid there`() {
@@ -251,6 +253,104 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
         program.functionManager.getFunctionAt(addr(MEMBER_METHOD)).parentNamespace.name mustBe member
         program.functionManager.getFunctionAt(addr(HELPER)).parentNamespace.name mustBe member
+    }
+
+    @Test
+    fun `a field a placed method dereferences becomes a pointer`() {
+        // mov eax, [ecx+4]; mov eax, [eax]; ret; nop x4
+        build(memberMethod = "8b 41 04 8b 00 c3 90 90 90 90")
+        recover() mustBe 1
+        val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
+        structOf(member).getComponentAt(4).dataType.name mustBe "undefined4"
+        program.runTransaction("guess") {
+            MethodClassPass(program, DummySink).run(TaskMonitor.DUMMY).moved mustBe 1
+            MethodFieldPass(program, DummySink).run(TaskMonitor.DUMMY) mustBe 1
+        }
+        structOf(member).getComponentAt(4).dataType.name mustBe "undefined4 *"
+    }
+
+    /**
+     * Builds the program with a method of the holder that stores through its field at 0x14 and calls the member's
+     * method on its field at 0x10, recovers the classes and places the member's method. The holder's method is moved
+     * into the holder by hand.
+     */
+    private fun buildFieldUser(): ClassView {
+        // mov eax, [ecx+0x14]; mov dword ptr [eax], 0; mov ecx, [ecx+0x10]; call MEMBER_METHOD; ret
+        build(extra = listOf(Extra(OTHER, "8b 41 14 c7 00 00 00 00 00 8b 49 10 e8 4f ff ff ff c3", fastcall = false)))
+        recover() mustBe 1
+        val holder = "${GenericVftableFinder.SEEDED_CLASS_PREFIX}00402010"
+        program.runTransaction("place") {
+            MethodClassPass(program, DummySink).run(TaskMonitor.DUMMY).moved mustBe 1
+            program.functionManager.getFunctionAt(addr(OTHER)).parentNamespace =
+                program.symbolTable.getClassSymbol(holder, program.globalNamespace).`object` as GhidraClass
+        }
+        return ClassHierarchy.of(program).classes.single { it.qualifiedName == holder }
+    }
+
+    /** The innermost struct holding the byte [at] bytes into [struct], with the offset into it. */
+    private fun innermost(struct: Structure, at: Int): Pair<Structure, Int> {
+        val part = struct.getComponentContaining(at)
+        val inner = part?.dataType as? Structure ?: return struct to at
+        return innermost(inner, at - part.offset)
+    }
+
+    private fun fieldType(struct: Structure, at: Int) =
+        innermost(struct, at).let { (inner, offset) -> inner.getComponentContaining(offset).dataType.name }
+
+    @Test
+    fun `typing a class's fields points a field at the class called through it, and a second run changes nothing`() {
+        val holder = buildFieldUser()
+        val struct = structOf(holder.qualifiedName)
+        val sink = CapturingSink()
+        program.runTransaction("type") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY, sink) } mustBe 2
+        val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
+        sink.lines.filter { it.tag.endsWith("-typed") }.map { it.msg } mustBe listOf(
+            "${holder.qualifiedName}+0x10 -> $member *",
+            "${holder.qualifiedName}+0x14: undefined -> undefined4 *",
+        )
+        fieldType(struct, 0x10) mustBe "$member *"
+        program.runTransaction("again") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY, sink) } mustBe 0
+    }
+
+    @Test
+    fun `typing a class's fields keeps a field typed by hand`() {
+        val holder = buildFieldUser()
+        val struct = structOf(holder.qualifiedName)
+        val (own, at) = innermost(struct, 0x14)
+        program.runTransaction("by hand") { own.replaceAtOffset(at, IntegerDataType.dataType, 4, null, null) }
+        program.runTransaction("type") {
+            program.typeFields(listOf(holder to null), TaskMonitor.DUMMY, DummySink)
+        } mustBe
+            1
+        fieldType(struct, 0x14) mustBe "int"
+    }
+
+    @Test
+    fun `a parameter takes the class of the objects callers pass, and the field it is stored in follows`() {
+        build(
+            extra = listOf(
+                // mov eax, [esp+4]; mov [ecx+4], eax; ret 4
+                Extra(OTHER, "8b 44 24 04 89 41 04 c2 04 00", fastcall = false),
+                // push esi; mov esi, ecx; push esi; lea ecx, [esi+8]; call OTHER; pop esi; ret
+                Extra(STACK_CALLER, "56 8b f1 56 8d 4e 08 e8 b4 ff ff ff 5e c3", fastcall = false),
+            ),
+        )
+        recover() mustBe 1
+        val holder = "${GenericVftableFinder.SEEDED_CLASS_PREFIX}00402010"
+        val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
+        program.runTransaction("place") {
+            val attach = program.functionManager.getFunctionAt(addr(OTHER))
+            attach.parentNamespace = classNamed(member)
+            val owner = ParameterImpl("owner", Undefined4DataType.dataType, program)
+            attach.replaceParameters(DYNAMIC_STORAGE_FORMAL_PARAMS, true, SourceType.ANALYSIS, owner)
+            program.functionManager.getFunctionAt(addr(STACK_CALLER)).parentNamespace = classNamed(holder)
+        }
+        val view = ClassHierarchy.of(program).classes.single { it.qualifiedName == member }
+        val sink = CapturingSink()
+        program.runTransaction("type") { program.typeFields(listOf(view to null), TaskMonitor.DUMMY, sink) } mustBe 2
+        sink.lines.filter { it.tag.endsWith("-typed") }.map { it.tag } mustBe listOf("parameter-typed", "field-typed")
+        program.functionManager.getFunctionAt(addr(OTHER)).getParameter(1).dataType.name mustBe "$holder *"
+        structOf(member).getComponentAt(4).dataType.name mustBe "$holder *"
     }
 
     @Test
