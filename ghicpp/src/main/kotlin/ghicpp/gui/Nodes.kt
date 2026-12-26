@@ -172,6 +172,7 @@ class ClassNode private constructor(
         fun under(n: GTreeNode): List<MemberNode> = when (n) {
             is VftableNode -> listOf(n) + n.children.flatMap(::under)
             is RttiNode -> n.children.flatMap(::under)
+            is ConstructionGroupNode -> n.children.flatMap(::under)
             is BaseSlotsNode -> n.children.flatMap(::under)
             is MemberNode -> listOf(n)
             else -> emptyList()
@@ -272,8 +273,8 @@ class ClassNode private constructor(
  * A function or label of the class above it. Its icon's colour, and its text's ([color]), say its access
  * and virtuality, or that it is imported, and a `c`/`v` badge on the icon its cv-qualifiers ([memberIcon]).
  */
-open class MemberNode(val member: Member) : GTreeNode() {
-    override fun getName() = member.label
+open class MemberNode(val member: Member, private val shown: String = member.label) : GTreeNode() {
+    override fun getName() = shown
     override fun getIcon(expanded: Boolean): Icon = memberIcon(member.kind, member.attrs, member.library != null)
     override fun getToolTip(): String = buildString {
         append("<html>").append(escape(member.signature ?: member.name))
@@ -382,8 +383,31 @@ class RttiNode(objects: List<GTreeNode>) : GTreeNode() {
     override fun getToolTip() = "<html>the class's RTTI, and its tables that are not vftables"
     override fun isLeaf() = false
 
+    /** Its members' nodes, those in its construction groups too. */
+    fun members(): List<GTreeNode> = children.flatMap { if (it is ConstructionGroupNode) it.children else listOf(it) }
+
     private val identity = Any()
     override fun equals(other: Any?) = other is RttiNode && other.identity === identity
+    override fun hashCode() = identity.hashCode()
+}
+
+/**
+ * The construction vtable [table] (`Base-in-Class`) of the class above it: its `construction-vtable` and its
+ * `construction-vftable`s, by their bare labels.
+ */
+class ConstructionGroupNode(val table: String, members: List<Member>) : GTreeNode() {
+    init {
+        setChildren(members.map { MemberNode(it, it.label.removePrefix("$table::")) })
+    }
+
+    override fun getName() = table
+    override fun getIcon(expanded: Boolean): Icon = NAMESPACE_ICON
+    override fun getToolTip() =
+        "<html>the construction vtable for ${escape(table.replace(ClassNaming.CONSTRUCTION_INFIX, " in "))}"
+    override fun isLeaf() = false
+
+    private val identity = Any()
+    override fun equals(other: Any?) = other is ConstructionGroupNode && other.identity === identity
     override fun hashCode() = identity.hashCode()
 }
 
@@ -436,7 +460,12 @@ private fun bySlotTable(
     val rtti = members.filter { it.isRtti && it !in tables }
     return buildList {
         addAll(vftables.sortedBy { vftableRank(it.member.name) })
-        if (rtti.isNotEmpty()) add(RttiNode(rtti.map(::MemberNode)))
+        // A construction vtable's members go in one group, where the first of them is.
+        val grouped = rtti.groupBy { m -> m.name.substringBeforeLast("::").takeIf { m.kind.isConstruction } ?: m }
+            .map { (table, held) ->
+                if (table is String) ConstructionGroupNode(table, held) else MemberNode(held.single())
+            }
+        if (grouped.isNotEmpty()) add(RttiNode(grouped))
         val rest = members.filter { it.kind >= MemberKind.FUNCTION && it !in slotted }
         rest.sortedBy { it.kind == MemberKind.LABEL }.mapTo(this, ::MemberNode)
     }
@@ -464,6 +493,9 @@ private fun byBase(own: List<String>?, entries: List<Slotted>): List<GTreeNode> 
 
 /** A whole vtable, a VTT, a construction vtable or an RTTI object ([RttiNode]). */
 private val Member.isRtti get() = kind < MemberKind.FUNCTION && kind != MemberKind.VFTABLE
+
+private val MemberKind.isConstruction
+    get() = this == MemberKind.CONSTRUCTION_VTABLE || this == MemberKind.CONSTRUCTION_VFTABLE
 
 /** The class whose members [this] is among, above any vftable and base grouping it. */
 val GTreeNode.listingClass: ClassNode? get() =
