@@ -169,9 +169,7 @@ class MemberObjectPass(
             val holder = sub.container.decl?.let(::structOf) ?: continue
             val at = sub.offset.toInt()
             // A base subobject the class pass laid there, a virtual one too, which the constructors build alike.
-            if (holder.definedComponents.none { it.offset == at && it.dataType == member }) {
-                placeMember(holder, at, member)
-            }
+            if (!holder.holdsBase(at, member)) placeMember(holder, at, member)
         }
         val built = addFlaggedBases(objects.flaggedBases())
         // The members grew the classes they went past the end of, and with them those deriving from them.
