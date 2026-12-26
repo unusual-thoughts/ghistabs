@@ -2,9 +2,11 @@ package ghicpp.dissect
 
 import ghicpp.*
 import ghicpp.StructorRole.*
+import ghidra.program.database.data.DataTypeUtilities
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.DataType
 import ghidra.program.model.data.NoisyStructureBuilder
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
@@ -433,25 +435,31 @@ class FoundStructors(
  * as Auto Fill in Structure fills one: where a field is there already, [NoisyStructureBuilder] keeps the more
  * specific type, and the field keeps its name
  */
-internal fun Structure.fillData(store: Stores) {
-    for ((offset, data) in ownData()) data.fillRun(offset, store, flat = data === this)
-}
+internal fun Structure.fillData(store: Stores): Int =
+    ownData().sumOf { (offset, data) -> data.fillRun(offset, store, flat = data === this) }
 
 /**
  * Fills this, the struct of a class's own fields at [offset] into it, with the fields of [store] it holds, as
- * [fillData]. Where it is the class struct itself ([ghicpp.isFlatInferred]), a new field is marked as inferred.
+ * [fillData], and returns how many it typed. Where it is the class struct itself ([ghicpp.isFlatInferred]), a new
+ * field is marked as inferred. A field can't hold the struct it is in, so a type holding this one is left out.
  */
-internal fun Structure.fillRun(offset: Int, store: Stores, flat: Boolean) {
-    val inside = store.filter { (at, dt) -> offset.withLength(length).includes(at.withLength(dt.length)) }
+internal fun Structure.fillRun(offset: Int, store: Stores, flat: Boolean): Int {
+    val inside = store.filter { (at, dt) ->
+        offset.withLength(length).includes(at.withLength(dt.length)) &&
+            (dt is Pointer || !DataTypeUtilities.isSecondPartOfFirst(dt, this))
+    }
     val merged = NoisyStructureBuilder().also { it.populateOriginalStructure(this) }
     for ((at, dt) in inside) merged.addDataType(at.toLong() - offset, dt)
     val mark = ClassNaming.INFERRED.takeIf { flat }
-    for ((at, dt) in merged.iterator()) {
+    val typed = merged.iterator().asSequence().filter { (at, dt) ->
+        at + dt.length <= length && getComponentAt(at.toInt())?.dataType?.isEquivalent(dt) != true
+    }.toList()
+    for ((at, dt) in typed) {
         val old = getComponentAt(at.toInt())
-        if (at + dt.length > length || old?.dataType?.isEquivalent(dt) == true) continue
         val name = old?.fieldName ?: ClassNaming.fieldName(offset + at.toInt())
         replaceAtOffset(at.toInt(), dt, dt.length, name, old?.comment ?: mark)
     }
+    return typed.size
 }
 
 /**

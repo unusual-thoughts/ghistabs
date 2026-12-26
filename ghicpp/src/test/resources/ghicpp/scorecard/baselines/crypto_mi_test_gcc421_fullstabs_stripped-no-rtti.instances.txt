@@ -1061,6 +1061,29 @@ field-sizes-fp `CryptoPP::IteratedHashBase<unsigned_long_long,CryptoPP::MessageA
 field-sizes-fp `CryptoPP::IteratedHashBase<unsigned_long_long,CryptoPP::MessageAuthenticationCode>`+8: 4, is 8
 field-sizes-fp `CryptoPP::MaurerRandomnessTest`+16: 4, is 8
 field-sizes-fp `CryptoPP::NullStore`+24: 4, is 8
+field-sizes-fp `std::__moneypunct_cache<char,false>`+56: 1, is 11
+field-sizes-fp `std::__moneypunct_cache<char,true>`+56: 1, is 11
+field-sizes-fp `std::__moneypunct_cache<wchar_t,false>`+60: 1, is 22
+field-sizes-fp `std::__moneypunct_cache<wchar_t,true>`+60: 1, is 22
+field-sizes-fp `std::__numpunct_cache<char>`+38: 1, is 36
+field-sizes-fp `std::__numpunct_cache<char>`+74: 1, is 26
+field-sizes-fp `std::__numpunct_cache<wchar_t>`+112: 1, is 52
+field-sizes-fp `std::__numpunct_cache<wchar_t>`+40: 1, is 72
+field-sizes-fp `std::basic_fstream<char,std::char_traits<char>>`+156: 4, is 64
+field-sizes-fp `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+160: 4, is 64
+field-sizes-fp `std::basic_ifstream<char,std::char_traits<char>>`+152: 4, is 64
+field-sizes-fp `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+156: 4, is 64
+field-sizes-fp `std::basic_ios<char,std::char_traits<char>>`+36: 4, is 64
+field-sizes-fp `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+36: 4, is 64
+field-sizes-fp `std::basic_iostream<char,std::char_traits<char>>`+48: 4, is 64
+field-sizes-fp `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+48: 4, is 64
+field-sizes-fp `std::basic_istream<char,std::char_traits<char>>`+44: 4, is 64
+field-sizes-fp `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+44: 4, is 64
+field-sizes-fp `std::basic_ofstream<char,std::char_traits<char>>`+148: 4, is 64
+field-sizes-fp `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+152: 4, is 64
+field-sizes-fp `std::basic_ostream<char,std::char_traits<char>>`+40: 4, is 64
+field-sizes-fp `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+40: 4, is 64
+field-sizes-fp `std::ios_base`+36: 4, is 64
 fields-fn `CryptoPP::ASN1CryptoMaterial<CryptoPP::DL_GroupParameters<CryptoPP::Integer>>`+8:4
 fields-fn `CryptoPP::AbstractEuclideanDomain<CryptoPP::Integer>`+4:4
 fields-fn `CryptoPP::AbstractEuclideanDomain<CryptoPP::PolynomialMod2>`+4:4
@@ -3420,16 +3443,12 @@ fields-fn `CryptoPP::LC_RNG`+4:4
 fields-fn `CryptoPP::MaurerRandomnessTest`+28:1024
 fields-fn `CryptoPP::MessageAuthenticationCodeImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA1>>`+12:4
 fields-fn `CryptoPP::MessageAuthenticationCodeImpl<CryptoPP::HMAC_Base,CryptoPP::HMAC<CryptoPP::SHA1>>`+16:4
-fields-fn `CryptoPP::MessageQueue`+108:4
 fields-fn `CryptoPP::MessageQueue`+112:4
-fields-fn `CryptoPP::MessageQueue`+116:4
 fields-fn `CryptoPP::MessageQueue`+124:4
 fields-fn `CryptoPP::MessageQueue`+128:4
 fields-fn `CryptoPP::MessageQueue`+132:4
 fields-fn `CryptoPP::MessageQueue`+52:1
-fields-fn `CryptoPP::MessageQueue`+68:4
 fields-fn `CryptoPP::MessageQueue`+72:4
-fields-fn `CryptoPP::MessageQueue`+76:4
 fields-fn `CryptoPP::MessageQueue`+84:4
 fields-fn `CryptoPP::MessageQueue`+88:4
 fields-fn `CryptoPP::MessageQueue`+92:4
@@ -3967,38 +3986,6 @@ fields-fn `__cxxabiv1::__vmi_class_type_info`+12:4
 fields-fn `__cxxabiv1::__vmi_class_type_info`+16:8
 fields-fn `__cxxabiv1::__vmi_class_type_info`+4:4
 fields-fn `__cxxabiv1::__vmi_class_type_info`+8:4
-fields-fn `std::__moneypunct_cache<char,false>`+48:4
-fields-fn `std::__moneypunct_cache<char,false>`+52:4
-fields-fn `std::__moneypunct_cache<char,false>`+56:11
-fields-fn `std::__moneypunct_cache<char,true>`+48:4
-fields-fn `std::__moneypunct_cache<char,true>`+52:4
-fields-fn `std::__moneypunct_cache<char,true>`+56:11
-fields-fn `std::__moneypunct_cache<wchar_t,false>`+52:4
-fields-fn `std::__moneypunct_cache<wchar_t,false>`+56:4
-fields-fn `std::__moneypunct_cache<wchar_t,false>`+60:22
-fields-fn `std::__moneypunct_cache<wchar_t,true>`+52:4
-fields-fn `std::__moneypunct_cache<wchar_t,true>`+56:4
-fields-fn `std::__moneypunct_cache<wchar_t,true>`+60:22
-fields-fn `std::__numpunct_cache<char>`+38:36
-fields-fn `std::__numpunct_cache<char>`+74:26
-fields-fn `std::__numpunct_cache<wchar_t>`+112:52
-fields-fn `std::__numpunct_cache<wchar_t>`+40:72
-fields-fn `std::__timepunct<char>`+12:4
-fields-fn `std::__timepunct<wchar_t>`+12:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+156:64
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+160:64
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+152:64
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+156:64
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+36:64
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+36:64
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+48:64
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+48:64
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+44:64
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+44:64
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+148:64
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+152:64
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+40:64
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+40:64
 fields-fn `std::ctype<char>`+8:4
 fields-fn `std::ctype<wchar_t>`+13:128
 fields-fn `std::ctype<wchar_t>`+142:512
@@ -4019,19 +4006,14 @@ fields-fn `std::deque<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoP
 fields-fn `std::deque<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`+36:4
 fields-fn `std::deque<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`+4:4
 fields-fn `std::deque<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`+8:4
-fields-fn `std::deque<unsigned_int,std::allocator<unsigned_int>>`+12:4
 fields-fn `std::deque<unsigned_int,std::allocator<unsigned_int>>`+16:4
-fields-fn `std::deque<unsigned_int,std::allocator<unsigned_int>>`+20:4
 fields-fn `std::deque<unsigned_int,std::allocator<unsigned_int>>`+28:4
 fields-fn `std::deque<unsigned_int,std::allocator<unsigned_int>>`+32:4
 fields-fn `std::deque<unsigned_int,std::allocator<unsigned_int>>`+36:4
-fields-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>`+12:4
 fields-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>`+16:4
-fields-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>`+20:4
 fields-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>`+28:4
 fields-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>`+32:4
 fields-fn `std::deque<unsigned_long_long,std::allocator<unsigned_long_long>>`+36:4
-fields-fn `std::ios_base`+36:64
 fields-fn `std::messages<char>`+12:4
 fields-fn `std::messages<wchar_t>`+12:4
 fields-fn `std::messages_byname<char>`+12:4
@@ -4060,6 +4042,21 @@ fields-fp `CryptoPP::Rijndael::Enc`+12:4
 fields-fp `CryptoPP::Rijndael::Enc`+257:1
 fields-fp `CryptoPP::Rijndael::Enc`+264:4
 fields-fp `CryptoPP::Rijndael::Enc`+268:4
+fields-fp `std::basic_fstream<char,std::char_traits<char>>`+160:4
+fields-fp `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+164:4
+fields-fp `std::basic_ifstream<char,std::char_traits<char>>`+156:4
+fields-fp `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+160:4
+fields-fp `std::basic_ios<char,std::char_traits<char>>`+40:4
+fields-fp `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+40:4
+fields-fp `std::basic_iostream<char,std::char_traits<char>>`+52:4
+fields-fp `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+52:4
+fields-fp `std::basic_istream<char,std::char_traits<char>>`+48:4
+fields-fp `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+48:4
+fields-fp `std::basic_ofstream<char,std::char_traits<char>>`+152:4
+fields-fp `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+156:4
+fields-fp `std::basic_ostream<char,std::char_traits<char>>`+44:4
+fields-fp `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+44:4
+fields-fp `std::ios_base`+40:4
 methods-fn `CryptoPP::ASN1CryptoMaterial<CryptoPP::DL_GroupParameters<CryptoPP::Integer>>::ASN1CryptoMaterial` 4b9e84
 methods-fn `CryptoPP::ASN1CryptoMaterial<CryptoPP::DL_GroupParameters<CryptoPP::Integer>>::ASN1CryptoMaterial` 4b9eec
 methods-fn `CryptoPP::ASN1CryptoMaterial<CryptoPP::DL_GroupParameters<CryptoPP::Integer>>::operator=` 4ba104
