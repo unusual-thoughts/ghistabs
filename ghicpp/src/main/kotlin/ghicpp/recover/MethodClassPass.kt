@@ -112,6 +112,16 @@ class MethodClassGuesser(
 
 private const val MAX_DEPTH = 64
 
+/** Each class [ClassHierarchyRecords][readClassRecord] holds, with its non-virtual base at offset 0, if any. */
+fun Program.addressBases(): Map<GhidraClass, GhidraClass?> {
+    val records = readClassRecord().orEmpty()
+    val classes = records.keys.mapNotNull { id -> symbolTable.getSymbol(id)?.asClass()?.let { id to it } }.toMap()
+    return classes.map { (id, cls) ->
+        val base = records.getValue(id).bases.firstOrNull { !it.isVirtual && (it.offset ?: 0L) == 0L }
+        cls to base?.namespaceId?.let(classes::get)
+    }.toMap()
+}
+
 /**
  * Whether [this]'s class is known, not guessed: its name came with the program or its debug info, or from a user,
  * and not from an analysis such as a class pass or `RecoverClassesFromRTTIScript`.
@@ -141,17 +151,9 @@ fun Function.hasKnownClass() = symbol.source == SourceType.IMPORTED || symbol.so
 class MethodClassPass(private val program: Program, sink: DiagnosticSink, private val trustGuesses: Boolean = false) :
     DiagnosticSink by sink {
     private val thisStorage = program.thisStorage()
-    private val symbols = program.symbolTable
 
     /** Each recorded class, with its non-virtual base at offset 0, the one it shares its address with. */
-    val bases by lazy {
-        val records = program.readClassRecord().orEmpty()
-        val classes = records.keys.mapNotNull { id -> symbols.getSymbol(id)?.asClass()?.let { id to it } }.toMap()
-        classes.map { (id, cls) ->
-            val base = records.getValue(id).bases.firstOrNull { !it.isVirtual && (it.offset ?: 0L) == 0L }
-            cls to base?.namespaceId?.let(classes::get)
-        }.toMap()
-    }
+    val bases by lazy { program.addressBases() }
 
     /**
      * How many it moved, round by round. Only the evidence is decompiled: the recorded classes' methods and

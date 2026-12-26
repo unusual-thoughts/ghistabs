@@ -7,7 +7,6 @@ import docking.action.ToggleDockingAction
 import docking.action.ToolBarData
 import docking.widgets.dialogs.InputDialog
 import generic.theme.GIcon
-import ghicpp.dissect.FieldTyped
 import ghicpp.hierarchy.*
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghidra.app.cmd.label.SetLabelPrimaryCmd
@@ -294,22 +293,22 @@ private fun memberSymbols(context: ActionContext): List<Symbol> =
 
 /**
  * Types the fields of each class of [targets] from the methods paired with it, or from all of its own when they
- * are null ([typeFields]), in a task that can be cancelled. A dialog then lists the fields it typed, and the log
- * lists them all.
+ * are null, and those methods' parameters ([typeFields]), in a task that can be cancelled. A dialog then lists what
+ * it typed, and the log lists it all.
  */
 private fun ClassTree.typeFields(targets: List<Pair<ClassView, List<Function>?>>) {
     val p = program ?: return
-    var typed = emptyList<FieldTyped>()
+    var typed = emptyList<String>()
     TaskLauncher.launchModal("Type Fields") { monitor ->
-        typed = p.runTransaction("Type fields") { p.typeFields(targets, monitor) }
+        typed = p.runTransaction("Type fields") { p.typeFields(targets, monitor) }.lines
     }
     typed.forEach { Msg.info(this, "Typed $it") }
     val more = typed.size - MAX_LISTED
     val listed = typed.take(MAX_LISTED).joinToString("\n") + if (more > 0) "\nand $more more, in the log" else ""
-    Msg.showInfo(this, component, "Type Fields", if (typed.isEmpty()) "No field changed." else "Typed:\n$listed")
+    Msg.showInfo(this, component, "Type Fields", if (typed.isEmpty()) "Nothing changed." else "Typed:\n$listed")
 }
 
-/** How many typed fields the dialog lists at most. */
+/** How many typed fields and parameters the dialog lists at most. */
 private const val MAX_LISTED = 40
 
 /** The selected members' functions with their classes, when they are all functions; empty otherwise. */
