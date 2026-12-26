@@ -53,6 +53,17 @@ tasks.named<Zip>("buildExtension") {
         into("${project.name}/lib")
         rename { prefix + it }
     }
+    // Ghidra reads theme files only from a module's data/, so a bundled project's go in this one's.
+    include("*.theme.properties")
+    from(
+        bundledJars.map { jars ->
+            jars.mapNotNull { jar -> rootProject.allprojects.find { it.name == jar.nameWithoutExtension } }
+                .map { it.layout.projectDirectory.dir("data") }
+        },
+    ) {
+        include("*.theme.properties")
+        into("${project.name}/data")
+    }
 }
 
 /**

@@ -27,10 +27,11 @@ fun DtmRegistry.splitBase(
     vptrOffset: Int,
     baseComp: DataTypeComponent?,
     vfptr: DataType = ownVfptr(classPath),
+    /** A vptr's size: the data organization's, unless that has none of its own (an archive with no architecture). */
+    ptr: Int = dataOrganization.pointerSize,
 ): Boolean {
     val className = classPath.last()
     val baseDt = baseComp?.dataType as? Structure ?: return false
-    val ptr = dataOrganization.pointerSize
     val vptrInBase = vptrInBase(baseDt, vptrOffset - baseComp.offset)
     // Ghidra's DWARF import lays a base with virtual bases as its non-virtual part, in a component shorter than
     // the base's struct.
@@ -45,7 +46,8 @@ fun DtmRegistry.splitBase(
         .forEachIndexed { i, own ->
             val name = ClassNaming.FIELDS + "_tail".takeIf { i > 0 }.orEmpty()
             val run = baseFieldsRun(baseDt, own) ?: return@forEachIndexed
-            layouts.forEach { embed(it, own, run, name) }
+            // A runtime's layout stays as the archive has it: its deriving classes hold a copy.
+            layouts.filterNot { it.isKnownLayout() }.forEach { embed(it, own, run, name) }
         }
 
     // A base sized past its vptr, whose fields its member objects only lay later, is as bare as one that is

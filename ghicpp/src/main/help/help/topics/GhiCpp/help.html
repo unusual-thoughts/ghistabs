@@ -143,13 +143,15 @@
     <B>Update Field Types</B>, on a class laid without debug info, decompiles its functions again and
     gives the fields its constructors store a more specific type off what they all load and store
     through <CODE>this</CODE>, as analysis first did; on functions, it does the same off just those.
-    Names and comments stay.
+    Names and comments stay. A dialog then lists each field it typed, from what type to what.
     <B>Apply Signature to Vftables</B>, on functions some vftable's slot points at, copies each
     one's signature, as edited, into the function definition its slots are typed with, which every
-    vftable holding it shares, so they all call it the same way.
+    vftable holding it shares, so they all call it the same way. A dialog then says how many
+    definitions each signature went into.
     <B>Apply Slot Names to Vftables</B>, on such functions, names each slot holding one after it, in
     every vftable; on a class, it names each slot of the class's own vftables after the function it
-    holds. Slots of functions still named <CODE>FUN_</CODE> keep their names.
+    holds. Slots of functions still named <CODE>FUN_</CODE> keep their names. A dialog then says how
+    many slots it named, and lists any that kept their old names, and why.
     <B>Rename Virtual Slot</B>, on one such function, renames the function, every function that
     overrides the same slot or that it overrides, and the slot's field, with its function definition,
     in every vftable that has it. A name starting with <CODE>~</CODE> names a destructor slot instead:
@@ -193,6 +195,32 @@
     asks the same of members that stay where they are.</P>
 
     <P>After a drop, the node dropped on opens to show what landed there.</P>
+
+    <P>The decompiler's popup menu has some of these actions too. The slot actions sit beside <B>Rename
+    Field</B>. They apply to a call through a vftable's field (<CODE>this-&gt;vftable-&gt;f</CODE>) or to a
+    virtual function's name. The struct must be laid over some class's vftable.</P>
+
+    <UL>
+      <LI><B>Rename Slot</B> does what <B>Rename Virtual Slot</B> does. It renames the slot's field in every
+      vftable that has it, and every function that fills it. When every class leaves the slot empty or pure
+      virtual, only the fields are renamed.</LI>
+
+      <LI><B>Update Slot Name</B> and <B>Update Slot Signature</B> do what <B>Apply Slot Names to
+      Vftables</B> and <B>Apply Signature to Vftables</B> do, for that function only. On a vftable's field,
+      they apply to the function each table laid with that struct holds there.</LI>
+
+      <LI><B>Follow Slot</B>, or a double-click on a vftable's field, goes to the function the slot holds.
+      When the slot is pure virtual, it goes to the overrides in the derived tables instead. When there are
+      several, it asks which.</LI>
+
+      <LI><B>Move Function into Class...</B>, beside <B>Rename Function</B>, moves the function into a class
+      picked from the program's or typed as <CODE>ns::Class</CODE>. A missing class is created, and a
+      namespace with that name becomes a class. The function becomes a <CODE>__thiscall</CODE> method, with
+      <CODE>this</CODE> typed as the class's struct. A first argument that already arrives where
+      <CODE>this</CODE> does, such as a gcc <CODE>__cdecl</CODE>'s first stack argument, is dropped. Where no
+      convention takes <CODE>this</CODE>, as on x86-64 gcc, the first pointer parameter becomes
+      <CODE>this</CODE>, or one is added. A class with no struct gets an empty one first.</LI>
+    </UL>
 
     <H2><A name="GhiCpp_Analyzers"></A>Analyzers</H2>
 

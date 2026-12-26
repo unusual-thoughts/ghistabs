@@ -64,6 +64,9 @@ data class ClassHierarchy(val classes: List<ClassView>) {
              */
             val ITANIUM_RTTI = Origin("Itanium RTTI", SourceType.IMPORTED)
 
+            /** Recorded off the debug info of its runtime, beside its archive ([ghicpp.stl.StlApplier]). */
+            val ARCHIVE = Origin("the runtime's debug info", SourceType.IMPORTED)
+
             /**
              * Recorded by the class pass with no debug info nor RTTI to go by: its bases are guesses, off what its
              * constructors call and the slots its vftables share with others'.
@@ -85,7 +88,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
             /** Described by the installed [ghicpp.ClassRecordSource] named [source]. */
             fun described(source: String) = Origin(source, SourceType.IMPORTED)
 
-            private val found = setOf(MSVC_RTTI, ITANIUM_RTTI, INFERRED, SWEPT_RTTI, SWEPT, NAMESPACE_ALONE, LIBRARY)
+            private val found =
+                setOf(MSVC_RTTI, ARCHIVE, ITANIUM_RTTI, INFERRED, SWEPT_RTTI, SWEPT, NAMESPACE_ALONE, LIBRARY)
         }
     }
 
@@ -139,6 +143,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val introducedBy: List<String>? = null,
         /** Where [slot]'s pointer is, in its table ([VirtualSlots.pfn]). */
         val entry: Address? = null,
+        /** For a VTT, its words and sub-VTTs. */
+        val vtt: List<VttPart> = emptyList(),
     ) {
         val label: String get() = (if (isOverloaded && parameters != null) name + parameters else name) +
             (variants.map { it.label } + listOfNotNull(msvcStructor?.label))
@@ -342,12 +348,16 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         cls.bases.isEmpty() && derivedOf(cls).isEmpty()
 
     companion object {
-        /** [program]'s classes. Throws [ghidra.util.exception.CancelledException] once [monitor] is cancelled. */
-        fun of(program: Program, monitor: TaskMonitor = TaskMonitor.DUMMY): ClassHierarchy =
-            Builder(program, monitor).build()
+        /**
+         * [program]'s classes. Throws [ghidra.util.exception.CancelledException] once [monitor] is cancelled.
+         * Without [members], each class has no members, inherited or unfilled slots: only its bases, vftables
+         * and struct. Reading every method's prototype is most of the cost on a program with thousands.
+         */
+        fun of(program: Program, monitor: TaskMonitor = TaskMonitor.DUMMY, members: Boolean = true): ClassHierarchy =
+            Builder(program, monitor, members).build()
     }
 
-    private class Builder(val program: Program, val monitor: TaskMonitor) {
+    private class Builder(val program: Program, val monitor: TaskMonitor, val withMembers: Boolean) {
         val symtab: SymbolTable = program.symbolTable
         val record = program.readClassRecord().orEmpty()
         val rtti = TypeinfoReader(program)
@@ -394,6 +404,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 val rttiAbi = Msvc.takeIf { typeDescriptor != null } ?: Itanium.takeIf { typeinfo != null }
                 val origin = when {
                     typeDescriptor != null && ns.id in record -> Origin.MSVC_RTTI
+                    record[ns.id]?.archive != null -> Origin.ARCHIVE
                     ns.id in record && describer != null -> Origin.described(describer.name)
                     typeinfo != null && ns.id in record -> Origin.ITANIUM_RTTI
                     ns.id in record -> Origin.INFERRED
@@ -412,18 +423,23 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                     structId = struct?.let(program.dataTypeManager::getID)?.takeIf { it >= 0 },
                     structName = struct?.name,
                     isAbstract = ns.vftables.any { (addr, _) -> hasPureVirtualSlot(addr, rttiAbi) },
-                    members = membersOf(ns, group - ns),
+                    members = if (withMembers) membersOf(ns, group - ns) else emptyList(),
                     bases = basesOf(ns, typeinfo, idOf) { path -> byPath[path]?.id },
                     size = struct?.takeUnless { it.isZeroLength }?.length?.toLong(),
                     basesEdited = ns.id in edits,
                 )
-            }.sortedBy { it.qualifiedName }.toList()
-            return VirtualSlots(program, ClassHierarchy(classes)).run {
-                ClassHierarchy(
-                    classes.monitored(monitor, "Building class hierarchy slots").map {
-                        it.withSlots()
-                    }.toList(),
+            }
+            val built = ClassHierarchy(classes.sortedBy { it.qualifiedName }.toList())
+            return when {
+                withMembers -> ClassHierarchy(
+                    VirtualSlots(program, built).run {
+                        built.classes.monitored(monitor, "Building class hierarchy slots").map {
+                            it.withSlots()
+                        }.toList()
+                    },
                 )
+
+                else -> built
             }
         }
 
@@ -454,6 +470,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
             ?: program.dataTypeManager.getDataType(ClassNaming.vftablePath(ns)) as? Structure
 
         val construction by lazy { program.constructionNamespaces() }
+
+        val vtts by lazy { program.vttReader() }
 
         // A program with MSVC RTTI, whose class pass names its structors `Foo`, `~Foo` and the deleting ones.
         val isMsvc by lazy { typeDescriptorByClass.isNotEmpty() }
@@ -499,6 +517,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                             symbolId = sym.id,
                             library = sym.library,
                             aliases = aliases[sym.address].orEmpty().takeIf { kind == MemberKind.LABEL }.orEmpty(),
+                            vtt = sym.address.takeIf { kind == MemberKind.VTT }?.let(vtts::vttAt)?.parts(program)
+                                .orEmpty(),
                         )
                     }
 
@@ -521,8 +541,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 .filterValues { it > 1 }.keys
             // A label that shares a function's name, as a virtual thunk's demangled name does, overloads nothing.
             val marked = filled.map { it.copy(isOverloaded = it.name in overloaded && it.parameters != null) }
-            return (marked + constructionTables)
-                .sortedWith(memberOrder(ns.name))
+            return (marked + constructionTables).sortedWith(memberOrder(ns.name))
         }
 
         /**
@@ -548,16 +567,26 @@ data class ClassHierarchy(val classes: List<ClassView>) {
 
         /**
          * What the program shows of a member function the debug info doesn't describe: its cv-qualifiers off its
-         * mangled name (Itanium `_ZNK…`/`_ZNV…`, gcc 2.x `__C…`), virtual when one of its class's vtables
-         * holds it ([virtuals]). Neither says its access, nor static from plain.
+         * mangled name (Itanium `_ZNK…`/`_ZNV…`, gcc 2.x `__C…`, MSVC `?…`), virtual when one of its class's
+         * vtables holds it ([virtuals]). An MSVC name also says its access, and virtual or static: an
+         * imported one's is the name it was imported by.
          */
         fun Function.derivedAttrs(virtuals: Set<Address>): MemberAttrs {
-            val demangled = symtab.getSymbols(entryPoint)
-                .firstNotNullOfOrNull { Demangler.of(it.name) as? DemangledFunction }
+            val names = symtab.getSymbols(entryPoint).map { it.name } +
+                listOfNotNull(externalLocation?.originalImportedName)
+            val msvc = names.firstNotNullOfOrNull { Demangler.ofMsvc(it) as? DemangledFunction }
+            val demangled = msvc ?: names.firstNotNullOfOrNull { Demangler.of(it) as? DemangledFunction }
             // Ghidra's GNU parser flags a trailing const but not volatile, so read both off the text.
             val qualifiers = demangled?.originalDemangled?.substringAfterLast(')').orEmpty().split(' ')
+            val virt = when {
+                entryPoint in virtuals || msvc?.isVirtual == true -> VirtKind.VIRTUAL
+                msvc?.isStatic == true -> VirtKind.STATIC
+                msvc != null -> VirtKind.NORMAL
+                else -> null
+            }
             return MemberAttrs(
-                virt = VirtKind.VIRTUAL.takeIf { entryPoint in virtuals },
+                access = msvc?.visibility?.let { v -> Access.entries.firstOrNull { it.name.equals(v, true) } },
+                virt = virt,
                 isConst = "const" in qualifiers,
                 isVolatile = "volatile" in qualifiers,
             )
@@ -639,7 +668,7 @@ private val VTABLE_LABELS = setOf(
 private const val VTT = "VTT"
 private const val VTT_PREFIX = "_ZTT"
 
-private val RTTI_LABELS = setOf(ClassNaming.TYPEINFO, "typeinfo-name")
+internal val RTTI_LABELS = setOf(ClassNaming.TYPEINFO, "typeinfo-name")
 
 /** The parameters gcc adds to a constructor or destructor, which its debug info lists as `this` is listed. */
 private val IMPLICIT_PARAMS = Itanium.VTT_PARAMS + Gcc2.IN_CHARGE

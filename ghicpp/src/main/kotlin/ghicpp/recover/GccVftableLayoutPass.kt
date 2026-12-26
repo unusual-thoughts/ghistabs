@@ -79,7 +79,12 @@ class GccVftableLayoutPass(private val registry: DtmRegistry, private val progra
         .count { (qualified, record) ->
             val targets = record.slots(program)
             if (targets.isEmpty()) {
-                degradation("vftable-laid-empty", qualified, "no function pointers", record.addressPoint)
+                // A vtable a copy relocation fills from the shared library at load time is all zeros in the file.
+                if (program.isCopyRelocated(record.address)) {
+                    debug("vftable-copy-relocated", qualified, record.addressPoint)
+                } else {
+                    degradation("vftable-laid-empty", qualified, "no function pointers", record.addressPoint)
+                }
                 return@count false
             }
             // The class of its demangled `vtable` label, which an import may have given a shortened name.
@@ -170,15 +175,12 @@ class GccVftableLayoutPass(private val registry: DtmRegistry, private val progra
 
     /**
      * Lays every VTT (`_ZTT`, ABI §2.6.2) as pointers, each commented with the vtable it points into
-     * ([VttReader]): `construction vtable for Left-in-Diamond`. One that doesn't match its typeinfo is left
+     * ([VttReader]): `construction vtable for Left in Diamond`. One that doesn't match its typeinfo is left
      * alone, and so is a word already covered, which a vftable the debug info typed running long can do.
      */
     private fun layVtts(monitor: TaskMonitor = TaskMonitor.DUMMY) {
         val symbols = symtab.symbolIterator.toList()
-        val names = symbols.mapNotNull { sym -> typeinfoTypeOf(sym.name)?.let { sym.address to it } }.toMap()
-        val dynamic = symbols.filter { Itanium.looksLikeVtable(it.name) || looksLikeZtc(it.name) }
-            .mapNotNullTo(HashSet()) { Itanium.recordAt(program, it.address).rttiOf(program) }
-        val reader = VttReader(program, TypeinfoReader(program), names, dynamic)
+        val reader = program.vttReader(symbols)
         for (sym in symbols.filter { looksLikeZtt(it.name) }.distinctBy { it.address }
             .monitored(monitor, "Laying VTTs")) {
             val vtt = reader.vttAt(sym.address) ?: run {
@@ -214,3 +216,10 @@ class GccVftableLayoutPass(private val registry: DtmRegistry, private val progra
             ?: symtab.createNameSpace(cls.parentNamespace, name, LAYOUT_SOURCE)
     }
 }
+
+/**
+ * Whether the dynamic linker fills the vtable at [address] from a shared library: a copy relocation, which names the
+ * vtable's own `_ZTV` symbol, sits at its start. A vtable the file holds has relocations only in its slots.
+ */
+private fun Program.isCopyRelocated(address: Address) =
+    relocationTable.getRelocations(address).asSequence().any { it.symbolName?.startsWith("_ZTV") == true }

@@ -12,6 +12,7 @@ import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.ExternalLocation
 import ghidra.util.task.TaskMonitor
+import ghidrakt.callers
 import ghidrakt.diagnose.report
 
 const val NO_RETURN_ANALYZER_NAME = "Non-returning functions (reachability)"
@@ -142,7 +143,7 @@ fun markNoReturn(program: Program, set: AddressSetView, monitor: TaskMonitor = T
             if (func.hasNoReturn() || func.isThunk || func.isExternal || !cannotReturn(func)) continue
             func.setNoReturn(true)
             add(func)
-            val callers = func.getCallingFunctions(monitor)
+            val callers = func.callers().toList()
             todo += callers
             monitor.maximum += callers.size
         }

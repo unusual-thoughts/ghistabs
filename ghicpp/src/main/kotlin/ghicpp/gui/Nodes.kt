@@ -13,6 +13,7 @@ import ghicpp.gui.Hues.*
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghicpp.hierarchy.VirtualSlot
+import ghicpp.hierarchy.VttPart
 import ghicpp.hierarchy.basesStated
 import ghidra.program.model.address.Address
 import ghidra.program.model.symbol.SourceType
@@ -167,11 +168,11 @@ class ClassNode private constructor(
     /** Whether it lists the slots no function fills, as its root shows them. */
     internal var showUnfilled = false
 
-    /** Its members' nodes, under its vftables' too: its bases and nested classes left out. */
+    /** Its members' nodes, its RTTI group's too: its bases and nested classes left out. */
     fun memberNodes(): List<MemberNode> {
         fun under(n: GTreeNode): List<MemberNode> = when (n) {
             is VftableNode -> listOf(n) + n.children.flatMap(::under)
-            is RttiNode -> n.children.flatMap(::under)
+            is RttiNode -> n.members().flatMap(::under)
             is ConstructionGroupNode -> n.children.flatMap(::under)
             is BaseSlotsNode -> n.children.flatMap(::under)
             is MemberNode -> listOf(n)
@@ -274,6 +275,10 @@ class ClassNode private constructor(
  * and virtuality, or that it is imported, and a `c`/`v` badge on the icon its cv-qualifiers ([memberIcon]).
  */
 open class MemberNode(val member: Member, private val shown: String = member.label) : GTreeNode() {
+    init {
+        if (member.vtt.isNotEmpty()) setChildren(member.vtt.map(::VttPartNode))
+    }
+
     override fun getName() = shown
     override fun getIcon(expanded: Boolean): Icon = memberIcon(member.kind, member.attrs, member.library != null)
     override fun getToolTip(): String = buildString {
@@ -300,11 +305,28 @@ open class MemberNode(val member: Member, private val shown: String = member.lab
         }
     }
 
-    override fun isLeaf() = true
+    override fun isLeaf() = member.vtt.isEmpty()
 
     // Overloads share a name: equal only to its own filtered clone, as a [ClassNode].
     private val identity = Any()
     override fun equals(other: Any?) = other is MemberNode && other.identity === identity
+    override fun hashCode() = identity.hashCode()
+}
+
+/** A sub-VTT of the VTT above it, or one of its words: going to a word goes to the address point it holds. */
+class VttPartNode(val part: VttPart) : GTreeNode() {
+    init {
+        setChildren(part.parts.map(::VttPartNode))
+    }
+
+    override fun getName() = part.name
+    override fun getIcon(expanded: Boolean): Icon =
+        memberKindIcon(if (part.parts.isEmpty()) MemberKind.VFTABLE else MemberKind.VTT)
+    override fun getToolTip() = "<html>at ${part.address}" + part.target?.let { "<br>holds $it" }.orEmpty()
+    override fun isLeaf() = part.parts.isEmpty()
+
+    private val identity = Any()
+    override fun equals(other: Any?) = other is VttPartNode && other.identity === identity
     override fun hashCode() = identity.hashCode()
 }
 
@@ -412,6 +434,26 @@ class ConstructionGroupNode(val table: String, members: List<Member>) : GTreeNod
 }
 
 /**
+ * The construction vtable [table] (`Base-in-Class`) of the class above it: its `construction-vtable` and its
+ * `construction-vftable`s, by their bare labels.
+ */
+class ConstructionGroupNode(val table: String, members: List<Member>) : GTreeNode() {
+    init {
+        setChildren(members.map { MemberNode(it, it.label.removePrefix("$table::")) })
+    }
+
+    override fun getName() = table
+    override fun getIcon(expanded: Boolean): Icon = memberKindIcon(MemberKind.CONSTRUCTION_VTABLE)
+    override fun getToolTip() =
+        "<html>the construction vtable for ${escape(table.replace(ClassNaming.CONSTRUCTION_INFIX, " in "))}"
+    override fun isLeaf() = false
+
+    private val identity = Any()
+    override fun equals(other: Any?) = other is ConstructionGroupNode && other.identity === identity
+    override fun hashCode() = identity.hashCode()
+}
+
+/**
  * The slots of a vftable that the base at [path] first declares, the class's overrides among them, from
  * [entry], where the first of them is in the table.
  */
@@ -506,6 +548,7 @@ internal val GTreeNode.address: Address? get() = when (this) {
     is InheritedSlotNode -> inherited.address
     is UnfilledSlotNode -> unfilled.entry
     is MemberNode -> member.address
+    is VttPartNode -> part.target ?: part.address
     is BaseSlotsNode -> entry
     is ClassNode -> info?.address
     else -> null
@@ -538,7 +581,7 @@ internal fun memberKindIcon(kind: MemberKind): Icon = MEMBER_ICONS.getValue(kind
 private val MEMBER_ICONS: Map<MemberKind, Pair<Icon, Float>> = mapOf(
     MemberKind.VFTABLE to (GIcon("icon.table") to TEAL.hue),
     MemberKind.VTABLE to (GIcon("icon.plugin.composite.editor.provider.structure") to TEAL.hue),
-    MemberKind.VTT to (GIcon("icon.plugin.composite.editor.array") to TEAL.hue),
+    MemberKind.VTT to (GIcon("icon.ghicpp.classtree.vtt") to TEAL.hue),
     MemberKind.CONSTRUCTION_VTABLE to (GIcon("icon.plugin.composite.editor.provider.structure") to TEAL.hue),
     MemberKind.CONSTRUCTION_VFTABLE to (GIcon("icon.table") to TEAL.hue),
     MemberKind.RTTI to (GIcon("icon.information") to TEAL.hue),

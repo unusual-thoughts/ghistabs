@@ -78,9 +78,12 @@ fun DiagnosticSink.placeBase(
         }
 }
 
-/** The class's struct where `RecoverClassesFromRTTIScript` files it. */
+/**
+ * The class's struct: its [knownLayout] where an archive gives one, else where `RecoverClassesFromRTTIScript`
+ * files it.
+ */
 fun Program.classStruct(ns: GhidraClass) =
-    dataTypeManager.getDataType(ClassNaming.vftableCategory(ns), ns.name) as? Structure
+    knownLayout(ns) ?: dataTypeManager.getDataType(ClassNaming.vftableCategory(ns), ns.name) as? Structure
 
 /**
  * Gives [ns] an empty [classStruct] where it has none. Done before any function moves into [ns]: a `__thiscall`
@@ -104,10 +107,26 @@ fun Program.stubClassStruct(ns: GhidraClass) {
 private const val GHIDRA_PLACEHOLDER = "PlaceHolder Class Structure"
 
 /**
- * Gives [ns] a [classStruct] of [size] bytes, or grows its own to them. Where its last field is one of its own
- * `<Class>_data` structs, or, split around a deriving class's vptr, its own `_fields` run ending in one, that grows
- * with it, so the fields its constructors store past the old end are refilled there. A base's `_fields` part keeps
- * its size: it is the base's, which grew none.
+ * The layout an archive gives the class, at its namespace path (`/std/basic_streambuf<…>` for
+ * `std::basic_streambuf<…>`), as the bundled MSVC runtime archives do ([ghicpp.stl.StlApplier]): what the
+ * class passes take as it is, rather than size and fill a struct of their own.
+ */
+fun Program.knownLayout(ns: GhidraClass): Structure? {
+    val scopes = ns.getPathList(true).dropLast(1)
+    val category = if (scopes.isEmpty()) CategoryPath.ROOT else CategoryPath(CategoryPath.ROOT, scopes)
+    val struct = dataTypeManager.getDataType(category, ns.name)
+    return (struct as? Structure)?.takeIf { it.isKnownLayout() }
+}
+
+/** Whether this struct is a defined one linked to an archive ([knownLayout]), which no class pass changes. */
+fun Structure.isKnownLayout() = !isNotYetDefined &&
+    sourceArchive?.archiveType.let { it == ArchiveType.FILE || it == ArchiveType.PROJECT }
+
+/**
+ * Gives [ns] a [classStruct] of [size] bytes, or grows its own to them; a [knownLayout] stays as it is. Where its
+ * last field is one of its own `<Class>_data` structs, or, split around a deriving class's vptr, its own `_fields`
+ * run ending in one, that grows with it, so the fields its constructors store past the old end are refilled there.
+ * A base's `_fields` part keeps its size: it is the base's, which grew none.
  */
 fun Program.sizeClassStruct(ns: GhidraClass, size: Int) {
     if (size <= 0) return
@@ -116,6 +135,8 @@ fun Program.sizeClassStruct(ns: GhidraClass, size: Int) {
             StructureDataType(ClassNaming.vftableCategory(ns), ns.name, size),
             DataTypeConflictHandler.KEEP_HANDLER,
         )
+
+        else if struct.isKnownLayout() -> Unit
 
         else if struct.isZeroLength -> struct.growStructure(size)
 
@@ -201,6 +222,34 @@ fun Structure.holdsVfptrAt(at: Int): Boolean {
     val holder = takeIf { at in 0..<length }?.getComponentContaining(at) ?: return false
     if (holder.fieldName == ClassUtils.VFPTR) return holder.offset == at
     return holder.isBaseField() && (holder.dataType as? Structure)?.holdsVfptrAt(at - holder.offset) == true
+}
+
+/**
+ * Whether this class struct holds [base] at [at] already. The base can be whole, its self-base
+ * ([ClassUtils.getBaseClassDataTypePath]), or split around a deriving class's vptr ([BaseSplitter]): a
+ * `{vfptr}` at [at], then a `_fields` run of the base.
+ */
+fun Structure.holdsBase(at: Int, base: Structure): Boolean {
+    val selfBase = ClassUtils.getBaseClassDataTypePath(base)
+    fun DataTypeComponent.isOf() = dataType.let { it == base || it.dataTypePath == selfBase } ||
+        (dataType as? Structure)?.let(base::holdsRun) == true
+    val parts = definedComponents
+    val runAt = at + dataTypeManager.dataOrganization.pointerSize
+    return parts.any { it.offset == at && it.isOf() } || (
+        parts.any { it.offset == at && it.fieldName == ClassUtils.VFPTR } &&
+            parts.any { it.offset == runAt && it.isBaseField() && it.isOf() }
+        )
+}
+
+/**
+ * A struct of [room] bytes for [cls], a base nothing gives a struct to. Such a base has no vtable or constructor
+ * of its own, like a plain struct of a few fields. Its deriving class leaves it [room] bytes, up to the next base
+ * or the class's end. Null where [cls] has no class namespace or there is no room.
+ */
+fun Program.guessBaseStruct(cls: ClassDecl, room: Int): Structure? {
+    val ns = cls.ns?.toClass()?.takeIf { room > 0 } ?: return null
+    sizeClassStruct(ns, room)
+    return classStruct(ns)?.takeUnless { it.isZeroLength }
 }
 
 /** Whether this is [member] laid at [at] already. */

@@ -57,6 +57,19 @@ fun Function.callees(): Sequence<Function> = with(program.referenceManager) {
 }
 
 /**
+ * The functions that call [this] or jump to it as a tail call, at its entry or at one of its thunks', by Ghidra's
+ * flow references; its thunks themselves left out. [Function.getCallingFunctions] leaves out the jumps and the
+ * thunks' callers.
+ */
+fun Function.callers(): Sequence<Function> {
+    val thunks = getFunctionThunkAddresses(true).orEmpty().toSet()
+    return (sequenceOf(entryPoint) + thunks).flatMap { Sequence { program.referenceManager.getReferencesTo(it) } }
+        .filter { it.referenceType.run { isCall || isJump } && it.fromAddress !in body }
+        .mapNotNull { program.functionManager.getFunctionContaining(it.fromAddress) }
+        .filter { it.entryPoint !in thunks }.distinct()
+}
+
+/**
  * The function at [addr], made there if code with none sits there: disassembled first, as nothing may have
  * reached code only a pointer leads to (a function called only through its vtable). Null outside initialized
  * code, inside another function's body, or where Ghidra can't make one.

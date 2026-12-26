@@ -1,6 +1,7 @@
 package ghicpp.gui
 
 import docking.ActionContext
+import docking.ComponentProvider
 import docking.action.DockingAction
 import docking.action.MenuData
 import docking.action.ToggleDockingAction
@@ -25,6 +26,7 @@ import ghidra.program.model.symbol.SymbolType
 import ghidra.program.util.FunctionSignatureFieldLocation
 import ghidra.util.HTMLUtilities
 import ghidra.util.Msg
+import ghidra.util.Swing
 import ghidra.util.task.TaskLauncher
 import ghidrakt.*
 import resources.Icons
@@ -114,6 +116,17 @@ private fun ClassTree.addClassActions() {
     )
 
     addLocalAction(
+        object : DockingAction("Not a Vftable", owner) {
+            override fun actionPerformed(context: ActionContext?) {
+                selectedClass?.let(::dismissSelected)
+            }
+        }.apply {
+            popupMenuData = MenuData(arrayOf("Not a Vftable..."), Icons.DELETE_ICON, "2")
+            popupWhen { selectedClass?.let { shown?.whyNotDismissable(it) == null } == true }
+        },
+    )
+
+    addLocalAction(
         object : DockingAction("Update Class Field Types", owner) {
             override fun actionPerformed(context: ActionContext?) {
                 selectedClass?.let { updateFieldTypes(listOf(it to null)) }
@@ -144,10 +157,10 @@ private fun ClassTree.addMemberActions() {
             override fun actionPerformed(context: ActionContext?) {
                 val p = program ?: return
                 val funcs = selectedMethods().map { it.first }
-                val changed = p.runTransaction("Apply signature to vftables") {
-                    funcs.sumOf { it.applySignatureToSlots() }
+                val applied = p.runTransaction("Apply signature to vftables") {
+                    funcs.map { it.getName(true) to it.applySignatureToSlots() }
                 }
-                tool.statusInfo = "Applied ${funcs.size} signature(s) to $changed vftable slot definition(s)"
+                Msg.showInfo(this, component, "Apply Signature to Vftables", signaturesResult(applied))
             }
         }.apply {
             popupMenuData = MenuData(arrayOf("Apply Signature to Vftables..."), PROCESS_ICON)
@@ -285,15 +298,19 @@ private fun memberSymbols(context: ActionContext): List<Symbol> =
 
 /**
  * Retypes each class's fields off the methods paired with it, or off all its own when null, decompiling
- * them in a task that can be cancelled: what it retyped before then stays.
+ * them in a task that can be cancelled: what it retyped before then stays. A dialog then lists the fields typed.
  */
 private fun ClassTree.updateFieldTypes(targets: List<Pair<ClassView, List<Function>?>>) {
     val p = program ?: return
     TaskLauncher.launchModal("Update Field Types") { monitor ->
         p.runTransaction("Update field types") {
-            for ((cls, methods) in targets) {
-                if (!monitor.isCancelled) p.updateFieldTypes(cls, methods, monitor)
+            val retyped = p.runTransaction("Update field types") {
+                targets.asSequence().takeWhile { !monitor.isCancelled }
+                    .map { (cls, methods) -> cls.qualifiedName to p.updateFieldTypes(cls, methods, monitor) }
+                    .toList()
             }
+            val text = fieldTypesResult(retyped, monitor.isCancelled)
+            Swing.runLater { Msg.showInfo(this, component, "Update Field Types", text) }
         }
     }
 }
@@ -308,14 +325,17 @@ private fun ClassTree.selectedMethods(): List<Pair<Function, ClassView>> {
 private fun List<Pair<Function, ClassView>>.hasSlots() =
     isNotEmpty() && all { (f, _) -> f.slotDefinitions().isNotEmpty() }
 
-/** Names the slots [of] picks after the functions they hold. */
+/** Names the slots [of] picks after the functions they hold, then says in a dialog how many, and what it skipped. */
 private fun ClassTree.applySlotNames(of: VirtualSlots.() -> List<VirtualSlot>) {
     val p = program ?: return
     val h = shown ?: return
     val done = p.runTransaction("Apply slot names to vftables") { VirtualSlots(p, h).run { applyNames(of(this)) } }
     tool.statusInfo = "Named ${done.fields} vftable slot(s)"
-    if (done.skipped.isNotEmpty()) {
-        Msg.showWarn(this, component, "Apply Slot Names", "Kept their old names:\n" + done.skipped.joinToString("\n"))
+    warnKept("Apply Slot Names", done.skipped)
+    if (done.skipped.isEmpty()) {
+        Msg.showInfo(this, component, "Apply Slot Names to Vftables", slotNamesResult(done))
+    } else {
+        Msg.showWarn(this, component, "Apply Slot Names to Vftables", slotNamesResult(done))
     }
 }
 
@@ -334,13 +354,23 @@ private fun ClassTree.renameSlot(current: String, rename: VirtualSlots.(String) 
     }
         .getOrElse { return Msg.showError(this, component, "Rename Virtual Slot", it.message) }
     tool.statusInfo = "Renamed ${done.functions} function(s) and ${done.fields} vftable slot(s)"
-    if (done.skipped.isNotEmpty()) {
-        Msg.showWarn(
-            this,
-            component,
-            "Rename Virtual Slot",
-            "Kept their old names:\n" + done.skipped.joinToString("\n"),
-        )
+    warnKept("Rename Virtual Slot", done.skipped)
+    warnKept("Rename Virtual Slot", done.skipped)
+}
+
+/** Asks, then lays [cls]'s table as plain pointers and undoes the class ([dismissVftable]). */
+private fun ClassTree.dismissSelected(cls: ClassView) {
+    val p = program ?: return
+    val h = shown ?: return
+    val message = "Lay ${cls.name}'s table as plain pointers and undo the class?\n" +
+        "Its functions go back to the global namespace, and the vftable finder will pass the table over."
+    if (!component.confirm("Not a Vftable", message)) return
+    val why = runCatching { p.runTransaction("Not a vftable: ${cls.name}") { p.dismissVftable(h, cls) } }
+        .getOrElse { return Msg.showError(this, component, "Not a Vftable", it.message, it) }
+    if (why == null) {
+        tool.statusInfo = "${cls.name}'s table is laid as plain pointers"
+    } else {
+        Msg.showWarn(this, component, "Not a Vftable", "${cls.name} stays: $why")
     }
 }
 
@@ -365,9 +395,7 @@ private fun ClassTree.renameNamespace(node: NamespaceNode) {
     val skipped = runCatching {
         p.runTransaction("Rename namespace ${ns.name}") { p.relocateNamespace(ns, ns.parentNamespace, name) }
     }.onFailure { Msg.showError(this, component, "Rename Namespace", it.message, it) }.getOrNull()
-    if (!skipped.isNullOrEmpty()) {
-        Msg.showWarn(this, component, "Rename Namespace", "Kept their old place:\n" + skipped.joinToString("\n"))
-    }
+    warnKept("Rename Namespace", skipped.orEmpty(), what = "place")
 }
 
 private fun ClassTree.renameSelected(cls: ClassView) {
@@ -378,8 +406,18 @@ private fun ClassTree.renameSelected(cls: ClassView) {
     val name = dialog.value?.trim()?.takeUnless { dialog.isCanceled || it.isEmpty() || it == cls.name } ?: return
     val skipped = runCatching { p.runTransaction("Rename class ${cls.name}") { p.renameClass(h, cls, name) } }
         .getOrElse { return Msg.showError(this, component, "Rename Class", it.message) }
+    warnKept("Rename Class", skipped)
+}
+
+/** Warns, in a dialog titled [title], of the [skipped] that kept their old [what], if any. */
+internal fun ComponentProvider.warnKept(title: String, skipped: List<String>, what: String = "names") {
     if (skipped.isNotEmpty()) {
-        Msg.showWarn(this, component, "Rename Class", "Kept their old names:\n" + skipped.joinToString("\n"))
+        Msg.showWarn(
+            this,
+            component,
+            title,
+            "Kept their old $what:\n" + skipped.joinToString("\n"),
+        )
     }
 }
 

@@ -111,7 +111,7 @@ class ThisFunctionDissector(
             return false
         }
         val ctors = roles.filterValues { it.second == CONSTRUCTOR }.mapValues { it.value.first }
-        val callers = ctors.keys.flatMapTo(mutableSetOf()) { it.getCallingFunctions(monitor) }
+        val callers = ctors.keys.flatMapTo(mutableSetOf()) { it.callers() }
         val calls = readCalls(callers, monitor, "Decompiling constructors' callers for operator new").objectCalls
         val news = calls.values.flatten().mapNotNull { call ->
             val obj = call.obj as? CalledObject.Returned ?: return@mapNotNull null
@@ -133,9 +133,7 @@ class ThisFunctionDissector(
     /** [inlined], with the vptr storers that call [foundNews] read again for the constructors they inline after it. */
     private fun inlinedAfter(inlined: List<InlinedConstruction>, monitor: TaskMonitor): List<InlinedConstruction> {
         val writes = program.vptrWriters(tables)
-        val callers = writes.keys.filter { f ->
-            f.getCalledFunctions(monitor).any { it.orThunked in foundNews }
-        }.toSet()
+        val callers = writes.keys.filterTo(mutableSetOf()) { f -> f.callees().any { it in foundNews } }
         cache.reads.keys.removeAll { it.func in callers }
         val again = decompile(callers, writes, monitor, "Decompiling constructors inlined after operator new")
         return inlined.filter { it.function !in callers } + again.inlined
@@ -328,7 +326,7 @@ class ThisFunctionDissector(
     fun allocations(monitor: TaskMonitor): List<Allocation> {
         if (operatorNewNames.isEmpty()) return emptyList()
         val news = program.functionManager.getFunctions(true).filter { it.isOperatorNew() }
-        val callers = news.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.getCallingFunctions(monitor) }
+        val callers = news.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.callers() }
         val read = readCalls(callers, monitor, "Decompiling operator new's callers for what they build")
         return read.objectCalls.flatMap { (func, calls) ->
             calls.mapNotNull { call ->
@@ -427,11 +425,6 @@ class ThisFunctionDissector(
         repeat(MAX_COPIES) { v = v.def?.asCopy() ?: return v }
         return v
     }
-
-    /** The variable `this` comes in as, at [thisAt]; null where nothing reads it. */
-    private fun HighFunction.thisVariable(thisAt: Address?): HighVariable? = pcodeOps.asSequence()
-        .flatMap { it.inputs.asSequence() }
-        .firstOrNull { it.isInput && it.address == thisAt }?.high
 
     /**
      * The stores of the vptrs [at] holds that the function filled makes through `this`, in address order.

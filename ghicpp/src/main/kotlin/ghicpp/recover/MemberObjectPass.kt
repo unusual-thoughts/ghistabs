@@ -3,6 +3,7 @@ package ghicpp.recover
 import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
+import ghicpp.MemberAttrs.Companion.isGuessedClass
 import ghicpp.MemberAttrs.Companion.recordPlaced
 import ghicpp.StructorRole.CONSTRUCTOR
 import ghicpp.StructorRole.DESTRUCTOR
@@ -92,7 +93,7 @@ class MemberObjectPass(
         val functions get() = ctors + dtors
 
         val namedClass get() = functions.firstNotNullOfOrNull { f ->
-            (f.parentNamespace as? GhidraClass)?.takeIf { f.symbol.source != SourceType.DEFAULT }
+            (f.parentNamespace as? GhidraClass)?.takeIf { f.symbol.source != SourceType.DEFAULT || f.isGuessedClass() }
         }
 
         private var into: NonPolymorphicClass? = null
@@ -166,12 +167,11 @@ class MemberObjectPass(
         val laid = atZero + objects.subobjects
         for ((sub, what) in laid.monitored(monitor, "Laying member objects in their classes")) {
             val member = what.decl?.let(::structOf)?.takeUnless { it.isZeroLength } ?: continue
-            val holder = sub.container.decl?.let(::structOf) ?: continue
+            // A runtime's layout ([knownLayout]) holds its members already.
+            val holder = sub.container.decl?.let(::structOf)?.takeUnless { it.isKnownLayout() } ?: continue
             val at = sub.offset.toInt()
             // A base subobject the class pass laid there, a virtual one too, which the constructors build alike.
-            if (holder.definedComponents.none { it.offset == at && it.dataType == member }) {
-                placeMember(holder, at, member)
-            }
+            if (!holder.holdsBase(at, member)) placeMember(holder, at, member)
         }
         val built = addFlaggedBases(objects.flaggedBases())
         // The members grew the classes they went past the end of, and with them those deriving from them.
@@ -368,12 +368,12 @@ class MemberObjectPass(
         private fun emptyBases(): Map<ClassDecl, List<NonPolymorphicClass>> {
             val ctors = found.roles.filterValues { (cls, role) -> role == CONSTRUCTOR && cls.vftables.isNotEmpty() }
                 .keys
-            val empty = ctors.flatMap { it.getCalledFunctions(monitor) }.distinct()
+            val empty = ctors.flatMap { it.callees() }.distinct()
                 .filter { it !in found.roles && it !in found.folded && !it.isExternal && it.hasEmptyBody() }
                 .filterNot { it.isAddressTaken() }
             if (empty.isEmpty()) return emptyMap()
             for (f in empty.filter { it.parameterCount == 0 }) runCatching { f.giveThis() }
-            val callers = ctors.filter { f -> f.getCalledFunctions(monitor).any { it in empty } }
+            val callers = ctors.filter { f -> f.callees().any { it in empty } }
             val uses = dissector.readCalls(callers, monitor, "Decompiling constructors that call empty functions")
             val byFunction = empty.associateWith { f -> NonPolymorphicClass().also { it.ctors += f } }
             return callers.groupBy({ found.roles.getValue(it).first }) { f ->
@@ -548,7 +548,7 @@ class MemberObjectPass(
             val functions = program.functionManager
             val callers = unwound.flatMap { f ->
                 listOf(f) + f.getFunctionThunkAddresses(true).orEmpty().mapNotNull(functions::getFunctionAt)
-            }.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.getCallingFunctions(monitor) }
+            }.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.callers() }
             val calls = dissector.readCalls(callers, monitor, "Decompiling what builds objects on the stack")
             // Each destructor, with the first function called on each local it destroys. A local that a function
             // returning by value fills through its hidden pointer has no constructor among those calls. A local's id
@@ -704,7 +704,7 @@ class MemberObjectPass(
      * vtable's.
      */
     private fun describe(ns: GhidraClass, structor: Function, role: StructorRole) {
-        val struct = program.classStruct(ns)?.takeIf { it.description.isNullOrEmpty() } ?: return
+        val struct = program.classStruct(ns)?.takeIf { it.description.isNullOrEmpty() && !it.isKnownLayout() } ?: return
         val what = if (role == CONSTRUCTOR) "constructor" else "destructor"
         struct.description = "No vtable: named after its first $what, at ${structor.entryPoint}"
     }
