@@ -3,6 +3,7 @@
 package ghicpp.hierarchy
 
 import ghicpp.abi.itanium.Vtt
+import ghicpp.abi.itanium.VttReader
 import ghicpp.abi.itanium.VttWord
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Program
@@ -24,6 +25,9 @@ data class VttPart(
 
 /** [this] VTT's words, each sub-VTT a part holding its own. */
 internal fun Vtt.parts(program: Program): List<VttPart> = words.withIndex().toList().parts(program, 0)
+
+/** The parts of the VTT at [at], none if no VTT is there. */
+internal fun VttReader.partsAt(at: Address, program: Program): List<VttPart> = vttAt(at)?.parts(program).orEmpty()
 
 private fun List<IndexedValue<VttWord>>.parts(program: Program, depth: Int): List<VttPart> {
     val (index, word) = firstOrNull() ?: return emptyList()

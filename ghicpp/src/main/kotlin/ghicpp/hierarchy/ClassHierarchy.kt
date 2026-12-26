@@ -503,8 +503,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                             symbolId = sym.id,
                             library = sym.library,
                             aliases = aliases[sym.address].orEmpty().takeIf { kind == MemberKind.LABEL }.orEmpty(),
-                            vtt = sym.address.takeIf { kind == MemberKind.VTT }?.let(vtts::vttAt)?.parts(program)
-                                .orEmpty(),
+                            vtt = if (kind == MemberKind.VTT) vtts.partsAt(sym.address, program) else emptyList(),
                         )
                     }
 
