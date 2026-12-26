@@ -1,0 +1,116 @@
+package ghicpp.recover
+
+import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
+import ghicpp.ClassHierarchyRecords.Entry
+import ghicpp.ClassNaming
+import ghicpp.MemberAttrs.Companion.recordPlaced
+import ghicpp.classStruct
+import ghicpp.isGenericVftable
+import ghicpp.sizeClassStruct
+import ghidra.program.database.ProgramBuilder
+import ghidra.program.model.data.*
+import ghidra.program.model.data.Pointer
+import ghidra.program.model.gclass.ClassUtils
+import ghidra.program.model.listing.GhidraClass
+import ghidra.program.model.listing.Program
+import ghidra.program.model.symbol.SourceType
+import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghidra.util.task.TaskMonitor
+import ghidrakt.diagnose.DummySink
+import ghidrakt.runTransaction
+import ghidrakt.test.mustBe
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+
+/**
+ * An x86 program whose vtables nothing found: class `A`, whose method `call` calls slot 2 of `this`'s vtable and
+ * `callMember` slot 1 of the vtable of the `B` its field at +4 points to.
+ */
+@Tag("integration")
+class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+    private lateinit var builder: ProgramBuilder
+    private val program: Program get() = builder.program
+    private lateinit var a: GhidraClass
+    private lateinit var b: GhidraClass
+
+    @BeforeEach
+    fun setUp() {
+        builder = ProgramBuilder("generic-vfptrs", ProgramBuilder._X86)
+        builder.setExecute(builder.createMemory(".text", "0x401000", 0x100), true)
+        // mov eax, [ecx]; push 5; call [eax + 8]; ret
+        builder.setBytes(CALL, "8b 01 6a 05 ff 50 08 c3", true)
+        // mov ecx, [ecx + 4]; mov eax, [ecx]; call [eax + 4]; ret
+        builder.setBytes(CALL_MEMBER, "8b 49 04 8b 01 ff 50 04 c3", true)
+        // ret: a function taking `this` nothing placed yet, for the pass to guess the class of
+        builder.setBytes(UNPLACED, "c3", true)
+        builder.withTransaction {
+            val symbols = program.symbolTable
+            a = symbols.createClass(null, "A", SourceType.USER_DEFINED)
+            b = symbols.createClass(null, "B", SourceType.USER_DEFINED)
+            program.sizeClassStruct(a, 8)
+            program.sizeClassStruct(b, 8)
+            val dtm = program.dataTypeManager
+            program.classStruct(a)!!.replaceAtOffset(4, PointerDataType(program.classStruct(b), dtm), 4, "b", null)
+            program.writeClassRecord(listOf(a, b).associate { it.id to Entry(null, emptyList()) })
+            for ((at, name) in listOf(CALL to "call", CALL_MEMBER to "callMember", UNPLACED to null)) {
+                val f = builder.createFunction(at)
+                f.setCallingConvention("__thiscall")
+                if (name != null) {
+                    f.setName(name, SourceType.USER_DEFINED)
+                    f.parentNamespace = a
+                    f.recordPlaced(structor = null, virtual = false)
+                }
+            }
+        }
+    }
+
+    @AfterEach
+    fun tearDown() = builder.dispose()
+
+    private fun run() = program.runTransaction("method classes") {
+        MethodClassPass(program, DummySink).run(TaskMonitor.DUMMY)
+    }
+
+    /** The vftable [cls]'s `{vfptr}` points to, and its slots' prototypes. */
+    private fun vftable(cls: GhidraClass): Pair<Structure, List<String>> {
+        val vfptr = program.classStruct(cls)!!.getComponentAt(0)
+        vfptr.fieldName mustBe ClassUtils.VFPTR
+        val table = (vfptr.dataType as Pointer).dataType as Structure
+        return table to table.definedComponents.map {
+            ((it.dataType as Pointer).dataType as FunctionDefinition).getPrototypeString(true)
+        }
+    }
+
+    @Test
+    fun `calls through an untyped vptr lay a generic vftable of the slots up to the highest called`() {
+        run().vfptrsLaid mustBe 2
+        val (table, slots) = vftable(a)
+        table.dataTypePath mustBe ClassNaming.vftablePath(a)
+        table.isGenericVftable() mustBe true
+        slots mustBe listOf(
+            "undefined __thiscall vfun0(A * this)",
+            "undefined __thiscall vfun1(A * this)",
+            "undefined __thiscall vfun2(A * this, undefined4 param_2)",
+        )
+        vftable(b).second mustBe listOf("undefined __thiscall vfun0(B * this)", "undefined __thiscall vfun1(B * this)")
+    }
+
+    @Test
+    fun `a vftable found keeps its place, and a run again changes nothing`() {
+        program.runTransaction("found") {
+            val found = StructureDataType(ClassNaming.vftablePath(b).categoryPath, ClassNaming.vftableName("B"), 0)
+            program.dataTypeManager.addDataType(found, DataTypeConflictHandler.KEEP_HANDLER)
+        }
+        run().vfptrsLaid mustBe 1
+        Undefined.isUndefined(program.classStruct(b)!!.getComponentAt(0).dataType) mustBe true
+        run().vfptrsLaid mustBe 0
+    }
+
+    private companion object {
+        const val CALL = "0x401000"
+        const val CALL_MEMBER = "0x401010"
+        const val UNPLACED = "0x401020"
+    }
+}

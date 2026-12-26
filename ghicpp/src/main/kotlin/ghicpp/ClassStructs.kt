@@ -22,6 +22,15 @@ fun Structure.describeVxTable(owner: String, table: String, offset: Long?) {
     description = listOfNotNull(tag, text).joinToString(" ")
 }
 
+/** What ends the description of a vftable laid off virtual calls alone, which a vftable found takes the place of. */
+const val GENERIC_VFTABLE_NOTE = ", as the virtual calls through it show, no vftable being found"
+
+/** Whether this is a vftable laid off virtual calls alone ([GENERIC_VFTABLE_NOTE]). */
+fun DataType.isGenericVftable() = this is Structure && description.orEmpty().endsWith(GENERIC_VFTABLE_NOTE)
+
+/** Whether this is a `{vfptr}` to a vftable laid off virtual calls alone. */
+fun DataTypeComponent.isGenericVfptr() = (dataType as? Pointer)?.dataType?.isGenericVftable() == true
+
 /** Offset of the first `{vfptr}` in this struct, its own or one inherited through a base subobject. */
 fun Structure.vfptrOffset(): Int? = definedComponents.firstNotNullOfOrNull { c ->
     when {
