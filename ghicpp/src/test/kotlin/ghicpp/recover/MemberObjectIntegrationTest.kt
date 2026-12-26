@@ -15,6 +15,7 @@ import ghidra.program.model.data.*
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.listing.*
 import ghidra.program.model.listing.Function
+import ghidra.program.model.listing.Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS
 import ghidra.program.model.symbol.RefType
 import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
@@ -112,10 +113,10 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
     private fun addr(at: String): Address = builder.addr(at)
 
-    private fun structOf(name: String): Structure {
-        val ns = program.symbolTable.getClassSymbol(name, program.globalNamespace).`object` as GhidraClass
-        return program.classStruct(ns)!!
-    }
+    private fun classNamed(name: String) =
+        program.symbolTable.getClassSymbol(name, program.globalNamespace).`object` as GhidraClass
+
+    private fun structOf(name: String): Structure = program.classStruct(classNamed(name))!!
 
     @Test
     fun `a member a constructor builds at an offset gets a class laid there`() {
@@ -322,6 +323,34 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         } mustBe
             1
         fieldType(struct, 0x14) mustBe "int"
+    }
+
+    @Test
+    fun `a parameter takes the class of the objects callers pass, and the field it is stored in follows`() {
+        build(
+            extra = listOf(
+                // mov eax, [esp+4]; mov [ecx+4], eax; ret 4
+                Extra(OTHER, "8b 44 24 04 89 41 04 c2 04 00", fastcall = false),
+                // push esi; mov esi, ecx; push esi; lea ecx, [esi+8]; call OTHER; pop esi; ret
+                Extra(STACK_CALLER, "56 8b f1 56 8d 4e 08 e8 b4 ff ff ff 5e c3", fastcall = false),
+            ),
+        )
+        recover() mustBe 1
+        val holder = "${GenericVftableFinder.SEEDED_CLASS_PREFIX}00402010"
+        val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
+        program.runTransaction("place") {
+            val attach = program.functionManager.getFunctionAt(addr(OTHER))
+            attach.parentNamespace = classNamed(member)
+            val owner = ParameterImpl("owner", Undefined4DataType.dataType, program)
+            attach.replaceParameters(DYNAMIC_STORAGE_FORMAL_PARAMS, true, SourceType.ANALYSIS, owner)
+            program.functionManager.getFunctionAt(addr(STACK_CALLER)).parentNamespace = classNamed(holder)
+        }
+        val view = ClassHierarchy.of(program).classes.single { it.qualifiedName == member }
+        val sink = CapturingSink()
+        program.runTransaction("type") { program.typeFields(listOf(view to null), TaskMonitor.DUMMY, sink) } mustBe 2
+        sink.lines.filter { it.tag.endsWith("-typed") }.map { it.tag } mustBe listOf("parameter-typed", "field-typed")
+        program.functionManager.getFunctionAt(addr(OTHER)).getParameter(1).dataType.name mustBe "$holder *"
+        structOf(member).getComponentAt(4).dataType.name mustBe "$holder *"
     }
 
     @Test
