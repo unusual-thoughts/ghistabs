@@ -9,6 +9,7 @@ import ghidrakt.*
 import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeTrue
+import org.junit.jupiter.api.Assumptions.abort
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -127,6 +128,20 @@ class VtableRecordIntegrationTest : HelloFixtureTest() {
     }
 
     /**
+     * `Right` has no virtuals of its own, so `Right-in-Diamond` is a header and no slots: it ends at its address
+     * point, where the linker put `Named`'s vtable. No `construction-vftable` is labelled there, nor anywhere in
+     * the group. The stripped build has the same tables, and labels them off its typeinfo.
+     */
+    @ParameterizedTest
+    @MethodSource("itaniumHellosAndStripped")
+    fun `a construction vtable with no slots labels no vftable`(fixture: String) {
+        load(fixture)
+        val ns = program.symbolTable.getNamespace("Right-in-Diamond", program.globalNamespace)
+            ?: abort("$fixture has no Right-in-Diamond")
+        ns.children.map { it.name }.filter(ClassNaming::isVftableLabel).toList() mustBe emptyList()
+    }
+
+    /**
      * `Up` virtually inherits `Core`, so `Up-in-Both`, the construction vtable `_ZTC4Both0_2Up`, holds two vftables:
      * Up's own and the one Up's view of `Core` uses. As with a class's own tables, the secondary is named after the
      * base it serves, and the primary keeps its plain name because Up has no base at offset 0.
@@ -138,6 +153,8 @@ class VtableRecordIntegrationTest : HelloFixtureTest() {
         val ns = program.symbolTable.getNamespace("Up-in-Both", program.globalNamespace)
         assumeTrue(ns != null, "$fixture has no Up-in-Both")
         val vftables = ns!!.children.filter { ClassNaming.isVftableLabel(it.name) }.sortedBy { it.name }.toList()
+        vftables.map { it.name } mustBe
+            listOf(null, "Core").map { ClassNaming.vftableLabel(internal = false, construction = true, base = it) }
         // The group's two records are plated apart, the secondary by the base it serves.
         val start = ns.children.single { it.name == ClassNaming.vtableLabel(internal = false, construction = true) }
         val group = program.addressFactory.getAddressSet(start.address, vftables.maxOf { it.address })
@@ -186,6 +203,9 @@ class VtableRecordIntegrationTest : HelloFixtureTest() {
     companion object {
         @JvmStatic
         fun itaniumHellos() = rttiHellos()
+
+        @JvmStatic
+        fun itaniumHellosAndStripped() = itaniumHellos() + "hello_elf_gcc12_stripped"
 
         @JvmStatic
         fun itaniumElfHellos() = itaniumHellos().filter { it.startsWith("hello_elf_") }

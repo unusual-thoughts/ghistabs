@@ -4,6 +4,7 @@ import ghicpp.*
 import ghicpp.ClassNaming.CONSTRUCTION_INFIX
 import ghicpp.abi.VftableBuilder
 import ghicpp.abi.definedVtableRecord
+import ghicpp.abi.gcc2.layGcc2Secondaries
 import ghicpp.abi.isVtableClaimed
 import ghicpp.abi.itanium.*
 import ghicpp.abi.slots
@@ -20,7 +21,6 @@ import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
-import ghidrakt.diagnose.DummySink
 import ghidrakt.options.BoolOption
 import ghidrakt.options.get
 import ghidrakt.options.set
@@ -30,12 +30,9 @@ import ghidrakt.options.set
  * their slots point at, through a [VftableBuilder]. Needs only symbols and memory, so
  * [ghicpp.analyzers.GccVftableLayoutAnalyzer] lays vftables with or without debug info.
  */
-class GccVftableLayoutPass(
-    private val registry: DtmRegistry,
-    private val program: Program,
-    sink: DiagnosticSink = DummySink,
-) : DiagnosticSink by sink {
-    private val builder = VftableBuilder(registry, program, sink)
+class GccVftableLayoutPass(private val registry: DtmRegistry, private val program: Program) :
+    DiagnosticSink by registry {
+    private val builder = VftableBuilder(registry, program)
     private val symtab = program.symbolTable
     private val dtm = program.dataTypeManager
 

@@ -42,7 +42,8 @@ data class VirtualSlot(val table: Address, val label: String, val index: Int) : 
     override fun toString() = "slot $index" + name?.let { " of $it" }.orEmpty()
 }
 
-private val SlotTable.slots get() = pfns.indices.map { VirtualSlot(address, label, it) }
+private fun SlotTable.slotAt(i: Int) = VirtualSlot(address, label, i)
+private val SlotTable.slots get() = pfns.indices.map { slotAt(it) }
 
 /** How many functions and slot fields a rename changed, and what kept its old name, and why. */
 data class SlotRenames(val functions: Int, val fields: Int, val skipped: List<String>)
@@ -89,17 +90,18 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     /** Where [this]'s pointer is, in its table. */
     val VirtualSlot.pfn: Address? get() = byAddress[table]?.pfns?.getOrNull(index)
 
+    val pointerAt = MemoNull { addr: Address -> runCatching { program.pointerAt(addr) }.getOrNull() }
+    val functionAt = MemoNull { addr: Address -> program.functionManager.getFunctionAt(addr)?.orThunked }
+
     /** What [this] points at, off memory. */
-    private fun VirtualSlot.pointee(): Address? = pfn?.let { runCatching { program.pointerAt(it) }.getOrNull() }
+    private fun VirtualSlot.pointee(): Address? = pfn?.let(pointerAt)
 
     /** The function [this] holds, past a thunk; none for an empty or pure virtual slot, or an import. */
     fun VirtualSlot.target(): Function? = held()?.takeUnless { it in unnamedStubs }
 
     /** The function [this] holds, past a thunk; none for an empty slot, an import or a named pure virtual stub. */
     private fun VirtualSlot.held(): Function? = pointee()?.let { at ->
-        program.functionManager.getFunctionAt(at)?.orThunked?.takeUnless {
-            it.isExternal || PlainVtables.isPureVirtualStub(it.name)
-        }
+        functionAt(at)?.takeUnless { it.isExternal || PlainVtables.isPureVirtualStub(it.name) }
     }
 
     /**
@@ -160,7 +162,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         while (true) {
             val up = byAddress[s.table]?.extended()?.takeIf { seen.add(it.address) } ?: break
             if (s.index >= up.pfns.size) break
-            val next = VirtualSlot(up.address, up.label, s.index)
+            val next = up.slotAt(s.index)
             // A table's null terminator (gcc 2.x's) is read as one more slot: none to override. An Itanium
             // abstract class's destructor slots hold null too, and are overridden.
             if (s.index == up.pfns.lastIndex && next.pointee()?.offset == 0L &&
@@ -465,7 +467,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             val pfn = slot.pfn ?: return@count false
             val field = program.slotFieldAt(pfn)?.second ?: return@count false
             val note = slotNote(field.comment)
-            val laid = runCatching { "${program.pointerAt(pfn)}" }.getOrNull()
+            val laid = "${slot.pointee()}"
             val declarer = slot.introducedBy()?.takeIf { it != owner[slot.table]?.path }?.joinToString("::")
             val ours = note == null || note == laid || note.startsWith(TYPED_OFF) || note in OUR_NOTES
             val comment = slotComment(declarer, if (note == laid) slot.stubNote() ?: note else note)
@@ -569,7 +571,7 @@ fun Program.typeAndCommentSlots(sink: DiagnosticSink, monitor: TaskMonitor) {
 internal fun Namespace.slots(): Map<Address, VirtualSlot> = buildMap {
     val slots = slotTables().flatMap { t ->
         t.pfns.mapIndexedNotNull { i, pfn ->
-            runCatching { symbol.program.pointerAt(pfn) }.getOrNull()?.let { it to VirtualSlot(t.address, t.label, i) }
+            runCatching { symbol.program.pointerAt(pfn) }.getOrNull()?.let { it to t.slotAt(i) }
         }
     }.sortedBy { it.second }
     for ((target, slot) in slots) {

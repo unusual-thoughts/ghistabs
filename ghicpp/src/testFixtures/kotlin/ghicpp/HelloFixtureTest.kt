@@ -29,8 +29,9 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * not run, so a test takes seconds.
  */
 abstract class HelloFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
-    private lateinit var loaded: LoadedProgram
-    protected val program: Program get() = loaded.program
+    // Cleared once closed: a test instance kept across fixtures would otherwise close one twice.
+    private var loaded: LoadedProgram? = null
+    protected val program: Program get() = checkNotNull(loaded) { "no fixture loaded" }.program
 
     protected fun load(fixture: String) {
         assumeTrue(Fixtures.accepts(fixture), "excluded by -Pfixture")
@@ -39,7 +40,8 @@ abstract class HelloFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
 
     @AfterEach
     fun tearDown() {
-        if (::loaded.isInitialized) loaded.close()
+        loaded?.close()
+        loaded = null
     }
 
     companion object {
