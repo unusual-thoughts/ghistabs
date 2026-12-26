@@ -244,6 +244,7 @@ class ThisFunctionDissector(
                 self?.let { high.constantStores(castless = true)[it] }.orEmpty().filterValues(program::mayBeVbtable),
                 version,
                 high.returnedStores(thisAt),
+                high.virtualCalls(thisAt),
             )
         }
         return Dissections(funcs.mapNotNull { f -> cache.reads[key(f)]?.let { f to it } }.toMap())
@@ -521,6 +522,7 @@ class DissectionCache(
         val version: Long = 0,
         /** The objects that calls returned and it stores a pointer to into `this`, by field offset. */
         val returnedStores: Map<Long, List<CalledObject.Returned>> = emptyMap(),
+        val virtualCalls: List<VirtualCall> = emptyList(),
     )
 
     internal val reads = mutableMapOf<Key, Dissection>()
