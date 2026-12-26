@@ -8,9 +8,9 @@ import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
+import ghidrakt.test.disableWindowsResourceAnalyzer
 import ghidrakt.test.mustBe
 import ghistabs.importer.ImportOptions.Companion.enableStabsAnalyzer
-import ghidrakt.test.disableWindowsResourceAnalyzer
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
