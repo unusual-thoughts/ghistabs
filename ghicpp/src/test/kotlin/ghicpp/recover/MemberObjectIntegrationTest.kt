@@ -300,12 +300,15 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     fun `typing a class's fields points a field at the class called through it, and a second run changes nothing`() {
         val holder = buildFieldUser()
         val struct = structOf(holder.qualifiedName)
-        val typed = program.runTransaction("type") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY) }
-        typed.map { "+0x${it.offset.toString(16)} ${it.new.name}" } mustBe
-            listOf("+0x10 ${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080 *", "+0x14 undefined4 *")
-        fieldType(struct, 0x10) mustBe "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080 *"
-        program.runTransaction("again") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY) } mustBe
-            emptyList()
+        val sink = CapturingSink()
+        program.runTransaction("type") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY, sink) } mustBe 2
+        val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
+        sink.lines.filter { it.tag.endsWith("-typed") }.map { it.msg } mustBe listOf(
+            "${holder.qualifiedName}+0x10 -> $member *",
+            "${holder.qualifiedName}+0x14: undefined -> undefined4 *",
+        )
+        fieldType(struct, 0x10) mustBe "$member *"
+        program.runTransaction("again") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY, sink) } mustBe 0
     }
 
     @Test
@@ -314,8 +317,10 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val struct = structOf(holder.qualifiedName)
         val (own, at) = innermost(struct, 0x14)
         program.runTransaction("by hand") { own.replaceAtOffset(at, IntegerDataType.dataType, 4, null, null) }
-        val typed = program.runTransaction("type") { program.typeFields(listOf(holder to null), TaskMonitor.DUMMY) }
-        typed.map { it.offset } mustBe listOf(0x10)
+        program.runTransaction("type") {
+            program.typeFields(listOf(holder to null), TaskMonitor.DUMMY, DummySink)
+        } mustBe
+            1
         fieldType(struct, 0x14) mustBe "int"
     }
 

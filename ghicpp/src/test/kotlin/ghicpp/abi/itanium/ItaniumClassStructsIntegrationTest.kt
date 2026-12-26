@@ -19,6 +19,7 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.diagnose.DummySink
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeTrue
 import org.junit.jupiter.api.Test
@@ -115,7 +116,7 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
         val diamond = ClassHierarchy.of(program).classes.single { it.qualifiedName == "Diamond" }
         program.methodsOf(program.resolve(diamond)!!).map { it.entryPoint }.sorted() mustBe
             program.methods("Diamond").filterNot { it.isThunk }.map { it.entryPoint }.sorted()
-        program.runTransaction { program.typeFields(listOf(diamond to null), TaskMonitor.DUMMY) }
+        program.runTransaction { program.typeFields(listOf(diamond to null), TaskMonitor.DUMMY, DummySink) }
         program.data("Diamond") mustBe listOf(0 to "field_0x1c: int")
     }
 
@@ -124,7 +125,7 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
         val label = ClassHierarchy.of(program).classes.single { it.qualifiedName == "Label" }
         val area = label.members.single { it.name.isAreaForRect() }
         val methods = listOfNotNull(program.functionOf(area))
-        program.runTransaction { program.typeFields(listOf(label to methods), TaskMonitor.DUMMY) }
+        program.runTransaction { program.typeFields(listOf(label to methods), TaskMonitor.DUMMY, DummySink) }
         program.data("Label") mustBe listOf(0 to "field_0x24: int")
     }
 
