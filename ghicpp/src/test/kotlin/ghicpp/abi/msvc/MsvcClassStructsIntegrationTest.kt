@@ -218,10 +218,11 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
     @Test
     fun `the window shows which constructor or destructor a member is`() {
         // The class pass names `Circle`'s two constructors; this build's destructors stay `FUN_`s. Its methods type
-        // `Circle::r` a double, and so the argument of the constructor storing it.
+        // `Circle::r` a double, and so the argument of the constructor storing it. The other one is the copy
+        // constructor `throw c` calls, and its argument takes the class of the object its callers pass.
         val circle = ClassHierarchy.of(program).classes.single { it.qualifiedName == "Circle" }
         circle.members.filter { it.msvcStructor != null }.map { it.label } mustBe
-            listOf("Circle(double) [constructor]", "Circle(int) [constructor]")
+            listOf("Circle(Circle *) [constructor]", "Circle(double) [constructor]")
         MsvcStructor.ofName("~Circle", "Circle") mustBe MsvcStructor.DESTRUCTOR
         MsvcStructor.ofName("`scalar_deleting_destructor'", "Circle") mustBe MsvcStructor.SCALAR_DELETING_DESTRUCTOR
         MsvcStructor.ofMangled("??_ECircle@@UAEPAXI@Z") mustBe MsvcStructor.VECTOR_DELETING_DESTRUCTOR
