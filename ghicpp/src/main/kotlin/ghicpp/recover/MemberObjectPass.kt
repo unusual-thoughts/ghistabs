@@ -3,6 +3,7 @@ package ghicpp.recover
 import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
+import ghicpp.MemberAttrs.Companion.isGuessedClass
 import ghicpp.MemberAttrs.Companion.recordPlaced
 import ghicpp.StructorRole.CONSTRUCTOR
 import ghicpp.StructorRole.DESTRUCTOR
@@ -92,7 +93,7 @@ class MemberObjectPass(
         val functions get() = ctors + dtors
 
         val namedClass get() = functions.firstNotNullOfOrNull { f ->
-            (f.parentNamespace as? GhidraClass)?.takeIf { f.symbol.source != SourceType.DEFAULT }
+            (f.parentNamespace as? GhidraClass)?.takeIf { f.symbol.source != SourceType.DEFAULT || f.isGuessedClass() }
         }
 
         private var into: NonPolymorphicClass? = null
@@ -169,9 +170,7 @@ class MemberObjectPass(
             val holder = sub.container.decl?.let(::structOf) ?: continue
             val at = sub.offset.toInt()
             // A base subobject the class pass laid there, a virtual one too, which the constructors build alike.
-            if (holder.definedComponents.none { it.offset == at && it.dataType == member }) {
-                placeMember(holder, at, member)
-            }
+            if (!holder.holdsBase(at, member)) placeMember(holder, at, member)
         }
         val built = addFlaggedBases(objects.flaggedBases())
         // The members grew the classes they went past the end of, and with them those deriving from them.

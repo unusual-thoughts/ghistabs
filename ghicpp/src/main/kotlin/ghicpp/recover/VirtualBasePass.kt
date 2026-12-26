@@ -43,10 +43,10 @@ class VirtualBasePass(private val program: Program, private val abi: CxxAbi, sin
         val at = pathName.member(name)
         val vbaseAt = vbase.offset?.toInt().takeIf { isInside(it, at, unbuilt) } ?: return false
 
-        val (found, foundWithin) = definedPart(vbase.cls) ?: return false.also {
-            degradation("vbase-undefined", at, "nothing defines it or a base of it")
-        }
+        val (found, foundWithin) = definedPart(vbase.cls) ?: guessed(vbase.cls, vbaseAt, at)?.let { it to 0 }
+            ?: return false.also { degradation("vbase-undefined", at, "nothing defines it or a base of it") }
         // Placed already, by the debug info or an earlier run.
+        if ((found as? Structure)?.let { holdsBase(vbaseAt + foundWithin, it) } == true) return false
         getComponentAt(vbaseAt)?.takeIf { it.offset == vbaseAt }?.dataType?.name?.let { existing ->
             if (existing == name.leafName || existing == found.name) return false
         }
@@ -71,6 +71,12 @@ class VirtualBasePass(private val program: Program, private val abi: CxxAbi, sin
         )
         return true
     }
+
+    /** A struct for [vbase], which nothing defines, of the bytes this struct has from [vbaseAt] on. */
+    private fun Structure.guessed(vbase: ClassDecl, vbaseAt: Int, at: String) =
+        program.guessBaseStruct(vbase, roomAt(vbaseAt))?.also {
+            degradation("vbase-size-guessed", at, "${it.length} bytes from the deriving class")
+        }
 
     /**
      * A struct for [vbase], which nothing defines: its vptr, then the [part] something defines [within]
