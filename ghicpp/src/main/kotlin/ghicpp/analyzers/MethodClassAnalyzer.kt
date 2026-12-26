@@ -2,6 +2,7 @@ package ghicpp.analyzers
 
 import ghicpp.recover.MethodClassPass
 import ghicpp.recover.MethodFieldPass
+import ghicpp.recover.ParameterTypePass
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
@@ -27,8 +28,8 @@ import ghidrakt.options.*
  * The pass moves nothing more when run again over an unchanged program, so a run right after another of this
  * instance, with no change to the program between, by an analyzer or a user, returns at once ([isUpToDate]). A class
  * pass that auto-analysis may not follow with this, as a one-time run of *Vftables and classes from pointer
- * tables*, asks for a run of it after ([followClassPass]). The fields are typed last, from all of each class's
- * methods ([MethodFieldPass]).
+ * tables*, asks for a run of it after ([followClassPass]). Parameters are typed before fields ([ParameterTypePass],
+ * [MethodFieldPass]), so a field that a typed parameter is stored in takes its type.
  */
 class MethodClassAnalyzer :
     AbstractAnalyzer(
@@ -52,7 +53,7 @@ class MethodClassAnalyzer :
     }
 
     override fun registerOptions(options: Options, program: Program) =
-        options.register(TRUST_GUESSES, TYPE_POINTER_FIELDS, TYPE_FIELDS)
+        options.register(TRUST_GUESSES, TYPE_POINTER_FIELDS, TYPE_PARAMETERS, TYPE_FIELDS)
 
     override fun canAnalyze(program: Program) = program.compilerSpec.callingConventions.any { it.hasThisPointer() }
 
@@ -67,6 +68,8 @@ class MethodClassAnalyzer :
             typePointerFields = options[TYPE_POINTER_FIELDS],
         ).run(monitor)
         if (result.moved > 0) report("$result")
+        val params = if (options[TYPE_PARAMETERS]) ParameterTypePass(program, sink).run(monitor) else 0
+        if (params > 0) report("$params parameter(s) typed from the objects their callers pass")
         val typed = if (options[TYPE_FIELDS]) MethodFieldPass(program, sink).run(monitor) else 0
         if (typed > 0) report("$typed field(s) typed from their classes' methods")
         lastRun = program.uniqueProgramID to program.modificationNumber
@@ -93,6 +96,14 @@ class MethodClassAnalyzer :
             "Type each undefined pointer field of a class as a pointer to the class whose methods its methods call " +
                 "through it, or whose constructor built the objects they store there. The next round counts the " +
                 "calls made through a typed field as calls on an object of that class.",
+            true,
+        )
+
+        /** Whether [ParameterTypePass] types parameters from the class objects their callers pass. */
+        val TYPE_PARAMETERS = BoolOption(
+            "Type parameters from callers",
+            "Type each parameter that an analysis left undefined or an integer as a pointer to the class " +
+                "of the objects its callers pass",
             true,
         )
 

@@ -7,6 +7,7 @@ import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghicpp.recover.MethodClassPass
 import ghicpp.recover.MethodFieldPass
+import ghicpp.recover.ParameterTypePass
 import ghidra.program.model.data.Category
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypeComponent
@@ -260,8 +261,11 @@ internal fun Program.functionOf(m: Member): Function? = m.takeIf { it.kind == Me
  * Types the fields of each class in [targets] from the methods paired with it, or from all of its own methods when
  * those are null, and returns how many it typed. [sink] gets each one, as `member-pointer-typed` or `field-typed`,
  * and the warnings. A field that holds a known class's object becomes a pointer to
- * that class ([MethodClassPass.typeFields]). The loads and stores through `this` then type the class's own fields
- * ([MethodFieldPass.typeFields]). Only fields still undefined change, so a type set by hand stays.
+ * that class ([MethodClassPass.typeFields]). The methods' parameters then take the classes of the objects their
+ * callers pass ([ParameterTypePass]), each logged as `parameter-typed` and counted too. Last, the loads and stores
+ * through `this` type the class's own fields ([MethodFieldPass.typeFields]), so a field a typed parameter is
+ * stored in takes its type. Only fields still undefined and parameters still open change, so a type set by hand
+ * stays.
  */
 internal fun Program.typeFields(
     targets: List<Pair<ClassView, List<Function>?>>,
@@ -272,7 +276,10 @@ internal fun Program.typeFields(
     val methods = targets.mapNotNull { (cls, fs) ->
         resolve(cls)?.let { ns -> ns to (fs ?: with(fill) { methodsOf(ns) - ns.adjustedThis() }) }
     }.toMap()
-    return MethodClassPass(this, sink).typeFields(methods.values.flatten(), monitor) +
+    val evidence = methods.values.flatten().toSet()
+    val callers = evidence.flatMap { it.getCallingFunctions(monitor) }
+    return MethodClassPass(this, sink).typeFields(evidence, monitor) +
+        ParameterTypePass(this, sink).run(callers, monitor, callees = evidence) +
         fill.typeFields(methods, monitor, keepTyped = true)
 }
 
