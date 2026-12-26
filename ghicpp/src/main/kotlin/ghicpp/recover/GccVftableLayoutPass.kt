@@ -79,7 +79,12 @@ class GccVftableLayoutPass(private val registry: DtmRegistry, private val progra
         .count { (qualified, record) ->
             val targets = record.slots(program)
             if (targets.isEmpty()) {
-                degradation("vftable-laid-empty", qualified, "no function pointers", record.addressPoint)
+                // A vtable a copy relocation fills from the shared library at load time is all zeros in the file.
+                if (program.isCopyRelocated(record.address)) {
+                    debug("vftable-copy-relocated", qualified, record.addressPoint)
+                } else {
+                    degradation("vftable-laid-empty", qualified, "no function pointers", record.addressPoint)
+                }
                 return@count false
             }
             // The class of its demangled `vtable` label, which an import may have given a shortened name.
@@ -214,3 +219,10 @@ class GccVftableLayoutPass(private val registry: DtmRegistry, private val progra
             ?: symtab.createNameSpace(cls.parentNamespace, name, LAYOUT_SOURCE)
     }
 }
+
+/**
+ * Whether the dynamic linker fills the vtable at [address] from a shared library: a copy relocation, which names the
+ * vtable's own `_ZTV` symbol, sits at its start. A vtable the file holds has relocations only in its slots.
+ */
+private fun Program.isCopyRelocated(address: Address) =
+    relocationTable.getRelocations(address).asSequence().any { it.symbolName?.startsWith("_ZTV") == true }
