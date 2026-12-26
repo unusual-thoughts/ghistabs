@@ -194,6 +194,32 @@
 
     <P>After a drop, the node dropped on opens to show what landed there.</P>
 
+    <P>The decompiler's popup menu has some of these actions too. The slot actions sit beside <B>Rename
+    Field</B>. They apply to a call through a vftable's field (<CODE>this-&gt;vftable-&gt;f</CODE>) or to a
+    virtual function's name. The struct must be laid over some class's vftable.</P>
+
+    <UL>
+      <LI><B>Rename Slot</B> does what <B>Rename Virtual Slot</B> does. It renames the slot's field in every
+      vftable that has it, and every function that fills it. When every class leaves the slot empty or pure
+      virtual, only the fields are renamed.</LI>
+
+      <LI><B>Update Slot Name</B> and <B>Update Slot Signature</B> do what <B>Apply Slot Names to
+      Vftables</B> and <B>Apply Signature to Vftables</B> do, for that function only. On a vftable's field,
+      they apply to the function each table laid with that struct holds there.</LI>
+
+      <LI><B>Follow Slot</B>, or a double-click on a vftable's field, goes to the function the slot holds.
+      When the slot is pure virtual, it goes to the overrides in the derived tables instead. When there are
+      several, it asks which.</LI>
+
+      <LI><B>Move Function into Class...</B>, beside <B>Rename Function</B>, moves the function into a class
+      picked from the program's or typed as <CODE>ns::Class</CODE>. A missing class is created, and a
+      namespace with that name becomes a class. The function becomes a <CODE>__thiscall</CODE> method, with
+      <CODE>this</CODE> typed as the class's struct. A first argument that already arrives where
+      <CODE>this</CODE> does, such as a gcc <CODE>__cdecl</CODE>'s first stack argument, is dropped. Where no
+      convention takes <CODE>this</CODE>, as on x86-64 gcc, the first pointer parameter becomes
+      <CODE>this</CODE>, or one is added. A class with no struct gets an empty one first.</LI>
+    </UL>
+
     <H2><A name="GhiCpp_Analyzers"></A>Analyzers</H2>
 
     <P>Each is enabled by default, can be re-run, and is available as one-shot analysis.</P>
