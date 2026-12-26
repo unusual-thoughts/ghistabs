@@ -104,7 +104,8 @@ fun Function.hasKnownClass() = symbol.source == SourceType.IMPORTED || symbol.so
  *
  * With [trustGuesses], a guess is evidence too: the methods it guessed, in this run or an earlier one
  * ([isGuessedClass]), are decompiled as a known class's are, and it guesses again off their calls, round after round
- * until a round moves nothing, or [MAX_ROUNDS].
+ * until a round moves nothing, or [MAX_ROUNDS]. A guess made from guesses is dropped where its function touches more
+ * of `this` than its class's struct holds ([fitting]).
  */
 class MethodClassPass(private val program: Program, sink: DiagnosticSink, private val trustGuesses: Boolean = false) :
     DiagnosticSink by sink {
@@ -164,6 +165,7 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
         val dissector = ThisFunctionDissector(program, emptyList(), this)
         val known = trusted.toMutableSet()
         val calls = mutableListOf<ThisCall>()
+        val extents = mutableMapOf<Function, Int>()
         val perRound = mutableListOf<Int>()
         for (round in 1..(if (trustGuesses) MAX_ROUNDS else 1)) {
             if (evidence.isEmpty() || candidates.isEmpty()) break
@@ -174,6 +176,7 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
                 calls += thisCalls(f, made, ctors, methods[f]).filter { it.callee in candidates }
             }
             val guesses = MethodClassGuesser(bases, known).guess(calls.filter { it.callee in candidates })
+                .let { if (round == 1) it else it.fitting(dissector, extents, monitor) }
             val placed = guesses.entries.monitored(
                 monitor,
                 "Moving methods into their guessed classes",
@@ -186,6 +189,35 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
             evidence = placed.keys
         }
         return perRound
+    }
+
+    /**
+     * Of these guesses, those whose function touches no more of `this` than its class's struct holds, each
+     * function's extent read once into [extents]. A guess made from a known class's calls that runs past its class
+     * is mostly right, and the struct is short, as when the `new` that sizes it is never seen. A guess made from
+     * guesses that does so is mostly wrong.
+     */
+    private fun Map<Function, MethodClassGuess>.fitting(
+        dissector: ThisFunctionDissector,
+        extents: MutableMap<Function, Int>,
+        monitor: TaskMonitor,
+    ): Map<Function, MethodClassGuess> {
+        val unread = keys - extents.keys
+        val fields = dissector.thisFields(unread, monitor)
+        unread.associateWithTo(extents) { f -> fields[f].orEmpty().maxOfOrNull { (at, dt) -> at + dt.length } ?: 0 }
+        return filter { (f, guess) ->
+            val size = program.classStruct(guess.cls)?.takeUnless { it.isZeroLength }?.length
+            val extent = extents.getValue(f)
+            (size == null || extent <= size).also { fits ->
+                if (!fits && f in unread) {
+                    log(
+                        "method-class-past-extent",
+                        "${f.name} touches $extent byte(s) of this, ${guess.cls.getName(true)} holds $size",
+                        address = f.entryPoint,
+                    )
+                }
+            }
+        }
     }
 
     /** An unnamed global function whose first argument comes in where `this` does ([takesThisAt]). */
