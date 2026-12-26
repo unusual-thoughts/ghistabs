@@ -1,0 +1,136 @@
+DWARF only: Base: FUNCTION | Base | () | void Base(Base * this) | PUBLIC NORMAL | [C2]
+DWARF only: Base: RTTI | typeinfo
+DWARF only: Base: RTTI | typeinfo-name
+DWARF only: Base: bases 
+DWARF only: Base: size 4
+DWARF only: Boot: FUNCTION | Boot | () | void Boot(Boot * this) | PUBLIC NORMAL | [C1]
+DWARF only: Both: FUNCTION | Both | () | void Both(Both * this, int __in_chrg, void * * __vtt_parm) | PUBLIC NORMAL | [C1]
+DWARF only: Both: FUNCTION | ~Both | () | void ~Both(Both * this, int __in_chrg, void * * __vtt_parm) | PUBLIC VIRTUAL | [D0] | overrides void ~Up(Up * this, int __in_chrg, void * * __vtt_parm)
+DWARF only: Both: FUNCTION | ~Both | () | void ~Both(Both * this, int __in_chrg, void * * __vtt_parm) | PUBLIC VIRTUAL | [D1] | overrides void ~Up(Up * this, int __in_chrg, void * * __vtt_parm)
+DWARF only: Both: THUNK | ~Both | () | undefined ~Both(Both * this) | PUBLIC VIRTUAL
+DWARF only: Box: FUNCTION | as<int> | (int) | int as<int>(Box * this, int t) | PUBLIC NORMAL const
+DWARF only: Box: bases 
+DWARF only: Box: size 1
+DWARF only: Circle: FUNCTION | Circle | (Circle *) | void Circle(Circle * this, Circle * param_1) | PUBLIC NORMAL | [C1]
+DWARF only: Circle: FUNCTION | Circle | (double) | void Circle(Circle * this, double r) | PUBLIC NORMAL | [C1]
+DWARF only: Circle: FUNCTION | ~Circle | () | void ~Circle(Circle * this, int __in_chrg) | PUBLIC VIRTUAL | [D0] | overrides void ~Shape(Shape * this, int __in_chrg)
+DWARF only: Circle: FUNCTION | ~Circle | () | void ~Circle(Circle * this, int __in_chrg) | PUBLIC VIRTUAL | [D1] | overrides void ~Shape(Shape * this, int __in_chrg)
+DWARF only: Core: FUNCTION | Core | () | void Core(Core * this) | PUBLIC NORMAL | [C2]
+DWARF only: Core: FUNCTION | ~Core | () | void ~Core(Core * this, int __in_chrg) | PUBLIC VIRTUAL | [D0]
+DWARF only: Core: FUNCTION | ~Core | () | void ~Core(Core * this, int __in_chrg) | PUBLIC VIRTUAL | [D1]
+DWARF only: Core: FUNCTION | ~Core | () | void ~Core(Core * this, int __in_chrg) | PUBLIC VIRTUAL | [D2]
+DWARF only: Diamond: FUNCTION | Diamond | () | void Diamond(Diamond * this, int __in_chrg, void * * __vtt_parm) | PUBLIC NORMAL | [C1]
+DWARF only: Diamond: FUNCTION | ~Diamond | () | void ~Diamond(Diamond * this, int __in_chrg, void * * __vtt_parm) | PUBLIC VIRTUAL | [D0] | overrides void ~Named(Named * this, int __in_chrg)
+DWARF only: Diamond: FUNCTION | ~Diamond | () | void ~Diamond(Diamond * this, int __in_chrg, void * * __vtt_parm) | PUBLIC VIRTUAL | [D1] | overrides void ~Named(Named * this, int __in_chrg)
+DWARF only: Diamond: THUNK | ~Diamond | () | undefined ~Diamond(Diamond * this) | PUBLIC VIRTUAL
+DWARF only: Down: FUNCTION | Down | () | void Down(Down * this, int __in_chrg, void * * __vtt_parm) | PUBLIC NORMAL | [C1]
+DWARF only: Down: FUNCTION | Down | () | void Down(Down * this, int __in_chrg, void * * __vtt_parm) | PUBLIC NORMAL | [C2]
+DWARF only: Down: FUNCTION | ~Down | () | void ~Down(Down * this, int __in_chrg, void * * __vtt_parm) | PUBLIC VIRTUAL | [D0] | overrides void ~Core(Core * this, int __in_chrg)
+DWARF only: Down: FUNCTION | ~Down | () | void ~Down(Down * this, int __in_chrg, void * * __vtt_parm) | PUBLIC VIRTUAL | [D1] | overrides void ~Core(Core * this, int __in_chrg)
+DWARF only: Down: FUNCTION | ~Down | () | void ~Down(Down * this, int __in_chrg, void * * __vtt_parm) | PUBLIC VIRTUAL | [D2] | overrides void ~Core(Core * this, int __in_chrg)
+DWARF only: Down: THUNK | f | () | undefined f(Down * this) | VIRTUAL
+DWARF only: Down: THUNK | ~Down | () | undefined ~Down(Down * this) | PUBLIC VIRTUAL
+DWARF only: Empty: FUNCTION | Empty | () | void Empty(Empty * this) | PUBLIC NORMAL | [C2]
+DWARF only: Empty: bases 
+DWARF only: Empty: size 1
+DWARF only: Label: FUNCTION | Label | () | void Label(Label * this) | PUBLIC NORMAL | [C1]
+DWARF only: Label: FUNCTION | ~Label | () | void ~Label(Label * this, int __in_chrg) | PUBLIC VIRTUAL | [D0] | overrides void ~Rect(Rect * this, int __in_chrg)
+DWARF only: Label: FUNCTION | ~Label | () | void ~Label(Label * this, int __in_chrg) | PUBLIC VIRTUAL | [D1] | overrides void ~Rect(Rect * this, int __in_chrg)
+DWARF only: Label: THUNK | ~Label | () | undefined ~Label(Label * this) | PUBLIC VIRTUAL
+DWARF only: Left: FUNCTION | Left | () | void Left(Left * this, int __in_chrg, void * * __vtt_parm) | PUBLIC NORMAL | [C2]
+DWARF only: Logger: FUNCTION | Logger | () | void Logger(Logger * this) | PUBLIC NORMAL | [C2]
+DWARF only: Logger: FUNCTION | ~Logger | () | void ~Logger(Logger * this, int __in_chrg) | PUBLIC VIRTUAL | [D0]
+DWARF only: Logger: FUNCTION | ~Logger | () | void ~Logger(Logger * this, int __in_chrg) | PUBLIC VIRTUAL | [D1]
+DWARF only: Logger: FUNCTION | ~Logger | () | void ~Logger(Logger * this, int __in_chrg) | PUBLIC VIRTUAL | [D2]
+DWARF only: Named: FUNCTION | Named | () | void Named(Named * this) | PUBLIC NORMAL | [C2]
+DWARF only: Named: FUNCTION | ~Named | () | void ~Named(Named * this, int __in_chrg) | PUBLIC VIRTUAL | [D0]
+DWARF only: Named: FUNCTION | ~Named | () | void ~Named(Named * this, int __in_chrg) | PUBLIC VIRTUAL | [D1]
+DWARF only: Named: FUNCTION | ~Named | () | void ~Named(Named * this, int __in_chrg) | PUBLIC VIRTUAL | [D2]
+DWARF only: Point: FUNCTION | Point | () | void Point(Point * this) | PUBLIC NORMAL | [C2]
+DWARF only: Point: RTTI | typeinfo
+DWARF only: Point: RTTI | typeinfo-name
+DWARF only: Point: bases 
+DWARF only: Point: size 4
+DWARF only: Quals: FUNCTION | Quals | (Quals *) | void Quals(Quals * this, Quals * o) | PUBLIC NORMAL | [C1]
+DWARF only: Quals: FUNCTION | Quals | (int *) | void Quals(Quals * this, int * r) | PUBLIC NORMAL | [C1]
+DWARF only: Quals: FUNCTION | operator_int | () | int operator_int(Quals * this) | PUBLIC NORMAL const
+DWARF only: Rect: FUNCTION | Rect | () | void Rect(Rect * this) | PUBLIC NORMAL | [C2]
+DWARF only: Rect: FUNCTION | ~Rect | () | void ~Rect(Rect * this, int __in_chrg) | PUBLIC VIRTUAL | [D0] | overrides void ~Shape(Shape * this, int __in_chrg)
+DWARF only: Rect: FUNCTION | ~Rect | () | void ~Rect(Rect * this, int __in_chrg) | PUBLIC VIRTUAL | [D1] | overrides void ~Shape(Shape * this, int __in_chrg)
+DWARF only: Rect: FUNCTION | ~Rect | () | void ~Rect(Rect * this, int __in_chrg) | PUBLIC VIRTUAL | [D2] | overrides void ~Shape(Shape * this, int __in_chrg)
+DWARF only: Right: FUNCTION | Right | () | void Right(Right * this, int __in_chrg, void * * __vtt_parm) | PUBLIC NORMAL | [C2]
+DWARF only: Secret: FUNCTION | Secret | () | void Secret(Secret * this) | PUBLIC NORMAL | [C1]
+DWARF only: Secret: FUNCTION | ~Secret | () | void ~Secret(Secret * this, int __in_chrg) | PUBLIC VIRTUAL | [D0] | overrides void ~Logger(Logger * this, int __in_chrg)
+DWARF only: Secret: FUNCTION | ~Secret | () | void ~Secret(Secret * this, int __in_chrg) | PUBLIC VIRTUAL | [D1] | overrides void ~Logger(Logger * this, int __in_chrg)
+DWARF only: Shape: FUNCTION | Shape | (Kind) | void Shape(Shape * this, Kind k) | PUBLIC NORMAL | [C2]
+DWARF only: Shape: FUNCTION | Shape | (Shape *) | void Shape(Shape * this, Shape * param_1) | PUBLIC NORMAL | [C2]
+DWARF only: Shape: FUNCTION | ~Shape | () | void ~Shape(Shape * this, int __in_chrg) | PUBLIC VIRTUAL | [D0]
+DWARF only: Shape: FUNCTION | ~Shape | () | void ~Shape(Shape * this, int __in_chrg) | PUBLIC VIRTUAL | [D1]
+DWARF only: Shape: FUNCTION | ~Shape | () | void ~Shape(Shape * this, int __in_chrg) | PUBLIC VIRTUAL | [D2]
+DWARF only: Stack<Point,2>: FUNCTION | Stack | () | void Stack(Stack<Point,2> * this) | PUBLIC NORMAL | [C1]
+DWARF only: Up: FUNCTION | Up | () | void Up(Up * this, int __in_chrg, void * * __vtt_parm) | PUBLIC NORMAL | [C2]
+DWARF only: Up: FUNCTION | ~Up | () | void ~Up(Up * this, int __in_chrg, void * * __vtt_parm) | PUBLIC VIRTUAL | [D0] | overrides void ~Core(Core * this, int __in_chrg)
+DWARF only: Up: FUNCTION | ~Up | () | void ~Up(Up * this, int __in_chrg, void * * __vtt_parm) | PUBLIC VIRTUAL | [D1] | overrides void ~Core(Core * this, int __in_chrg)
+DWARF only: Up: FUNCTION | ~Up | () | void ~Up(Up * this, int __in_chrg, void * * __vtt_parm) | PUBLIC VIRTUAL | [D2] | overrides void ~Core(Core * this, int __in_chrg)
+DWARF only: Up: THUNK | ~Up | () | undefined ~Up(Up * this) | PUBLIC VIRTUAL
+DWARF only: Word: FUNCTION | Word | (uint) | void Word(Word * this, uint v) | PUBLIC NORMAL | [C1]
+DWARF only: Word: FUNCTION | hi | () | ushort hi(Word * this) | PUBLIC NORMAL const
+DWARF only: Word: FUNCTION | lo | () | uchar lo(Word * this) | PUBLIC NORMAL const
+DWARF only: Word: bases 
+DWARF only: extras::Local: FUNCTION | twice | () | int twice(Local * this) | PUBLIC NORMAL const
+DWARF only: extras::Local: bases 
+DWARF only: extras::Local: size 4
+stabs only: Boot: FUNCTION | Boot | () | void Boot(Boot * this) | PUBLIC NORMAL
+stabs only: Both: FUNCTION | Both | () | void Both(Both * this) | PUBLIC NORMAL
+stabs only: Both: FUNCTION | ~Both | () | void ~Both(Both * this) | PUBLIC VIRTUAL | overrides void ~Up(Up * this)
+stabs only: Both: THUNK | ~Both | () | void ~Both(Both * this) | PUBLIC VIRTUAL
+stabs only: Circle: FUNCTION | Circle | (Circle *) | void Circle(Circle * this, Circle * param_1) | PUBLIC NORMAL
+stabs only: Circle: FUNCTION | Circle | (double) | void Circle(Circle * this, double r) | PUBLIC NORMAL
+stabs only: Circle: FUNCTION | ~Circle | () | void ~Circle(Circle * this) | PUBLIC VIRTUAL | overrides void ~Shape(Shape * this)
+stabs only: Core: FUNCTION | Core | () | void Core(Core * this) | PUBLIC NORMAL
+stabs only: Core: FUNCTION | ~Core | () | void ~Core(Core * this) | PUBLIC NORMAL
+stabs only: Core: FUNCTION | ~Core | () | void ~Core(Core * this) | PUBLIC VIRTUAL
+stabs only: Diamond: FUNCTION | Diamond | () | void Diamond(Diamond * this) | PUBLIC NORMAL
+stabs only: Diamond: FUNCTION | ~Diamond | () | void ~Diamond(Diamond * this) | PUBLIC VIRTUAL | overrides void ~Named(Named * this)
+stabs only: Diamond: THUNK | ~Diamond | () | void ~Diamond(Diamond * this) | PUBLIC VIRTUAL
+stabs only: Down: FUNCTION | Down | () | void Down(Down * this) | PUBLIC NORMAL
+stabs only: Down: FUNCTION | Down | () | void Down(Down * this, void * * __vtt_parm) | PUBLIC NORMAL
+stabs only: Down: FUNCTION | ~Down | () | void ~Down(Down * this) | PUBLIC VIRTUAL | overrides void ~Core(Core * this)
+stabs only: Down: FUNCTION | ~Down | () | void ~Down(Down * this, void * * __vtt_parm) | PUBLIC NORMAL | overrides void ~Core(Core * this)
+stabs only: Down: THUNK | f | () | int f(Down * this) | VIRTUAL
+stabs only: Down: THUNK | ~Down | () | void ~Down(Down * this) | PUBLIC NORMAL
+stabs only: Label: FUNCTION | Label | () | void Label(Label * this) | PUBLIC NORMAL
+stabs only: Label: FUNCTION | ~Label | () | void ~Label(Label * this) | PUBLIC VIRTUAL | overrides void ~Rect(Rect * this)
+stabs only: Label: THUNK | ~Label | () | void ~Label(Label * this) | PUBLIC VIRTUAL
+stabs only: Left: FUNCTION | Left | () | void Left(Left * this, void * * __vtt_parm) | PUBLIC NORMAL
+stabs only: Logger: FUNCTION | Logger | () | void Logger(Logger * this) | PUBLIC NORMAL
+stabs only: Logger: FUNCTION | ~Logger | () | void ~Logger(Logger * this) | PUBLIC NORMAL
+stabs only: Logger: FUNCTION | ~Logger | () | void ~Logger(Logger * this) | PUBLIC VIRTUAL
+stabs only: Named: FUNCTION | Named | () | void Named(Named * this) | PUBLIC NORMAL
+stabs only: Named: FUNCTION | ~Named | () | void ~Named(Named * this) | PUBLIC NORMAL
+stabs only: Named: FUNCTION | ~Named | () | void ~Named(Named * this) | PUBLIC VIRTUAL
+stabs only: Quals: FUNCTION | Quals | (Quals *) | void Quals(Quals * this, Quals * o) | PUBLIC NORMAL
+stabs only: Quals: FUNCTION | Quals | (int *) | void Quals(Quals * this, int * r) | PUBLIC NORMAL
+stabs only: Quals: FUNCTION | _GLOBAL__I__ZN5Quals9instancesE | () | void _GLOBAL__I__ZN5Quals9instancesE(void) | 
+stabs only: Quals: FUNCTION | operator.cast.to.int | () | int operator.cast.to.int(Quals * this) | PUBLIC NORMAL const
+stabs only: Rect: FUNCTION | Rect | () | void Rect(Rect * this) | PUBLIC NORMAL
+stabs only: Rect: FUNCTION | ~Rect | () | void ~Rect(Rect * this) | PUBLIC NORMAL | overrides void ~Shape(Shape * this)
+stabs only: Rect: FUNCTION | ~Rect | () | void ~Rect(Rect * this) | PUBLIC VIRTUAL | overrides void ~Shape(Shape * this)
+stabs only: Right: FUNCTION | Right | () | void Right(Right * this, void * * __vtt_parm) | PUBLIC NORMAL
+stabs only: Secret: FUNCTION | Secret | () | void Secret(Secret * this) | PUBLIC NORMAL
+stabs only: Secret: FUNCTION | ~Secret | () | void ~Secret(Secret * this) | PUBLIC VIRTUAL | overrides void ~Logger(Logger * this)
+stabs only: Shape: FUNCTION | Shape | (Kind) | void Shape(Shape * this, Kind k) | PUBLIC NORMAL
+stabs only: Shape: FUNCTION | Shape | (Shape *) | void Shape(Shape * this, Shape * param_1) | PUBLIC NORMAL
+stabs only: Shape: FUNCTION | ~Shape | () | void ~Shape(Shape * this) | PUBLIC NORMAL
+stabs only: Shape: FUNCTION | ~Shape | () | void ~Shape(Shape * this) | PUBLIC VIRTUAL
+stabs only: Stack<Point,2>: FUNCTION | Stack | () | void Stack(Stack<Point,2> * this) | PUBLIC NORMAL
+stabs only: Up: FUNCTION | Up | () | void Up(Up * this, void * * __vtt_parm) | PUBLIC NORMAL
+stabs only: Up: FUNCTION | ~Up | () | void ~Up(Up * this) | PUBLIC VIRTUAL | overrides void ~Core(Core * this)
+stabs only: Up: FUNCTION | ~Up | () | void ~Up(Up * this, void * * __vtt_parm) | PUBLIC NORMAL | overrides void ~Core(Core * this)
+stabs only: Up: THUNK | ~Up | () | void ~Up(Up * this) | PUBLIC VIRTUAL
+stabs only: extras(int)::Local: FUNCTION | twice | () | int twice(Local * this) | PUBLIC NORMAL const
+stabs only: extras(int)::Local: bases 
+stabs only: extras(int)::Local: size 4
+stabs only: outer::inner::Deep: FUNCTION | get | () | int get(Deep * this) | PUBLIC NORMAL const
+stabs only: outer::inner::Deep: bases 
+stabs only: outer::inner::Deep: size 4
