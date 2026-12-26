@@ -10,7 +10,7 @@ import ghidrakt.*
 import ghidrakt.test.TestBinaries
 import ghidrakt.test.mustBe
 import ghistabs.importer.ImportOptions.Companion.enableStabsAnalyzer
-import ghistabs.test.disableWindowsResourceAnalyzer
+import ghidrakt.test.disableWindowsResourceAnalyzer
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
