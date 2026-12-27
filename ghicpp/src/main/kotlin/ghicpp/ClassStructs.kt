@@ -221,6 +221,17 @@ fun Structure.holdsBase(at: Int, base: Structure): Boolean {
     }
 }
 
+/**
+ * A struct of [room] bytes for [cls], a base nothing gives a struct to. Such a base has no vtable or constructor
+ * of its own, like a plain struct of a few fields. Its deriving class leaves it [room] bytes, up to the next base
+ * or the class's end. Null where [cls] has no class namespace or there is no room.
+ */
+fun Program.guessBaseStruct(cls: ClassDecl, room: Int): Structure? {
+    val ns = cls.ns?.toClass()?.takeIf { room > 0 } ?: return null
+    sizeClassStruct(ns, room)
+    return classStruct(ns)?.takeUnless { it.isZeroLength }
+}
+
 /** Whether this is [member] laid at [at] already. */
 private fun DataTypeComponent.isAt(at: Int, member: Structure) = dataType == member && offset == at
 
