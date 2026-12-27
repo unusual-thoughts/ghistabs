@@ -36,7 +36,7 @@ sealed interface CalledObject {
     data class Local(override val id: Int) : CalledObject
 
     /** The object a pointer field of the caller's `this` points to, the field at [at] bytes into `this`. */
-    data class Member(val at: Long) : CalledObject {
+    data class FieldPointee(val at: Long) : CalledObject {
         override val id: Int? = null
     }
 }
@@ -52,7 +52,7 @@ private val Varnode.uniqueId get() = (this as VarnodeAST).uniqueId
 private fun Program.objectOf(pointer: Varnode, root: HighVariable, thisAt: Address?): CalledObject = when {
     PointerInto(root, 0).isThis(thisAt) -> This
 
-    else -> pointer.loadedFromThis(thisAt)?.let(::Member)
+    else -> pointer.loadedFromThis(thisAt)?.let(::FieldPointee)
         ?: when (val call = pointer.returnedBy() ?: root.instances.firstOrNull { it.def?.opcode == PcodeOp.CALL }) {
             null -> Local(root.representative.uniqueId)
 
