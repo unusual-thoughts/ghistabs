@@ -50,11 +50,13 @@ data class MethodClassGuess(val cls: GhidraClass, val sites: Int)
 /**
  * Guesses the classes of the functions called on objects of the classes in [bases], each with the base it
  * shares its address with. A [GhidraClass] hashes by identity, so each class goes by its one instance among
- * [bases]' keys, and a function's namespace by id.
+ * [bases]' keys, and a function's namespace by id. With [siblingsShareBase], a function called on sibling classes
+ * belongs to their common base.
  */
 class MethodClassGuesser(
     private val bases: Map<GhidraClass, GhidraClass?>,
     private val recorded: Set<Function> = emptySet(),
+    private val siblingsShareBase: Boolean = false,
 ) {
     private val byId = bases.keys.associateBy { it.id }
 
@@ -71,14 +73,17 @@ class MethodClassGuesser(
      * The class of each function [calls] pass an object whose class is known: the caller's own `this`, when
      * the caller is known to be a method of one of [bases], or an object the caller built with a constructor.
      * A method of a class is also called on its derived classes' objects, so where those are of several classes it
-     * belongs to the one all the others derive from, through the bases they share their address with, and
-     * to none where no one class is.
+     * belongs to the one all the others derive from, through the bases they share their address with. Where none
+     * of them is, it belongs to the most derived class they all derive from with [siblingsShareBase], and to none
+     * without.
      */
     fun guess(calls: Collection<ThisCall>): Map<Function, MethodClassGuess> = calls.filter {
         classOf(it.callee) == null
     }.groupBy { it.callee }.mapNotNull { (f, sites) ->
         val classes = sites.mapNotNull { it.built ?: knownClassOf(it.caller) }
-        val cls = classes.distinct().singleOrNull { c -> classes.all { c in addressChain(it) } }
+        val chains = classes.distinct().map(::addressChain)
+        val common = chains.firstOrNull()?.firstOrNull { c -> chains.all { c in it } }
+        val cls = common?.takeIf { siblingsShareBase || it in classes }
         cls?.let { f to MethodClassGuess(it, classes.size) }
     }.toMap()
 }
@@ -101,6 +106,10 @@ fun Function.hasKnownClass() = symbol.source == SourceType.IMPORTED || symbol.so
  * Each guess moves the function into its class, its convention then a method's ([fixMethodConvention]: a
  * `__fastcall` that takes nothing in EDX becomes a `__thiscall`), and leaves an Analysis bookmark saying where
  * it came from.
+ *
+ * Where `this` comes in a register, a function called on sibling classes goes to their common base. Where it comes on
+ * the stack, a free function taking an object first looks just like a method of each class it is passed, so there
+ * such a function goes nowhere.
  *
  * With [trustGuesses], a guess is evidence too: the methods it guessed, in this run or an earlier one
  * ([isGuessedClass]), are decompiled as a known class's are, and it guesses again off their calls, round after round
@@ -173,7 +182,8 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
             for ((f, made) in dissector.readCalls(callers, monitor, "Decompiling $what").objectCalls) {
                 calls += thisCalls(f, made, ctors, methods[f]).filter { it.callee in candidates }
             }
-            val guesses = MethodClassGuesser(bases, known).guess(calls.filter { it.callee in candidates })
+            val guesses = MethodClassGuesser(bases, known, siblingsShareBase = thisStorage?.isRegisterAddress == true)
+                .guess(calls.filter { it.callee in candidates })
             val placed = guesses.entries.monitored(
                 monitor,
                 "Moving methods into their guessed classes",
