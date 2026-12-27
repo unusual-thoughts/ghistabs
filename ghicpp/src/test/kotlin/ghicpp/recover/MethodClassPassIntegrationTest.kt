@@ -18,11 +18,12 @@ class MethodClassPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private lateinit var builder: ProgramBuilder
     private val functions = mutableMapOf<String, Function>()
 
-    // class B : A; class C : A; class D : B
+    // class B : A; class C : A; class D : B; class E
     private lateinit var a: GhidraClass
     private lateinit var b: GhidraClass
     private lateinit var c: GhidraClass
     private lateinit var d: GhidraClass
+    private lateinit var e: GhidraClass
 
     @BeforeEach
     fun setUp() {
@@ -35,9 +36,10 @@ class MethodClassPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             b = cls("B")
             c = cls("C")
             d = cls("D")
+            e = cls("E")
         }
         // A method of each, named after it in lower case.
-        listOf(a, b, c, d).forEach { fn(it.name.lowercase(), it) }
+        listOf(a, b, c, d, e).forEach { fn(it.name.lowercase(), it) }
     }
 
     @AfterEach
@@ -54,8 +56,9 @@ class MethodClassPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private fun call(caller: String, callee: String, built: GhidraClass? = null) =
         ThisCall(fn(caller), fn(callee), built)
 
-    private fun guess(calls: List<ThisCall>, recorded: Set<Function> = emptySet()) =
-        MethodClassGuesser(mapOf(a to null, b to a, c to a, d to b), recorded).guess(calls).mapKeys { it.key.name }
+    private fun guess(calls: List<ThisCall>, recorded: Set<Function> = emptySet(), siblingsShareBase: Boolean = false) =
+        MethodClassGuesser(mapOf(a to null, b to a, c to a, d to b, e to null), recorded, siblingsShareBase)
+            .guess(calls).mapKeys { it.key.name }
 
     @Test
     fun `a function called on a method's this belongs to that method's class`() {
@@ -70,6 +73,13 @@ class MethodClassPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     @Test
     fun `a function called on sibling classes belongs to neither, nor to their common base`() {
         guess(listOf(call("b", "f"), call("c", "f")))["f"].mustBeNull()
+    }
+
+    @Test
+    fun `where siblings share a base, a function called on them belongs to their common base, if they have one`() {
+        guess(listOf(call("d", "f"), call("c", "f")), siblingsShareBase = true)["f"] mustBe MethodClassGuess(a, 2)
+        guess(listOf(call("d", "f"), call("b", "f")), siblingsShareBase = true)["f"] mustBe MethodClassGuess(b, 2)
+        guess(listOf(call("d", "f"), call("e", "f")), siblingsShareBase = true)["f"].mustBeNull()
     }
 
     @Test
