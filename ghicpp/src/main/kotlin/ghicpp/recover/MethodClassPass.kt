@@ -7,7 +7,7 @@ import ghicpp.MemberAttrs.Companion.isPlacedByClassPass
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.recordGuessed
 import ghicpp.dissect.CalledObject
-import ghicpp.dissect.CalledObject.Member
+import ghicpp.dissect.CalledObject.FieldPointee
 import ghicpp.dissect.CalledObject.Returned
 import ghicpp.dissect.ObjectCall
 import ghicpp.dissect.ThisFunctionDissector
@@ -257,7 +257,7 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
             val (calls, stores) = read
             val built = builtBy(calls, ctors)
             val called = calls.mapNotNull { call ->
-                val obj = call.obj as? Member ?: return@mapNotNull null
+                val obj = call.obj as? FieldPointee ?: return@mapNotNull null
                 methods[call.callee]?.takeIf { call.offset == 0L && !call.slot }?.let {
                     (own to obj.at) to
                         MemberUse(it, true)
@@ -333,7 +333,7 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
         return calls.mapNotNull { call ->
             val obj = call.obj
             when {
-                obj is Member -> own?.takeIf { call.offset == 0L }?.let { memberClassAt(it, obj.at) }
+                obj is FieldPointee -> own?.takeIf { call.offset == 0L }?.let { memberClassAt(it, obj.at) }
                     ?.let { ThisCall(f, call.callee, it) }
 
                 obj != CalledObject.This -> built[obj to call.offset]?.let { ThisCall(f, call.callee, it) }
