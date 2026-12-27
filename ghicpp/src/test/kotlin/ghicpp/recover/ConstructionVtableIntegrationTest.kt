@@ -1,6 +1,9 @@
 package ghicpp.recover
 
 import ghicpp.ClassNaming.CONSTRUCTION_INFIX
+import ghicpp.gui.ClassTreeRoot
+import ghicpp.gui.ConstructionGroupNode
+import ghicpp.gui.RttiNode
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.MemberKind.CONSTRUCTION_VFTABLE
 import ghicpp.hierarchy.ClassHierarchy.MemberKind.CONSTRUCTION_VTABLE
@@ -76,13 +79,16 @@ class ConstructionVtableIntegrationTest : AbstractGhidraHeadlessIntegrationTest(
             listOf(label)
         program.symbolTable.symbolIterator.map { it.getName(true) }
             .filter { CONSTRUCTION_INFIX in it && !it.startsWith(table) }.toList() mustBe emptyList()
-        val members = ClassHierarchy.of(program).classes.single {
-            it.qualifiedName ==
-                owner.substringAfter(CONSTRUCTION_INFIX)
-        }.members
-        members.map { it.name to it.kind } mustBe listOf(
+        val hierarchy = ClassHierarchy.of(program)
+        val cls = hierarchy.classes.single { it.qualifiedName == owner.substringAfter(CONSTRUCTION_INFIX) }
+        cls.members.map { it.name to it.kind } mustBe listOf(
             "${table.leafName}::construction-vtable" to CONSTRUCTION_VTABLE,
             "${table.leafName}::construction-vftable" to CONSTRUCTION_VFTABLE,
         )
+        // The class view groups them under RTTI, by their bare labels.
+        val group = ClassTreeRoot(program.name, hierarchy).nodeOf(cls)?.children.orEmpty()
+            .filterIsInstance<RttiNode>().single().children.filterIsInstance<ConstructionGroupNode>().single()
+        (group.name to group.children.map { it.name }) mustBe
+            (table.leafName to listOf("construction-vtable", "construction-vftable"))
     }
 }
