@@ -9,6 +9,8 @@ import ghidra.program.model.listing.Program
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.diagnose.AnalysisProbe
+import ghidrakt.diagnose.CapturingSink
 import ghidrakt.options.analyzerOptions
 import ghidrakt.options.set
 import ghidrakt.options.setAnalyzerEnabled
@@ -33,9 +35,13 @@ abstract class ClassStructsFixtureTest(
     private lateinit var loaded: LoadedProgram
     protected val program: Program get() = loaded.program
 
+    /** What the analyzers reported on the first analysis. */
+    protected val reported = CapturingSink()
+
     @BeforeAll
     fun analyze() {
         loaded = loadProgram(File(TestBinaries.HELLOS, fixture), compiler)
+        AnalysisProbe.install(program, AnalysisProbe(reported))
         program.runTransaction("vfptr model") {
             for (analyzer in listOf(ItaniumRttiAnalyzer.NAME, MsvcRttiAnalyzer.NAME)) {
                 program.analyzerOptions(analyzer)[VfptrModel.OPTION] = vfptrModel
@@ -43,6 +49,7 @@ abstract class ClassStructsFixtureTest(
             disabled.forEach { program.setAnalyzerEnabled(it, false) }
         }
         analyzeAll()
+        AnalysisProbe.clear(program)
     }
 
     @AfterAll

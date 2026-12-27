@@ -203,6 +203,35 @@ fun Structure.holdsVfptrAt(at: Int): Boolean {
     return holder.isBaseField() && (holder.dataType as? Structure)?.holdsVfptrAt(at - holder.offset) == true
 }
 
+/**
+ * Whether this class struct holds [base] at [at] already. The base can be whole, its self-base
+ * ([ClassUtils.getBaseClassDataTypePath]), or split around a deriving class's vptr ([BaseSplitter]): a
+ * `{vfptr}` at [at], then a `_fields` run of the base.
+ */
+fun Structure.holdsBase(at: Int, base: Structure): Boolean {
+    val selfBase = ClassUtils.getBaseClassDataTypePath(base)
+    fun DataType.isOf() = this == base || dataTypePath == selfBase ||
+        (this is Structure && base.holdsRun(this))
+    val runAt = at + dataTypeManager.dataOrganization.pointerSize
+    return definedComponents.run {
+        any { it.offset == at && it.dataType.isOf() } || (
+            any { it.offset == at && it.fieldName == ClassUtils.VFPTR } &&
+                any { it.offset == runAt && it.isBaseField() && it.dataType.isOf() }
+            )
+    }
+}
+
+/**
+ * A struct of [room] bytes for [cls], a base nothing gives a struct to. Such a base has no vtable or constructor
+ * of its own, like a plain struct of a few fields. Its deriving class leaves it [room] bytes, up to the next base
+ * or the class's end. Null where [cls] has no class namespace or there is no room.
+ */
+fun Program.guessBaseStruct(cls: ClassDecl, room: Int): Structure? {
+    val ns = cls.ns?.toClass()?.takeIf { room > 0 } ?: return null
+    sizeClassStruct(ns, room)
+    return classStruct(ns)?.takeUnless { it.isZeroLength }
+}
+
 /** Whether this is [member] laid at [at] already. */
 private fun DataTypeComponent.isAt(at: Int, member: Structure) = dataType == member && offset == at
 
