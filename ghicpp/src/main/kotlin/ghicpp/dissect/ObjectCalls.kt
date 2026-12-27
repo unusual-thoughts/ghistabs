@@ -163,6 +163,21 @@ internal fun HighFunction.returnedStores(thisAt: Address?): Map<Long, List<Retur
 }
 
 /**
+ * The constant [this] stores last at the front of each object a call returned, `this` being what comes in at
+ * [thisAt]: the vptr of the most derived constructor inlined after `operator new`, as an address.
+ */
+internal fun HighFunction.vptrsStored(thisAt: Address?): Map<Returned, Address> = pcodeOps.asSequence()
+    .filter { it.opcode == PcodeOp.STORE }
+    .mapNotNull { op ->
+        // `&vftable` comes as a constant offset from a constant 0.
+        val value = op[2]?.offsetFrom()?.let { (base, off) -> base.asConstant()?.plus(off) } ?: return@mapNotNull null
+        val into = op[1]?.pointerInto()?.takeIf { it.offset == 0L } ?: return@mapNotNull null
+        val obj = function.program.objectOf(op[1]!!, into.root, thisAt) as? Returned ?: return@mapNotNull null
+        obj to function.program.addressFactory.defaultAddressSpace.getAddress(value)
+    }
+    .toList().groupBy({ it.first }, { it.second }).mapValues { (_, stored) -> stored.last() }
+
+/**
  * The call [this] pointer is the result of, through copies, casts and constant offsets; null for none. A phi
  * counts when every input that isn't a constant comes from that one call. The check after `operator new` merges
  * its result with a null that way.

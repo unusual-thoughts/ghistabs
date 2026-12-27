@@ -133,10 +133,36 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         run().vfptrsLaid mustBe 0
     }
 
+    @Test
+    fun `a field stored from new with its constructor inlined points to the class whose vptr it stores`() {
+        builder.createMemory(".data", "0x402000", 0x100)
+        // push esi; mov esi, ecx; push 8; call NEW; add esp, 4; mov dword ptr [eax], 0x402010;
+        // mov [esi + 8], eax; pop esi; ret
+        builder.setBytes(MAKE, "56 8b f1 6a 08 e8 36 00 00 00 83 c4 04 c7 00 10 20 40 00 89 46 08 5e c3", true)
+        // mov eax, 0x402080; ret: an allocator
+        builder.setBytes(NEW, "b8 80 20 40 00 c3", true)
+        builder.withTransaction {
+            program.symbolTable.createLabel(builder.addr("0x402010"), ClassNaming.VFTABLE, b, SourceType.ANALYSIS)
+            fun fn(at: String) = program.functionManager.getFunctionAt(builder.addr(at)) ?: builder.createFunction(at)
+            fn(NEW).setReturnType(PointerDataType(), SourceType.USER_DEFINED)
+            fn(MAKE).apply {
+                setCallingConvention("__thiscall")
+                setName("make", SourceType.USER_DEFINED)
+                parentNamespace = a
+                recordPlaced(structor = null, virtual = false)
+            }
+        }
+        run(placeholderVtables = false)
+        val field = program.classStruct(a)!!.getComponentAt(8)
+        (field.dataType as Pointer).dataType mustBe program.classStruct(b)
+    }
+
     private companion object {
         const val CALL = "0x401000"
         const val CALL_MEMBER = "0x401010"
         const val CALL_UNTYPED = "0x401020"
         const val UNPLACED = "0x401030"
+        const val MAKE = "0x401040"
+        const val NEW = "0x401080"
     }
 }
