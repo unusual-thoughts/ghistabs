@@ -48,7 +48,7 @@ DWARF only: Shape: FUNCTION | ~Shape | () | void ~Shape(Shape * this, int __in_c
 DWARF only: Shape: unfilled ~Shape
 DWARF only: Shape: unfilled ~Shape_1
 DWARF only: Stack<Point,_2>: FUNCTION | Stack | () | void Stack(Stack<Point,_2> * this) | PUBLIC NORMAL | [C1,C2]
-DWARF only: Stack<Point,_2>: FUNCTION | pop | () | Point * pop(Stack<Point,_2> * this) | PUBLIC NORMAL
+DWARF only: Stack<Point,_2>: FUNCTION | pop | () | Point * pop(Point * __return_storage_ptr__, Stack<Point,_2> * this) | PUBLIC NORMAL
 DWARF only: Stack<Point,_2>: FUNCTION | push | (Point *) | void push(Stack<Point,_2> * this, Point * t) | PUBLIC NORMAL
 DWARF only: Stack<Point,_2>: bases 
 DWARF only: Stack<Point,_2>: size 12
