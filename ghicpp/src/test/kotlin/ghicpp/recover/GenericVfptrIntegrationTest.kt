@@ -157,6 +157,37 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         (field.dataType as Pointer).dataType mustBe program.classStruct(b)
     }
 
+    @Test
+    fun `a factory returning what it builds is typed so, and a field stored from its result follows`() {
+        builder.createMemory(".data", "0x402000", 0x100)
+        // push 8; call NEW; add esp, 4; mov dword ptr [eax], 0x402010; ret: builds a B and returns it
+        builder.setBytes(FACTORY, "6a 08 e8 19 00 00 00 83 c4 04 c7 00 10 20 40 00 c3", true)
+        // push esi; mov esi, ecx; call FACTORY; mov [esi + 8], eax; pop esi; ret
+        builder.setBytes(MAKE, "56 8b f1 e8 18 00 00 00 89 46 08 5e c3", true)
+        builder.setBytes(NEW, "b8 80 20 40 00 c3", true)
+        builder.withTransaction {
+            program.symbolTable.createLabel(builder.addr("0x402010"), ClassNaming.VFTABLE, b, SourceType.ANALYSIS)
+            fun fn(at: String) = program.functionManager.getFunctionAt(builder.addr(at)) ?: builder.createFunction(at)
+            fn(NEW).setReturnType(PointerDataType(), SourceType.USER_DEFINED)
+            // Returning EAX, as Decompiler Parameter ID finds.
+            fn(FACTORY).apply {
+                setReturnType(Undefined4DataType.dataType, SourceType.ANALYSIS)
+                signatureSource = SourceType.ANALYSIS
+            }
+            fn(MAKE).apply {
+                setCallingConvention("__thiscall")
+                setName("make", SourceType.USER_DEFINED)
+                parentNamespace = a
+                recordPlaced(structor = null, virtual = false)
+            }
+        }
+        run(placeholderVtables = false).factoriesTyped mustBe 1
+        val bPtr = PointerDataType(program.classStruct(b), program.dataTypeManager)
+        program.functionManager.getFunctionAt(builder.addr(FACTORY)).returnType.isEquivalent(bPtr) mustBe true
+        val field = program.classStruct(a)!!.getComponentAt(8)
+        (field.dataType as Pointer).dataType mustBe program.classStruct(b)
+    }
+
     private companion object {
         const val CALL = "0x401000"
         const val CALL_MEMBER = "0x401010"
@@ -164,5 +195,6 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         const val UNPLACED = "0x401030"
         const val MAKE = "0x401040"
         const val NEW = "0x401080"
+        const val FACTORY = "0x401060"
     }
 }
