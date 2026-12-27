@@ -59,6 +59,13 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
         )
     }
 
+    /** The constructors build `Core` where the class pass split it around the deriving class's vptr. */
+    @Test
+    fun `a base laid split or as its self-base is not laid again`() {
+        reported.lines.filter { it.tag == "member-unplaced" || it.tag == "vbase-layout-failed" }
+            .map { it.toString() } mustBe emptyList()
+    }
+
     /**
      * `Shape` is abstract: gcc 12 leaves its destructor slots 0 and points `area` at the imported
      * `__cxa_pure_virtual`, so its vtable has no slot 0 into code, and is still found.

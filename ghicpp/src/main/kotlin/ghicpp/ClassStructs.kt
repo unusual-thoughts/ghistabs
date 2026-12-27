@@ -203,6 +203,24 @@ fun Structure.holdsVfptrAt(at: Int): Boolean {
     return holder.isBaseField() && (holder.dataType as? Structure)?.holdsVfptrAt(at - holder.offset) == true
 }
 
+/**
+ * Whether this class struct holds [base] at [at] already. The base can be whole, its self-base
+ * ([ClassUtils.getBaseClassDataTypePath]), or split around a deriving class's vptr ([BaseSplitter]): a
+ * `{vfptr}` at [at], then a `_fields` run of the base.
+ */
+fun Structure.holdsBase(at: Int, base: Structure): Boolean {
+    val selfBase = ClassUtils.getBaseClassDataTypePath(base)
+    fun DataType.isOf() = this == base || dataTypePath == selfBase ||
+        (this is Structure && base.holdsRun(this))
+    val runAt = at + dataTypeManager.dataOrganization.pointerSize
+    return definedComponents.run {
+        any { it.offset == at && it.dataType.isOf() } || (
+            any { it.offset == at && it.fieldName == ClassUtils.VFPTR } &&
+                any { it.offset == runAt && it.isBaseField() && it.dataType.isOf() }
+            )
+    }
+}
+
 /** Whether this is [member] laid at [at] already. */
 private fun DataTypeComponent.isAt(at: Int, member: Structure) = dataType == member && offset == at
 

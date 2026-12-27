@@ -47,6 +47,7 @@ class VirtualBasePass(private val program: Program, private val abi: CxxAbi, sin
             degradation("vbase-undefined", at, "nothing defines it or a base of it")
         }
         // Placed already, by the debug info or an earlier run.
+        if ((found as? Structure)?.let { holdsBase(vbaseAt + foundWithin, it) } == true) return false
         getComponentAt(vbaseAt)?.takeIf { it.offset == vbaseAt }?.dataType?.name?.let { existing ->
             if (existing == name.leafName || existing == found.name) return false
         }
