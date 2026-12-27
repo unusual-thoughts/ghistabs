@@ -85,7 +85,7 @@ class StabsDwarfParityIntegrationTest : AbstractGhidraHeadlessIntegrationTest() 
                     ).joinToString(" ")
                 },
             )
-            cls.size?.let { "size $it" }
+            cls.size?.let { yield("size $it") }
             if (cls.isAbstract) yield("abstract")
             yieldAll(members.map { it.joinToString(" | ") })
             yieldAll(cls.inherited.map { "inherits ${it.label}" })
