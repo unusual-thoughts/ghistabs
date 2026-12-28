@@ -37,14 +37,15 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
     /**
      * Builds the program, with [afterMember] the 8 bytes of the constructor after it builds the member, and, where
-     * [chained], the member's method calling [HELPER] on its own `this`; [memberCtor] the member's constructor's 16
-     * bytes, and [extra] more functions.
+     * [chained], the member's method calling [HELPER], made of [helper], on its own `this`; [memberCtor] the
+     * member's constructor's 16 bytes, and [extra] more functions.
      */
     private fun build(
         afterMember: String = CALL_MEMBER_METHOD,
         chained: Boolean = false,
         memberCtor: String = STORING_MEMBER_CTOR,
         extra: List<Extra> = emptyList(),
+        helper: String = STORING_HELPER,
     ) {
         builder = ProgramBuilder("member-objects", ProgramBuilder._X86)
         builder.setExecute(builder.createMemory(".text", "0x401000", 0x200), true)
@@ -66,8 +67,8 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             MEMBER_METHOD,
             "8b c1 c7 40 04 01 00 00 00" + (if (chained) " 8b c8 e8 10 00 00 00" else "") + " c3",
         )
-        // mov eax, ecx; mov dword ptr [eax], 2; ret
-        if (chained) builder.setBytes(HELPER, "8b c1 c7 00 02 00 00 00 c3")
+        if (chained) builder.setBytes(HELPER, helper)
+        val helperLength = helper.split(" ").size
         builder.setBytes(VF1, "c3")
         builder.setBytes(TABLE, "00 11 40 00")
 
@@ -75,12 +76,12 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         builder.disassemble(MEMBER_CTOR, 0x10)
         val methodLength = if (chained) 0x11 else 0x0a
         builder.disassemble(MEMBER_METHOD, methodLength)
-        if (chained) builder.disassemble(HELPER, 0x09)
+        if (chained) builder.disassemble(HELPER, helperLength)
         for (e in extra) builder.disassemble(e.at, e.length)
         builder.createMemoryReference(TABLE_STORE, TABLE, RefType.DATA, SourceType.ANALYSIS, 0)
         builder.withTransaction {
             val bodies = listOf(CTOR to 0x2b, MEMBER_CTOR to 0x10, MEMBER_METHOD to methodLength) +
-                (if (chained) listOf(HELPER to 0x09) else emptyList()) +
+                (if (chained) listOf(HELPER to helperLength) else emptyList()) +
                 extra.map { it.at to it.length }
             for ((at, length) in bodies) {
                 val functions = program.functionManager
@@ -251,6 +252,22 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
         program.functionManager.getFunctionAt(addr(MEMBER_METHOD)).parentNamespace.name mustBe member
         program.functionManager.getFunctionAt(addr(HELPER)).parentNamespace.name mustBe member
+    }
+
+    @Test
+    fun `a guess off a guess whose function touches more of this than its class holds is dropped`() {
+        // mov eax, ecx; mov dword ptr [eax+0x10], 2; ret: a word past the member's 8 bytes
+        build(chained = true, helper = "8b c1 c7 40 10 02 00 00 00 c3")
+        recover() mustBe 1
+        val sink = CapturingSink()
+        program.runTransaction("guess") {
+            MethodClassPass(program, sink, trustGuesses = true).run(TaskMonitor.DUMMY).perRound mustBe listOf(1)
+        }
+        val helper = program.functionManager.getFunctionAt(addr(HELPER))
+        helper.parentNamespace.isGlobal mustBe true
+        val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
+        sink.lines.single { it.tag == "method-class-past-extent" }.msg mustBe
+            "${helper.name} touches 20 byte(s) of this, $member holds 8"
     }
 
     @Test
@@ -448,6 +465,9 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
         /** lea ecx, [esi+8]; call MEMBER_METHOD */
         const val CALL_MEMBER_METHOD = "8d 4e 08 e8 8c 00 00 00"
+
+        /** mov eax, ecx; mov dword ptr [eax], 2; ret */
+        const val STORING_HELPER = "8b c1 c7 00 02 00 00 00 c3"
 
         const val CTOR = "0x401000"
         const val TABLE_STORE = "0x401014"
