@@ -4165,7 +4165,6 @@ methods-fn `CryptoPP::AlgorithmParameters::operator=` 411c84
 methods-fn `CryptoPP::AlgorithmParametersBase::GetVoidValue` 411fb2
 methods-fn `CryptoPP::AlgorithmParametersBase::operator=` 412144
 methods-fn `CryptoPP::ArraySink::AvailableSize` 4ef76c
-methods-fn `CryptoPP::AutoSeededX917RNG<CryptoPP::Rijndael>::Reseed` 4ad780
 methods-fn `CryptoPP::BERGeneralDecoder::PeekByte` 432510
 methods-fn `CryptoPP::BaseN_Decoder::InitializeDecodingLookupArray` 41808e
 methods-fn `CryptoPP::BlockTransformation::GetCipherDirection` 512c8c
@@ -4412,11 +4411,6 @@ methods-fn `CryptoPP::DL_SignerBase<CryptoPP::ECPPoint>::RestartMessageAccumulat
 methods-fn `CryptoPP::DL_SignerBase<CryptoPP::Integer>::RestartMessageAccumulator` 500100
 methods-fn `CryptoPP::EC2N::CascadeMultiply` 5213cc
 methods-fn `CryptoPP::EC2N::DEREncode` 4638c8
-methods-fn `CryptoPP::EC2N::DecodePoint` 462e3c
-methods-fn `CryptoPP::EC2N::DecodePoint` 463690
-methods-fn `CryptoPP::EC2N::EncodePoint` 46299a
-methods-fn `CryptoPP::EC2N::EncodePoint` 462bea
-methods-fn `CryptoPP::EC2N::EncodedPointSize` 52140c
 methods-fn `CryptoPP::EC2N::FieldSize` 521464
 methods-fn `CryptoPP::EC2N::GetField` 521450
 methods-fn `CryptoPP::EC2N::ValidateParameters` 46288c
@@ -4427,26 +4421,19 @@ methods-fn `CryptoPP::ECB_OneWay::StaticAlgorithmName` 48ddec
 methods-fn `CryptoPP::ECP::CascadeMultiply` 521274
 methods-fn `CryptoPP::ECP::DEREncodePoint` 45e07c
 methods-fn `CryptoPP::ECP::DEREncode` 45eb74
-methods-fn `CryptoPP::ECP::DecodePoint` 45e198
-methods-fn `CryptoPP::ECP::DecodePoint` 45e912
 methods-fn `CryptoPP::ECP::EncodePoint` 45dd48
 methods-fn `CryptoPP::ECP::EncodePoint` 45df38
-methods-fn `CryptoPP::ECP::EncodedPointSize` 5212b4
-methods-fn `CryptoPP::ECP::FieldSize` 521308
 methods-fn `CryptoPP::ECP::ValidateParameters` 45d532
 methods-fn `CryptoPP::ECP::VerifyPoint` 45cf14
 methods-fn `CryptoPP::ECP::operator==` 521340
 methods-fn `CryptoPP::EcPrecomputation<CryptoPP::EC2N>::GetCurve` 50cda8
-methods-fn `CryptoPP::EcPrecomputation<CryptoPP::EC2N>::SetCurve` 4a98a4
 methods-fn `CryptoPP::EcPrecomputation<CryptoPP::EC2N>::operator=` 4a9918
 methods-fn `CryptoPP::EcPrecomputation<CryptoPP::ECP>::GetCurve` 50cb5c
-methods-fn `CryptoPP::EcPrecomputation<CryptoPP::ECP>::SetCurve` 4a95e4
 methods-fn `CryptoPP::EcPrecomputation<CryptoPP::ECP>::operator=` 4a9854
 methods-fn `CryptoPP::EuclideanDomainOf<CryptoPP::PolynomialMod2>::operator==` 51068c
 methods-fn `CryptoPP::Filter::Insert` 409ee0
 methods-fn `CryptoPP::Filter::OutputModifiable` 409532
 methods-fn `CryptoPP::Filter::Output` 4095ae
-methods-fn `CryptoPP::FilterWithBufferedInput::NextPutMaybeModifiable` 4d3930
 methods-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,16u,CryptoPP::NullAllocator<unsigned_char>,false>::GetAlignedArray` 4dade4
 methods-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,256u,CryptoPP::NullAllocator<unsigned_char>,false>::GetAlignedArray` 4daef4
 methods-fn `CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,32u,CryptoPP::NullAllocator<unsigned_char>,false>::GetAlignedArray` 4db008
@@ -4469,7 +4456,6 @@ methods-fn `CryptoPP::Integer::BERDecode` 454ea0
 methods-fn `CryptoPP::Integer::BitCount` 44dde4
 methods-fn `CryptoPP::Integer::ByteCount` 44dfb2
 methods-fn `CryptoPP::Integer::Compare` 44dd72
-methods-fn `CryptoPP::Integer::ConvertToLong` 44f5c2
 methods-fn `CryptoPP::Integer::DEREncodeAsOctetString` 45651e
 methods-fn `CryptoPP::Integer::Decode` 451ecc
 methods-fn `CryptoPP::Integer::Divide` 456e3e
@@ -4485,16 +4471,11 @@ methods-fn `CryptoPP::Integer::GetByte` 44de48
 methods-fn `CryptoPP::Integer::InverseMod` 44f3d6
 methods-fn `CryptoPP::Integer::InverseMod` 459322
 methods-fn `CryptoPP::Integer::IsConvertableToLong` 44e018
-methods-fn `CryptoPP::Integer::IsEven` 521ea4
-methods-fn `CryptoPP::Integer::IsPositive` 521e28
-methods-fn `CryptoPP::Integer::IsSquare` 459fb8
 methods-fn `CryptoPP::Integer::IsUnit` 44dcb2
 methods-fn `CryptoPP::Integer::Minus` 45280a
 methods-fn `CryptoPP::Integer::Modulo` 44f1b4
 methods-fn `CryptoPP::Integer::Modulo` 458a3e
 methods-fn `CryptoPP::Integer::MultiplicativeInverse` 456ae6
-methods-fn `CryptoPP::Integer::NotNegative` 521e6c
-methods-fn `CryptoPP::Integer::NotZero` 521f04
 methods-fn `CryptoPP::Integer::One` 4568ca
 methods-fn `CryptoPP::Integer::OpenPGPDecode` 454c62
 methods-fn `CryptoPP::Integer::OpenPGPDecode` 454dd4
@@ -4506,9 +4487,7 @@ methods-fn `CryptoPP::Integer::Power2` 454298
 methods-fn `CryptoPP::Integer::SetByte` 4540e6
 methods-fn `CryptoPP::Integer::SquareRoot` 459ba4
 methods-fn `CryptoPP::Integer::Squared` 521f24
-methods-fn `CryptoPP::Integer::Times` 451e06
 methods-fn `CryptoPP::Integer::Two` 4568a2
-methods-fn `CryptoPP::Integer::WordCount` 44dc7e
 methods-fn `CryptoPP::Integer::Zero` 456abe
 methods-fn `CryptoPP::Integer::operator!` 44df28
 methods-fn `CryptoPP::Integer::operator%=` 4ec700
@@ -4681,8 +4660,6 @@ methods-fn `CryptoPP::TimerBase::StartTimer` 4292f0
 methods-fn `CryptoPP::X509PublicKey::X509PublicKey` 49b2dc
 methods-fn `CryptoPP::X509PublicKey::operator=` 49b4ac
 methods-fn `CryptoPP::clonable_ptr<CryptoPP::GF2NP>::operator=` 496180
-methods-fn `CryptoPP::clonable_ptr<CryptoPP::ModularArithmetic>::operator=` 4960c0
-methods-fn `CryptoPP::value_ptr<CryptoPP::ECP>::operator=` 4f1cac
 methods-fn `CryptoPP::value_ptr<CryptoPP::MontgomeryRepresentation>::operator=` 4f1aac
 methods-fn `std::__timepunct<char>::_M_am_pm_format` 526fa0
 methods-fn `std::__timepunct<char>::_M_am_pm` 527180
@@ -5452,22 +5429,31 @@ methods-fp 42e764 of `CryptoPP::SHA1`: is `CryptoPP`'s
 methods-fp 43221c of `CryptoPP::DERSequenceEncoder`: is `CryptoPP`'s
 methods-fp 432510 of `CryptoPP::BERSequenceDecoder`: is `CryptoPP::BERGeneralDecoder`'s
 methods-fp 4325cc of `CryptoPP::ByteQueue::Walker`: is `CryptoPP`'s
+methods-fp 4327a4 of `CryptoPP::BERSequenceDecoder`: is `CryptoPP`'s
 methods-fp 4327f8 of `CryptoPP::BERGeneralDecoder`: is `CryptoPP`'s
 methods-fp 432a9a of `CryptoPP::ByteQueue`: is `CryptoPP::OID`'s
 methods-fp 433738 of `CryptoPP::BERGeneralDecoder`: is `CryptoPP`'s
 methods-fp 44f89e of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 451dba of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 4523dc of `CryptoPP::Integer`: is `CryptoPP`'s
+methods-fp 458610 of `CryptoPP::Integer`: is `CryptoPP`'s
+methods-fp 46f000 of `CryptoPP::Integer`: is `CryptoPP`'s
+methods-fp 46febc of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 4728a8 of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 474d9c of `CryptoPP::Integer`: is `CryptoPP`'s
+methods-fp 476030 of `CryptoPP::Integer`: is `CryptoPP`'s
+methods-fp 476078 of `CryptoPP::Integer`: is `CryptoPP`'s
+methods-fp 47620a of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 478b18 of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 48f9ac of `CryptoPP::value_ptr<CryptoPP::BlockCipherFinal<(CryptoPP::CipherDir)0,CryptoPP::DES::Base>>`: is `CryptoPP::member_ptr<CryptoPP::BlockCipherFinal<(CryptoPP::CipherDir)0,CryptoPP::DES::Base>>`'s
 methods-fp 48f9e4 of `CryptoPP::clonable_ptr<CryptoPP::ModularArithmetic>`: is `CryptoPP::member_ptr<CryptoPP::ModularArithmetic>`'s
 methods-fp 48fd2c of `CryptoPP::value_ptr<CryptoPP::MontgomeryRepresentation>`: is `CryptoPP::member_ptr<CryptoPP::MontgomeryRepresentation>`'s
 methods-fp 48fd3c of `CryptoPP::value_ptr<CryptoPP::MontgomeryRepresentation>`: is `CryptoPP::member_ptr<CryptoPP::MontgomeryRepresentation>`'s
+methods-fp 48fd68 of `CryptoPP::value_ptr<CryptoPP::ECP>`: is `CryptoPP::member_ptr<CryptoPP::ECP>`'s
 methods-fp 48fea0 of `CryptoPP::clonable_ptr<CryptoPP::GF2NP>`: is `CryptoPP::member_ptr<CryptoPP::GF2NP>`'s
 methods-fp 49412c of `CryptoPP::CFB_CipherTemplate<CryptoPP::AbstractPolicyHolder<CryptoPP::CFB_CipherAbstractPolicy,CryptoPP::CFB_ModePolicy>>`: is `CryptoPP`'s
 methods-fp 494168 of `CryptoPP::CFB_CipherTemplate<CryptoPP::AbstractPolicyHolder<CryptoPP::CFB_CipherAbstractPolicy,CryptoPP::SymmetricCipher>>`: is `CryptoPP`'s
+methods-fp 4963a4 of `CryptoPP::ECP`: is `CryptoPP::AbstractGroup<CryptoPP::ECPPoint>`'s
 methods-fp 49d07c of `CryptoPP::DL_PublicKeyImpl<CryptoPP::DL_GroupParameters_DSA>`: is `CryptoPP`'s
 methods-fp 49d0ac of `CryptoPP::DL_PublicKeyImpl<CryptoPP::DL_GroupParameters_GFP>`: is `CryptoPP`'s
 methods-fp 49d0dc of `CryptoPP::DL_PublicKeyImpl<CryptoPP::DL_GroupParameters_GFP_DefaultSafePrime>`: is `CryptoPP`'s
@@ -5512,6 +5498,7 @@ methods-fp 4b1fb0 of `CryptoPP::DL_PrivateKey_EC<CryptoPP::EC2N>`: is `CryptoPP:
 methods-fp 4b2988 of `CryptoPP::DL_PrivateKey_GFP<CryptoPP::DL_GroupParameters_DSA>`: is `CryptoPP::DL_PrivateKeyImpl<CryptoPP::DL_GroupParameters_DSA>`'s
 methods-fp 4b2ac4 of `CryptoPP::DL_PrivateKey_GFP<CryptoPP::DL_GroupParameters_DSA>`: is `CryptoPP::DL_PrivateKeyImpl<CryptoPP::DL_GroupParameters_DSA>`'s
 methods-fp 4b6d2c of unmatched `NPKlass_004b6d2c`
+methods-fp 4b70d4 of `CryptoPP::DL_GroupParameters_IntegerBasedImpl<CryptoPP::ModExpPrecomputation,CryptoPP::DL_FixedBasePrecomputationImpl<CryptoPP::Integer>>`: is `CryptoPP::ASN1CryptoMaterial<CryptoPP::DL_GroupParameters<CryptoPP::Integer>>`'s
 methods-fp 4b8954 of `CryptoPP::DL_GroupParametersImpl<CryptoPP::EcPrecomputation<CryptoPP::ECP>,CryptoPP::DL_FixedBasePrecomputationImpl<CryptoPP::ECPPoint>,CryptoPP::DL_GroupParameters<CryptoPP::ECPPoint>>`: is `CryptoPP::DL_GroupParameters<CryptoPP::ECPPoint>`'s
 methods-fp 4b8c24 of `CryptoPP::DL_GroupParametersImpl<CryptoPP::EcPrecomputation<CryptoPP::EC2N>,CryptoPP::DL_FixedBasePrecomputationImpl<CryptoPP::EC2NPoint>,CryptoPP::DL_GroupParameters<CryptoPP::EC2NPoint>>`: is `CryptoPP::DL_GroupParameters<CryptoPP::EC2NPoint>`'s
 methods-fp 4cb78c of `CryptoPP::CipherModeFinalTemplate_CipherHolder<CryptoPP::BlockCipherFinal<(CryptoPP::CipherDir)0,CryptoPP::Rijndael::Enc>,CryptoPP::CBC_Encryption>`: is `CryptoPP::SimpleKeyingInterface`'s
@@ -5520,6 +5507,7 @@ methods-fp 4ce824 of `CryptoPP::ByteQueue`: is `CryptoPP::BufferedTransformation
 methods-fp 4d02d8 of `CryptoPP::DL_GroupParameters_IntegerBasedImpl<CryptoPP::ModExpPrecomputation,CryptoPP::DL_FixedBasePrecomputationImpl<CryptoPP::Integer>>`: is `CryptoPP::DL_GroupParametersImpl<CryptoPP::ModExpPrecomputation,CryptoPP::DL_FixedBasePrecomputationImpl<CryptoPP::Integer>,CryptoPP::DL_GroupParameters_IntegerBased>`'s
 methods-fp 4d4f48 of `CryptoPP::CryptoParameters`: is `CryptoPP::GeneratableCryptoMaterial`'s
 methods-fp 4d9e04 of `CryptoPP::ECP`: is `CryptoPP`'s
+methods-fp 4de568 of `CryptoPP::DL_GroupParameters_IntegerBasedImpl<CryptoPP::ModExpPrecomputation,CryptoPP::DL_FixedBasePrecomputationImpl<CryptoPP::Integer>>`: is `CryptoPP::DL_GroupParameters_IntegerBased`'s
 methods-fp 4df500 of `CryptoPP::DL_GroupParameters_GFP`: is `CryptoPP::DL_GroupParameters_IntegerBasedImpl<CryptoPP::ModExpPrecomputation,CryptoPP::DL_FixedBasePrecomputationImpl<CryptoPP::Integer>>`'s
 methods-fp 4eb808 of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 4eb8d8 of `CryptoPP::StringSource`: is `CryptoPP::Source`'s
@@ -5541,6 +5529,7 @@ methods-fp 4eed18 of `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,60u,true>`
 methods-fp 4eed60 of `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,60u,true>`: is `CryptoPP::SecBlock<unsigned_int,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_int,60u,CryptoPP::NullAllocator<unsigned_int>,true>>`'s
 methods-fp 4eee7c of `CryptoPP::FixedSizeAlignedSecBlock<unsigned_int,60u,true>`: is `CryptoPP::SecBlock`'s
 methods-fp 4f1e84 of `CryptoPP::Integer`: is `CryptoPP`'s
+methods-fp 4f1ec8 of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 4f1ff0 of `std::vector<unsigned_int,std::allocator<unsigned_int>>`: is `CryptoPP`'s
 methods-fp 4f2180 of `CryptoPP::Integer`: is `CryptoPP`'s
 methods-fp 4f21a4 of `CryptoPP::Integer`: is `CryptoPP`'s

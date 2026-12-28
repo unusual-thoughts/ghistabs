@@ -3,6 +3,9 @@ package ghicpp.dwarf
 import ghicpp.*
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.writeMember
+import ghicpp.abi.gcc2.Gcc2
+import ghicpp.abi.itanium.Itanium
+import ghicpp.abi.itanium.ItaniumStructor
 import ghidra.app.util.bin.format.dwarf.*
 import ghidra.app.util.bin.format.dwarf.DWARFTag.*
 import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttributeId.*
@@ -10,10 +13,13 @@ import ghidra.program.database.data.DataTypeManagerDB
 import ghidra.program.database.data.replaceDataTypesBatched
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypePath
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Function
+import ghidra.program.model.listing.Function.FunctionUpdateType
 import ghidra.program.model.listing.GhidraClass
+import ghidra.program.model.listing.ParameterImpl
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.Symbol
@@ -123,6 +129,42 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
                 if (it) program.writeMember(at, attrs)
             }
         }
+
+    /**
+     * Takes out of each Itanium constructor and destructor the artificial parameters its code is not passed, and
+     * returns how many functions it changed.
+     *
+     * gcc's DWARF gives every variant of a structor the parameters of the one it was cloned from. That adds an
+     * `int __in_chrg` to each destructor and to each constructor of a class with virtual bases, and the VTT pointer
+     * to every variant of such a class. Under the Itanium ABI no variant is passed `__in_chrg`, and only the
+     * base-object ones (C2, D2) are passed the VTT.
+     */
+    fun dropUnpassedParams(): Int = program.functions.count { f -> f.dropUnpassedParams() }
+
+    fun Function.dropUnpassedParams(): Boolean {
+        val variants = table.getSymbols(entryPoint).mapNotNull { ItaniumStructor.of(it.name) }
+        val takesVtt = variants.any { it.isBaseObject }
+        val unpassed = parameters.takeIf { variants.isNotEmpty() }?.filter {
+            when (it.name) {
+                Gcc2.IN_CHARGE -> it.dataType !is Pointer
+                in Itanium.VTT_PARAMS -> !takesVtt && (it.dataType as? Pointer)?.dataType is Pointer
+                else -> false
+            }
+        }.orEmpty().ifEmpty { return false }
+        // Dynamic storage lays the parameters out again. Custom storage keeps each one where it was.
+        replaceParameters(
+            (parameters.filterNot { it.isAutoParameter } - unpassed.toSet()).map {
+                ParameterImpl(it.name, it.dataType, it.variableStorage, program, it.source)
+            },
+            when {
+                hasCustomVariableStorage() -> FunctionUpdateType.CUSTOM_STORAGE
+                else -> FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS
+            },
+            true,
+            signatureSource,
+        )
+        return true
+    }
 
     /**
      * Turns back into plain namespaces the class namespaces that the DWARF describes only as namespaces, other than

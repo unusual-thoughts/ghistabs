@@ -7,9 +7,14 @@ import ghicpp.MemberAttrs.Companion.isPlacedByClassPass
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.recordGuessed
 import ghicpp.dissect.CalledObject
+import ghicpp.dissect.CalledObject.FieldPointee
+import ghicpp.dissect.CalledObject.Returned
 import ghicpp.dissect.ObjectCall
 import ghicpp.dissect.ThisFunctionDissector
+import ghidra.program.model.data.Pointer
+import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.data.Structure
+import ghidra.program.model.data.Undefined
 import ghidra.program.model.listing.BookmarkType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
@@ -27,9 +32,10 @@ data class ThisCall(val caller: Function, val callee: Function, val built: Ghidr
 
 /**
  * What a [MethodClassPass] run moved: [perRound], how many each round that moved any did, the first off the known
- * classes alone, each later one off guesses too.
+ * classes alone, each later one off guesses too. [fieldsTyped] is how many pointer fields it typed as pointers to a
+ * class.
  */
-data class MethodClassResult(val perRound: List<Int> = emptyList()) {
+data class MethodClassResult(val perRound: List<Int> = emptyList(), val fieldsTyped: Int = 0) {
     /** How many it moved in all. */
     val moved get() = perRound.sum()
 
@@ -41,11 +47,18 @@ data class MethodClassResult(val perRound: List<Int> = emptyList()) {
 
     /** "N method class(es) guessed", then, past one round, the rounds and what they added. */
     override fun toString() = "$moved method class(es) guessed" +
-        if (rounds > 1) " in $rounds round(s), $offGuesses of them off earlier guesses" else ""
+        (if (rounds > 1) " in $rounds round(s), $offGuesses of them off earlier guesses" else "") +
+        if (fieldsTyped > 0) ", $fieldsTyped field(s) typed as class pointers" else ""
 }
 
 /** A function's class, as [MethodClassGuesser] guessed it, off [sites] calls. */
 data class MethodClassGuess(val cls: GhidraClass, val sites: Int)
+
+/**
+ * What a method does with a pointer field of its class to an object of class [cls]: it calls a method of [cls] on
+ * the object ([called]), or it stores there an object that a constructor of [cls] built.
+ */
+data class MemberUse(val cls: GhidraClass, val called: Boolean)
 
 /**
  * Guesses the classes of the functions called on objects of the classes in [bases], each with the base it
@@ -86,6 +99,19 @@ class MethodClassGuesser(
         val cls = common?.takeIf { siblingsShareBase || it in classes }
         cls?.let { f to MethodClassGuess(it, classes.size) }
     }.toMap()
+
+    /**
+     * The class a pointer field points to, off its [uses]. A call of a method of a class needs a pointer to that
+     * class or to one derived from it, so the field points to the class all the called methods' classes are bases
+     * of. Without a call, the stores decide: an object built as a class may sit behind a pointer to any of its
+     * bases, so the field points to the class all the built ones derive from. Null where no one class fits.
+     */
+    fun memberClass(uses: Collection<MemberUse>): GhidraClass? {
+        val called = uses.filter { it.called }.map { it.cls }.distinct()
+        if (called.isNotEmpty()) return called.singleOrNull { c -> called.all { it in addressChain(c) } }
+        val stored = uses.map { it.cls }.distinct()
+        return stored.singleOrNull { c -> stored.all { c in addressChain(it) } }
+    }
 }
 
 private const val MAX_DEPTH = 64
@@ -111,13 +137,22 @@ fun Function.hasKnownClass() = symbol.source == SourceType.IMPORTED || symbol.so
  * the stack, a free function taking an object first looks just like a method of each class it is passed, so there
  * such a function goes nowhere.
  *
+ * With [typePointerFields], the evidence also types the pointer fields of its classes. A method that calls a method
+ * of a class on the object a field of `this` points to, or stores there an object a constructor built, shows the
+ * class the field points to ([MethodClassGuesser.memberClass]). A field still undefined becomes a pointer to that
+ * class's struct, and the next round counts the calls made through it as calls on an object of that class.
+ *
  * With [trustGuesses], a guess is evidence too: the methods it guessed, in this run or an earlier one
- * ([isGuessedClass]), are decompiled as a known class's are, and it guesses again off their calls, round after round
- * until a round moves nothing, or [MAX_ROUNDS]. A guess made from guesses is dropped where its function touches more
- * of `this` than its class's struct holds ([fitting]).
+ * ([isGuessedClass]), are decompiled as a known class's are, and it guesses again off their calls. Rounds go on
+ * until a round moves nothing and types no field, or [MAX_ROUNDS]. A guess made from guesses is dropped where its
+ * function touches more of `this` than its class's struct holds ([fitting]).
  */
-class MethodClassPass(private val program: Program, sink: DiagnosticSink, private val trustGuesses: Boolean = false) :
-    DiagnosticSink by sink {
+class MethodClassPass(
+    private val program: Program,
+    sink: DiagnosticSink,
+    private val trustGuesses: Boolean = false,
+    private val typePointerFields: Boolean = true,
+) : DiagnosticSink by sink {
     private val thisStorage = program.thisStorage()
     private val symbols = program.symbolTable
 
@@ -153,14 +188,16 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
         val ctors = methods.filter { (f, cls) -> f in recordedCtors || (f.hasKnownClass() && f.name == cls.name) }
         monitor.message = "Finding constructors' callers"
         val evidence = methods.keys + ctors.keys.flatMap { it.getCallingFunctions(monitor) }
-        return MethodClassResult(guessRounds(evidence, candidates, methods, ctors, trusted, monitor)).also { result ->
+        return guessRounds(evidence, candidates, methods, ctors, trusted, monitor).also { result ->
             if (trustGuesses) log("method-class-rounds", "$result: ${result.perRound.joinToString(", ")} per round")
         }
     }
 
     /**
      * Guesses off the calls [firstEvidence] makes, and with [trustGuesses] again off those the methods each round
-     * moved, until one moves none of [candidates]: how many each round moved. [methods] and [known] grow by them.
+     * moved, until a round moves none of [candidates] and types no field: how many each round moved, and how many
+     * fields it typed. [methods] and [known] grow by them. A field typed as a pointer to a class is evidence in the
+     * next round: what the evidence calls on the object it points to is a method of that class.
      */
     private fun guessRounds(
         firstEvidence: Collection<Function>,
@@ -169,36 +206,121 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
         ctors: Map<Function, GhidraClass>,
         trusted: Collection<Function>,
         monitor: TaskMonitor,
-    ): List<Int> {
+    ): MethodClassResult {
         var evidence = firstEvidence
         val dissector = ThisFunctionDissector(program, emptyList(), this)
         val known = trusted.toMutableSet()
-        val calls = mutableListOf<ThisCall>()
+        val reads = mutableMapOf<Function, Pair<List<ObjectCall>, Map<Long, List<Returned>>>>()
         val extents = mutableMapOf<Function, Int>()
         val perRound = mutableListOf<Int>()
-        for (round in 1..(if (trustGuesses) MAX_ROUNDS else 1)) {
-            if (evidence.isEmpty() || candidates.isEmpty()) break
+        var typed = 0
+        for (round in 1..MAX_ROUNDS) {
             val what = if (round == 1) "methods and constructors' callers" else "guessed methods, round $round"
-            // A function is evidence only of the candidates it calls.
-            val callers = evidence.filter { f -> f.callees().any { it in candidates } }
-            for ((f, made) in dissector.readCalls(callers, monitor, "Decompiling $what").objectCalls) {
-                calls += thisCalls(f, made, ctors, methods[f]).filter { it.callee in candidates }
+            // A function is evidence only of the candidates it calls, and of the fields it calls known methods on.
+            val callers = evidence.filter { f ->
+                f.callees().any { it in candidates || (typePointerFields && it in methods) }
             }
+            val read = dissector.readCalls(callers, monitor, "Decompiling $what")
+            read.objectCalls.forEach { (f, calls) -> reads[f] = calls to read.returnedStores[f].orEmpty() }
+            val fields = if (typePointerFields) typeMembers(reads, methods, ctors) else 0
+            val calls = reads.flatMap { (f, r) -> thisCalls(f, r.first, ctors, methods[f]) }
+                .filter { it.callee in candidates }
             val guesses = MethodClassGuesser(bases, known, siblingsShareBase = thisStorage?.isRegisterAddress == true)
-                .guess(calls.filter { it.callee in candidates })
+                .guess(calls)
                 .let { if (round == 1) it else it.fitting(dissector, extents, monitor) }
             val placed = guesses.entries.monitored(
                 monitor,
                 "Moving methods into their guessed classes",
             ).filter { (f, guess) -> place(f, guess, round) }.associateBy({ it.key }) { it.value }
-            if (placed.isEmpty()) break
+            if (placed.isEmpty() && fields == 0) break
             perRound += placed.size
+            typed += fields
             candidates -= placed.keys
             known += placed.keys
             placed.forEach { (f, guess) -> methods[f] = guess.cls }
-            evidence = placed.keys
+            evidence = if (trustGuesses) placed.keys else emptyList()
         }
-        return perRound
+        return MethodClassResult(perRound.dropLastWhile { it == 0 }, typed)
+    }
+
+    /**
+     * Types the pointer fields of [methods]' classes that their [reads] show pointing to an object of a class
+     * ([MethodClassGuesser.memberClass]), where the field is still undefined: how many it typed.
+     */
+    private fun typeMembers(
+        reads: Map<Function, Pair<List<ObjectCall>, Map<Long, List<Returned>>>>,
+        methods: Map<Function, GhidraClass>,
+        ctors: Map<Function, GhidraClass>,
+    ): Int {
+        val uses = buildGroup {
+            for ((f, read) in reads) {
+                val own = methods[f] ?: continue
+                val (calls, stores) = read
+                for ((_, callee, obj, offset, _, slot) in calls) {
+                    if (obj is FieldPointee && offset == 0L && !slot) {
+                        methods[callee]?.let { push(own to obj.at, MemberUse(it, true)) }
+                    }
+                }
+                val built = builtBy(calls, ctors)
+                for ((at, objs) in stores) {
+                    for (obj in objs) {
+                        built[obj to 0L]?.let { push(own to at, MemberUse(it, false)) }
+                    }
+                }
+            }
+        }
+        val guesser = MethodClassGuesser(bases)
+        return uses.count { (field, used) ->
+            val (own, at) = field
+            guesser.memberClass(used)?.let { own.typeMember(at, it, used.size) } == true
+        }
+    }
+
+    /**
+     * Types the field [at] bytes into [this]'s struct, inside its bases and `<Class>_data` structs, as a pointer to
+     * [cls]'s struct, where its bytes are undefined. True when it changed the field.
+     */
+    private fun GhidraClass.typeMember(at: Long, cls: GhidraClass, uses: Int): Boolean {
+        val target = program.classStruct(cls) ?: return false
+        val (struct, offset) = innermost(at) ?: return false
+        val ptr = program.defaultPointerSize
+        if (offset < 0 || offset + ptr > struct.length) return false
+        val parts = struct.componentsOverlapping(offset, ptr)
+        if (parts.any { it.offset < offset || !Undefined.isUndefined(it.dataType) }) return false
+        val name = parts.firstOrNull { it.offset == offset }?.fieldName ?: "field_0x${at.toString(16)}"
+        return runCatching {
+            struct.replaceAtOffset(
+                offset,
+                PointerDataType(target, program.dataTypeManager),
+                ptr,
+                name,
+                "points to a ${cls.name}, as $uses use(s) show",
+            )
+            debug("member-pointer-typed", "$qualifiedName+0x${at.toString(16)} -> ${cls.qualifiedName} *")
+        }.isSuccess
+    }
+
+    /**
+     * The innermost struct holding the byte [offset] into [this]'s struct, entering its bases, member objects and
+     * `<Class>_data` structs, with the offset into that struct.
+     */
+    private fun GhidraClass.innermost(offset: Long): Pair<Structure, Int>? {
+        var struct: Structure = program.classStruct(this) ?: return null
+        var at = offset.toInt()
+        repeat(MAX_NESTING) {
+            val part = struct.getComponentContaining(at)?.takeIf { it.dataType is Structure } ?: return struct to at
+            struct = part.dataType as Structure
+            at -= part.offset
+        }
+        return null
+    }
+
+    /** The class whose struct the pointer field [offset] bytes into [this]'s struct points to. */
+    private fun GhidraClass.memberClassAt(offset: Long): GhidraClass? {
+        val (struct, at) = innermost(offset) ?: return null
+        val part = struct.getComponentAt(at)?.takeIf { it.offset == at } ?: return null
+        val pointee = (part.dataType as? Pointer)?.dataType ?: return null
+        return byStruct[program.dataTypeManager.getID(pointee)]
     }
 
     /**
@@ -247,20 +369,27 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
     ): List<ThisCall> {
         // A return slot is what a call builds, not its `this`.
         val calls = calls.filterNot { it.slot }
-        // The objects the function built, by where they point, from their constructor's argument and result.
-        val built = buildMap {
-            for (call in calls) {
-                val cls = ctors[call.callee] ?: continue
-                put(call.obj to call.offset, cls)
-                call.returns?.let { put(it to 0L, cls) }
-            }
-        }
-        return calls.mapNotNull { call ->
-            when {
-                call.obj != CalledObject.This -> built[call.obj to call.offset]?.let { ThisCall(f, call.callee, it) }
-                call.offset == 0L -> ThisCall(f, call.callee)
-                else -> own?.let { classAt(it, call.offset) }?.let { ThisCall(f, call.callee, it) }
-            }
+        val built = builtBy(calls, ctors)
+        return calls.mapNotNull { it.thisCall(f, own, built) }
+    }
+
+    private fun ObjectCall.thisCall(
+        f: Function,
+        own: GhidraClass?,
+        built: Map<Pair<CalledObject, Long>, GhidraClass>,
+    ): ThisCall? = when {
+        obj is FieldPointee -> own?.takeIf { offset == 0L }?.memberClassAt(obj.at)?.let { ThisCall(f, callee, it) }
+        obj != CalledObject.This -> built[obj to offset]?.let { ThisCall(f, callee, it) }
+        offset == 0L -> ThisCall(f, callee)
+        else -> own?.let { classAt(it, offset) }?.let { ThisCall(f, callee, it) }
+    }
+
+    /** The objects [calls] built with one of [ctors], by where they point. */
+    private fun builtBy(calls: List<ObjectCall>, ctors: Map<Function, GhidraClass>) = buildMap {
+        for ((_, callee, obj, offset, returns) in calls.filterNot { it.slot }) {
+            val cls = ctors[callee] ?: continue
+            put(obj to offset, cls)
+            returns?.let { put(it to 0L, cls) }
         }
     }
 
@@ -310,7 +439,7 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
     companion object {
         const val BOOKMARK = "Method class guess"
 
-        /** How many rounds a run that trusts its guesses guesses at most. */
+        /** How many rounds a run guesses at most. */
         const val MAX_ROUNDS = 16
 
         /** How deep [classAt] looks into structs within structs. */
