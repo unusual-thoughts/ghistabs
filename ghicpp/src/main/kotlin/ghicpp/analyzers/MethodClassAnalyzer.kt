@@ -16,9 +16,10 @@ import ghidrakt.diagnose.report
 import ghidrakt.options.*
 
 /**
- * Guess the class of each unnamed function that takes a `this`, off the objects its callers pass it
- * ([MethodClassPass]), once a class pass (MSVC or Itanium RTTI classes, or vftables and classes from pointer
- * tables) or a debug-info import has recorded the classes and put their methods, constructors included, in them.
+ * Guess the class of each non-virtual method from incomplete evidence ([MethodClassPass]). No vtable or RTTI lists
+ * these methods, so an unnamed function that takes a `this` goes into the class of the objects its callers pass it.
+ * The evidence is the classes that a class pass (MSVC or Itanium RTTI classes, or vftables and classes from pointer
+ * tables) or a debug-info import recorded, with their methods and constructors.
  * The pass moves nothing more when run again over an unchanged program, so a run right after another of this
  * instance, with no change to the program between, by an analyzer or a user, returns at once ([isUpToDate]). A class
  * pass that auto-analysis may not follow with this, as a one-time run of *Vftables and classes from pointer
@@ -27,8 +28,9 @@ import ghidrakt.options.*
 class MethodClassAnalyzer :
     AbstractAnalyzer(
         NAME,
-        "Move each unnamed function that takes a `this` into the class its callers pass it objects of, " +
-            "or the base of it that does as much",
+        "Guess, from incomplete evidence, the class of each non-virtual method. No vtable or RTTI lists these " +
+            "methods, so an unnamed function that takes a `this` goes into the class of the objects its callers " +
+            "pass it, or into the base those classes share. Each guess leaves an Analysis bookmark.",
         AnalyzerType.BYTE_ANALYZER,
     ) {
     /** The program this last ran on, by [Program.getUniqueProgramID], and its modification number then. */
@@ -59,7 +61,7 @@ class MethodClassAnalyzer :
     fun isUpToDate(program: Program) = lastRun == program.uniqueProgramID to program.modificationNumber
 
     companion object {
-        const val NAME = "Class methods and types from callers"
+        const val NAME = "Guessed classes of non-virtual methods"
 
         /** Whether [MethodClassPass] counts its own guesses as evidence, and guesses again off them. */
         val TRUST_GUESSES = BoolOption(

@@ -386,13 +386,14 @@
           <I>Constructors inlined after new</I> options. Run it once most of the
           program is disassembled and its references marked, and again after: a rerun finds more,
           and cuts a table it seeded where code now refers into it. Its classes are evidence for
-          <I>Class methods and types from callers</I>, which runs after it, and after a one-time rerun
+          <I>Guessed classes of non-virtual methods</I>, which runs after it, and after a one-time rerun
           too when it is enabled.</TD>
         </TR>
 
         <TR>
-          <TD><B>Class methods and types from callers</B></TD>
-          <TD>Moves each unnamed global function whose first argument comes in where
+          <TD><B>Guessed classes of non-virtual methods</B></TD>
+          <TD>Guesses, from incomplete evidence, the classes of the non-virtual methods, which no
+          vtable or RTTI lists. It moves each unnamed global function whose first argument comes in where
           <CODE>this</CODE> does into the class of the objects its callers pass it, using only the
           classes the class record already holds as evidence: a method's own <CODE>this</CODE>, the
           member object or base its class's struct lays at an offset into it, or an object built with
