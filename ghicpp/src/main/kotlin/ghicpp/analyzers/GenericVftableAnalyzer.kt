@@ -34,9 +34,9 @@ import ghidrakt.options.register
  * the RTTI class analyzers do ([ClassPass] over a [PlainVtableParser]): each slot's target made a function and
  * moved into its class, the constructors and destructors found by their vtable stores, the class sized and
  * its struct filled, and the classes with no vtable that their constructors build members of
- * ([MemberObjectPass]). *Guessed classes of non-virtual methods* ([MethodClassAnalyzer]) runs after it. It guesses
- * the class of the non-virtual methods from the objects passed to them, and this asks for a run of it after each
- * of its own ([MethodClassAnalyzer.followClassPass]), which a one-time run of this has none of otherwise.
+ * ([MemberObjectPass]). *C++ class propagation* ([MethodClassAnalyzer]) runs after it. It guesses the class of the
+ * non-virtual methods from the objects passed to them, and this asks for a run of it after each of its own
+ * ([MethodClassAnalyzer.followClassPass]), which a one-time run of this has none of otherwise.
  *
  * Off by default: its tables are a guess off their shape. It reads references, so run it once most of the
  * program is disassembled and its operand references are marked, and again after: the code its slots led to
