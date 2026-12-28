@@ -253,12 +253,12 @@ class MethodClassPass(
             for ((f, read) in reads) {
                 val own = methods[f] ?: continue
                 val (calls, stores) = read
-                val built = builtBy(calls, ctors)
                 for ((_, callee, obj, offset, _, slot) in calls) {
                     if (obj is FieldPointee && offset == 0L && !slot) {
                         methods[callee]?.let { push(own to obj.at, MemberUse(it, true)) }
                     }
                 }
+                val built = builtBy(calls, ctors)
                 for ((at, objs) in stores) {
                     for (obj in objs) {
                         built[obj to 0L]?.let { push(own to at, MemberUse(it, false)) }
@@ -338,19 +338,18 @@ class MethodClassPass(
         // A return slot is what a call builds, not its `this`.
         val calls = calls.filterNot { it.slot }
         val built = builtBy(calls, ctors)
-        return calls.mapNotNull { call ->
-            val obj = call.obj
-            when {
-                obj is FieldPointee -> own?.takeIf { call.offset == 0L }?.memberClassAt(obj.at)
-                    ?.let { ThisCall(f, call.callee, it) }
+        return calls.mapNotNull { it.thisCall(f, own, built) }
+    }
 
-                obj != CalledObject.This -> built[obj to call.offset]?.let { ThisCall(f, call.callee, it) }
-
-                call.offset == 0L -> ThisCall(f, call.callee)
-
-                else -> own?.let { classAt(it, call.offset) }?.let { ThisCall(f, call.callee, it) }
-            }
-        }
+    private fun ObjectCall.thisCall(
+        f: Function,
+        own: GhidraClass?,
+        built: Map<Pair<CalledObject, Long>, GhidraClass>,
+    ): ThisCall? = when {
+        obj is FieldPointee -> own?.takeIf { offset == 0L }?.memberClassAt(obj.at)?.let { ThisCall(f, callee, it) }
+        obj != CalledObject.This -> built[obj to offset]?.let { ThisCall(f, callee, it) }
+        offset == 0L -> ThisCall(f, callee)
+        else -> own?.let { classAt(it, offset) }?.let { ThisCall(f, callee, it) }
     }
 
     /** The objects [calls] built with one of [ctors], by where they point. */
