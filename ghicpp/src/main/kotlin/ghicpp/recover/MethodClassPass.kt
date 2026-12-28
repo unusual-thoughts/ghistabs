@@ -293,10 +293,7 @@ class MethodClassPass(
                 name,
                 "points to a ${cls.name}, as $uses use(s) show",
             )
-            debug(
-                "member-pointer-typed",
-                "$qualifiedName+0x${at.toString(16)} -> ${cls.qualifiedName} *",
-            )
+            debug("member-pointer-typed", "$qualifiedName+0x${at.toString(16)} -> ${cls.qualifiedName} *")
         }.isSuccess
     }
 
