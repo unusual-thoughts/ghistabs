@@ -500,6 +500,7 @@ class DissectionCache(
         val vbtables: Map<Long, Address> = emptyMap(),
         /** The program's [Program.getModificationNumber] when the function was read. */
         val version: Long = 0,
+        /** The objects that calls returned and it stores a pointer to into `this`, by field offset. */
         val returnedStores: Map<Long, List<CalledObject.Returned>> = emptyMap(),
     )
 
