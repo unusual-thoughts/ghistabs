@@ -47,7 +47,7 @@ class MethodClassAnalyzer :
     }
 
     override fun registerOptions(options: Options, program: Program) =
-        options.register(TRUST_GUESSES, TYPE_PARAMETERS, TYPE_FIELDS)
+        options.register(TRUST_GUESSES, TYPE_POINTER_FIELDS, TYPE_PARAMETERS, TYPE_FIELDS)
 
     override fun canAnalyze(program: Program) = program.compilerSpec.callingConventions.any { it.hasThisPointer() }
 
@@ -55,7 +55,12 @@ class MethodClassAnalyzer :
         if (isUpToDate(program)) return true
         val sink = AnalysisProbe.sinkFor(program, MessageLogSink(log, originator = NAME))
         val options = program.analyzerOptions(NAME)
-        val result = MethodClassPass(program, sink, options[TRUST_GUESSES]).run(monitor)
+        val result = MethodClassPass(
+            program,
+            sink,
+            trustGuesses = options[TRUST_GUESSES],
+            typePointerFields = options[TYPE_POINTER_FIELDS],
+        ).run(monitor)
         if (result.moved > 0) report("$result")
         val params = if (options[TYPE_PARAMETERS]) ParameterTypePass(program, sink).run(monitor) else 0
         if (params > 0) report("$params parameter(s) typed from the objects their callers pass")
@@ -77,6 +82,15 @@ class MethodClassAnalyzer :
             "Count the methods it guessed the class of as evidence, as it does the ones a class pass placed, " +
                 "and guess again off the calls they make, until nothing more moves",
             false,
+        )
+
+        /** Whether [MethodClassPass] types the pointer fields the calls and stores of its evidence show. */
+        val TYPE_POINTER_FIELDS = BoolOption(
+            "Type pointer fields from calls",
+            "Type each undefined pointer field of a class as a pointer to the class whose methods its methods call " +
+                "through it, or whose constructor built the objects they store there. The next round counts the " +
+                "calls made through a typed field as calls on an object of that class.",
+            true,
         )
 
         /** Whether [ParameterTypePass] types parameters from the class objects their callers pass. */
