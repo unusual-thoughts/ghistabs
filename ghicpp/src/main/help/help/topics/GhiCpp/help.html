@@ -400,8 +400,9 @@
           method's own <CODE>this</CODE>, the member object or base its class's struct lays at an
           offset into it, or an object built with a recorded constructor. Where callers pass several
           classes it goes to the one they all lead to through bases at offset 0, and nowhere if none
-          does. Its <I>Type pointer fields from calls</I> and <I>Type fields from methods</I> options,
-          on by default, also type the fields these objects reach. Runs after the class passes, <I>Vftables and classes from pointer
+          does. Its <I>Type pointer fields from calls</I>, <I>Type parameters from callers</I> and
+          <I>Type fields from methods</I> options, on by default, also type the fields and parameters
+          these objects reach. Runs after the class passes, <I>Vftables and classes from pointer
           tables</I> included, and leaves an Analysis bookmark on each method it moves. A run right
           after another, with nothing changed between, returns at once.</TD>
         </TR>
