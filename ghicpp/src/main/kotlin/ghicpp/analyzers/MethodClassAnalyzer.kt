@@ -21,9 +21,9 @@ import ghidrakt.options.*
  * Spread the classes that a class pass (MSVC or Itanium RTTI classes, or vftables and classes from pointer tables) or
  * a debug-info import recorded to the code that uses their objects. A class pass finds a class's virtual functions
  * and structors through its vtables, but no vtable or RTTI lists its non-virtual methods. This guesses their classes
- * from the objects their callers pass them ([MethodClassPass]). With [TYPE_POINTER_FIELDS] and [TYPE_FIELDS], it
- * also types pointer fields and fields from those objects and methods. Every result is a guess from incomplete
- * evidence.
+ * from the objects their callers pass them ([MethodClassPass]). With [TYPE_POINTER_FIELDS], [TYPE_PARAMETERS] and
+ * [TYPE_FIELDS], it also types pointer fields, parameters and fields from those objects and methods. Every result is
+ * a guess from incomplete evidence.
  *
  * The pass moves nothing more when run again over an unchanged program, so a run right after another of this
  * instance, with no change to the program between, by an analyzer or a user, returns at once ([isUpToDate]). A class
@@ -37,7 +37,7 @@ class MethodClassAnalyzer :
         "Spread the classes that the class analyzers or a debug-info import recovered to the code that uses " +
             "their objects. Its main job is the non-virtual methods, which no vtable or RTTI lists. An unnamed " +
             "function that takes a `this` goes into the class of the objects its callers pass it, or into the base " +
-            "those classes share. Its options also type pointer fields and fields from those objects. " +
+            "those classes share. Its options also type pointer fields, parameters and fields from those objects. " +
             "All of it is guessed from incomplete evidence, and each method it moves gets an Analysis bookmark.",
         AnalyzerType.BYTE_ANALYZER,
     ) {
