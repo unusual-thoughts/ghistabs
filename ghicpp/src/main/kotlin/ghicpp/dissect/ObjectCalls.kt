@@ -34,6 +34,11 @@ sealed interface CalledObject {
 
     /** Another object that the caller has, a local or an argument. */
     data class Local(override val id: Int) : CalledObject
+
+    /** The object a pointer field of the caller's `this` points to, the field at [at] bytes into `this`. */
+    data class FieldPointee(val at: Long) : CalledObject {
+        override val id: Int? = null
+    }
 }
 
 /** Every varnode of a decompiled function is a [VarnodeAST]. */
@@ -44,21 +49,18 @@ private val Varnode.uniqueId get() = (this as VarnodeAST).uniqueId
  * calls return into one variable, for example the results of two `operator new` calls in EAX. The call that [pointer]
  * comes from tells those objects apart. The variable names the object only when no call is found.
  */
-private fun Program.objectOf(pointer: Varnode, root: HighVariable, thisAt: Address?): CalledObject = when {
-    PointerInto(root, 0).isThis(thisAt) -> This
-
-    else -> when (val call = pointer.returnedBy() ?: root.instances.firstOrNull { it.def?.opcode == PcodeOp.CALL }) {
-        null -> Local(root.representative.uniqueId)
-
-        else -> Returned(
-            call.uniqueId,
-            call.def.seqnum.target,
-            call.def.directCallee(this),
-            call.def[1]?.asConstant(),
-            call.def.numInputs - 1,
-        )
-    }
-}
+private fun Program.objectOf(pointer: Varnode, root: HighVariable, thisAt: Address?): CalledObject =
+    This.takeIf { PointerInto(root, 0).isThis(thisAt) }
+        ?: pointer.loadedFromThis(thisAt)?.let(::FieldPointee)
+        ?: (pointer.returnedBy() ?: root.instances.firstOrNull { it.def?.opcode == PcodeOp.CALL })?.let { call ->
+            Returned(
+                call.uniqueId,
+                call.def.seqnum.target,
+                call.def.directCallee(this),
+                call.def[1]?.asConstant(),
+                call.def.numInputs - 1,
+            )
+        } ?: Local(root.representative.uniqueId)
 
 /**
  * A call at [at] of [callee], given as its `this` ([thisArgument]) a pointer [offset] bytes into [obj]. With
@@ -111,6 +113,26 @@ internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> = pcod
             )
         }
 }.toList()
+
+/** How far into `this` the pointer [this] is offset from was loaded from; null where it wasn't loaded from `this`. */
+private fun Varnode.loadedFromThis(thisAt: Address?): Long? {
+    val load = offsetFrom().first.def?.takeIf { it.opcode == PcodeOp.LOAD } ?: return null
+    return load[1]?.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset
+}
+
+/**
+ * The objects that calls returned and [this] stores a pointer to into `this`, by the offset into `this` of each
+ * field they go in, `this` being what comes in at [thisAt].
+ */
+internal fun HighFunction.returnedStores(thisAt: Address?): Map<Long, List<Returned>> = buildGroup {
+    for (op in pcodeOps) {
+        if (op.opcode != PcodeOp.STORE) continue
+        val at = op[1]?.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset ?: continue
+        val value = op[2] ?: continue
+        val obj = value.pointerInto()?.let { function.program.objectOf(value, it.root, thisAt) }
+        if (obj is Returned) push(at, obj)
+    }
+}
 
 /**
  * The call [this] pointer is the result of, through copies, casts and constant offsets; null for none. A phi
