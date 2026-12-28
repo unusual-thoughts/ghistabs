@@ -303,6 +303,16 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         }
     }
 
+    /** The classes deriving from [cls], directly or through others, each once. */
+    fun descendantsOf(cls: ClassView): Sequence<ClassView> = sequence {
+        val seen = mutableSetOf(cls.id)
+        var level = derivedOf(cls).map { it.cls }.filter { seen.add(it.id) }
+        while (level.isNotEmpty()) {
+            yieldAll(level)
+            level = level.flatMap { c -> derivedOf(c).map { it.cls } }.filter { seen.add(it.id) }
+        }
+    }
+
     /**
      * The virtual function [member] of [cls] overrides: the nearest base's (bases in declaration order,
      * level by level) that is virtual and shares its name, parameters and cv-qualifiers, or for a
