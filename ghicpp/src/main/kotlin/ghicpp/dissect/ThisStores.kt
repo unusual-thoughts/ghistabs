@@ -459,9 +459,8 @@ internal fun Structure.fillData(store: Stores, keepTyped: Boolean = false, sink:
 /**
  * Fills this, the struct of a class's own fields at [offset] into it, with the fields of [store] it holds, as
  * [fillData], and returns how many fields it typed. [sink] gets each one by its offset into [owner], the class
- * struct. Where this is the
- * class struct itself ([ghicpp.isFlatInferred]), a new field is marked as inferred. A field can't hold the struct
- * it is in, so a type holding this one is left out.
+ * struct. Where this is the class struct itself ([ghicpp.isFlatInferred]), a new field is marked as inferred. A
+ * field can't hold the struct it is in, so a type holding this one is left out.
  */
 internal fun Structure.fillRun(
     offset: Int,
