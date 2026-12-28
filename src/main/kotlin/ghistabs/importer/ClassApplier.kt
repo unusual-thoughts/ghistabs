@@ -5,6 +5,8 @@ package ghistabs.importer
 import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
 import ghicpp.abi.*
+import ghicpp.abi.gcc2.layGcc2Secondaries
+import ghicpp.abi.itanium.laySecondaries
 import ghicpp.abi.itanium.prefixWords
 import ghicpp.recover.GccVftableLayoutPass
 import ghidra.app.util.NamespaceUtils
@@ -51,17 +53,16 @@ class ClassApplier(
     internal val program: Program,
     internal val resolver: AddressResolver,
     internal val monitor: TaskMonitor,
-    sink: DiagnosticSink,
-) : DiagnosticSink by sink {
+) : DiagnosticSink by registry {
     private val types = registry.types
     private val symtab = program.symbolTable
     private val dtm = program.dataTypeManager
 
     /** The stabs' own type for a demangled slot parameter, where they made one. Built once a slot asks. */
-    private val replacer by lazy { DemanglerReplacer(program, registry, monitor, sink) }
+    private val replacer by lazy { DemanglerReplacer(program, registry, monitor) }
 
     /** Lays the vtables and slots, typing a slot parameter as the stabs did where they made its type. */
-    internal val vtables = VftableBuilder(registry, program, sink) { replacer.parameterType(it) }
+    internal val vtables = VftableBuilder(registry, program) { replacer.parameterType(it) }
 
     companion object {
         private val source = SourceType.IMPORTED

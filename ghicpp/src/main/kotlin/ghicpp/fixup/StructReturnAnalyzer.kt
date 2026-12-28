@@ -7,9 +7,12 @@ import ghidra.app.util.importer.MessageLog
 import ghidra.program.database.SpecExtension
 import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.data.Composite
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.lang.CompilerSpec
 import ghidra.program.model.listing.Function
+import ghidra.program.model.listing.ParameterImpl
 import ghidra.program.model.listing.Program
+import ghidra.program.model.listing.ReturnParameterImpl
 import ghidra.program.model.pcode.XmlEncode
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
@@ -90,6 +93,8 @@ class StructReturnAnalyzer :
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
         val functions = program.functionManager.getFunctions(set, true).toList()
+        val restored = functions.monitored(monitor, "Restoring struct returns").count { it.restoreValueReturn(log) }
+        if (restored > 0) report("restored the by-value return of $restored function(s)")
         val work = functions.monitored(monitor, "Finding struct returns").mapNotNull { f ->
             correctionFor(program, f)?.let { Triple(f, f.callingConventionName, it) }
         }.toList()
@@ -126,6 +131,46 @@ class StructReturnAnalyzer :
         else -> null
     }
 
+    /**
+     * Turns a returned pointer to a struct back into the struct returned by value, when the callee pops one
+     * pointer. Returns whether it changed anything.
+     *
+     * Ghidra's DWARF import first gives a struct return dynamic storage, which is a hidden pointer. It then puts
+     * the parameters in custom storage at the stack offsets DWARF gives them. That makes the return a pointer
+     * to the struct in EAX, and leaves the hidden pointer's stack slot to no parameter. A function that really
+     * returns a pointer under a caller-cleans convention pops nothing, so the pop says it was a hidden pointer.
+     */
+    private fun Function.restoreValueReturn(log: MessageLog): Boolean {
+        val returned = (`return`.formalDataType as? Pointer)?.dataType as? Composite ?: return false
+        if (isThunk || `return`.isForcedIndirect || stackPurgeSize != program.defaultPointerSize) return false
+        val convention = when (val cc = callingConventionName) {
+            in CORRECTABLE_CONVENTIONS -> cc
+            Function.UNKNOWN_CALLING_CONVENTION_STRING -> CompilerSpec.CALLING_CONVENTION_cdecl
+            else -> return false
+        }
+        val params = parameters.filterNot { it.isAutoParameter }
+        // The hidden pointer is the first stack argument, so in custom storage no parameter is at its slot.
+        val hiddenSlot = program.defaultPointerSize
+        if (hasCustomVariableStorage() && params.any { it.isStackVariable && it.stackOffset == hiddenSlot }) {
+            return false
+        }
+        return runCatching {
+            updateFunction(
+                convention,
+                ReturnParameterImpl(returned, program),
+                params.map { ParameterImpl(it.name, it.dataType, program, it.source) },
+                Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS,
+                true,
+                signatureSource,
+            )
+        }.onFailure {
+            log.appendMsg(
+                STRUCT_RETURN_ANALYZER_NAME,
+                "could not restore the return of $name @ $entryPoint: ${it.message}",
+            )
+        }.isSuccess
+    }
+
     private fun install(program: Program, base: String, fix: Correction, log: MessageLog): Boolean = runCatching {
         val xml = derivedConventionXml(program, base, fix)
         SpecExtension(program).run {
@@ -133,22 +178,18 @@ class StructReturnAnalyzer :
                 addReplaceCompilerSpecExtension(xml, TaskMonitor.DUMMY)
             }
         }
-        true
-    }.getOrElse {
+    }.onFailure {
         log.appendMsg(STRUCT_RETURN_ANALYZER_NAME, "could not install ${fix.conventionFor(base)}: ${it.message}")
-        false
-    }
+    }.isSuccess
 
     private fun reassign(f: Function, convention: String, log: MessageLog): Boolean = runCatching {
         // reparentMethod's explicit-`this` under __thiscall leaves a spurious local named `this`,
         // which collides with the auto-parameter the derived convention reinstates.
         f.localVariables.filter { it.collidesWithInjectedParameter }.forEach { f.removeVariable(it) }
         f.setCallingConvention(convention)
-        true
-    }.getOrElse {
+    }.onFailure {
         log.appendMsg(STRUCT_RETURN_ANALYZER_NAME, "failed on ${f.name} @ ${f.entryPoint}: ${it.message}")
-        false
-    }
+    }.isSuccess
 }
 
 /**

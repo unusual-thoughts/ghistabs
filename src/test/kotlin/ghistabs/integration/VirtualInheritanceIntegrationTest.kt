@@ -1,14 +1,21 @@
 package ghistabs.integration
 
+import ghicpp.vfptrOffset
 import ghidra.program.model.data.DataTypeComponent
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
+import ghidrakt.*
 import ghidrakt.test.*
 import ghistabs.parse.TypeDecl
+import ghistabs.test.defaultContext
+import ghistabs.test.importAndAnalyze
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import java.io.File
 
 /**
  * `features/hello.cc`'s diamond, on every compiler that built it:
@@ -114,6 +121,28 @@ class VirtualInheritanceIntegrationTest : FeatureFixtureTest() {
                 holder.definedComponents.any { it.dataType.dataTypePath == run.dataTypePath }
                     .mustBeTrue("${holder.pathName} should hold ${run.pathName}, not its own copy of the fields")
             }
+        }
+    }
+
+    /**
+     * libg++'s `iostream : istream, ostream` has no vptr of its own under gcc 2.x: its one polymorphic base, `ios`,
+     * is virtual, so its vptr is `ios`'s, and the binary has `_vt$8iostream$3ios` but no `_vt$8iostream`. Nothing
+     * may be split at +0, where `istream`'s `_vb$` sits.
+     */
+    @Test
+    fun `a gcc 2 class whose only polymorphic base is virtual keeps its first base's _vb$`() {
+        val fixture = "iostream_test_aout_gcc263_fullstabs"
+        assumeTrue(Fixtures.accepts(fixture), "excluded by -Pfixture")
+        loadProgram(File("src/test/resources/binaries/$fixture")).use { loaded ->
+            val imported = checkNotNull(loaded.program.defaultContext().importAndAnalyze().artifacts)
+            val iostream = imported.harvest.types.values
+                .filter { it.name == "iostream" && it.body is TypeDecl.Aggregate }
+                .firstNotNullOf { imported.registry.dataTypeFor(it.id) as? Structure }
+            val first = iostream.getComponentAt(0)
+            first.fieldName mustBe "_base_istream"
+            (first.dataType as Structure).definedComponents.first().fieldName.orEmpty().startsWith("_vb$")
+                .mustBeTrue("iostream +0 should keep istream's `_vb$`, not a vptr")
+            iostream.vfptrOffset() mustBe iostream.definedComponents.single { it.fieldName == "_vbase_ios" }.offset + 28
         }
     }
 

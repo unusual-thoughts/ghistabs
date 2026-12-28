@@ -205,6 +205,18 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         VTT,
 
         /**
+         * A construction vtable (`_ZTC`) that a base's structors use inside the class: the group's
+         * `construction-vtable` label, in a `<Base>-in-<Class>` namespace beside the class.
+         */
+        CONSTRUCTION_VTABLE,
+
+        /**
+         * A vftable of a [CONSTRUCTION_VTABLE]: `construction-vftable`, or `construction-vftable_for_<Base>` once the
+         * group has several.
+         */
+        CONSTRUCTION_VFTABLE,
+
+        /**
          * A run-time type information object: an Itanium `typeinfo` (`_ZTI`) or `typeinfo-name` (`_ZTS`), an MSVC
          * `RTTI_` record or the meta pointer before a vftable. Any other Itanium special name too, such as a guard
          * variable (`_ZG`).
@@ -502,9 +514,14 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 stated[m.name to m.parameters]?.takeIf { m.attrs?.access == null }?.let { m.copy(attrs = it.attrs) }
                     ?: m
             }
+            val constructionTables = ns.constructionVtableLabels(construction).map { (table, sym) ->
+                Member("$table::${sym.name}", sym.address, sym.constructionKind, symbolId = sym.id)
+            }
             val overloaded = filled.filter { it.parameters != null }.groupingBy { it.name }.eachCount()
                 .filterValues { it > 1 }.keys
-            return filled.map { if (it.name in overloaded) it.copy(isOverloaded = true) else it }
+            // A label that shares a function's name, as a virtual thunk's demangled name does, overloads nothing.
+            val marked = filled.map { it.copy(isOverloaded = it.name in overloaded && it.parameters != null) }
+            return (marked + constructionTables)
                 .sortedWith(memberOrder(ns.name))
         }
 
@@ -518,7 +535,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                 ?.paramTypes
                 ?.filterNot { it.isVoid && it.pointerLevels == 0 && !it.isReference }
                 ?.map { it.signature }
-                ?: parameters.filterNot { it.isInjected || it.name == Gcc2.IN_CHARGE }.map { it.dataType.displayName }
+                ?: parameters.filterNot { it.isInjected || it.name in IMPLICIT_PARAMS }.map { it.dataType.displayName }
             ).let { types -> (if (hasVarArgs()) types + "..." else types).joinToString(", ", "(", ")") }
 
         /** The external library an imported symbol comes from. */
@@ -604,6 +621,12 @@ private fun memberOrder(className: String): Comparator<ClassHierarchy.Member> {
         .thenBy { it.address }
 }
 
+/** The kind of a label in a `<Base>-in-<Class>` namespace: one of its vftables, or the group itself. */
+private val Symbol.constructionKind get() = when {
+    ClassNaming.isVftableLabel(name) -> ClassHierarchy.MemberKind.CONSTRUCTION_VFTABLE
+    else -> ClassHierarchy.MemberKind.CONSTRUCTION_VTABLE
+}
+
 // The demangler's labels for Itanium special names, for when only those are left (the mangled names go
 // through [Itanium.specialName]). A static data member (`_ZN…E`)
 // stays a plain label.
@@ -617,6 +640,9 @@ private const val VTT = "VTT"
 private const val VTT_PREFIX = "_ZTT"
 
 private val RTTI_LABELS = setOf(ClassNaming.TYPEINFO, "typeinfo-name")
+
+/** The parameters gcc adds to a constructor or destructor, which its debug info lists as `this` is listed. */
+private val IMPLICIT_PARAMS = Itanium.VTT_PARAMS + Gcc2.IN_CHARGE
 
 /**
  * These symbols less the labels that only spell again a member they sit on: a function's mangled

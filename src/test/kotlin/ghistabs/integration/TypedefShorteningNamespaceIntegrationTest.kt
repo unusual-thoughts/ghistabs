@@ -11,13 +11,14 @@ import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
+import ghidrakt.test.Fixtures
+import ghidrakt.test.disableWindowsResourceAnalyzer
 import ghidrakt.test.mustBeEmpty
 import ghistabs.entrypoints.StabsAnalyzer
 import ghistabs.importer.ImportContext
 import ghistabs.importer.ImportOptions
 import ghistabs.materialize.TemplateNameShortener
 import ghistabs.materialize.typedefAliases
-import ghistabs.test.disableWindowsResourceAnalyzer
 import ghistabs.test.importAndAnalyze
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test

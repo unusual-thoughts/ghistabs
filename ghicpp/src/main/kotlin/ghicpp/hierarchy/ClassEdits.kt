@@ -182,12 +182,14 @@ private fun Structure.vfptrKeptOver(part: Structure, offset: Int): DataTypeCompo
  * Named as the import names a base field: `_base_` alone while the class has one base, else
  * `_base_<Base>` (`_vbase_` for a virtual one), and a lone `_base_` already there takes its type's name
  * once [baseCount] makes it one of several. Where the class owns the `{vfptr}` the base's vptr would cover,
- * the base goes in split around it, as its `<Base>_fields_…` runs. Returns why it couldn't, or null.
+ * the base goes in split around it, as its `<Base>_fields_…` runs. A packed struct is unpacked first, each field
+ * kept at its offset. Returns why it couldn't, or null.
  */
 fun Program.placeBase(cls: ClassView, base: ClassView, offset: Int, isVirtual: Boolean, baseCount: Int): String? {
     val struct = structOf(cls) ?: return "${cls.qualifiedName} has no struct"
     val part = embeddingOf(base) ?: return "${base.qualifiedName} has no struct with data"
-    if (struct.isPackingEnabled) return "${struct.name} is packed, so its fields have no fixed offsets"
+    // Ghidra's DWARF import packs a class struct whenever packing reproduces the DWARF's offsets.
+    struct.isPackingEnabled = false
     if (baseCount > 1) {
         struct.definedComponents.filter {
             it.fieldName == ClassNaming.BASE_PREFIX || it.fieldName == ClassNaming.VBASE_PREFIX
@@ -201,7 +203,7 @@ fun Program.placeBase(cls: ClassView, base: ClassView, offset: Int, isVirtual: B
     // Where it can't be (no fields either side of the vptr), the base stays whole and its vptr serves, as
     // a class pass leaves it.
     kept?.let { (at, vfptr) ->
-        BaseSplitter(DtmRegistry(dataTypeManager), DummySink).splitBase(struct, listOf(cls.name), at, laid, vfptr)
+        DtmRegistry(dataTypeManager, DummySink).splitBase(struct, listOf(cls.name), at, laid, vfptr)
     }
     return null
 }
@@ -391,10 +393,10 @@ fun Program.relocateNamespace(ns: Namespace, newParent: Namespace, newName: Stri
         val oldParent = oldPaths.getValue(cls.id).dropLast(1)
         val newParentPath = cls.path.dropLast(1)
         val elements = struct.categoryPath.pathElements.toList()
-        if (newParentPath.isEmpty() || elements.endsWith(newParentPath)) continue
+        if (newParentPath.isNotEmpty() && elements.endsWith(newParentPath)) continue
         val base = if (elements.endsWith(oldParent)) elements.dropLast(oldParent.size) else elements
         val target = (base + newParentPath).toCategoryPath()
-        attempt(struct.pathName) { struct.categoryPath = target }
+        if (target != struct.categoryPath) attempt(struct.pathName) { struct.categoryPath = target }
     }
     return skipped
 }

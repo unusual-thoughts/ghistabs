@@ -917,17 +917,21 @@
             "min": 11,
             "max": 11
         },
+        "vfptr-inherited-from-base": {
+            "min": 7,
+            "max": 7
+        },
         "vfptr-normalized": {
             "min": 50,
             "max": 50
         },
         "vfptr-split-from-base": {
-            "min": 472,
-            "max": 472
+            "min": 465,
+            "max": 465
         },
         "vftable-pure-slot-typed": {
-            "min": 440,
-            "max": 443
+            "min": 559,
+            "max": 562
         },
         "vtable-applied": {
             "min": 98,
@@ -935,6 +939,10 @@
         },
         "vtable-construction": {
             "min": 234,
+            "max": 234
+        },
+        "vtable-construction-misfiled": {
+            "min": 0,
             "max": 234
         },
         "vtable-reconstructed": {
@@ -1398,5 +1406,5 @@
             "max": 67
         }
     },
-    "source": "crypto_mi_test_gcc345_fullstabs.exe - generated from snapshotCounters()"
+    "source": "crypto_mi_test_gcc345_fullstabs.exe - shifted from committed"
 }

@@ -70,7 +70,7 @@ class GccVftableLayoutAnalyzer :
         // The log only, at INFO and up: no bookmarks. Every table laid would get an Analysis one, and its
         // label and struct already mark it; what goes wrong (an empty table) is a WARN, so it is logged.
         val sink = AnalysisProbe.sinkFor(program, MessageLogSink(log, originator = NAME))
-        val laid = GccVftableLayoutPass(DtmRegistry(program.dataTypeManager), program, sink).run(monitor)
+        val laid = GccVftableLayoutPass(DtmRegistry(program.dataTypeManager, sink), program).run(monitor)
         if (laid > 0) report("laid $laid vtable(s)")
         return true
     }

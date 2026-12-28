@@ -9,6 +9,7 @@ import ghidrakt.*
 import ghidrakt.compat.*
 import ghidrakt.diagnose.CapturingSink
 import ghidrakt.diagnose.Level
+import ghidrakt.test.Fixtures
 import ghidrakt.test.must
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustNotBeEmpty

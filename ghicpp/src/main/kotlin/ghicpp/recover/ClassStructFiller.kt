@@ -8,6 +8,7 @@ import ghicpp.dissect.Stores
 import ghicpp.dissect.fillData
 import ghicpp.dissect.fillRun
 import ghidra.program.model.data.*
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
@@ -17,7 +18,7 @@ import ghidrakt.diagnose.DiagnosticSink
 /**
  * Fills each class struct a class pass sized but left empty, off what the pass knows of the class: each
  * non-virtual base at its offset, then a `{vfptr}` at each of its vptrs, typed to that vftable's struct. A
- * vptr inside a base subobject replaces the base's, which is split around it as [BaseSplitter] splits an
+ * vptr inside a base subobject replaces the base's, which is split around it as [ghicpp.splitBase] splits an
  * imported class's primary base. In between, the virtual bases ([VirtualBasePass]), so their vptrs split them
  * too. A vftable no analysis typed gets a struct, a slot per function, as `RecoverClassesFromRTTIScript`
  * makes one. Bases go first, so a class embeds its bases filled: a base with virtual bases as its
@@ -34,9 +35,9 @@ class ClassStructFiller(
     private val vfptrModel: VfptrModel = VfptrModel.OPTION.default,
 ) : DiagnosticSink by sink {
     private val dtm = program.dataTypeManager
-    private val registry = DtmRegistry(dtm)
-    private val vfptrs = BaseSplitter(registry, sink)
-    private val slots = VftableBuilder(registry, program, sink)
+    private val registry = DtmRegistry(dtm, sink)
+    private val placer = VfptrPlacer(registry, vfptrModel)
+    private val slots = VftableBuilder(registry, program)
     private val vbases = VirtualBasePass(program, abi, sink)
 
     /**
@@ -64,7 +65,7 @@ class ClassStructFiller(
         // Any struct with fields is another's, the debug-info import's, the script's, a PDB's, or an earlier pass's.
         if (struct.numDefinedComponents > 0 || struct.isZeroLength) return false.also { struct.fillData(store) }
         val bases = bases.filterNot { it.isVirtual }
-        for (base in bases) struct.placeBase(base, bases, ns)
+        for (base in bases) struct.placeBase(base, bases, ns, store)
         for (at in vbptrs) struct.placeVbptr(at.toInt(), ns)
         vbases.placeAll(listOf(this))
         val records = vftables.mapNotNull { r ->
@@ -79,12 +80,50 @@ class ClassStructFiller(
         return true
     }
 
-    private fun Structure.placeBase(base: ClassBase, all: List<ClassBase>, ns: GhidraClass) {
+    /**
+     * Points the `{vfptr}` each of [classes]' structs owns at the vftable laid where it points, and returns how many it
+     * changed. gcc's DWARF types `_vptr.<Class>` as `int (**)(...)`, and clang's as `int (**)()`. Under
+     * [VfptrModel.SPLIT_BASE], a primary vptr inside a base subobject is split out of the base, as the debug-info
+     * import's [VfptrPlacer] does.
+     *
+     * A secondary vptr stays in its base subobject, typed to the base's own vftable. Ghidra 12.1 finds the class's
+     * table for it by the offset tag [describeVxTable] puts on that table. A base goes before the classes deriving
+     * from it, so a base it splits holds its own vptr already and nests its fields.
+     */
+    fun typeVfptrs(classes: Collection<ClassDecl>): Int =
+        classes.sortedBy { it.ancestors.size }.count { it.typeVfptrs() }
+
+    private fun ClassDecl.typeVfptrs(): Boolean {
+        val ns = ns?.toClass() ?: return false
+        val struct = vbases.structFor(this) ?: return false
+        val records = vftables.mapNotNull { r -> r.vfptrOffset(program)?.let { r to it.toInt() } }
+        val (record, at) = records.minByOrNull { it.second } ?: return false
+        val vfptr = PointerDataType(vftableStruct(ns, record, 0, records.size), dtm)
+        val old = struct.vfptrAt(at) ?: return false
+        if ((old.dataType as? Pointer)?.dataType?.dataTypePath == vfptr.dataType.dataTypePath) return false
+        if (struct.getComponentContaining(at)?.offset != at) return false
+        // Ghidra's DWARF import packs a struct whose fields sit where packing puts them. Unpacked, the struct keeps
+        // its offsets while a split puts two fields in place of one.
+        struct.isPackingEnabled = false
+        return placer.place(struct, ns.path, at, null, vfptr)
+    }
+
+    /** The `{vfptr}` component at [at], this struct's own or one inside its base subobjects. */
+    private fun Structure.vfptrAt(at: Int): DataTypeComponent? = getComponentContaining(at)?.let { c ->
+        when {
+            c.fieldName == ClassUtils.VFPTR -> c.takeIf { it.offset == at }
+            c.isBaseField() -> (c.dataType as? Structure)?.vfptrAt(at - c.offset)
+            else -> null
+        }
+    }
+
+    private fun Structure.placeBase(base: ClassBase, all: List<ClassBase>, ns: GhidraClass, store: Stores) {
         val count = all.size
         val at = base.offset?.toInt() ?: return
         val qualified = ns.qualifiedName
         val whole = base.cls.ns?.toClass()?.let(program::classStruct)?.takeUnless { it.isZeroLength }
-        if (whole == null) return degradation("base-undefined", qualified.member(base.cls.name), "no struct for it")
+            ?: guessed(base.cls, at, all, store, qualified.member(base.cls.name))
+            ?: return degradation("base-undefined", qualified.member(base.cls.name), "no struct for it")
         val dt = (base.cls.nonVirtualSize?.toInt() ?: roomForNonVirtualPart(base.cls, at, whole, all))
             ?.takeIf { it < whole.length }?.let { selfBaseOf(whole, it) } ?: whole
         layoutProblem(at, dt)?.let { return degradation("base-layout-failed", qualified.member(dt.name), it) }
@@ -100,6 +139,20 @@ class ClassStructFiller(
     }
 
     /**
+     * A struct for [cls], a base at [at] that nothing defines, sized to the room this struct leaves it. It holds
+     * the fields the deriving class's constructors [store] there.
+     */
+    private fun Structure.guessed(cls: ClassDecl, at: Int, all: List<ClassBase>, store: Stores, name: String) =
+        program.guessBaseStruct(cls, roomFor(at, all))?.also {
+            it.fillRun(0, store.mapKeys { (offset, _) -> offset - at }, flat = true)
+            degradation("base-size-guessed", name, "${it.length} bytes from the deriving class")
+        }
+
+    /** The bytes this struct has at [at] up to the next of the class's bases ([all]), field laid already, or end. */
+    private fun Structure.roomFor(at: Int, all: List<ClassBase>) =
+        (all.mapNotNull { it.offset?.toInt()?.minus(at) }.filter { it > 0 } + roomAt(at)).min()
+
+    /**
      * The room this struct has at [at] for [cls], a base whose virtual bases sit where nothing says: up to the next
      * of the class's bases ([all]), or field laid already, or the end. The non-virtual part fits there, where the
      * whole class, its virtual bases counted in its size, may run on over the fields after it. Null for a class
@@ -112,7 +165,7 @@ class ClassStructFiller(
         all: List<ClassBase>,
     ): Int? {
         if (cls.allVirtualBases.isEmpty()) return null
-        val room = (all.mapNotNull { it.offset?.toInt()?.minus(at) }.filter { it > 0 } + roomAt(at)).min()
+        val room = roomFor(at, all)
         if (whole.length <= room && layoutProblem(at, whole) == null) return null
         return room.takeIf { it > 0 }
     }
@@ -178,7 +231,7 @@ class ClassStructFiller(
     private fun Structure.placeVfptr(at: Int, vfptr: DataType, ns: GhidraClass) {
         val holder = getComponentContaining(at)?.takeIf { it.isBaseField() }
         if (holder != null) {
-            val split = vfptrModel == VfptrModel.SPLIT_BASE && vfptrs.splitBase(this, ns.path, at, holder, vfptr)
+            val split = vfptrModel == VfptrModel.SPLIT_BASE && registry.splitBase(this, ns.path, at, holder, vfptr)
             if (!split) {
                 debug("vfptr-inherited-from-base", ns.qualifiedName)
             }

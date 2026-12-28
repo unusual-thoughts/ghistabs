@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
- * The Itanium class analyzer leaves a binary with stabs to them, told through a [ClassRecordSource] found by
- * Ghidra's ClassSearcher rather than by asking the stabs stages.
+ * The Itanium class analyzer leaves a binary with stabs to them, told through [StabsClassRecordSource], which
+ * Ghidra's ClassSearcher finds.
  */
 @Tag("integration")
 class ItaniumRttiAnalyzerStabsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {

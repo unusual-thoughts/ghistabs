@@ -2,6 +2,7 @@ package ghistabs.integration
 
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
+import ghidrakt.test.Fixtures
 import ghidrakt.test.TestBinaries
 import ghistabs.importer.ImportArtifacts
 import ghistabs.importer.ImportOptions

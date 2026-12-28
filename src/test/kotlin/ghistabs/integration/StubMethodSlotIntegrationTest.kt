@@ -3,6 +3,7 @@ package ghistabs.integration
 import ghidra.program.model.data.FunctionDefinition
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
+import ghidrakt.test.Fixtures
 import ghidrakt.test.must
 import ghidrakt.test.mustBe
 import ghistabs.test.defaultContext

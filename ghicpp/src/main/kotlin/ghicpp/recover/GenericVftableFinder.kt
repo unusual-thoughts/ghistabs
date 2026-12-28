@@ -57,13 +57,13 @@ data class PotentialVtable(val addr: Address, val slots: List<Address>, val refs
  */
 class GenericVftableFinder(
     private val program: Program,
-    private val registry: DtmRegistry = DtmRegistry(program.dataTypeManager),
     sink: DiagnosticSink = DummySink,
-) : DiagnosticSink by sink {
+    private val registry: DtmRegistry = DtmRegistry(program.dataTypeManager, sink),
+) : DiagnosticSink by registry {
     val ptr = program.defaultPointerSize.toLong()
     private val listing = program.listing
     private val symtab = program.symbolTable
-    private val builder = VftableBuilder(registry, program, sink)
+    private val builder = VftableBuilder(registry, program)
 
     /**
      * Every run of words pointing at functions ([isSlot]) that no ABI's labels claim ([isClaimed]), whose

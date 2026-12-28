@@ -559,6 +559,10 @@
             "min": 14,
             "max": 14
         },
+        "vtable-construction-misfiled": {
+            "min": 0,
+            "max": 14
+        },
         "vtable-reconstructed": {
             "min": 11,
             "max": 11,

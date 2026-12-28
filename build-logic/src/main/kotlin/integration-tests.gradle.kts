@@ -25,14 +25,6 @@ registerHeadlessTest(
     filter { includeTestsMatching("ghistabs.integration.AoutStabsIntegrationTest") }
 }
 
-// Own task, not `integrationTest --tests`: Gradle ANDs that with the generated-class filter, which
-// selects nothing and still reports SUCCESS.
-registerHeadlessTest(
-    "noReturnTest",
-    "Non-returning roster for one fixture (-Pfixture=<file>; add -PdisableAnalyzers=reachability for before)",
-    tag = "integration",
-) { filter { includeTestsMatching("ghistabs.integration.NoReturnFixtureIntegrationTest") } }
-
 // The C++ scorecards' truths: ghicpp scores against them, but only this project has the stabs importer to make
 // them. Checks the committed ones still come out the same; -PregenerateTruth=true writes them instead.
 registerHeadlessTest(

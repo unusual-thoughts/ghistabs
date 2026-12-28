@@ -242,13 +242,12 @@ class SymbolApplier(private val ctx: ImportContext<*>, private val registry: Dat
             }.putIfAbsent(path.last(), value)
         }
 
-        val dtm = ctx.program.dataTypeManager
         for ((key, members) in enums) {
             val (ns, size) = key
             val category = ns.toCategoryPath(CategoryPath("/stabs/constants"))
-            val enum = EnumDataType(category, "size_${size}b", size, dtm)
+            val enum = EnumDataType(category, "size_${size}b", size, registry)
             members.forEach { (n, v) -> enum.add(n, v) }
-            dtm.addDataType(enum, DataTypeConflictHandler.REPLACE_HANDLER)
+            registry.addDataType(enum, DataTypeConflictHandler.REPLACE_HANDLER)
         }
 
         debug("apply-constants", count = applied.toLong())
