@@ -33,10 +33,10 @@ class DwarfClassAnalyzer :
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
         if (program.dwarfClassesRecorded != null) return false
-        val (classes, members, _, namespaces, stubs) = program.recordDwarfClasses(monitor)
+        val (classes, members, _, namespaces, stubs, structors) = program.recordDwarfClasses(monitor)
         report(
             "recorded $classes class(es) and $members member function(s), restored $namespaces namespace(s), " +
-                "replaced $stubs demangler placeholder(s)",
+                "replaced $stubs demangler placeholder(s), dropped unpassed parameters from $structors structor(s)",
         )
         return true
     }
