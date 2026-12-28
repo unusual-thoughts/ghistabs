@@ -42,14 +42,21 @@ class MethodClassAnalyzer :
         setSupportsOneTimeAnalysis()
     }
 
-    override fun registerOptions(options: Options, program: Program) = options.register(TRUST_GUESSES)
+    override fun registerOptions(options: Options, program: Program) =
+        options.register(TRUST_GUESSES, TYPE_POINTER_FIELDS)
 
     override fun canAnalyze(program: Program) = program.compilerSpec.callingConventions.any { it.hasThisPointer() }
 
     override fun added(program: Program, set: AddressSetView, monitor: TaskMonitor, log: MessageLog): Boolean {
         if (isUpToDate(program)) return true
         val sink = AnalysisProbe.sinkFor(program, MessageLogSink(log, originator = NAME))
-        val result = MethodClassPass(program, sink, program.analyzerOptions(NAME)[TRUST_GUESSES]).run(monitor)
+        val options = program.analyzerOptions(NAME)
+        val result = MethodClassPass(
+            program,
+            sink,
+            trustGuesses = options[TRUST_GUESSES],
+            typePointerFields = options[TYPE_POINTER_FIELDS],
+        ).run(monitor)
         if (result.moved > 0) report("$result")
         lastRun = program.uniqueProgramID to program.modificationNumber
         return true
@@ -67,6 +74,15 @@ class MethodClassAnalyzer :
             "Count the methods it guessed the class of as evidence, as it does the ones a class pass placed, " +
                 "and guess again off the calls they make, until nothing more moves",
             false,
+        )
+
+        /** Whether [MethodClassPass] types the pointer fields the calls and stores of its evidence show. */
+        val TYPE_POINTER_FIELDS = BoolOption(
+            "Type pointer fields from calls",
+            "Type each undefined pointer field of a class as a pointer to the class whose methods its methods call " +
+                "through it, or whose constructor built the objects they store there. The next round counts the " +
+                "calls made through a typed field as calls on an object of that class.",
+            true,
         )
 
         /**

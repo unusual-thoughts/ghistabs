@@ -136,17 +136,21 @@ fun Function.hasKnownClass() = symbol.source == SourceType.IMPORTED || symbol.so
  * the stack, a free function taking an object first looks just like a method of each class it is passed, so there
  * such a function goes nowhere.
  *
- * The evidence also types the pointer fields of its classes. A method that calls a method of a class on the object
- * a field of `this` points to, or stores there an object a constructor built, shows the class the field points to
- * ([MethodClassGuesser.memberClass]). A field still undefined becomes a pointer to that class's struct, and the next
- * round counts the calls made through it as calls on an object of that class.
+ * With [typePointerFields], the evidence also types the pointer fields of its classes. A method that calls a method
+ * of a class on the object a field of `this` points to, or stores there an object a constructor built, shows the
+ * class the field points to ([MethodClassGuesser.memberClass]). A field still undefined becomes a pointer to that
+ * class's struct, and the next round counts the calls made through it as calls on an object of that class.
  *
  * With [trustGuesses], a guess is evidence too: the methods it guessed, in this run or an earlier one
  * ([isGuessedClass]), are decompiled as a known class's are, and it guesses again off their calls. Rounds go on
  * until a round moves nothing and types no field, or [MAX_ROUNDS].
  */
-class MethodClassPass(private val program: Program, sink: DiagnosticSink, private val trustGuesses: Boolean = false) :
-    DiagnosticSink by sink {
+class MethodClassPass(
+    private val program: Program,
+    sink: DiagnosticSink,
+    private val trustGuesses: Boolean = false,
+    private val typePointerFields: Boolean = true,
+) : DiagnosticSink by sink {
     private val thisStorage = program.thisStorage()
     private val symbols = program.symbolTable
 
@@ -210,10 +214,12 @@ class MethodClassPass(private val program: Program, sink: DiagnosticSink, privat
         for (round in 1..MAX_ROUNDS) {
             val what = if (round == 1) "methods and constructors' callers" else "guessed methods, round $round"
             // A function is evidence only of the candidates it calls, and of the fields it calls known methods on.
-            val callers = evidence.filter { f -> f.callees().any { it in candidates || it in methods } }
+            val callers = evidence.filter { f ->
+                f.callees().any { it in candidates || (typePointerFields && it in methods) }
+            }
             val read = dissector.readCalls(callers, monitor, "Decompiling $what")
             read.objectCalls.forEach { (f, calls) -> reads[f] = calls to read.returnedStores[f].orEmpty() }
-            val fields = typeMembers(reads, methods, ctors)
+            val fields = if (typePointerFields) typeMembers(reads, methods, ctors) else 0
             val calls = reads.flatMap { (f, r) -> thisCalls(f, r.first, ctors, methods[f]) }
                 .filter { it.callee in candidates }
             val guesses = MethodClassGuesser(bases, known, siblingsShareBase = thisStorage?.isRegisterAddress == true)
