@@ -19,14 +19,12 @@ import ghidrakt.options.*
  * Spread the classes that a class pass (MSVC or Itanium RTTI classes, or vftables and classes from pointer tables) or
  * a debug-info import recorded to the code that uses their objects. A class pass finds a class's virtual functions
  * and structors through its vtables, but no vtable or RTTI lists its non-virtual methods. This guesses their classes
- * from the objects their callers pass them ([MethodClassPass]). With [TYPE_POINTER_FIELDS],
- * it also types pointer fields.
+ * from the objects their callers pass them ([MethodClassPass]). With [TYPE_POINTER_FIELDS], it also types pointer
+ * fields from those objects. Every result is a guess from incomplete evidence.
  *
  * The pass moves nothing more when run again over an unchanged program, so a run right after another of this
  * instance, with no change to the program between, by an analyzer or a user, returns at once ([isUpToDate]). A class
  * pass that auto-analysis may not follow with this, as a one-time run of *Vftables and classes from pointer
- * tables*, asks for a run of it after ([followClassPass]). Parameters are typed before fields ([ParameterTypePass],
- * [MethodFieldPass]), so a field that a typed parameter is stored in takes its type.
  * tables*, asks for a run of it after ([followClassPass]).
  */
 class MethodClassAnalyzer :
