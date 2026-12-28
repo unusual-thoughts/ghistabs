@@ -676,7 +676,6 @@ methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>:
 methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find` 422630
 methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find` 422658
 methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find` 42271c
-methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::find` 422750
 methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::get_allocator` 422238
 methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::insert` 44ac98
 methods-fn `std::basic_string<char,std::char_traits<char>,std::allocator<char>>::insert` 44acc4
@@ -957,7 +956,6 @@ methods-fn `std::moneypunct<wchar_t,true>::negative_sign` 423f54
 methods-fn `std::moneypunct<wchar_t,true>::pos_format` 423dd4
 methods-fn `std::moneypunct<wchar_t,true>::positive_sign` 423f7c
 methods-fn `std::moneypunct<wchar_t,true>::thousands_sep` 423fa4
-methods-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_find<char>` 42c5a8
 methods-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::get` 42bc4c
 methods-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::get` 42bc7c
 methods-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::get` 42bcac
@@ -969,7 +967,6 @@ methods-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<cha
 methods-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::get` 42bdcc
 methods-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::get` 42bdfc
 methods-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::get` 42be2c
-methods-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_find<wchar_t>` 430e20
 methods-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::get` 43044c
 methods-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::get` 43047c
 methods-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::get` 4304ac

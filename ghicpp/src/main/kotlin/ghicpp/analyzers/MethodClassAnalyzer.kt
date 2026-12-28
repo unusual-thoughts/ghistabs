@@ -17,9 +17,12 @@ import ghidrakt.diagnose.report
 import ghidrakt.options.*
 
 /**
- * Guess the class of each unnamed function that takes a `this`, off the objects its callers pass it
- * ([MethodClassPass]), once a class pass (MSVC or Itanium RTTI classes, or vftables and classes from pointer
- * tables) or a debug-info import has recorded the classes and put their methods, constructors included, in them.
+ * Spread the classes that a class pass (MSVC or Itanium RTTI classes, or vftables and classes from pointer tables) or
+ * a debug-info import recorded to the code that uses their objects. A class pass finds a class's virtual functions
+ * and structors through its vtables, but no vtable or RTTI lists its non-virtual methods. This guesses their classes
+ * from the objects their callers pass them ([MethodClassPass]). With [TYPE_POINTER_FIELDS], it also types pointer
+ * fields from those objects. Every result is a guess from incomplete evidence.
+ *
  * The pass moves nothing more when run again over an unchanged program, so a run right after another of this
  * instance, with no change to the program between, by an analyzer or a user, returns at once ([isUpToDate]). A class
  * pass that auto-analysis may not follow with this, as a one-time run of *Vftables and classes from pointer
@@ -29,8 +32,11 @@ import ghidrakt.options.*
 class MethodClassAnalyzer :
     AbstractAnalyzer(
         NAME,
-        "Move each unnamed function that takes a `this` into the class its callers pass it objects of, " +
-            "or the base of it that does as much",
+        "Spread the classes that the class analyzers or a debug-info import recovered to the code that uses " +
+            "their objects. Its main job is the non-virtual methods, which no vtable or RTTI lists. An unnamed " +
+            "function that takes a `this` goes into the class of the objects its callers pass it, or into the base " +
+            "those classes share. Its options also type pointer fields from those objects. " +
+            "All of it is guessed from incomplete evidence, and each method it moves gets an Analysis bookmark.",
         AnalyzerType.BYTE_ANALYZER,
     ) {
     /** The program this last ran on, by [Program.getUniqueProgramID], and its modification number then. */
@@ -44,7 +50,8 @@ class MethodClassAnalyzer :
         setSupportsOneTimeAnalysis()
     }
 
-    override fun registerOptions(options: Options, program: Program) = options.register(TRUST_GUESSES, TYPE_FIELDS)
+    override fun registerOptions(options: Options, program: Program) =
+        options.register(TRUST_GUESSES, TYPE_POINTER_FIELDS, TYPE_FIELDS)
 
     override fun canAnalyze(program: Program) = program.compilerSpec.callingConventions.any { it.hasThisPointer() }
 
@@ -52,7 +59,12 @@ class MethodClassAnalyzer :
         if (isUpToDate(program)) return true
         val sink = AnalysisProbe.sinkFor(program, MessageLogSink(log, originator = NAME))
         val options = program.analyzerOptions(NAME)
-        val result = MethodClassPass(program, sink, options[TRUST_GUESSES]).run(monitor)
+        val result = MethodClassPass(
+            program,
+            sink,
+            trustGuesses = options[TRUST_GUESSES],
+            typePointerFields = options[TYPE_POINTER_FIELDS],
+        ).run(monitor)
         if (result.moved > 0) report("$result")
         val typed = if (options[TYPE_FIELDS]) MethodFieldPass(program, sink).run(monitor) else 0
         if (typed > 0) report("$typed field(s) typed from their classes' methods")
@@ -64,7 +76,7 @@ class MethodClassAnalyzer :
     fun isUpToDate(program: Program) = lastRun == program.uniqueProgramID to program.modificationNumber
 
     companion object {
-        const val NAME = "Method classes from this"
+        const val NAME = "C++ class propagation (guesses)"
 
         /** Whether [MethodClassPass] counts its own guesses as evidence, and guesses again off them. */
         val TRUST_GUESSES = BoolOption(
@@ -72,6 +84,15 @@ class MethodClassAnalyzer :
             "Count the methods it guessed the class of as evidence, as it does the ones a class pass placed, " +
                 "and guess again off the calls they make, until nothing more moves",
             false,
+        )
+
+        /** Whether [MethodClassPass] types the pointer fields the calls and stores of its evidence show. */
+        val TYPE_POINTER_FIELDS = BoolOption(
+            "Type pointer fields from calls",
+            "Type each undefined pointer field of a class as a pointer to the class whose methods its methods call " +
+                "through it, or whose constructor built the objects they store there. The next round counts the " +
+                "calls made through a typed field as calls on an object of that class.",
+            true,
         )
 
         /** Whether [MethodFieldPass] types each class's fields from all of its methods once they are placed. */

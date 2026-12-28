@@ -156,6 +156,10 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
     /** The calls each makes on an object, its own `this` or another, by the object's `this` argument. */
     val objectCalls: Map<Function, List<ObjectCall>> = from.mapValues { (_, r) -> r.objectCalls }
 
+    /** The objects that calls returned and each stores a pointer to into `this`, by the offset of the field. */
+    val returnedStores: Map<Function, Map<Long, List<CalledObject.Returned>>> =
+        from.mapValues { (_, r) -> r.returnedStores }
+
     private fun Function.callsOnThis() = objectCalls[this]?.filter { it.obj == CalledObject.This && !it.slot }.orEmpty()
 
     /** The constants each function stores into `this` that may be vbtables, by offset. */
