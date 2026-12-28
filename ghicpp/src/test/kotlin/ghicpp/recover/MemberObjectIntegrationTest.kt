@@ -38,13 +38,15 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     /**
      * Builds the program, with [afterMember] the 8 bytes of the constructor after it builds the member, and, where
      * [chained], the member's method calling [HELPER] on its own `this`; [memberCtor] the member's constructor's 16
-     * bytes, and [extra] more functions.
+     * bytes, [memberMethod] its method's, and [extra] more functions.
      */
     private fun build(
         afterMember: String = CALL_MEMBER_METHOD,
         chained: Boolean = false,
         memberCtor: String = STORING_MEMBER_CTOR,
         extra: List<Extra> = emptyList(),
+        // mov eax, ecx; mov dword ptr [eax+4], 1; (mov ecx, eax; call HELPER;) ret
+        memberMethod: String = "8b c1 c7 40 04 01 00 00 00" + (if (chained) " 8b c8 e8 10 00 00 00" else "") + " c3",
     ) {
         builder = ProgramBuilder("member-objects", ProgramBuilder._X86)
         builder.setExecute(builder.createMemory(".text", "0x401000", 0x200), true)
@@ -61,11 +63,7 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         )
         builder.setBytes(MEMBER_CTOR, memberCtor)
         for (e in extra) builder.setBytes(e.at, e.bytes)
-        // mov eax, ecx; mov dword ptr [eax+4], 1; (mov ecx, eax; call HELPER;) ret
-        builder.setBytes(
-            MEMBER_METHOD,
-            "8b c1 c7 40 04 01 00 00 00" + (if (chained) " 8b c8 e8 10 00 00 00" else "") + " c3",
-        )
+        builder.setBytes(MEMBER_METHOD, memberMethod)
         // mov eax, ecx; mov dword ptr [eax], 2; ret
         if (chained) builder.setBytes(HELPER, "8b c1 c7 00 02 00 00 00 c3")
         builder.setBytes(VF1, "c3")
@@ -73,7 +71,7 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
         builder.disassemble(CTOR, 0x2b)
         builder.disassemble(MEMBER_CTOR, 0x10)
-        val methodLength = if (chained) 0x11 else 0x0a
+        val methodLength = memberMethod.split(" ").size
         builder.disassemble(MEMBER_METHOD, methodLength)
         if (chained) builder.disassemble(HELPER, 0x09)
         for (e in extra) builder.disassemble(e.at, e.length)
@@ -251,6 +249,20 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
         program.functionManager.getFunctionAt(addr(MEMBER_METHOD)).parentNamespace.name mustBe member
         program.functionManager.getFunctionAt(addr(HELPER)).parentNamespace.name mustBe member
+    }
+
+    @Test
+    fun `a field a placed method dereferences becomes a pointer`() {
+        // mov eax, [ecx+4]; mov eax, [eax]; ret; nop x4
+        build(memberMethod = "8b 41 04 8b 00 c3 90 90 90 90")
+        recover() mustBe 1
+        val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
+        structOf(member).getComponentAt(4).dataType.name mustBe "undefined4"
+        program.runTransaction("guess") {
+            MethodClassPass(program, DummySink).run(TaskMonitor.DUMMY).moved mustBe 1
+            MethodFieldPass(program, DummySink).run(TaskMonitor.DUMMY) mustBe 1
+        }
+        structOf(member).getComponentAt(4).dataType.name mustBe "undefined4 *"
     }
 
     @Test

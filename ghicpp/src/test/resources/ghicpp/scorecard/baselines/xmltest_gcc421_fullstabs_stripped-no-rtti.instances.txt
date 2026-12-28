@@ -200,6 +200,29 @@ classes-fn `std::reverse_iterator<__gnu_cxx::__normal_iterator<wchar_t_const*,st
 classes-fp invented `NPKlass_0044936c` (inferred)
 classes-fp invented `NPKlass_0047f880` (inferred)
 classes-fp invented `NPKlass_0047f960` (inferred)
+field-sizes-fp `std::__moneypunct_cache<char,false>`+56: 1, is 11
+field-sizes-fp `std::__moneypunct_cache<char,true>`+56: 1, is 11
+field-sizes-fp `std::__moneypunct_cache<wchar_t,false>`+60: 1, is 22
+field-sizes-fp `std::__moneypunct_cache<wchar_t,true>`+60: 1, is 22
+field-sizes-fp `std::__numpunct_cache<char>`+38: 1, is 36
+field-sizes-fp `std::__numpunct_cache<char>`+74: 1, is 26
+field-sizes-fp `std::__numpunct_cache<wchar_t>`+112: 1, is 52
+field-sizes-fp `std::__numpunct_cache<wchar_t>`+40: 1, is 72
+field-sizes-fp `std::basic_fstream<char,std::char_traits<char>>`+156: 4, is 64
+field-sizes-fp `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+160: 4, is 64
+field-sizes-fp `std::basic_ifstream<char,std::char_traits<char>>`+152: 4, is 64
+field-sizes-fp `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+156: 4, is 64
+field-sizes-fp `std::basic_ios<char,std::char_traits<char>>`+36: 4, is 64
+field-sizes-fp `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+36: 4, is 64
+field-sizes-fp `std::basic_iostream<char,std::char_traits<char>>`+48: 4, is 64
+field-sizes-fp `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+48: 4, is 64
+field-sizes-fp `std::basic_istream<char,std::char_traits<char>>`+44: 4, is 64
+field-sizes-fp `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+44: 4, is 64
+field-sizes-fp `std::basic_ofstream<char,std::char_traits<char>>`+148: 4, is 64
+field-sizes-fp `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+152: 4, is 64
+field-sizes-fp `std::basic_ostream<char,std::char_traits<char>>`+40: 4, is 64
+field-sizes-fp `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+40: 4, is 64
+field-sizes-fp `std::ios_base`+36: 4, is 64
 fields-fn `__cxxabiv1::__class_type_info`+4:4
 fields-fn `__cxxabiv1::__si_class_type_info`+4:4
 fields-fn `__cxxabiv1::__si_class_type_info`+8:4
@@ -207,38 +230,6 @@ fields-fn `__cxxabiv1::__vmi_class_type_info`+12:4
 fields-fn `__cxxabiv1::__vmi_class_type_info`+16:8
 fields-fn `__cxxabiv1::__vmi_class_type_info`+4:4
 fields-fn `__cxxabiv1::__vmi_class_type_info`+8:4
-fields-fn `std::__moneypunct_cache<char,false>`+48:4
-fields-fn `std::__moneypunct_cache<char,false>`+52:4
-fields-fn `std::__moneypunct_cache<char,false>`+56:11
-fields-fn `std::__moneypunct_cache<char,true>`+48:4
-fields-fn `std::__moneypunct_cache<char,true>`+52:4
-fields-fn `std::__moneypunct_cache<char,true>`+56:11
-fields-fn `std::__moneypunct_cache<wchar_t,false>`+52:4
-fields-fn `std::__moneypunct_cache<wchar_t,false>`+56:4
-fields-fn `std::__moneypunct_cache<wchar_t,false>`+60:22
-fields-fn `std::__moneypunct_cache<wchar_t,true>`+52:4
-fields-fn `std::__moneypunct_cache<wchar_t,true>`+56:4
-fields-fn `std::__moneypunct_cache<wchar_t,true>`+60:22
-fields-fn `std::__numpunct_cache<char>`+38:36
-fields-fn `std::__numpunct_cache<char>`+74:26
-fields-fn `std::__numpunct_cache<wchar_t>`+112:52
-fields-fn `std::__numpunct_cache<wchar_t>`+40:72
-fields-fn `std::__timepunct<char>`+12:4
-fields-fn `std::__timepunct<wchar_t>`+12:4
-fields-fn `std::basic_fstream<char,std::char_traits<char>>`+156:64
-fields-fn `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+160:64
-fields-fn `std::basic_ifstream<char,std::char_traits<char>>`+152:64
-fields-fn `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+156:64
-fields-fn `std::basic_ios<char,std::char_traits<char>>`+36:64
-fields-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+36:64
-fields-fn `std::basic_iostream<char,std::char_traits<char>>`+48:64
-fields-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+48:64
-fields-fn `std::basic_istream<char,std::char_traits<char>>`+44:64
-fields-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+44:64
-fields-fn `std::basic_ofstream<char,std::char_traits<char>>`+148:64
-fields-fn `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+152:64
-fields-fn `std::basic_ostream<char,std::char_traits<char>>`+40:64
-fields-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+40:64
 fields-fn `std::ctype<char>`+8:4
 fields-fn `std::ctype<wchar_t>`+13:128
 fields-fn `std::ctype<wchar_t>`+142:512
@@ -249,12 +240,26 @@ fields-fn `std::ctype_byname<wchar_t>`+13:128
 fields-fn `std::ctype_byname<wchar_t>`+142:512
 fields-fn `std::ctype_byname<wchar_t>`+654:32
 fields-fn `std::ctype_byname<wchar_t>`+686:32
-fields-fn `std::ios_base`+36:64
 fields-fn `std::messages<char>`+12:4
 fields-fn `std::messages<wchar_t>`+12:4
 fields-fn `std::messages_byname<char>`+12:4
 fields-fn `std::messages_byname<wchar_t>`+12:4
 fields-fn `std::type_info`+4:4
+fields-fp `std::basic_fstream<char,std::char_traits<char>>`+160:4
+fields-fp `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+164:4
+fields-fp `std::basic_ifstream<char,std::char_traits<char>>`+156:4
+fields-fp `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+160:4
+fields-fp `std::basic_ios<char,std::char_traits<char>>`+40:4
+fields-fp `std::basic_ios<wchar_t,std::char_traits<wchar_t>>`+40:4
+fields-fp `std::basic_iostream<char,std::char_traits<char>>`+52:4
+fields-fp `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>`+52:4
+fields-fp `std::basic_istream<char,std::char_traits<char>>`+48:4
+fields-fp `std::basic_istream<wchar_t,std::char_traits<wchar_t>>`+48:4
+fields-fp `std::basic_ofstream<char,std::char_traits<char>>`+152:4
+fields-fp `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+156:4
+fields-fp `std::basic_ostream<char,std::char_traits<char>>`+44:4
+fields-fp `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>`+44:4
+fields-fp `std::ios_base`+40:4
 methods-fn `TiXmlAttribute::DoubleValue` 405b06
 methods-fn `TiXmlAttribute::IntValue` 405b3e
 methods-fn `TiXmlAttribute::NameTStr` 420e64
