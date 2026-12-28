@@ -52,13 +52,13 @@ private val Varnode.uniqueId get() = (this as VarnodeAST).uniqueId
 private fun Program.objectOf(pointer: Varnode, root: HighVariable, thisAt: Address?): CalledObject =
     This.takeIf { PointerInto(root, 0).isThis(thisAt) }
         ?: pointer.loadedFromThis(thisAt)?.let(::FieldPointee)
-        ?: (pointer.returnedBy() ?: root.instances.firstOrNull { it.def?.opcode == PcodeOp.CALL })?.run {
+        ?: (pointer.returnedBy() ?: root.instances.firstOrNull { it.def?.opcode == PcodeOp.CALL })?.let { call ->
             Returned(
-                uniqueId,
-                def.seqnum.target,
-                def.directCallee(this@objectOf),
-                def[1]?.asConstant(),
-                def.numInputs - 1,
+                call.uniqueId,
+                call.def.seqnum.target,
+                call.def.directCallee(this),
+                call.def[1]?.asConstant(),
+                call.def.numInputs - 1,
             )
         } ?: Local(root.representative.uniqueId)
 
@@ -124,7 +124,7 @@ private fun Varnode.loadedFromThis(thisAt: Address?): Long? {
  * The objects that calls returned and [this] stores a pointer to into `this`, by the offset into `this` of each
  * field they go in, `this` being what comes in at [thisAt].
  */
-internal fun HighFunction.returnedStores(thisAt: Address?) = buildGroup {
+internal fun HighFunction.returnedStores(thisAt: Address?): Map<Long, List<Returned>> = buildGroup {
     for (op in pcodeOps) {
         if (op.opcode != PcodeOp.STORE) continue
         val at = op[1]?.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset ?: continue

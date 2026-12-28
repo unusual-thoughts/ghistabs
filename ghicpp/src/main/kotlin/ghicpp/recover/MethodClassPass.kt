@@ -32,7 +32,8 @@ data class ThisCall(val caller: Function, val callee: Function, val built: Ghidr
 
 /**
  * What a [MethodClassPass] run moved: [perRound], how many each round that moved any did, the first off the known
- * classes alone, each later one off guesses too.
+ * classes alone, each later one off guesses too. [fieldsTyped] is how many pointer fields it typed as pointers to a
+ * class.
  */
 data class MethodClassResult(val perRound: List<Int> = emptyList(), val fieldsTyped: Int = 0) {
     /** How many it moved in all. */
