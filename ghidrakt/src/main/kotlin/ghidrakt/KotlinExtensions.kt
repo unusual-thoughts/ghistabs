@@ -1,4 +1,5 @@
 package ghidrakt
+import kotlin.experimental.ExperimentalTypeInference
 import kotlin.math.abs
 
 fun String.nullIfEmpty() = ifEmpty { null }
@@ -19,6 +20,12 @@ fun <T> List<T>.endsWith(tail: List<T>) = size >= tail.size && subList(size - ta
 inline fun <K, V, T> Map<K, V>.mapValuesNotNull(f: (V) -> T?): Map<K, T> = mapNotNull { (k, v) ->
     f(v)?.let { k to it }
 }.toMap()
+
+fun <K, V> MutableMap<K, MutableList<V>>.push(key: K, value: V) = getOrPut(key) { mutableListOf() }.add(value)
+
+@OptIn(ExperimentalTypeInference::class)
+fun <K, V> buildGroup(@BuilderInference action: MutableMap<K, MutableList<V>>.() -> Unit): Map<K, List<V>> =
+    buildMap<K, MutableList<V>>(action)
 
 /** Each key of these maps, with its values in map order. */
 fun <K, V> Iterable<Map<K, V>>.collate(): Map<K, List<V>> = flatMap { it.entries }.groupBy({ it.key }, { it.value })
