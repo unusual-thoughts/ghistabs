@@ -67,32 +67,30 @@ class StabsDwarfParityIntegrationTest : AbstractGhidraHeadlessIntegrationTest() 
             signature,
             attrs?.run {
                 listOfNotNull(access?.name, virt?.name, "const".takeIf { isConst }, "volatile".takeIf { isVolatile })
-            }
-                ?.joinToString(" "),
+            }?.joinToString(" "),
             variants.takeIf { it.isNotEmpty() }?.joinToString(",", "[", "]") { it.code },
             overridden(cls, this)?.let { "overrides ${it.signature}" },
         )
         val members = cls.members.map { m ->
             listOf(m.kind.name, m.name) + (m.facts().takeIf { m.kind >= MemberKind.FUNCTION }.orEmpty())
         }
-        (
-            listOfNotNull(
+        sequence {
+            yield(
                 cls.bases.joinToString(", ", "bases ") {
                     listOfNotNull(
-                        "virtual".takeIf { _ ->
-                            it.isVirtual
-                        },
+                        "virtual".takeIf { _ -> it.isVirtual },
                         it.access?.name,
                         it.name,
                         it.offset?.let { o -> "@$o" },
-                    )
-                        .joinToString(" ")
+                    ).joinToString(" ")
                 },
-                cls.size?.let { "size $it" },
-                "abstract".takeIf { cls.isAbstract },
-            ) + members.map { it.joinToString(" | ") } + cls.inherited.map { "inherits ${it.label}" } +
-                cls.unfilled.map { "unfilled ${it.name}" }
-            ).map { "${cls.qualifiedName}: $it" }
+            )
+            cls.size?.let { yield("size $it") }
+            if (cls.isAbstract) yield("abstract")
+            yieldAll(members.map { it.joinToString(" | ") })
+            yieldAll(cls.inherited.map { "inherits ${it.label}" })
+            yieldAll(cls.unfilled.map { "unfilled ${it.name}" })
+        }.map { "${cls.qualifiedName}: $it" }
     }.toSet()
 
     private fun pairs() = PAIRS.map { (stabs, dwarf) -> Arguments.of(stabs, dwarf) }

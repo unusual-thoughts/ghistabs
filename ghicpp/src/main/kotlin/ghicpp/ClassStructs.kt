@@ -231,14 +231,15 @@ fun Structure.holdsVfptrAt(at: Int): Boolean {
  */
 fun Structure.holdsBase(at: Int, base: Structure): Boolean {
     val selfBase = ClassUtils.getBaseClassDataTypePath(base)
-    fun DataTypeComponent.isOf() = dataType.let { it == base || it.dataTypePath == selfBase } ||
-        (dataType as? Structure)?.let(base::holdsRun) == true
-    val parts = definedComponents
+    fun DataType.isOf() = this == base || dataTypePath == selfBase ||
+        (this is Structure && base.holdsRun(this))
     val runAt = at + dataTypeManager.dataOrganization.pointerSize
-    return parts.any { it.offset == at && it.isOf() } || (
-        parts.any { it.offset == at && it.fieldName == ClassUtils.VFPTR } &&
-            parts.any { it.offset == runAt && it.isBaseField() && it.isOf() }
-        )
+    return definedComponents.run {
+        any { it.offset == at && it.dataType.isOf() } || (
+            any { it.offset == at && it.fieldName == ClassUtils.VFPTR } &&
+                any { it.offset == runAt && it.isBaseField() && it.dataType.isOf() }
+            )
+    }
 }
 
 /**

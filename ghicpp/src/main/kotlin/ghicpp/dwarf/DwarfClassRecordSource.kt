@@ -66,7 +66,8 @@ class DwarfClassRecordSource : ClassRecordSource {
         /**
          * How many classes and member functions [recordDwarfClasses] recorded, whether it wrote the class record
          * ([first]) or only added to one another source, the stabs import, had written, how many class namespaces it
-         * turned back into namespaces, and how many empty demangler structs it replaced with DWARF ones.
+         * turned back into namespaces, how many empty demangler structs it replaced with DWARF ones, and how many
+         * structors it took parameters out of that their code is not passed.
          */
         data class Count(
             val classes: Int,
@@ -74,6 +75,7 @@ class DwarfClassRecordSource : ClassRecordSource {
             val first: Boolean = true,
             val namespaces: Int = 0,
             val stubs: Int = 0,
+            val structors: Int = 0,
         )
 
         /**
@@ -103,7 +105,9 @@ class DwarfClassRecordSource : ClassRecordSource {
                     monitor.message = "DWARF classes: restoring namespaces"
                     val namespaces = restoreNamespaces(old.keys + entries.keys)
                     monitor.message = "DWARF classes: replacing demangler placeholders"
-                    Count(entries.size, members, old.isEmpty(), namespaces, replaceDemanglerStubs())
+                    val stubs = replaceDemanglerStubs()
+                    monitor.message = "DWARF classes: dropping structor parameters"
+                    Count(entries.size, members, old.isEmpty(), namespaces, stubs, dropUnpassedParams())
                 }
             } ?: Count(0, 0)
             getOptions(ClassHierarchyRecords.CATEGORY)[RECORDED] = if (count.first) count.classes else 0
