@@ -16,19 +16,27 @@ import ghidrakt.diagnose.report
 import ghidrakt.options.*
 
 /**
- * Guess the class of each unnamed function that takes a `this`, off the objects its callers pass it
- * ([MethodClassPass]), once a class pass (MSVC or Itanium RTTI classes, or vftables and classes from pointer
- * tables) or a debug-info import has recorded the classes and put their methods, constructors included, in them.
+ * Spread the classes that a class pass (MSVC or Itanium RTTI classes, or vftables and classes from pointer tables) or
+ * a debug-info import recorded to the code that uses their objects. A class pass finds a class's virtual functions
+ * and structors through its vtables, but no vtable or RTTI lists its non-virtual methods. This guesses their classes
+ * from the objects their callers pass them ([MethodClassPass]). With [TYPE_POINTER_FIELDS],
+ * it also types pointer fields.
+ *
  * The pass moves nothing more when run again over an unchanged program, so a run right after another of this
  * instance, with no change to the program between, by an analyzer or a user, returns at once ([isUpToDate]). A class
  * pass that auto-analysis may not follow with this, as a one-time run of *Vftables and classes from pointer
+ * tables*, asks for a run of it after ([followClassPass]). Parameters are typed before fields ([ParameterTypePass],
+ * [MethodFieldPass]), so a field that a typed parameter is stored in takes its type.
  * tables*, asks for a run of it after ([followClassPass]).
  */
 class MethodClassAnalyzer :
     AbstractAnalyzer(
         NAME,
-        "Move each unnamed function that takes a `this` into the class its callers pass it objects of, " +
-            "or the base of it that does as much",
+        "Spread the classes that the class analyzers or a debug-info import recovered to the code that uses " +
+            "their objects. Its main job is the non-virtual methods, which no vtable or RTTI lists. An unnamed " +
+            "function that takes a `this` goes into the class of the objects its callers pass it, or into the base " +
+            "those classes share. Its options also type pointer fields from those objects. " +
+            "All of it is guessed from incomplete evidence, and each method it moves gets an Analysis bookmark.",
         AnalyzerType.BYTE_ANALYZER,
     ) {
     /** The program this last ran on, by [Program.getUniqueProgramID], and its modification number then. */
@@ -66,7 +74,7 @@ class MethodClassAnalyzer :
     fun isUpToDate(program: Program) = lastRun == program.uniqueProgramID to program.modificationNumber
 
     companion object {
-        const val NAME = "Method classes from this"
+        const val NAME = "C++ class propagation (guesses)"
 
         /** Whether [MethodClassPass] counts its own guesses as evidence, and guesses again off them. */
         val TRUST_GUESSES = BoolOption(
