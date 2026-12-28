@@ -76,9 +76,16 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     @AfterEach
     fun tearDown() = builder.dispose()
 
-    private fun run(placeholderVtables: Boolean = true) = program.runTransaction("method classes") {
-        MethodClassPass(program, DummySink, placeholderVtables = placeholderVtables).run(TaskMonitor.DUMMY)
-    }
+    private fun run(placeholderVtables: Boolean = true, typePointerFields: Boolean = true) =
+        program.runTransaction("method classes") {
+            MethodClassPass(
+                program,
+                DummySink,
+                typePointerFields = typePointerFields,
+                placeholderVtables = placeholderVtables,
+            )
+                .run(TaskMonitor.DUMMY)
+        }
 
     /** The vftable [cls]'s `{vfptr}` points to, and its slots' prototypes. */
     private fun vftable(cls: GhidraClass) = vftable(program.classStruct(cls)!!)
@@ -123,6 +130,13 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `typing no pointer field still lays the vftables the calls show, through a field typed already`() {
+        run(placeholderVtables = false, typePointerFields = false).vfptrsLaid mustBe 2
+        vftable(a).second.size mustBe 3
+        vftable(b).second.size mustBe 2
+    }
+
+    @Test
     fun `a vftable found keeps its place, and a run again changes nothing`() {
         program.runTransaction("found") {
             val found = StructureDataType(ClassNaming.vftablePath(b).categoryPath, ClassNaming.vftableName("B"), 0)
@@ -134,7 +148,7 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
-    fun `a field stored from new with its constructor inlined points to the class whose vptr it stores`() {
+    fun `with the option, a field stored from new with its constructor inlined points to the class of its vptr`() {
         builder.createMemory(".data", "0x402000", 0x100)
         // push esi; mov esi, ecx; push 8; call NEW; add esp, 4; mov dword ptr [eax], 0x402010;
         // mov [esi + 8], eax; pop esi; ret
@@ -152,13 +166,15 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
                 recordPlaced(structor = null, virtual = false)
             }
         }
+        run(placeholderVtables = false, typePointerFields = false)
+        Undefined.isUndefined(program.classStruct(a)!!.getComponentAt(8).dataType) mustBe true
         run(placeholderVtables = false)
         val field = program.classStruct(a)!!.getComponentAt(8)
         (field.dataType as Pointer).dataType mustBe program.classStruct(b)
     }
 
     @Test
-    fun `a factory returning what it builds is typed so, and a field stored from its result follows`() {
+    fun `a factory returning what it builds is typed so, and with the option a field stored from it follows`() {
         builder.createMemory(".data", "0x402000", 0x100)
         // push 8; call NEW; add esp, 4; mov dword ptr [eax], 0x402010; ret: builds a B and returns it
         builder.setBytes(FACTORY, "6a 08 e8 19 00 00 00 83 c4 04 c7 00 10 20 40 00 c3", true)
@@ -181,7 +197,9 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
                 recordPlaced(structor = null, virtual = false)
             }
         }
-        run(placeholderVtables = false).factoriesTyped mustBe 1
+        run(placeholderVtables = false, typePointerFields = false).factoriesTyped mustBe 1
+        Undefined.isUndefined(program.classStruct(a)!!.getComponentAt(8).dataType) mustBe true
+        run(placeholderVtables = false)
         val bPtr = PointerDataType(program.classStruct(b), program.dataTypeManager)
         program.functionManager.getFunctionAt(builder.addr(FACTORY)).returnType.isEquivalent(bPtr) mustBe true
         val field = program.classStruct(a)!!.getComponentAt(8)
