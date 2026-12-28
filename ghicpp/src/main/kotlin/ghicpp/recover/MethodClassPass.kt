@@ -33,7 +33,8 @@ data class ThisCall(val caller: Function, val callee: Function, val built: Ghidr
 
 /**
  * What a [MethodClassPass] run moved: [perRound], how many each round that moved any did, the first off the known
- * classes alone, each later one off guesses too.
+ * classes alone, each later one off guesses too. [fieldsTyped] is how many pointer fields it typed as pointers to a
+ * class.
  */
 data class MethodClassResult(val perRound: List<Int> = emptyList(), val fieldsTyped: Int = 0) {
     /** How many it moved in all. */
@@ -269,49 +270,51 @@ class MethodClassPass(
         methods: Map<Function, GhidraClass>,
         ctors: Map<Function, GhidraClass>,
     ): Int {
-        val uses = reads.flatMap { (f, read) ->
-            val own = methods[f] ?: return@flatMap emptyList()
-            val (calls, stores) = read
-            val built = builtBy(calls, ctors)
-            val called = calls.mapNotNull { call ->
-                val obj = call.obj as? FieldPointee ?: return@mapNotNull null
-                methods[call.callee]?.takeIf { call.offset == 0L && !call.slot }?.let {
-                    (own to obj.at) to
-                        MemberUse(it, true)
+        val uses = buildGroup {
+            for ((f, read) in reads) {
+                val own = methods[f] ?: continue
+                val (calls, stores) = read
+                for ((_, callee, obj, offset, _, slot) in calls) {
+                    if (obj is FieldPointee && offset == 0L && !slot) {
+                        methods[callee]?.let { push(own to obj.at, MemberUse(it, true)) }
+                    }
+                }
+                val built = builtBy(calls, ctors)
+                for ((at, objs) in stores) {
+                    for (obj in objs) {
+                        built[obj to 0L]?.let { push(own to at, MemberUse(it, false)) }
+                    }
                 }
             }
-            called + stores.flatMap { (at, objs) ->
-                objs.mapNotNull { obj -> built[obj to 0L]?.let { (own to at) to MemberUse(it, false) } }
-            }
-        }.groupBy({ it.first }, { it.second })
+        }
         val guesser = MethodClassGuesser(bases)
         return uses.count { (field, used) ->
             val (own, at) = field
-            guesser.memberClass(used)?.let { typeMember(own, at, it, used.size) } == true
+            guesser.memberClass(used)?.let { own.typeMember(at, it, used.size) } == true
         }
     }
 
     /**
-     * Types the field [at] bytes into [own]'s struct, inside its bases and `<Class>_data` structs, as a pointer to
+     * Types the field [at] bytes into [this]'s struct, inside its bases and `<Class>_data` structs, as a pointer to
      * [cls]'s struct, where its bytes are undefined ([isOpen]). True when it changed the field.
      */
-    private fun typeMember(own: GhidraClass, at: Long, cls: GhidraClass, uses: Int): Boolean {
+    private fun GhidraClass.typeMember(at: Long, cls: GhidraClass, uses: Int): Boolean {
         val target = PointerDataType(program.classStruct(cls) ?: return false, program.dataTypeManager)
-        val (struct, offset) = innermost(own, at) ?: return false
+        val (struct, offset) = innermost(at) ?: return false
         if (offset < 0 || offset + target.length > struct.length || !struct.isOpen(offset, target)) return false
         val name = struct.getComponentAt(offset)?.fieldName ?: "field_0x${at.toString(16)}"
         return runCatching {
             struct.replaceAtOffset(offset, target, target.length, name, "points to a ${cls.name}, as $uses use(s) show")
-            debug("member-pointer-typed", "${own.qualifiedName}+0x${at.toString(16)} -> ${cls.qualifiedName} *")
+            debug("member-pointer-typed", "$qualifiedName+0x${at.toString(16)} -> ${cls.qualifiedName} *")
         }.isSuccess
     }
 
     /**
-     * The innermost struct holding the byte [offset] into [cls]'s struct, entering its bases, member objects and
+     * The innermost struct holding the byte [offset] into [this]'s struct, entering its bases, member objects and
      * `<Class>_data` structs, with the offset into that struct.
      */
-    private fun innermost(cls: GhidraClass, offset: Long): Pair<Structure, Int>? {
-        var struct: Structure = program.classStruct(cls) ?: return null
+    private fun GhidraClass.innermost(offset: Long): Pair<Structure, Int>? {
+        var struct: Structure = program.classStruct(this) ?: return null
         var at = offset.toInt()
         repeat(MAX_NESTING) {
             val part = struct.getComponentContaining(at)?.takeIf { it.dataType is Structure } ?: return struct to at
@@ -321,9 +324,9 @@ class MethodClassPass(
         return null
     }
 
-    /** The class whose struct the pointer field [offset] bytes into [cls]'s struct points to. */
-    private fun memberClassAt(cls: GhidraClass, offset: Long): GhidraClass? {
-        val (struct, at) = innermost(cls, offset) ?: return null
+    /** The class whose struct the pointer field [offset] bytes into [this]'s struct points to. */
+    private fun GhidraClass.memberClassAt(offset: Long): GhidraClass? {
+        val (struct, at) = innermost(offset) ?: return null
         val part = struct.getComponentAt(at)?.takeIf { it.offset == at } ?: return null
         val pointee = (part.dataType as? Pointer)?.dataType ?: return null
         return byStruct[program.dataTypeManager.getID(pointee)]
@@ -347,27 +350,26 @@ class MethodClassPass(
         // A return slot is what a call builds, not its `this`.
         val calls = calls.filterNot { it.slot }
         val built = builtBy(calls, ctors)
-        return calls.mapNotNull { call ->
-            val obj = call.obj
-            when {
-                obj is FieldPointee -> own?.takeIf { call.offset == 0L }?.let { memberClassAt(it, obj.at) }
-                    ?.let { ThisCall(f, call.callee, it) }
+        return calls.mapNotNull { it.thisCall(f, own, built) }
+    }
 
-                obj != CalledObject.This -> built[obj to call.offset]?.let { ThisCall(f, call.callee, it) }
-
-                call.offset == 0L -> ThisCall(f, call.callee)
-
-                else -> own?.let { classAt(it, call.offset) }?.let { ThisCall(f, call.callee, it) }
-            }
-        }
+    private fun ObjectCall.thisCall(
+        f: Function,
+        own: GhidraClass?,
+        built: Map<Pair<CalledObject, Long>, GhidraClass>,
+    ): ThisCall? = when {
+        obj is FieldPointee -> own?.takeIf { offset == 0L }?.memberClassAt(obj.at)?.let { ThisCall(f, callee, it) }
+        obj != CalledObject.This -> built[obj to offset]?.let { ThisCall(f, callee, it) }
+        offset == 0L -> ThisCall(f, callee)
+        else -> own?.let { classAt(it, offset) }?.let { ThisCall(f, callee, it) }
     }
 
     /** The objects [calls] built with one of [ctors], by where they point. */
     private fun builtBy(calls: List<ObjectCall>, ctors: Map<Function, GhidraClass>) = buildMap {
-        for (call in calls.filterNot { it.slot }) {
-            val cls = ctors[call.callee] ?: continue
-            put(call.obj to call.offset, cls)
-            call.returns?.let { put(it to 0L, cls) }
+        for ((_, callee, obj, offset, returns) in calls.filterNot { it.slot }) {
+            val cls = ctors[callee] ?: continue
+            put(obj to offset, cls)
+            returns?.let { put(it to 0L, cls) }
         }
     }
 
