@@ -59,7 +59,7 @@ class MethodClassAnalyzer :
     fun isUpToDate(program: Program) = lastRun == program.uniqueProgramID to program.modificationNumber
 
     companion object {
-        const val NAME = "Method classes from this"
+        const val NAME = "Class methods and types from callers"
 
         /** Whether [MethodClassPass] counts its own guesses as evidence, and guesses again off them. */
         val TRUST_GUESSES = BoolOption(

@@ -386,12 +386,12 @@
           <I>Constructors inlined after new</I> options. Run it once most of the
           program is disassembled and its references marked, and again after: a rerun finds more,
           and cuts a table it seeded where code now refers into it. Its classes are evidence for
-          <I>Method classes from this</I>, which runs after it, and after a one-time rerun
+          <I>Class methods and types from callers</I>, which runs after it, and after a one-time rerun
           too when it is enabled.</TD>
         </TR>
 
         <TR>
-          <TD><B>Method classes from this</B></TD>
+          <TD><B>Class methods and types from callers</B></TD>
           <TD>Moves each unnamed global function whose first argument comes in where
           <CODE>this</CODE> does into the class of the objects its callers pass it, using only the
           classes the class record already holds as evidence: a method's own <CODE>this</CODE>, the

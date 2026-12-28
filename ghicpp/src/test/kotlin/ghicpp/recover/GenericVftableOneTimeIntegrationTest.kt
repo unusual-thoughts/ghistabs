@@ -20,8 +20,8 @@ import org.junit.jupiter.api.*
 import java.io.File
 
 /**
- * A one-time run of *Vftables and classes from pointer tables* is followed by one of *Method classes from this* when
- * that is enabled, as auto-analysis follows the other, and by none when it is disabled. The program is
+ * A one-time run of *Vftables and classes from pointer tables* is followed by one of *Class methods and types from
+ * callers* when that is enabled, as auto-analysis follows the other, and by none when it is disabled. The program is
  * [GenericVftableFixtureIntegrationTest]'s, analyzed whole; each one-time test takes the method class guesses
  * back out first.
  */
@@ -126,13 +126,13 @@ class GenericVftableOneTimeIntegrationTest : AbstractGhidraHeadlessIntegrationTe
     }
 
     @Test
-    fun `a one-time run guesses no method class while Method classes from this is disabled`() {
+    fun `a one-time run guesses no method class while Class methods and types from callers is disabled`() {
         unguessThenRunOnce(methodClassesEnabled = false)
         guesses() mustBe emptyMap()
     }
 
     @Test
-    fun `a one-time run is followed by Method classes from this while it is enabled`() {
+    fun `a one-time run is followed by Class methods and types from callers while it is enabled`() {
         unguessThenRunOnce(methodClassesEnabled = true)
         guesses() mustBe guessed
     }
