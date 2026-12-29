@@ -350,18 +350,24 @@ class ThisFunctionDissector(
     }
 
     /**
-     * The fields the function filled stores through `this`, or [storedOnly] false loads too, by offset into it,
-     * typed off what it stores or loads. With [storedOnly] false, a pointer into `this` that a call takes counts
-     * too, where it points to more than one byte. A pointer to a single byte is as often the start of a buffer.
+     * The fields the function filled stores through `this`, by offset into it, typed off what it stores. With
+     * [storedOnly] false, what it loads counts too, and so does a pointer into `this` that it passes to a call,
+     * typed by what that pointer points to. A pointer to characters or to bytes of no type is how C passes a buffer
+     * of any length, so such a pointer types no field ([isBufferElement]).
      */
     private fun FillOutStructureHelper?.thisStores(storedOnly: Boolean): Stores {
         if (this == null) return emptyMap()
         val stored = storePcodeOps.mapTo(mutableSetOf()) { it.offset }
-        val read = if (storedOnly) stored else stored + loadPcodeOps.map { it.offset }
+        val loaded = loadPcodeOps.mapTo(mutableSetOf()) { it.offset }
+        fun counts(at: Long, dt: DataType) = at in stored || (!storedOnly && (at in loaded || !dt.isBufferElement))
         return componentMap.iterator().asSequence()
-            .filter { (at, dt) -> dt.length > 0 && (at in read || (!storedOnly && dt.length > 1)) }
+            .filter { (at, dt) -> dt.length > 0 && counts(at, dt) }
             .associate { (at, dt) -> at.toInt() to dt }
     }
+
+    /** Whether a pointer to this is a buffer's: a pointer to characters, or to bytes of no type. */
+    private val DataType.isBufferElement
+        get() = this is DataTypeWithCharset || (length == 1 && (Undefined.isUndefined(this) || this is ByteDataType))
 
     /**
      * The arrays [this] fills through `this`, by offset into it: a pointer from `this` + k stepping by one element
