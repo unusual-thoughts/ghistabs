@@ -352,15 +352,14 @@ class ThisFunctionDissector(
     /**
      * The fields the function filled stores through `this`, or [storedOnly] false loads too, by offset into it,
      * typed off what it stores or loads. With [storedOnly] false, a pointer into `this` that a call takes counts
-     * too, where it points to a struct or a pointer. A pointer to a scalar that a call takes is as often the start
-     * of a buffer.
+     * too, where it points to more than one byte. A pointer to a single byte is as often the start of a buffer.
      */
     private fun FillOutStructureHelper?.thisStores(storedOnly: Boolean): Stores {
         if (this == null) return emptyMap()
         val stored = storePcodeOps.mapTo(mutableSetOf()) { it.offset }
         val read = if (storedOnly) stored else stored + loadPcodeOps.map { it.offset }
         return componentMap.iterator().asSequence()
-            .filter { (at, dt) -> dt.length > 0 && (at in read || (!storedOnly && (dt is Composite || dt is Pointer))) }
+            .filter { (at, dt) -> dt.length > 0 && (at in read || (!storedOnly && dt.length > 1)) }
             .associate { (at, dt) -> at.toInt() to dt }
     }
 
