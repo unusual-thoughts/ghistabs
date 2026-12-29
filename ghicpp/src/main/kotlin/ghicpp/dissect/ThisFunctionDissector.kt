@@ -374,7 +374,7 @@ class ThisFunctionDissector(
 
     private fun PcodeOp.fill(into: (PointerInto) -> Boolean) = asStore()?.let { (dst, src) ->
         dst.loopArray(into) { step -> Undefined.getUndefinedDataType(src.size).takeIf { step == src.size } }
-    } ?: memsetFill(into) ?: asCallArgs()?.get(0)?.let { arg ->
+    } ?: memsetFill(into) ?: asCallArgs()?.firstOrNull()?.let { arg ->
         val pointee = (arg.high?.dataType as? Pointer)?.dataType
         arg.loopArray(into) { step -> pointee?.takeIf { it.length == step } ?: Undefined.getUndefinedDataType(step) }
     }
