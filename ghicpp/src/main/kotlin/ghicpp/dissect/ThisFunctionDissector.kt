@@ -372,11 +372,15 @@ class ThisFunctionDissector(
     private fun HighFunction.fills(into: (PointerInto) -> Boolean): List<Pair<Address, Pair<Int, DataType>>> =
         pcodeOps.asSequence().mapNotNull { op -> op.fill(into)?.let { op.seqnum.target to it } }.toList()
 
-    private fun PcodeOp.fill(into: (PointerInto) -> Boolean) = asStore()?.let { (dst, src) ->
+    private fun PcodeOp.fill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? = asStore()?.let { (dst, src) ->
         dst.loopArray(into) { step -> Undefined.getUndefinedDataType(src.size).takeIf { step == src.size } }
-    } ?: memsetFill(into) ?: asCallArgs()?.firstOrNull()?.let { arg ->
-        val pointee = (arg.high?.dataType as? Pointer)?.dataType
-        arg.loopArray(into) { step -> pointee?.takeIf { it.length == step } ?: Undefined.getUndefinedDataType(step) }
+    } ?: asCallArgs()?.let { args ->
+        memsetFill(into) ?: args.firstOrNull()?.let { arg ->
+            val pointee = (arg.high?.dataType as? Pointer)?.dataType
+            arg.loopArray(into) { step ->
+                pointee?.takeIf { it.length == step } ?: Undefined.getUndefinedDataType(step)
+            }
+        }
     }
 
     /**
@@ -396,18 +400,18 @@ class ThisFunctionDissector(
     /** `memset(this + k, c, n)`'s n bytes at k, where `memset` is named so and n is a constant. */
     private fun PcodeOp.memsetFill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
         if (directCallee(program)?.name !in MEMSET_NAMES) return null
-        val at = this[1]?.uncopied()?.offsetInto(into) ?: return null
-        val n = this[3]?.uncopied()?.asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL } ?: return null
+        val (dest, _, size) = asCallArgs()?.takeIf { it.size >= 3 } ?: return null
+        val at = dest.uncopied().offsetInto(into) ?: return null
+        val n = size.uncopied().asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL } ?: return null
         return at.toInt() to ArrayDataType(Undefined1DataType.dataType, n, 1, program.dataTypeManager)
     }
 
     /** How many bytes [this] steps [from] by, as `from + n` or as `from[1]` of n-byte elements. */
-    private fun Varnode.stepFrom(from: Varnode): Long? = def?.takeIf { it[0] == from }?.let { op ->
-        when (op.opcode) {
-            PcodeOp.PTRADD -> op[2]?.asConstant()?.takeIf { op[1]?.asConstant() == 1L }
-            PcodeOp.INT_ADD -> op[1]?.signedConstant
-            else -> null
-        }
+    private fun Varnode.stepFrom(from: Varnode): Long? = def?.let { op ->
+        op.asAdd()?.let { (base, n) -> n.signedConstant.takeIf { base == from } }
+            ?: op.asPtrAdd()?.let { (base, index, size) ->
+                size.asConstant().takeIf { base == from && index.asConstant() == 1L }
+            }
     }
 
     /**

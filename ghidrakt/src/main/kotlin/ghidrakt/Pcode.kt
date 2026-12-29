@@ -21,6 +21,11 @@ import ghidrakt.compat.*
 operator fun PcodeOp.get(i: Int): Varnode? = getInput(i)
 fun PcodeOp.asAdd(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.INT_ADD }?.inputs?.let { it[0] to it[1] }
 fun PcodeOp.asStore(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.STORE }?.inputs?.let { it[1] to it[2] }
+
+/** A PTRADD's base, index and element size. */
+fun PcodeOp.asPtrAdd(): Triple<Varnode, Varnode, Varnode>? =
+    takeIf { opcode == PcodeOp.PTRADD }?.inputs?.let { Triple(it[0], it[1], it[2]) }
+
 fun PcodeOp.asCopy() = takeIf { opcode == PcodeOp.COPY }?.get(0)
 fun PcodeOp.asCast() = takeIf { it.opcode == PcodeOp.CAST }?.get(0)
 fun PcodeOp.asCallAddr() = takeIf { opcode == PcodeOp.CALL }?.get(0)?.address
