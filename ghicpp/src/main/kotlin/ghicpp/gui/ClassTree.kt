@@ -248,6 +248,10 @@ class ClassTree(plugin: Plugin) :
 
     internal val selectedClass get() = (tree.selectionPath?.lastPathComponent as? ClassNode)?.info
 
+    /** The selected classes, each once. */
+    internal val selectedClasses: List<ClassView> get() =
+        tree.selectionPaths.orEmpty().mapNotNull { (it.lastPathComponent as? ClassNode)?.info }.distinctBy { it.id }
+
     internal val selectedMember get() = (tree.selectionPath?.lastPathComponent as? MemberNode)?.member
 
     /**

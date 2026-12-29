@@ -8,11 +8,13 @@ import ghidra.program.model.data.DataType
 import ghidra.program.model.data.NoisyStructureBuilder
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
+import ghidra.program.model.data.Undefined
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
 
 /** Stores to a `this` variable within one method */
@@ -435,22 +437,43 @@ class FoundStructors(
 }
 
 /**
+ * Whether [dt] at [at] would only replace bytes of this that are undefined. For a pointer [dt], a pointer to an
+ * undefined type of the same size at [at] counts as undefined too. A dereference alone gives a field that type.
+ */
+internal fun Structure.isOpen(at: Int, dt: DataType): Boolean {
+    val parts = componentsOverlapping(at, dt.length)
+    val same = parts.singleOrNull()?.takeIf { it.offset == at && it.length == dt.length }?.dataType
+    val pointee = (same as? Pointer)?.let { it.dataType ?: DataType.DEFAULT }
+    return parts.all { Undefined.isUndefined(it.dataType) } || (dt is Pointer && Undefined.isUndefined(pointee))
+}
+
+/**
  * Fills each of this class struct's own `<Class>_data` structs ([ownData]) with the fields of [store] it holds,
  * as Auto Fill in Structure fills one: where a field is there already, [NoisyStructureBuilder] keeps the more
- * specific type, and the field keeps its name
+ * specific type, and the field keeps its name. With [keepTyped], a field already typed stays as it is ([isOpen]).
+ * Returns how many fields it typed, and logs each one to [sink] as `field-typed`.
  */
-internal fun Structure.fillData(store: Stores): Int =
-    ownData().sumOf { (offset, data) -> data.fillRun(offset, store, flat = data === this) }
+internal fun Structure.fillData(store: Stores, keepTyped: Boolean = false, sink: DiagnosticSink = DummySink): Int =
+    ownData().sumOf { (offset, data) -> data.fillRun(offset, store, flat = data === this, keepTyped, name, sink) }
 
 /**
  * Fills this, the struct of a class's own fields at [offset] into it, with the fields of [store] it holds, as
- * [fillData], and returns how many it typed. Where it is the class struct itself ([ghicpp.isFlatInferred]), a new
- * field is marked as inferred. A field can't hold the struct it is in, so a type holding this one is left out.
+ * [fillData], and returns how many fields it typed. [sink] gets each one by its offset into [owner], the class
+ * struct. Where this is the class struct itself ([ghicpp.isFlatInferred]), a new field is marked as inferred. A
+ * field can't hold the struct it is in, so a type holding this one is left out.
  */
-internal fun Structure.fillRun(offset: Int, store: Stores, flat: Boolean): Int {
+internal fun Structure.fillRun(
+    offset: Int,
+    store: Stores,
+    flat: Boolean,
+    keepTyped: Boolean = false,
+    owner: String = name,
+    sink: DiagnosticSink = DummySink,
+): Int {
     val inside = store.filter { (at, dt) ->
         offset.withLength(length).includes(at.withLength(dt.length)) &&
-            (dt is Pointer || !DataTypeUtilities.isSecondPartOfFirst(dt, this))
+            (dt is Pointer || !DataTypeUtilities.isSecondPartOfFirst(dt, this)) &&
+            (!keepTyped || isOpen(at - offset, dt))
     }
     val merged = NoisyStructureBuilder().also { it.populateOriginalStructure(this) }
     for ((at, dt) in inside) merged.addDataType(at.toLong() - offset, dt)
@@ -462,6 +485,8 @@ internal fun Structure.fillRun(offset: Int, store: Stores, flat: Boolean): Int {
         val old = getComponentAt(at.toInt())
         val name = old?.fieldName ?: ClassNaming.fieldName(offset + at.toInt())
         replaceAtOffset(at.toInt(), dt, dt.length, name, old?.comment ?: mark)
+        val was = old?.dataType?.takeUnless { it == DataType.DEFAULT }?.displayName ?: "undefined"
+        sink.debug("field-typed", "$owner+0x${(offset + at.toInt()).toString(16)}: $was -> ${dt.displayName}")
     }
     return typed.size
 }
