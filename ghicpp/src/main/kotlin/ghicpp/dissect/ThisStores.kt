@@ -454,20 +454,19 @@ internal fun Structure.isOpen(at: Int, dt: DataType): Boolean {
  * Returns how many fields it typed, and logs each one to [sink] as `field-typed`.
  */
 internal fun Structure.fillData(store: Stores, keepTyped: Boolean = false, sink: DiagnosticSink = DummySink): Int =
-    ownData().sumOf { (offset, data) -> data.fillRun(offset, store, flat = data === this, keepTyped, name, sink) }
+    ownData().sumOf { (offset, data) -> data.fillRun(offset, store, keepTyped = keepTyped, owner = this, sink = sink) }
 
 /**
- * Fills this, the struct of a class's own fields at [offset] into it, with the fields of [store] it holds, as
- * [fillData], and returns how many fields it typed. [sink] gets each one by its offset into [owner], the class
- * struct. Where this is the class struct itself ([ghicpp.isFlatInferred]), a new field is marked as inferred. A
- * field can't hold the struct it is in, so a type holding this one is left out.
+ * Fills this, the struct of the own fields at [offset] into the class struct [owner], with the fields of [store] it
+ * holds, as [fillData], and returns how many fields it typed. [sink] gets each one by its offset into [owner]. Where
+ * this is [owner] itself ([ghicpp.isFlatInferred]), a new field is marked as inferred. A field can't hold the struct
+ * it is in, so a type holding this one is left out.
  */
 internal fun Structure.fillRun(
     offset: Int,
     store: Stores,
-    flat: Boolean,
     keepTyped: Boolean = false,
-    owner: String = name,
+    owner: Structure = this,
     sink: DiagnosticSink = DummySink,
 ): Int {
     val inside = store.filter { (at, dt) ->
@@ -477,7 +476,7 @@ internal fun Structure.fillRun(
     }
     val merged = NoisyStructureBuilder().also { it.populateOriginalStructure(this) }
     for ((at, dt) in inside) merged.addDataType(at.toLong() - offset, dt)
-    val mark = ClassNaming.INFERRED.takeIf { flat }
+    val mark = ClassNaming.INFERRED.takeIf { owner === this }
     val typed = merged.iterator().asSequence().filter { (at, dt) ->
         at + dt.length <= length && getComponentAt(at.toInt())?.dataType?.isEquivalent(dt) != true
     }.toList()
@@ -486,7 +485,7 @@ internal fun Structure.fillRun(
         val name = old?.fieldName ?: ClassNaming.fieldName(offset + at.toInt())
         replaceAtOffset(at.toInt(), dt, dt.length, name, old?.comment ?: mark)
         val was = old?.dataType?.takeUnless { it == DataType.DEFAULT }?.displayName ?: "undefined"
-        sink.debug("field-typed", "$owner+0x${(offset + at.toInt()).toString(16)}: $was -> ${dt.displayName}")
+        sink.debug("field-typed", "${owner.name}+0x${(offset + at.toInt()).toString(16)}: $was -> ${dt.displayName}")
     }
     return typed.size
 }
