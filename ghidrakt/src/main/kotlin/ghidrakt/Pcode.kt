@@ -20,9 +20,11 @@ import ghidrakt.compat.*
 /** Input [i], or null past the last input. */
 operator fun PcodeOp.get(i: Int): Varnode? = getInput(i)
 fun PcodeOp.asAdd(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.INT_ADD }?.inputs?.let { it[0] to it[1] }
+fun PcodeOp.asStore(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.STORE }?.inputs?.let { it[1] to it[2] }
 fun PcodeOp.asCopy() = takeIf { opcode == PcodeOp.COPY }?.get(0)
 fun PcodeOp.asCast() = takeIf { it.opcode == PcodeOp.CAST }?.get(0)
 fun PcodeOp.asCallAddr() = takeIf { opcode == PcodeOp.CALL }?.get(0)?.address
+fun PcodeOp.asCallArgs() = takeIf { opcode == PcodeOp.CALL }?.inputs?.drop(1)
 
 /** The function this calls directly, through a thunk to what it thunks, or null for no direct call. */
 fun PcodeOp.directCallee(program: Program): Function? =

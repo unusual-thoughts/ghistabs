@@ -4,12 +4,7 @@ import ghicpp.*
 import ghicpp.StructorRole.*
 import ghidra.app.decompiler.util.FillOutStructureHelper
 import ghidra.program.model.address.Address
-import ghidra.program.model.data.ArrayDataType
-import ghidra.program.model.data.Composite
-import ghidra.program.model.data.DataType
-import ghidra.program.model.data.Pointer
-import ghidra.program.model.data.Undefined
-import ghidra.program.model.data.Undefined1DataType
+import ghidra.program.model.data.*
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.pcode.*
@@ -376,22 +371,14 @@ class ThisFunctionDissector(
      * its first argument. A loop of constructor calls builds an array that way.
      */
     private fun HighFunction.fills(into: (PointerInto) -> Boolean): List<Pair<Address, Pair<Int, DataType>>> =
-        pcodeOps.asSequence().mapNotNull { op ->
-            when (op.opcode) {
-                PcodeOp.STORE -> op[2]?.size?.let { size ->
-                    op[1]?.loopArray(into) { step -> Undefined.getUndefinedDataType(size).takeIf { step == size } }
-                }
+        pcodeOps.asSequence().mapNotNull { op -> op.fill(into)?.let { op.seqnum.target to it } }.toList()
 
-                PcodeOp.CALL -> memsetFill(op, into) ?: op[1]?.let { arg ->
-                    val pointee = (arg.high?.dataType as? Pointer)?.dataType
-                    arg.loopArray(into) { step ->
-                        pointee?.takeIf { it.length == step } ?: Undefined.getUndefinedDataType(step)
-                    }
-                }
-
-                else -> null
-            }?.let { op.seqnum.target to it }
-        }.toList()
+    private fun PcodeOp.fill(into: (PointerInto) -> Boolean) = asStore()?.let { (dst, src) ->
+        dst.loopArray(into) { step -> Undefined.getUndefinedDataType(src.size).takeIf { step == src.size } }
+    } ?: memsetFill(into) ?: asCallArgs()?.get(0)?.let { arg ->
+        val pointee = (arg.high?.dataType as? Pointer)?.dataType
+        arg.loopArray(into) { step -> pointee?.takeIf { it.length == step } ?: Undefined.getUndefinedDataType(step) }
+    }
 
     /**
      * The array from `this` + k that the loop pointer [this] steps through, by offset into `this`. [elem] gives the
@@ -408,11 +395,10 @@ class ThisFunctionDissector(
     }
 
     /** `memset(this + k, c, n)`'s n bytes at k, where `memset` is named so and n is a constant. */
-    private fun memsetFill(call: PcodeOp, into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
-        if (call.directCallee(program)?.name !in MEMSET_NAMES) return null
-        val at = call[1]?.uncopied()?.offsetInto(into) ?: return null
-        val n = call[3]?.uncopied()?.asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL }
-            ?: return null
+    private fun PcodeOp.memsetFill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
+        if (directCallee(program)?.name !in MEMSET_NAMES) return null
+        val at = this[1]?.uncopied()?.offsetInto(into) ?: return null
+        val n = this[3]?.uncopied()?.asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL } ?: return null
         return at.toInt() to ArrayDataType(Undefined1DataType.dataType, n, 1, program.dataTypeManager)
     }
 
