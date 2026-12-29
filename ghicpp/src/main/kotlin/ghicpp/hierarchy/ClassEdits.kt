@@ -6,6 +6,7 @@ import ghicpp.ClassHierarchyRecords.Companion.writeClassEdit
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.dissect.updateFieldTypes
 import ghicpp.hierarchy.ClassHierarchy.*
+import ghidra.app.util.NamespaceUtils
 import ghidra.program.model.data.Category
 import ghidra.program.model.data.DataTypeComponent
 import ghidra.program.model.data.Structure
@@ -229,6 +230,23 @@ fun Program.moveMember(member: Member, target: ClassView) {
     val ns = resolve(target) ?: error("no namespace for ${target.qualifiedName}")
     val sym = member.symbolId?.let(symbolTable::getSymbol) ?: error("no symbol for ${member.name}")
     sym.setNameAndNamespace(sym.name, ns, sym.source.takeUnless { it == SourceType.DEFAULT } ?: SourceType.USER_DEFINED)
+}
+
+/**
+ * Moves [func] into the class at [path] (`ns::Cls`, from the global namespace) and makes it a method of that
+ * class ([makeMethod]). Returns the class, and throws what Ghidra throws for a bad path or a taken name.
+ *
+ * A missing class is created, and a plain namespace at [path] becomes a class. A class with no struct gets an
+ * empty one ([stubClassStruct]), so that `this` has a type.
+ */
+fun Program.moveIntoClass(func: Function, path: String): GhidraClass {
+    val ns = NamespaceUtils.createNamespaceHierarchy(path, globalNamespace, this, SourceType.USER_DEFINED)
+        ?: error("no namespace at $path")
+    val cls = ns as? GhidraClass ?: NamespaceUtils.convertNamespaceToClass(ns)
+    stubClassStruct(cls)
+    if (func.parentNamespace != cls) func.setParentNamespace(cls)
+    func.makeMethod()
+    return cls
 }
 
 fun Program.resolve(cls: ClassView) = symbolTable.getSymbol(cls.id)?.asClass()

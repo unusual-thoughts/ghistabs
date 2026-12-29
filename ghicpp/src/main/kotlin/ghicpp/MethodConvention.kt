@@ -232,6 +232,53 @@ fun Function.returnThis(): Boolean {
 }
 
 /**
+ * Makes [this], a function a user moved into a class, a method taking `this`, whatever its signature's source.
+ * Returns whether anything changed, and throws when Ghidra refuses the new signature.
+ *
+ * [fixMethodConvention] is tried first. When it gives no `this`, a program with a `__thiscall` gets that, keeping
+ * every parameter except one that already arrives where `this` does, such as a gcc x86 `__cdecl`'s first stack
+ * argument. Where no convention takes `this` (x86-64, most other targets), the first pointer-sized parameter
+ * becomes `this`, typed as a pointer to the class's struct. When there is no such parameter, a `this` is added.
+ */
+fun Function.makeMethod(): Boolean {
+    val fixed = fixMethodConvention(takesThis = true)
+    if (callingConvention?.hasThisPointer() == true && !hasCustomVariableStorage()) return fixed
+    val params = parameters.filterNot { it.isAutoParameter }
+    val first = params.firstOrNull()
+    fun update(convention: String, ret: Parameter, kept: List<Parameter>, source: SourceType) = updateFunction(
+        convention,
+        ret,
+        kept.map { ParameterImpl(it.name, it.dataType, program, it.source) },
+        Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS,
+        true,
+        source,
+    )
+    val thiscall = program.functionManager.getCallingConvention(THISCALL)
+    if (thiscall != null) {
+        val thisAt = program.storageFor(thiscall, PointerDataType(program.dataTypeManager)).args.firstOrNull()
+        update(
+            THISCALL,
+            ReturnParameterImpl(returnTypeUnder(thiscall) ?: `return`.dataType, program),
+            params.filterNot { it.name == Function.THIS_PARAM_NAME || (it === first && it.variableStorage == thisAt) },
+            signatureSource.takeUnless { it == SourceType.DEFAULT } ?: SourceType.ANALYSIS,
+        )
+        return true
+    }
+    val cls = parentNamespace as? GhidraClass ?: return fixed
+    val dtm = program.dataTypeManager
+    val thisType = PointerDataType(VariableUtilities.findOrCreateClassStruct(cls, dtm), dtm)
+    if (first == null || first.length != program.defaultPointerSize) {
+        val self = ParameterImpl(Function.THIS_PARAM_NAME, thisType, program, SourceType.USER_DEFINED)
+        update(callingConventionName, `return`, listOf(self) + params, SourceType.USER_DEFINED)
+        return true
+    }
+    if (first.name == Function.THIS_PARAM_NAME && first.dataType.isEquivalent(thisType)) return fixed
+    first.setName(Function.THIS_PARAM_NAME, SourceType.USER_DEFINED)
+    first.setDataType(thisType, SourceType.USER_DEFINED)
+    return true
+}
+
+/**
  * Gives [this], a function with no parameter, a `this`: as a method's where its convention can be made one
  * ([fixMethodConvention]), else as a first pointer parameter, where a `__cdecl` method such as gcc's takes it.
  */
