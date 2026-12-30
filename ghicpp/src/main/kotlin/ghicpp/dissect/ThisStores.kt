@@ -10,9 +10,6 @@ import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.data.Undefined
 import ghidra.program.model.listing.Function
-import ghidra.program.model.listing.GhidraClass
-import ghidra.program.model.listing.Program
-import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
@@ -488,15 +485,4 @@ internal fun Structure.fillRun(
         sink.debug("field-typed", "${owner.name}+0x${(offset + at.toInt()).toString(16)}: $was -> ${dt.displayName}")
     }
     return typed.size
-}
-
-/**
- * Retypes [ns]'s own fields off what [methods] load and store through `this`, decompiled again, as the class pass
- * fills them: the `<Class>_data` structs its struct holds take the more specific type, and keep names and comments.
- */
-fun Program.updateFieldTypes(ns: GhidraClass, methods: Collection<Function>, monitor: TaskMonitor) {
-    val struct = classStruct(ns) ?: return
-    struct.fillData(
-        ThisFunctionDissector(this, emptyList(), DummySink).thisFields(methods, monitor).values.mergedStores(),
-    )
 }
