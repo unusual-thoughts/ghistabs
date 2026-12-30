@@ -89,9 +89,9 @@ internal class VttReader(
         fun build(at: Address, isVirtual: Boolean, parent: Subobject?, delta: Long, depth: Int): Subobject? {
             val sub = Subobject(at, isVirtual, parent, delta)
             if (sub.name == null || depth > Typeinfo.MAX_BASE_DEPTH) return null
-            for ((_, typeinfo, isVirtual, _, offset) in rtti.basesOf(at) ?: return null) {
+            for ((_, typeinfo, virtual, _, offset) in rtti.basesOf(at) ?: return null) {
                 sub.bases += when {
-                    !isVirtual -> build(typeinfo, false, sub, sub.delta + offset, depth + 1)
+                    !virtual -> build(typeinfo, false, sub, sub.delta + offset, depth + 1)
                     else -> virtuals.getOrMaybePut(typeinfo) { build(typeinfo, true, sub, 0, depth + 1) }
                 } ?: return null
             }
