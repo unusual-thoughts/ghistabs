@@ -139,22 +139,33 @@ internal fun HighFunction.returnedStores(thisAt: Address?): Map<Long, List<Retur
  * counts when every input that isn't a constant comes from that one call. The check after `operator new` merges
  * its result with a null that way.
  */
-internal fun Varnode.returnedBy(depth: Int = 0): Varnode? {
+internal fun Varnode.returnedBy(): Varnode? = returnedBy(0, HashMap())
+
+/**
+ * [seen] holds each varnode already traced, with its answer, so phis that meet again are traced once rather than
+ * once per path, which grows exponentially with their number. A varnode still being traced, reached again
+ * around a loop, answers null, as it did once [MAX_TRACE_BACK] cut it off.
+ */
+private fun Varnode.returnedBy(depth: Int, seen: MutableMap<Varnode, Varnode?>): Varnode? {
+    if (this in seen) return seen[this]
+    seen[this] = null
     val op = def ?: return null
-    return when {
+    val call = when {
         op.opcode == PcodeOp.CALL -> this
 
         depth >= MAX_TRACE_BACK -> null
 
-        op.opcode in TRACED -> op[0]?.returnedBy(depth + 1)
+        op.opcode in TRACED -> op[0]?.returnedBy(depth + 1, seen)
 
         op.opcode == PcodeOp.MULTIEQUAL -> op.inputs.filter {
             // keep the phi inputs that are neither a constant nor a copy of one
             it.asConstant() == null && it.def?.asCopy()?.asConstant() == null
-        }.map { it.returnedBy(depth + 1) }.distinct().singleOrNull()
+        }.map { it.returnedBy(depth + 1, seen) }.distinct().singleOrNull()
 
         else -> null
     }
+    seen[this] = call
+    return call
 }
 
 private val TRACED = setOf(PcodeOp.CAST, PcodeOp.COPY, PcodeOp.INT_ADD, PcodeOp.PTRSUB, PcodeOp.PTRADD)
