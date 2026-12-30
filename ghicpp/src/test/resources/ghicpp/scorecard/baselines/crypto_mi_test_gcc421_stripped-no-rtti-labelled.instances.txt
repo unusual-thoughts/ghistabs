@@ -5360,7 +5360,6 @@ methods-fp 584080 of `std::ctype_byname<wchar_t>`: is `std::ctype<wchar_t>`'s
 methods-fp 5970c0 of `std::codecvt_byname<char,char,int>`: is `std::codecvt<char,char,int>`'s
 methods-fp 5975a0 of `std::codecvt_byname<wchar_t,char,int>`: is `std::codecvt<wchar_t,char,int>`'s
 methods-fp 5a69e8 of `CryptoPP::Integer`: no method
-methods-fp 5b1c40 of `std::bad_alloc`: no method
 polymorphic-classes-fn `CryptoPP::ThreadUserTimer` (stabs, vftable 005ee808)
 polymorphic-classes-fp invented `Klass_005c2c10` (inferred, vftable 005c2c10)
 polymorphic-classes-fp invented `Klass_005d74cc` (inferred, vftable 005d74cc)

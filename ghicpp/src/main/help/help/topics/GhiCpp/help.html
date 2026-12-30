@@ -431,7 +431,10 @@
           classes it goes to the one they all lead to through bases at offset 0, and nowhere if none
           does. Its <I>Type pointer fields from calls</I>, <I>Type parameters from callers</I> and
           <I>Type fields from methods</I> options, on by default, also type the fields and parameters
-          these objects reach. Runs after the class passes, <I>Vftables and classes from pointer
+          these objects reach. Its <I>Placeholder vtables for fields</I> option, off by default, types a
+          pointer field that methods make virtual calls through, where nothing tells the class it points
+          to, as a pointer to a placeholder struct holding only a vfptr to a vftable with a slot for each
+          one called. Runs after the class passes, <I>Vftables and classes from pointer
           tables</I> included, and leaves an Analysis bookmark on each method it moves. A run right
           after another, with nothing changed between, returns at once.</TD>
         </TR>
