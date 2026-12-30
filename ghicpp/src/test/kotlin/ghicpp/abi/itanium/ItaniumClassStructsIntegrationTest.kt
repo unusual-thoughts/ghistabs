@@ -19,6 +19,8 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.diagnose.CapturingSink
+import ghidrakt.diagnose.Level
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeTrue
 import org.junit.jupiter.api.Test
@@ -57,6 +59,24 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
             20 to "vfptr: Both_vftable_for_Core *",
             24 to "_vbase_Core: Core_fields_4_8",
         )
+    }
+
+    /** The constructors build `Core` where the class pass split it around the deriving class's vptr. */
+    @Test
+    fun `a base laid split or as its self-base is not laid again`() {
+        reported.lines.filter { it.tag == "member-unplaced" || it.tag == "vbase-layout-failed" }
+            .map { it.toString() } mustBe emptyList()
+    }
+
+    /**
+     * `Point` and `Base` have neither a vtable nor a constructor of their own, so only their typeinfo names them.
+     * Each takes the bytes its deriving class leaves it, and `Point` takes the fields `Secret`'s constructor stores.
+     */
+    @Test
+    fun `a base with no vtable or constructor takes the room its deriving class leaves`() {
+        program.layout("Secret").drop(2) mustBe listOf(4 to "_base_Point: Point")
+        program.layout("Point") mustBe listOf(0 to "field_0x0: undefined2", 2 to "field_0x2: undefined2")
+        program.layout("Diamond").last() mustBe (32 to "_vbase_Base: Base")
     }
 
     /**
@@ -134,11 +154,13 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
         val tx = program.startTransaction("rolled back")
         try {
             val h = ClassHierarchy.of(program)
-            VirtualSlots(program, h).apply {
+            val sink = CapturingSink()
+            VirtualSlots(program, h, sink).apply {
                 // `Rect::area`, after the two destructor slots: `Shape`'s pure one, `Circle`'s, and `Label`'s,
                 // in its table for `Rect`.
                 val area = h.classes.single { it.qualifiedName == "Rect" }.slots[2].target()!!
-                area.rename("area").functions mustBe 3
+                area.rename("area")
+                sink.lines.count { it.tag == "function-renamed" } mustBe 3
                 for (cls in listOf("Circle", "Rect", "Label")) {
                     h.classes.single { it.qualifiedName == cls }.slots[2].target()!!.name mustBe "area"
                 }
@@ -182,11 +204,13 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
         try {
             val h = ClassHierarchy.of(program)
             fun cls(name: String) = h.classes.single { it.qualifiedName == name }
-            VirtualSlots(program, h).apply {
+            val sink = CapturingSink()
+            VirtualSlots(program, h, sink).apply {
                 // `Rect`'s complete destructor, slot 0: the deleting one, slot 1, goes with it, and `Circle`'s and
                 // `Label`'s; `Shape`'s two are 0, so only their fields are named.
                 val dtor = cls("Rect").slots[0].target()!!
-                dtor.rename("~").skipped mustBe emptyList()
+                dtor.rename("~")
+                sink.lines.filter { it.level >= Level.WARN } mustBe emptyList()
                 for (name in listOf("Rect", "Circle", "Label")) {
                     cls(name).slots.take(2).map { it.target()!!.name } mustBe listOf("~$name", "~$name")
                 }

@@ -1,4 +1,5 @@
 package ghidrakt
+import kotlin.experimental.ExperimentalTypeInference
 import kotlin.math.abs
 
 fun String.nullIfEmpty() = ifEmpty { null }
@@ -21,6 +22,17 @@ inline fun <K, V> MutableMap<K, V>.getOrMaybePut(k: K, build: () -> V?): V? = ge
 inline fun <K, V, T> Map<K, V>.mapValuesNotNull(f: (V) -> T?): Map<K, T> = mapNotNull { (k, v) ->
     f(v)?.let { k to it }
 }.toMap()
+
+/** Adds [value] to the list kept under [key], and starts that list when the key has none. */
+fun <K, V> MutableMap<K, MutableList<V>>.push(key: K, value: V) = getOrPut(key) { mutableListOf() }.add(value)
+
+/**
+ * A map from each key to a list of values, built the way [buildMap] builds a map. The [action] adds each value with
+ * [push], and the key and value types are inferred from those calls.
+ */
+@OptIn(ExperimentalTypeInference::class)
+fun <K, V> buildGroup(@BuilderInference action: MutableMap<K, MutableList<V>>.() -> Unit): Map<K, List<V>> =
+    buildMap<K, MutableList<V>>(action)
 
 /** Each key of these maps, with its values in map order. */
 fun <K, V> Iterable<Map<K, V>>.collate(): Map<K, List<V>> = flatMap { it.entries }.groupBy({ it.key }, { it.value })

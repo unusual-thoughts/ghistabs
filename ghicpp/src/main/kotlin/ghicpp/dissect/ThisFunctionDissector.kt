@@ -4,10 +4,7 @@ import ghicpp.*
 import ghicpp.StructorRole.*
 import ghidra.app.decompiler.util.FillOutStructureHelper
 import ghidra.program.model.address.Address
-import ghidra.program.model.data.ArrayDataType
-import ghidra.program.model.data.DataType
-import ghidra.program.model.data.Undefined
-import ghidra.program.model.data.Undefined1DataType
+import ghidra.program.model.data.*
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.pcode.*
@@ -246,6 +243,7 @@ class ThisFunctionDissector(
                 writes[func]?.let { high.objectsBuilt(tables) }.orEmpty(),
                 self?.let { high.constantStores(castless = true)[it] }.orEmpty().filterValues(program::mayBeVbtable),
                 version,
+                high.returnedStores(thisAt),
             )
         }
         return Dissections(funcs.mapNotNull { f -> cache.reads[key(f)]?.let { f to it } }.toMap())
@@ -352,74 +350,96 @@ class ThisFunctionDissector(
     }
 
     /**
-     * The fields the function filled stores through `this`, or [storedOnly] false loads too, by offset into it,
-     * typed off what it stores or loads.
+     * The fields the function filled stores through `this`, by offset into it, typed off what it stores. With
+     * [storedOnly] false, what it loads counts too, and so does a pointer into `this` that it passes to a call,
+     * typed by what that pointer points to. A pointer to characters or to bytes of no type is how C passes a buffer
+     * of any length, so such a pointer types no field ([isBufferElement]).
      */
     private fun FillOutStructureHelper?.thisStores(storedOnly: Boolean): Stores {
         if (this == null) return emptyMap()
         val stored = storePcodeOps.mapTo(mutableSetOf()) { it.offset }
+        val loaded = loadPcodeOps.mapTo(mutableSetOf()) { it.offset }
+        fun counts(at: Long, dt: DataType) = at in stored || (!storedOnly && (at in loaded || !dt.isBufferElement))
         return componentMap.iterator().asSequence()
-            .filter { (at, dt) -> (!storedOnly || at in stored) && dt.length > 0 }
+            .filter { (at, dt) -> dt.length > 0 && counts(at, dt) }
             .associate { (at, dt) -> at.toInt() to dt }
     }
 
+    /** Whether a pointer to this is a buffer's: a pointer to characters, or to bytes of no type. */
+    private val DataType.isBufferElement
+        get() = this is DataTypeWithCharset || (length == 1 && (Undefined.isUndefined(this) || this is ByteDataType))
+
     /**
-     * The arrays [this] fills through `this`, by offset into it: a pointer from `this` + k stepping by what it
-     * stores each turn of a loop that a counter counts down from a constant, as x86's `rep stos` does, or a
-     * call of `memset` with a constant size.
+     * The arrays [this] fills through `this`, by offset into it: a pointer from `this` + k stepping by one element
+     * each turn of a loop that a counter counts down from a constant, as x86's `rep stos` does, or a call of
+     * `memset` with a constant size. Each turn of the loop stores an element, or passes the element to a call as
+     * its first argument. A loop of constructor calls builds an array that way.
      */
     private fun HighFunction.fills(into: (PointerInto) -> Boolean): List<Pair<Address, Pair<Int, DataType>>> =
-        pcodeOps.asSequence().mapNotNull { op ->
-            when (op.opcode) {
-                PcodeOp.STORE -> loopFill(op, into)
-                PcodeOp.CALL -> memsetFill(op, into)
-                else -> null
-            }?.let { op.seqnum.target to it }
-        }.toList()
+        pcodeOps.asSequence().mapNotNull { op -> op.fill(into)?.let { op.seqnum.target to it } }.toList()
 
-    /** The array the loop [store] stores in fills, where its pointer steps from `this` + k by what it stores. */
-    private fun loopFill(store: PcodeOp, into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
-        val size = store[2]?.size ?: return null
-        val phi = store[1]?.uncopied()?.def?.takeIf { it.opcode == PcodeOp.MULTIEQUAL } ?: return null
-        val inputs = phi.inputs.map { it.uncopied() }
-        val start = inputs.firstNotNullOfOrNull { it.offsetInto(into) } ?: return null
-        if (inputs.none { it.steps(phi.output, size.toLong()) }) return null
-        val count = phi.parent.countdown() ?: return null
-        val elem = Undefined.getUndefinedDataType(size)
-        return start.toInt() to ArrayDataType(elem, count, size, program.dataTypeManager)
-    }
-
-    /** `memset(this + k, c, n)`'s n bytes at k, where `memset` is named so and n is a constant. */
-    private fun memsetFill(call: PcodeOp, into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
-        if (call.directCallee(program)?.name !in MEMSET_NAMES) return null
-        val at = call[1]?.uncopied()?.offsetInto(into) ?: return null
-        val n = call[3]?.uncopied()?.asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL }
-            ?: return null
-        return at.toInt() to ArrayDataType(Undefined1DataType.dataType, n, 1, program.dataTypeManager)
-    }
-
-    /** Whether [this] is [from] stepped by [by] bytes, `from + by` or `from[1]` of [by]-byte elements. */
-    private fun Varnode.steps(from: Varnode, by: Long): Boolean {
-        val op = def ?: return false
-        fun const(i: Int, value: Long) = op[i]?.asConstant() == value
-        return op[0] == from && when (op.opcode) {
-            PcodeOp.PTRADD -> const(1, 1L) && const(2, by)
-            PcodeOp.INT_ADD -> const(1, by)
-            else -> false
+    private fun PcodeOp.fill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? = asStore()?.let { (dst, src) ->
+        dst.loopArray(into) { step -> Undefined.getUndefinedDataType(src.size).takeIf { step == src.size } }
+    } ?: memsetFill(into) ?: asCallArgs()?.firstOrNull()?.let { arg ->
+        val pointee = (arg.high?.dataType as? Pointer)?.dataType
+        arg.loopArray(into) { step ->
+            pointee?.takeIf { it.length == step } ?: Undefined.getUndefinedDataType(step)
         }
     }
 
-    /** How many turns the loop heading at [this] takes: the constant one counter there counts down from by 1. */
+    /**
+     * The array from `this` + k that the loop pointer [this] steps through, by offset into `this`. [elem] gives the
+     * element for the step, or null where the step doesn't fit.
+     */
+    private fun Varnode.loopArray(into: (PointerInto) -> Boolean, elem: (Int) -> DataType?): Pair<Int, DataType>? {
+        val phi = uncopied().def?.takeIf { it.opcode == PcodeOp.MULTIEQUAL } ?: return null
+        val inputs = phi.inputs.map { it.uncopied() }
+        val start = inputs.firstNotNullOfOrNull { it.offsetInto(into) } ?: return null
+        val step = inputs.firstNotNullOfOrNull { it.stepFrom(phi.output) }?.takeIf { it in 1..MAX_FILL } ?: return null
+        val type = elem(step.toInt()) ?: return null
+        val count = phi.parent.countdown() ?: return null
+        return start.toInt() to ArrayDataType(type, count, type.length, program.dataTypeManager)
+    }
+
+    /** `memset(this + k, c, n)`'s n bytes at k, where `memset` is named so and n is a constant. */
+    private fun PcodeOp.memsetFill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
+        if (directCallee(program)?.name !in MEMSET_NAMES) return null
+        val (dest, _, size) = asCallArgs()?.takeIf { it.size >= 3 } ?: return null
+        val at = dest.uncopied().offsetInto(into) ?: return null
+        val n = size.uncopied().asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL } ?: return null
+        return at.toInt() to ArrayDataType(Undefined1DataType.dataType, n, 1, program.dataTypeManager)
+    }
+
+    /** How many bytes [this] steps [from] by, as `from + n` or as `from[1]` of n-byte elements. */
+    private fun Varnode.stepFrom(from: Varnode): Long? = def?.let { op ->
+        op.asAdd()?.let { (base, n) -> n.signedConstant.takeIf { base == from } }
+            ?: op.asPtrAdd()?.let { (base, index, size) ->
+                size.asConstant().takeIf { base == from && index.asConstant() == 1L }
+            }
+    }
+
+    /**
+     * How many turns the loop heading at [this] takes. One counter there counts down by 1 from a constant. The loop
+     * ends when the counter equals the constant of its exit test, or 0 when the test holds no constant. The test
+     * may read the counter before or after the step.
+     */
     private fun PcodeBlockBasic.countdown(): Int? = iterator.asSequence()
         .filter { it.opcode == PcodeOp.MULTIEQUAL }
         .mapNotNull { phi ->
             val inputs = phi.inputs.map { it.uncopied() }
-            val decrements = inputs.mapNotNull { it.def?.asAdd() }.any { (left, right) ->
-                left == phi.output && right.signedConstant == -1L
-            }
-            inputs.mapNotNull { it.asConstant()?.toInt() }.singleOrNull()?.takeIf { decrements && it in 1..MAX_FILL }
+            val next = inputs.firstOrNull { input ->
+                input.def?.asAdd()?.let { (left, right) -> left == phi.output && right.signedConstant == -1L } == true
+            } ?: return@mapNotNull null
+            val start = inputs.mapNotNull { it.signedConstant }.singleOrNull() ?: return@mapNotNull null
+            (start - (phi.output.exitValue ?: next.exitValue ?: 0L)).takeIf { it in 1..MAX_FILL }?.toInt()
         }
         .singleOrNull()
+
+    /** The constant that a loop's exit test compares [this] with for equality. */
+    private val Varnode.exitValue: Long? get() = descendants.asSequence()
+        .filter { it.opcode == PcodeOp.INT_NOTEQUAL || it.opcode == PcodeOp.INT_EQUAL }
+        .filter { cmp -> cmp.output?.descendants?.asSequence()?.any { it.opcode == PcodeOp.CBRANCH } == true }
+        .firstNotNullOfOrNull { cmp -> cmp.inputs.firstNotNullOfOrNull { it.signedConstant } }
 
     /** [this] through the copies the decompiler leaves where it merges a loop's variables. */
     private fun Varnode.uncopied(): Varnode {
@@ -499,6 +519,8 @@ class DissectionCache(
         val vbtables: Map<Long, Address> = emptyMap(),
         /** The program's [Program.getModificationNumber] when the function was read. */
         val version: Long = 0,
+        /** The objects that calls returned and it stores a pointer to into `this`, by field offset. */
+        val returnedStores: Map<Long, List<CalledObject.Returned>> = emptyMap(),
     )
 
     internal val reads = mutableMapOf<Key, Dissection>()

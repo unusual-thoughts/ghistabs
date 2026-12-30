@@ -268,6 +268,9 @@ enum class ItaniumStructor(val code: String, val label: String, override val isD
 
     override val isDeleting get() = this == DELETING_DTOR
 
+    /** Builds or destroys a base-class subobject, which is passed the VTT when the class has virtual bases. */
+    val isBaseObject get() = this == BASE_CTOR || this == BASE_INHERITING_CTOR || this == BASE_DTOR
+
     /** The source's name, which every variant shares. */
     override fun displayName(className: String) = if (isDestructor) "~$className" else className
 

@@ -65,7 +65,7 @@ class ClassStructFiller(
         // Any struct with fields is another's, the debug-info import's, the script's, a PDB's, or an earlier pass's.
         if (struct.numDefinedComponents > 0 || struct.isZeroLength) return false.also { struct.fillData(store) }
         val bases = bases.filterNot { it.isVirtual }
-        for (base in bases) struct.placeBase(base, bases, ns)
+        for (base in bases) struct.placeBase(base, bases, ns, store)
         for (at in vbptrs) struct.placeVbptr(at.toInt(), ns)
         vbases.placeAll(listOf(this))
         val records = vftables.mapNotNull { r ->
@@ -117,12 +117,13 @@ class ClassStructFiller(
         }
     }
 
-    private fun Structure.placeBase(base: ClassBase, all: List<ClassBase>, ns: GhidraClass) {
+    private fun Structure.placeBase(base: ClassBase, all: List<ClassBase>, ns: GhidraClass, store: Stores) {
         val count = all.size
         val at = base.offset?.toInt() ?: return
         val qualified = ns.qualifiedName
         val whole = base.cls.ns?.toClass()?.let(program::classStruct)?.takeUnless { it.isZeroLength }
-        if (whole == null) return degradation("base-undefined", qualified.member(base.cls.name), "no struct for it")
+            ?: guessed(base.cls, at, all, store, qualified.member(base.cls.name))
+            ?: return degradation("base-undefined", qualified.member(base.cls.name), "no struct for it")
         val dt = (base.cls.nonVirtualSize?.toInt() ?: roomForNonVirtualPart(base.cls, at, whole, all))
             ?.takeIf { it < whole.length }?.let { selfBaseOf(whole, it) } ?: whole
         layoutProblem(at, dt)?.let { return degradation("base-layout-failed", qualified.member(dt.name), it) }
@@ -138,6 +139,20 @@ class ClassStructFiller(
     }
 
     /**
+     * A struct for [cls], a base at [at] that nothing defines, sized to the room this struct leaves it. It holds
+     * the fields the deriving class's constructors [store] there.
+     */
+    private fun Structure.guessed(cls: ClassDecl, at: Int, all: List<ClassBase>, store: Stores, name: String) =
+        program.guessBaseStruct(cls, roomFor(at, all))?.also {
+            it.fillRun(0, store.mapKeys { (offset, _) -> offset - at }, flat = true)
+            degradation("base-size-guessed", name, "${it.length} bytes from the deriving class")
+        }
+
+    /** The bytes this struct has at [at] up to the next of the class's bases ([all]), field laid already, or end. */
+    private fun Structure.roomFor(at: Int, all: List<ClassBase>) =
+        (all.mapNotNull { it.offset?.toInt()?.minus(at) }.filter { it > 0 } + roomAt(at)).min()
+
+    /**
      * The room this struct has at [at] for [cls], a base whose virtual bases sit where nothing says: up to the next
      * of the class's bases ([all]), or field laid already, or the end. The non-virtual part fits there, where the
      * whole class, its virtual bases counted in its size, may run on over the fields after it. Null for a class
@@ -150,7 +165,7 @@ class ClassStructFiller(
         all: List<ClassBase>,
     ): Int? {
         if (cls.allVirtualBases.isEmpty()) return null
-        val room = (all.mapNotNull { it.offset?.toInt()?.minus(at) }.filter { it > 0 } + roomAt(at)).min()
+        val room = roomFor(at, all)
         if (whole.length <= room && layoutProblem(at, whole) == null) return null
         return room.takeIf { it > 0 }
     }
@@ -176,7 +191,10 @@ class ClassStructFiller(
      * nothing else is laid, they go in the class struct itself, each marked as inferred ([isFlatInferred]).
      */
     private fun Structure.placeData(store: Stores, ns: GhidraClass) {
-        if (numDefinedComponents == 0) return fillRun(0, store.filterKeys { it >= 0 }, flat = true)
+        if (numDefinedComponents == 0) {
+            fillRun(0, store.filterKeys { it >= 0 }, flat = true)
+            return
+        }
         val own = store.filter { (at, dt) -> at >= 0 && componentsOverlapping(at, dt.length).isEmpty() }
         // A zero-length field, an empty base's, divides nothing.
         val runs = own.toSortedMap().entries
