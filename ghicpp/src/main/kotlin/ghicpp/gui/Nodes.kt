@@ -3,32 +3,20 @@ package ghicpp.gui
 import docking.widgets.tree.GTreeLazyNode
 import docking.widgets.tree.GTreeNode
 import docking.widgets.tree.support.GTreeRenderer
-import generic.theme.GColor
-import generic.theme.GIcon
 import ghicpp.Access
 import ghicpp.ClassNaming
 import ghicpp.MemberAttrs
 import ghicpp.VirtKind
 import ghicpp.abi.itanium.VttWord
-import ghicpp.gui.Hues.*
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghicpp.hierarchy.VirtualSlot
 import ghicpp.hierarchy.basesStated
 import ghidra.program.model.address.Address
 import ghidra.program.model.symbol.SourceType
-import resources.MultiIconBuilder
-import java.awt.*
-import java.awt.image.BufferedImage
-import java.util.concurrent.ConcurrentHashMap
+import java.awt.Component
 import javax.swing.Icon
-import javax.swing.ImageIcon
 import javax.swing.JTree
-
-internal val CLASS_ICON: Icon = GIcon("icon.plugin.symboltree.node.class")
-
-private val NAMESPACE_ICON: Icon = GIcon("icon.plugin.symboltree.node.namespace")
-private val ROOT_ICON: Icon = GIcon("icon.plugin.symboltree.node.category.classes.closed")
 
 /**
  * The program's classes, filed by namespace, with their members of the [memberKinds] shown, and with
@@ -187,8 +175,7 @@ class ClassNode private constructor(
     // Normally only the class filed under its namespace lists its members: under a base, they'd repeat.
     // Inverted, only the basal classes are filed, so every class lists them.
     private fun membersOf() = info?.members?.takeIf { edge == null || inverted }.orEmpty().filter {
-        it.kind in
-            memberKinds
+        it.kind in memberKinds
     }
 
     private fun inheritedOf() = info?.inherited?.takeIf { showInherited && (edge == null || inverted) }.orEmpty()
@@ -214,16 +201,16 @@ class ClassNode private constructor(
     internal var isNested = false
 
     private val kind get() = when {
-        isNested -> Kind.NESTED
-        edge?.isVirtual == true -> if (info?.isAbstract == true) Kind.VIRTUAL_ABSTRACT else Kind.VIRTUAL
-        info?.isAbstract == true -> Kind.ABSTRACT
-        else -> Kind.NORMAL
+        isNested -> ClassKind.NESTED
+        edge?.isVirtual == true -> if (info?.isAbstract == true) ClassKind.VIRTUAL_ABSTRACT else ClassKind.VIRTUAL
+        info?.isAbstract == true -> ClassKind.ABSTRACT
+        else -> ClassKind.NORMAL
     }
 
     // A plain class shows where it comes from instead: orange for a library's, grey when its bases are guessed or
     // unknown. A base with no class in the program stays a plain class.
     override fun getIcon(expanded: Boolean): Icon = when {
-        kind != Kind.NORMAL -> kind.icon
+        kind != ClassKind.NORMAL -> kind.icon
         info?.origin == Origin.LIBRARY -> LIBRARY_ICON
         info != null && !info.basesStated -> UNSOURCED_ICON
         else -> kind.icon
@@ -243,7 +230,7 @@ class ClassNode private constructor(
         val origin =
             info?.origin?.let { "from ${it.source}" } ?: "no class built for it: a plain struct, or only declared"
         append("<br>").append(listOfNotNull(origin, bases).joinToString(": "))
-        if (kind != Kind.NORMAL) append("<br>").append(if (inverted) kind.derivedLabel else kind.label)
+        if (kind != ClassKind.NORMAL) append("<br>").append(if (inverted) kind.derivedLabel else kind.label)
         // Inverted, the clause is the derived class's: where that one holds the class above.
         edge?.offset?.let {
             append(if (inverted) "<br>holds it at 0x" else "<br>at offset 0x").append(it.toString(HEX))
@@ -272,7 +259,7 @@ class ClassNode private constructor(
 
 /**
  * A function or label of the class above it. Its icon's colour, and its text's ([color]), say its access
- * and virtuality, or that it is imported, and a `c`/`v` badge on the icon its cv-qualifiers ([memberIcon]).
+ * and virtuality, or that it is imported, and a `c`/`v` badge on the icon its cv-qualifiers ([icon]).
  */
 open class MemberNode(val member: Member, private val shown: String = member.label) : GTreeNode() {
     init {
@@ -280,7 +267,7 @@ open class MemberNode(val member: Member, private val shown: String = member.lab
     }
 
     override fun getName() = shown
-    override fun getIcon(expanded: Boolean): Icon = memberIcon(member.kind, member.attrs, member.library != null)
+    override fun getIcon(expanded: Boolean): Icon = member.kind.icon(member.attrs, member.library != null)
     override fun getToolTip(): String = buildString {
         append("<html>").append(escape(member.signature ?: member.name))
         member.attrs?.describe()?.takeIf { it.isNotEmpty() }?.let { append("<br>").append(it) }
@@ -288,21 +275,6 @@ open class MemberNode(val member: Member, private val shown: String = member.lab
         member.library?.let { append("<br>imported from ").append(escape(it)) }
         member.aliases.forEach { append("<br>also ").append(escape(it)) }
         append("<br>at ").append(member.address)
-    }
-
-    /** Its icon's colours ([memberIcon]) for its text: none for the program's own vtable or other ABI object. */
-    val color: Color? get() {
-        val attrs = member.attrs
-        val hue = when {
-            member.library != null -> IMPORTED_COLOR
-            attrs == null -> return null
-            else -> attrs.virt?.let(VIRT_COLORS::get) ?: UNKNOWN_COLOR
-        }
-        return when (attrs?.access) {
-            Access.PRIVATE -> hue.mix(Color.BLACK, PRIVATE_SHADE)
-            Access.PROTECTED -> hue.mix(Color.WHITE, PROTECTED_TINT)
-            else -> hue
-        }
     }
 
     override fun isLeaf() = member.vtt.isEmpty()
@@ -343,7 +315,7 @@ class VttNode(
     }
 
     override fun getName() = shown
-    override fun getIcon(expanded: Boolean): Icon = memberKindIcon(if (isLeaf) MemberKind.VFTABLE else MemberKind.VTT)
+    override fun getIcon(expanded: Boolean): Icon = (if (isLeaf) MemberKind.VFTABLE else MemberKind.VTT).icon
     override fun getToolTip() = "<html>at $at" + target?.let { "<br>holds $it" }.orEmpty()
     override fun isLeaf() = childCount == 0
 
@@ -359,7 +331,7 @@ class VttNode(
  */
 class InheritedSlotNode(val inherited: InheritedSlot) : GTreeNode() {
     override fun getName() = inherited.label
-    override fun getIcon(expanded: Boolean): Icon = if (inherited.folded) FOLDED_ICON else INHERITED_ICON
+    override fun getIcon(expanded: Boolean): Icon = inherited.icon
     override fun getToolTip(): String = buildString {
         append("<html>").append(escape(inherited.signature ?: inherited.label))
         if (inherited.folded) {
@@ -423,7 +395,7 @@ class RttiNode(objects: List<GTreeNode>) : GTreeNode() {
     }
 
     override fun getName() = "RTTI"
-    override fun getIcon(expanded: Boolean): Icon = memberKindIcon(MemberKind.RTTI)
+    override fun getIcon(expanded: Boolean): Icon = MemberKind.RTTI.icon
     override fun getToolTip() = "<html>the class's RTTI, and its tables that are not vftables"
     override fun isLeaf() = false
 
@@ -545,7 +517,7 @@ private val MemberKind.isConstruction
 val GTreeNode.listingClass: ClassNode? get() =
     generateSequence(parent) { it.parent }.firstNotNullOfOrNull { it as? ClassNode }
 
-/** Where going to [node] goes. */
+/** Where going to [this] goes. */
 internal val GTreeNode.address: Address? get() = when (this) {
     is InheritedSlotNode -> inherited.address
     is UnfilledSlotNode -> unfilled.entry
@@ -563,219 +535,6 @@ internal val GTreeNode.namespacePath: List<String>? get() = when (this) {
     else -> null
 }
 
-enum class Hues(val hue: Float) {
-    RED(0f),
-    ORANGE(1f / 12),
-    YELLOW(1f / 6),
-    GREEN(1f / 3),
-    CYAN(1f / 2),
-    TEAL(7f / 12),
-    BLUE(2f / 3),
-    MAGENTA(5f / 6),
-}
-
-/** The icon a [kind] of member is drawn with, untinted. */
-internal fun memberKindIcon(kind: MemberKind): Icon = MEMBER_ICONS.getValue(kind).first
-
-// One icon per kind: the Symbol Tree's own, but for the ABI's objects: a table for a vftable, a struct for a
-// whole vtable, which is its header and its vftables, both for a construction vtable's too, an array for a VTT,
-// an info sign for RTTI. Each with the hue, in degrees, it is drawn in, which a tint turns from.
-private val MEMBER_ICONS: Map<MemberKind, Pair<Icon, Float>> = mapOf(
-    MemberKind.VFTABLE to (GIcon("icon.table") to TEAL.hue),
-    MemberKind.VTABLE to (GIcon("icon.plugin.composite.editor.provider.structure") to TEAL.hue),
-    MemberKind.VTT to (GIcon("icon.ghicpp.classtree.vtt") to TEAL.hue),
-    MemberKind.CONSTRUCTION_VTABLE to (GIcon("icon.plugin.composite.editor.provider.structure") to TEAL.hue),
-    MemberKind.CONSTRUCTION_VFTABLE to (GIcon("icon.table") to TEAL.hue),
-    MemberKind.RTTI to (GIcon("icon.information") to TEAL.hue),
-    MemberKind.FUNCTION to (GIcon("icon.plugin.symboltree.node.function") to MAGENTA.hue),
-    MemberKind.THUNK to (GIcon("icon.plugin.symboltree.node.function.thunk") to MAGENTA.hue),
-    MemberKind.LABEL to (GIcon("icon.plugin.symboltree.node.code") to GREEN.hue),
-)
-
-/**
- * Upstream's icon per kind of class: its green class icon turned to the kind's hue, so the shape and
- * shading stay and the hue says the kind. A class whose bases nothing records, with nothing more to
- * say, is the same in grey.
- */
-private enum class Kind(
-    val label: String,
-    /** The same, said of a class derived from the one above it in the inverted tree. */
-    val derivedLabel: String,
-    /** The hue, in degrees, the class icon's green turns to. */
-    private val hue: Float,
-) {
-    NORMAL("class", "class", GREEN.hue),
-    ABSTRACT("abstract class", "abstract class", RED.hue),
-    VIRTUAL("virtual base class", "derives virtually", BLUE.hue),
-    VIRTUAL_ABSTRACT("virtual abstract base class", "abstract, derives virtually", MAGENTA.hue),
-    NESTED("nested class", "nested class", YELLOW.hue),
-    ;
-
-    // Lazy: painting a themed icon needs the theme up, which a headless test that never draws skips.
-    val icon: Icon by lazy { if (this == NORMAL) CLASS_ICON else CLASS_ICON.hueShifted(GREEN.hue, hue) }
-}
-
-// Orange as a library's imported members are.
-private val LIBRARY_ICON: Icon by lazy { CLASS_ICON.hueShifted(GREEN.hue, ORANGE.hue) }
-private val UNSOURCED_ICON: Icon by lazy { CLASS_ICON.hueShifted(GREEN.hue, null) }
-
-/** [this] icon with [recolor] applied to every pixel's colour channels, alpha kept. */
-private fun Icon.recolored(recolor: (Int, Int, Int) -> Triple<Int, Int, Int>): Icon {
-    val w = iconWidth.coerceAtLeast(1)
-    val h = iconHeight.coerceAtLeast(1)
-    val image = BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB)
-    image.createGraphics().also { paintIcon(null, it, 0, 0) }.dispose()
-    for (y in 0 until h) {
-        for (x in 0 until w) {
-            val argb = image.getRGB(x, y)
-            val (r, g, b) = recolor(argb shr 16 and 0xff, argb shr 8 and 0xff, argb and 0xff)
-            image.setRGB(x, y, (argb and 0xff000000.toInt()) or (r shl 16) or (g shl 8) or b)
-        }
-    }
-    return ImageIcon(image)
-}
-
-// Each [MemberKind]'s icon per set of attributes, made once when first drawn.
-private val memberIcons = ConcurrentHashMap<Triple<MemberKind, MemberAttrs?, Boolean>, Icon>()
-
-/**
- * [kind]'s icon in its [attrs]' colours, as the class icons say their kind: the hue of its virtuality
- * ([VIRT_COLORS]; the function icon's own magenta for a plain member, grey when unknown), darker when
- * private and paler when protected, with a `c`/`v` badge for its cv-qualifiers. An [imported] member is
- * [IMPORTED_COLOR] whatever its virtuality. The program's own vtable or other ABI object, with no
- * attributes, keeps its icon.
- */
-private fun memberIcon(kind: MemberKind, attrs: MemberAttrs?, imported: Boolean): Icon =
-    memberIcons.getOrPut(Triple(kind, attrs?.copy(), imported)) {
-        val (base, from) = MEMBER_ICONS.getValue(kind)
-        val icon = base.centered()
-        if (attrs == null && !imported) return@getOrPut icon
-        val hue = if (imported) IMPORTED_COLOR else attrs?.virt?.let(VIRT_COLORS::get)
-        val to = hue?.let { Color.RGBtoHSB(it.red, it.green, it.blue, null)[0] }
-        val tinted = icon.hueShifted(from, to, attrs?.access)
-        val badge = "c".takeIf { attrs?.isConst == true }.orEmpty() + "v".takeIf { attrs?.isVolatile == true }.orEmpty()
-        if (badge.isEmpty()) tinted else tinted.badged(badge)
-    }
-
-/**
- * [this] icon, drawn in hue [from], turned to hue [to] (degrees), greyed when [to] is null: every pixel's
- * hue rotates by the same angle, so shading in other hues rotates with it, and its saturation and
- * brightness stay. Then darkened for [Access.PRIVATE] or paled for [Access.PROTECTED]. Grey pixels stay grey.
- */
-private fun Icon.hueShifted(from: Float, to: Float?, access: Access? = null): Icon {
-    val shift = ((to ?: from) - from)
-    return recolored { r, g, b ->
-        val (hue, sat, bright) = Color.RGBtoHSB(r, g, b, null)
-        var s = if (to == null) 0f else sat
-        var v = bright
-        when (access) {
-            Access.PRIVATE -> v *= (1 - PRIVATE_SHADE).toFloat()
-
-            Access.PROTECTED -> {
-                s *= (1 - PROTECTED_TINT).toFloat()
-                v += (1 - v) * PROTECTED_TINT.toFloat()
-            }
-
-            else -> {}
-        }
-        // HSBtoRGB takes the hue's fractional part: a turn past red wraps.
-        val rgb = Color.HSBtoRGB(hue + shift, s, v)
-        Triple(rgb shr 16 and 0xff, rgb shr 8 and 0xff, rgb and 0xff)
-    }
-}
-
-/**
- * [this] icon in the middle of a [size]-pixel square: the label icon is 8x8, and the renderer leaves a
- * small icon flush left in the column the others fill, so its dot sat off their centre line.
- */
-private fun Icon.centered(size: Int = MEMBER_ICON_SIZE): Icon {
-    if (iconWidth >= size && iconHeight >= size) return this
-    val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
-    val g = image.createGraphics()
-    try {
-        paintIcon(null, g, (size - iconWidth) / 2, (size - iconHeight) / 2)
-    } finally {
-        g.dispose()
-    }
-    return ImageIcon(image)
-}
-
-private const val MEMBER_ICON_SIZE = 16
-
-/** [this] icon with [text] in small bold type over its bottom-right corner, haloed to read on any icon. */
-private fun Icon.badged(text: String): Icon {
-    val w = iconWidth.coerceAtLeast(1)
-    val h = iconHeight.coerceAtLeast(1)
-    val image = BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB)
-    val g = image.createGraphics()
-    try {
-        paintIcon(null, g, 0, 0)
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
-        g.font = Font(Font.SANS_SERIF, Font.BOLD, BADGE_POINTS)
-        val metrics = g.fontMetrics
-        val x = w - metrics.stringWidth(text)
-        val y = h - metrics.descent + 1
-        val outline = g.font.createGlyphVector(g.fontRenderContext, text).getOutline(x.toFloat(), y.toFloat())
-        g.color = Color.WHITE
-        g.stroke = BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
-        g.draw(outline)
-        g.color = Color.BLACK
-        g.fill(outline)
-    } finally {
-        g.dispose()
-    }
-    return ImageIcon(image)
-}
-
-private const val BADGE_POINTS = 9
-
-// A plain member is the function icon's own magenta; one whose virtuality no source records is grey.
-private val VIRT_COLORS: Map<VirtKind, Color> = mapOf(
-    VirtKind.NORMAL to GColor("color.palette.magenta"),
-    VirtKind.STATIC to GColor("color.palette.green"),
-    VirtKind.VIRTUAL to GColor("color.palette.blue"),
-)
-private val UNKNOWN_COLOR: Color = GColor("color.palette.gray")
-
-// What the program imports from a library, as the Symbol Tree's own external functions are drawn apart.
-private val IMPORTED_COLOR: Color = GColor("color.palette.orange")
-private const val PRIVATE_SHADE = 0.4
-private const val PROTECTED_TINT = 0.45
-
-// An inherited slot: a virtual function's blue, most of the way to grey, its icon paled the same.
-private const val INHERITED_MUTE = 0.6
-private val inheritedColor: Color get() = VIRT_COLORS.getValue(VirtKind.VIRTUAL).mix(UNKNOWN_COLOR, INHERITED_MUTE)
-
-/** The function icon in a virtual function's hue, muted toward grey and paled, as [inheritedColor]. */
-internal val INHERITED_ICON: Icon by lazy {
-    val (base, from) = MEMBER_ICONS.getValue(MemberKind.FUNCTION)
-    val blue = VIRT_COLORS.getValue(VirtKind.VIRTUAL).let { Color.RGBtoHSB(it.red, it.green, it.blue, null)[0] }
-    base.centered().hueShifted(from, blue).recolored { r, g, b ->
-        val (hue, sat, bright) = Color.RGBtoHSB(r, g, b, null)
-        val v = bright + (1 - bright) * INHERITED_MUTE.toFloat() / 2
-        val rgb = Color.HSBtoRGB(hue, sat * (1 - INHERITED_MUTE.toFloat()), v)
-        Triple(rgb shr 16 and 0xff, rgb shr 8 and 0xff, rgb and 0xff)
-    }
-}
-
-/** A virtual function's icon struck through, as a slot holding no function's ([UnfilledSlot]). */
-internal val UNFILLED_ICON: Icon by lazy {
-    MultiIconBuilder(memberIcon(MemberKind.FUNCTION, MemberAttrs(virt = VirtKind.VIRTUAL), false))
-        .addCenteredIcon(GIcon("icon.decompiler.action.slash")).build()
-}
-
-/** A virtual function's icon badged "f", as a folded stub's in each class holding it ([InheritedSlot.folded]). */
-private val FOLDED_ICON: Icon by lazy {
-    memberIcon(MemberKind.FUNCTION, MemberAttrs(virt = VirtKind.VIRTUAL), false).badged("f")
-}
-
-/** [this] colour moved [amount] of the way to [other]. */
-private fun Color.mix(other: Color, amount: Double): Color {
-    fun channel(a: Int, b: Int) = (a + (b - a) * amount).toInt()
-    return Color(channel(red, other.red), channel(green, other.green), channel(blue, other.blue))
-}
-
 /** `private virtual const`: what is known of it, as C++ would spell it; unknown parts are left out. */
 private fun MemberAttrs.describe() = listOfNotNull(
     access?.name?.lowercase(),
@@ -784,7 +543,7 @@ private fun MemberAttrs.describe() = listOfNotNull(
     "volatile".takeIf { isVolatile },
 ).joinToString(" ")
 
-/** The tree's renderer, with each [MemberNode] in its [MemberNode.color] while unselected. */
+/** The tree's renderer, with each [MemberNode] in its [Member.color] while unselected. */
 internal class ClassTreeRenderer : GTreeRenderer() {
     override fun getTreeCellRendererComponent(
         tree: JTree,
@@ -797,10 +556,8 @@ internal class ClassTreeRenderer : GTreeRenderer() {
     ): Component {
         super.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus)
         if (!selected) {
-            (value as? MemberNode)?.color?.let { foreground = it }
-            if (value is InheritedSlotNode) {
-                foreground = if (value.inherited.folded) VIRT_COLORS.getValue(VirtKind.VIRTUAL) else inheritedColor
-            }
+            (value as? MemberNode)?.member?.color?.let { foreground = it }
+            (value as? InheritedSlotNode)?.inherited?.color?.let { foreground = it }
         }
         return this
     }

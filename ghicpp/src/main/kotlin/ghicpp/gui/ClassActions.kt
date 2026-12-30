@@ -404,7 +404,7 @@ private fun ClassTree.addViewToggles() {
                     reshow()
                 }
             }.apply {
-                toolBarData = ToolBarData(memberKindIcon(kinds.first()), null)
+                toolBarData = ToolBarData(kinds.first().icon, null)
                 description = "Show each class's ${name.lowercase()}"
                 isSelected = true
                 helpLocation = CLASS_HIERARCHY_HELP
