@@ -12,6 +12,7 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.SymbolType
 import ghidrakt.*
+import ghidrakt.compat.*
 
 /** The bookmark category of a table that [dismissVftable] laid as plain pointers. */
 const val NOT_A_VFTABLE = "Not a vftable"
