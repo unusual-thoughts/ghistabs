@@ -2,6 +2,7 @@ package ghicpp.analyzers
 
 import ghicpp.recover.MethodClassPass
 import ghicpp.recover.MethodFieldPass
+import ghicpp.recover.ParameterTypePass
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
@@ -20,15 +21,15 @@ import ghidrakt.options.*
  * Spread the classes that a class pass (MSVC or Itanium RTTI classes, or vftables and classes from pointer tables) or
  * a debug-info import recorded to the code that uses their objects. A class pass finds a class's virtual functions
  * and structors through its vtables, but no vtable or RTTI lists its non-virtual methods. This guesses their classes
- * from the objects their callers pass them ([MethodClassPass]). With [TYPE_POINTER_FIELDS] and [TYPE_FIELDS], it
- * also types pointer fields and fields from those objects and methods. Every result is a guess from incomplete
- * evidence.
+ * from the objects their callers pass them ([MethodClassPass]). With [TYPE_POINTER_FIELDS], [TYPE_PARAMETERS] and
+ * [TYPE_FIELDS], it also types pointer fields, parameters and fields from those objects and methods. Every result is
+ * a guess from incomplete evidence.
  *
  * The pass moves nothing more when run again over an unchanged program, so a run right after another of this
  * instance, with no change to the program between, by an analyzer or a user, returns at once ([isUpToDate]). A class
  * pass that auto-analysis may not follow with this, as a one-time run of *Vftables and classes from pointer
- * tables*, asks for a run of it after ([followClassPass]). The fields are typed last, from all of each class's
- * methods ([MethodFieldPass]).
+ * tables*, asks for a run of it after ([followClassPass]). Parameters are typed before fields ([ParameterTypePass],
+ * [MethodFieldPass]), so a field that a typed parameter is stored in takes its type.
  */
 class MethodClassAnalyzer :
     AbstractAnalyzer(
@@ -36,7 +37,7 @@ class MethodClassAnalyzer :
         "Spread the classes that the class analyzers or a debug-info import recovered to the code that uses " +
             "their objects. Its main job is the non-virtual methods, which no vtable or RTTI lists. An unnamed " +
             "function that takes a `this` goes into the class of the objects its callers pass it, or into the base " +
-            "those classes share. Its options also type pointer fields and fields from those objects. " +
+            "those classes share. Its options also type pointer fields, parameters and fields from those objects. " +
             "All of it is guessed from incomplete evidence, and each method it moves gets an Analysis bookmark.",
         AnalyzerType.BYTE_ANALYZER,
     ) {
@@ -52,7 +53,7 @@ class MethodClassAnalyzer :
     }
 
     override fun registerOptions(options: Options, program: Program) =
-        options.register(TRUST_GUESSES, TYPE_POINTER_FIELDS, TYPE_FIELDS)
+        options.register(TRUST_GUESSES, TYPE_POINTER_FIELDS, TYPE_PARAMETERS, TYPE_FIELDS)
 
     override fun canAnalyze(program: Program) = program.compilerSpec.callingConventions.any { it.hasThisPointer() }
 
@@ -67,6 +68,8 @@ class MethodClassAnalyzer :
             typePointerFields = options[TYPE_POINTER_FIELDS],
         ).run(monitor)
         if (result.moved > 0) report("$result")
+        val params = if (options[TYPE_PARAMETERS]) ParameterTypePass(program, sink).run(monitor) else 0
+        if (params > 0) report("$params parameter(s) typed from the objects their callers pass")
         val typed = if (options[TYPE_FIELDS]) MethodFieldPass(program, sink).run(monitor) else 0
         if (typed > 0) report("$typed field(s) typed from their classes' methods")
         lastRun = program.uniqueProgramID to program.modificationNumber
@@ -93,6 +96,14 @@ class MethodClassAnalyzer :
             "Type each undefined pointer field of a class as a pointer to the class whose methods its methods call " +
                 "through it, or whose constructor built the objects they store there. The next round counts the " +
                 "calls made through a typed field as calls on an object of that class.",
+            true,
+        )
+
+        /** Whether [ParameterTypePass] types parameters from the class objects their callers pass. */
+        val TYPE_PARAMETERS = BoolOption(
+            "Type parameters from callers",
+            "Type each parameter that an analysis left undefined or an integer as a pointer to the class " +
+                "of the objects its callers pass",
             true,
         )
 
