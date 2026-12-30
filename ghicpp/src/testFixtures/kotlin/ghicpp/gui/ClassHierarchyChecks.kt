@@ -287,8 +287,7 @@ abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
             "[5] vptr for Core",
             "[6] vptr for Down",
         )
-        val words = vtt.vtt.flatMap { it.parts.ifEmpty { listOf(it) } }
-        words.map { it.target } mustBe words.map { program.pointerAt(it.address) }
+        vtt.vtt.map { it.target } mustBe vtt.vtt.map { program.pointerAt(it.address) }
     }
 
     @ParameterizedTest

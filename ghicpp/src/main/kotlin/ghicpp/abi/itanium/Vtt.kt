@@ -1,3 +1,5 @@
+@file:UseSerializers(AddressSerializer::class)
+
 package ghicpp.abi.itanium
 
 import ghicpp.leafName
@@ -5,19 +7,23 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Symbol
 import ghidrakt.*
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 
 /**
- * A VTT word at [address]: a [comment] saying which vtable it points into, and for a sub-VTT's first, that
- * construction vtable's `_ZTC` name and its primary record's `offset_to_top` word. [within] names the sub-VTTs
- * holding it, outermost first (`sub-VTT for Left`), and [role] what it is there: `vtable`, `construction vtable`
- * or `vptr for Base`.
+ * A VTT word at [address], holding the address point [target]: a [comment] saying which vtable it points into,
+ * and for a sub-VTT's first, that construction vtable's `_ZTC` name and its primary record's `offset_to_top` word.
+ * [within] names the sub-VTTs holding it, outermost first (`sub-VTT for Left`), and [role] what it is there:
+ * `vtable`, `construction vtable` or `vptr for Base`.
  */
-internal data class VttWord(
+@Serializable
+data class VttWord(
     val address: Address,
     val comment: String,
     val construction: Pair<String, Address>?,
     val within: List<String> = emptyList(),
     val role: String = comment,
+    val target: Address? = null,
 )
 
 /** A class's VTT, as its typeinfo lays it out. */
@@ -158,7 +164,8 @@ internal class VttReader(
                 null
             }
             val within = word.path.drop(1).map { "sub-VTT for ${it.shown}" }
-            VttWord(at.add(i * ptr), word.comment, construction, within, word.role)
+            val address = at.add(i * ptr)
+            VttWord(address, word.comment, construction, within, word.role, program.pointerAt(address))
         }
         return Vtt(at, words)
     }

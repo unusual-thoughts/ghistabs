@@ -13,7 +13,7 @@ import ghicpp.gui.Hues.*
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghicpp.hierarchy.VirtualSlot
-import ghicpp.hierarchy.VttPart
+import ghicpp.abi.itanium.VttWord
 import ghicpp.hierarchy.basesStated
 import ghidra.program.model.address.Address
 import ghidra.program.model.symbol.SourceType
@@ -276,7 +276,7 @@ class ClassNode private constructor(
  */
 open class MemberNode(val member: Member, private val shown: String = member.label) : GTreeNode() {
     init {
-        if (member.vtt.isNotEmpty()) setChildren(member.vtt.map(::VttPartNode))
+        if (member.vtt.isNotEmpty()) setChildren(vttNodes(member.vtt.withIndex().toList(), 0))
     }
 
     override fun getName() = shown
@@ -313,20 +313,42 @@ open class MemberNode(val member: Member, private val shown: String = member.lab
     override fun hashCode() = identity.hashCode()
 }
 
-/** A sub-VTT of the VTT above it, or one of its words: going to a word goes to the address point it holds. */
-class VttPartNode(val part: VttPart) : GTreeNode() {
+/**
+ * The nodes of [words], a run of a VTT's, the sub-VTTs [depth] deep in: each word not in one, named by its
+ * index and what it is there (`[2] vptr for Named`), and each such sub-VTT, holding its own.
+ */
+private fun vttNodes(words: List<IndexedValue<VttWord>>, depth: Int): List<VttNode> {
+    val sub = words.firstOrNull()?.value?.within?.getOrNull(depth)
+    val run = if (sub == null) 1 else words.takeWhile { it.value.within.getOrNull(depth) == sub }.size
+    val (index, word) = words.firstOrNull() ?: return emptyList()
+    val node = when (sub) {
+        null -> VttNode("[$index] ${word.role}", word.address, word.target)
+        else -> VttNode(sub, word.address, children = vttNodes(words.take(run), depth + 1))
+    }
+    return listOf(node) + vttNodes(words.drop(run), depth)
+}
+
+/**
+ * A sub-VTT of the VTT above it, at its first word, or one of its words: going to a word goes to the address point
+ * it holds ([target]).
+ */
+class VttNode(
+    private val shown: String,
+    val at: Address,
+    val target: Address? = null,
+    children: List<VttNode> = emptyList(),
+) : GTreeNode() {
     init {
-        setChildren(part.parts.map(::VttPartNode))
+        setChildren(children)
     }
 
-    override fun getName() = part.name
-    override fun getIcon(expanded: Boolean): Icon =
-        memberKindIcon(if (part.parts.isEmpty()) MemberKind.VFTABLE else MemberKind.VTT)
-    override fun getToolTip() = "<html>at ${part.address}" + part.target?.let { "<br>holds $it" }.orEmpty()
-    override fun isLeaf() = part.parts.isEmpty()
+    override fun getName() = shown
+    override fun getIcon(expanded: Boolean): Icon = memberKindIcon(if (isLeaf) MemberKind.VFTABLE else MemberKind.VTT)
+    override fun getToolTip() = "<html>at $at" + target?.let { "<br>holds $it" }.orEmpty()
+    override fun isLeaf() = childCount == 0
 
     private val identity = Any()
-    override fun equals(other: Any?) = other is VttPartNode && other.identity === identity
+    override fun equals(other: Any?) = other is VttNode && other.identity === identity
     override fun hashCode() = identity.hashCode()
 }
 
@@ -528,7 +550,7 @@ internal val GTreeNode.address: Address? get() = when (this) {
     is InheritedSlotNode -> inherited.address
     is UnfilledSlotNode -> unfilled.entry
     is MemberNode -> member.address
-    is VttPartNode -> part.target ?: part.address
+    is VttNode -> target ?: at
     is BaseSlotsNode -> entry
     is ClassNode -> info?.address
     else -> null
