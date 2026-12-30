@@ -83,12 +83,10 @@ internal class VttReader(
         fun build(at: Address, isVirtual: Boolean, parent: Subobject?, delta: Long, depth: Int): Subobject? {
             val sub = Subobject(at, isVirtual, parent, delta)
             if (sub.name == null || depth > Typeinfo.MAX_BASE_DEPTH) return null
-            for (base in rtti.basesOf(at) ?: return null) {
+            for ((_, typeinfo, isVirtual, _, offset) in rtti.basesOf(at) ?: return null) {
                 sub.bases += when {
-                    !base.isVirtual -> build(base.typeinfo, false, sub, sub.delta + base.offset, depth + 1)
-
-                    else -> virtuals[base.typeinfo]
-                        ?: build(base.typeinfo, true, sub, 0, depth + 1)?.also { virtuals[base.typeinfo] = it }
+                    !isVirtual -> build(typeinfo, false, sub, sub.delta + offset, depth + 1)
+                    else -> virtuals.getOrMaybePut(typeinfo) { build(typeinfo, true, sub, 0, depth + 1) }
                 } ?: return null
             }
             return sub
@@ -121,22 +119,21 @@ internal class VttReader(
         if (path.size == 1) preorder(sub).filter { it.isVirtual }.forEach { addVtt(path + it) }
     }
 
-    /** What [word] is in its sub-VTT, or in the VTT. */
-    private fun role(word: Expected) = when {
-        word.isHead && word.path.size == 1 -> "vtable"
-        word.isHead -> "construction vtable"
-        else -> "vptr for ${word.subobject.shown}"
+    /** What [this] is in its sub-VTT, or in the VTT. */
+    private val Expected.role get() = when {
+        isHead && path.size == 1 -> "vtable"
+        isHead -> "construction vtable"
+        else -> "vptr for ${subobject.shown}"
     }
 
-    /** What [word] points into: `construction vtable for B in D, for its X subobject`, as a plate says it. */
-    private fun comment(word: Expected): String {
-        val root = word.path.first()
-        val table = if (word.path.size == 1) {
-            "vtable for ${root.shown}"
-        } else {
-            "construction vtable for ${word.owner.shown} in ${root.shown}"
+    /** What [this] points into: `construction vtable for B in D, for its X subobject`, as a plate says it. */
+    private val Expected.comment: String get() {
+        val root = path.first()
+        val table = when (path.size) {
+            1 -> "vtable for ${root.shown}"
+            else -> "construction vtable for ${owner.shown} in ${root.shown}"
         }
-        return if (word.isHead) table else "$table, for its ${word.subobject.shown} subobject"
+        return if (isHead) table else "$table, for its ${subobject.shown} subobject"
     }
 
     /** The VTT at [at], or null if it isn't the one the typeinfo of the class its first word names describes. */
@@ -161,7 +158,7 @@ internal class VttReader(
                 null
             }
             val within = word.path.drop(1).map { "sub-VTT for ${it.shown}" }
-            VttWord(at.add(i * ptr), comment(word), construction, within, role(word))
+            VttWord(at.add(i * ptr), word.comment, construction, within, word.role)
         }
         return Vtt(at, words)
     }
