@@ -81,6 +81,12 @@ class MethodClassGuesser(
     fun addressChain(cls: GhidraClass): List<GhidraClass> =
         generateSequence(cls) { bases[it.id] }.take(MAX_DEPTH).toList()
 
+    /** The most derived class that every one of [classes] is or derives from, through the bases at its address. */
+    fun commonBase(classes: Collection<GhidraClass>): GhidraClass? {
+        val chains = classes.distinctBy { it.id }.map(::addressChain)
+        return chains.firstOrNull()?.firstOrNull { c -> chains.all { c in it } }
+    }
+
     /**
      * The class of each function [calls] pass an object whose class is known: the caller's own `this`, when
      * the caller is known to be a method of one of [bases], or an object the caller built with a constructor.
@@ -93,9 +99,7 @@ class MethodClassGuesser(
         classOf(it.callee) == null
     }.groupBy { it.callee }.mapNotNull { (f, sites) ->
         val classes = sites.mapNotNull { it.built ?: knownClassOf(it.caller) }
-        val chains = classes.distinctBy { it.id }.map(::addressChain)
-        val common = chains.firstOrNull()?.firstOrNull { c -> chains.all { c in it } }
-        val cls = common?.takeIf { siblingsShareBase || it in classes }
+        val cls = commonBase(classes)?.takeIf { siblingsShareBase || it in classes }
         cls?.let { f to MethodClassGuess(it, classes.size) }
     }.toMap()
 
