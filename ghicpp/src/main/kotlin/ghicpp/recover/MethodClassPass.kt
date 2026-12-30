@@ -383,7 +383,10 @@ class MethodClassPass(
         val read = ThisFunctionDissector(program, emptyList(), this)
             .readCalls(evidence.filter { it in methods }, monitor, "Decompiling the classes' methods")
         val reads = read.objectCalls.mapValues { (f, calls) -> calls to read.returnedStores[f].orEmpty() }
-        return typeMembers(reads, methods, ctors)
+        val inlined = read.vptrsStored.mapValues { (_, vptrs) ->
+            vptrs.mapNotNull { (obj, at) -> vftableClass(at)?.let { obj to it } }.toMap()
+        }
+        return typeMembers(reads, methods, ctors, inlined)
     }
 
     /**
@@ -535,7 +538,7 @@ class MethodClassPass(
     }
 
     /** The recorded class whose own vftable is at [at], by its label there. */
-    private fun vftableClass(at: Address): GhidraClass? = symbols.getSymbols(at)
+    private fun vftableClass(at: Address): GhidraClass? = program.symbolTable.getSymbols(at)
         .firstOrNull { ClassNaming.isClassVftableLabel(it.name) }?.parentNamespace?.let { it as? GhidraClass }
         ?.takeIf { it in bases }
 
