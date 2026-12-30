@@ -86,7 +86,7 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
         v.def?.takeIf { it.opcode == PcodeOp.CAST || it.opcode == PcodeOp.COPY }?.getInput(0)
     }.take(MAX_CASTS).filterNot { it.isConstant }.firstNotNullOfOrNull { it.high?.dataType?.let(::classPointedTo) }
 
-    private fun classPointedTo(dt: DataType) = (dt as? Pointer)?.dataType?.let { byStruct[it.id] }
+    private fun classPointedTo(dt: DataType) = dt.pointee?.let { byStruct[it.id] }
 
     /** Types the parameter [index] of [f] as a pointer to [cls]'s struct, where it is open, and returns [f] if so. */
     private fun type(f: Function, index: Int, cls: GhidraClass): Function? {
