@@ -2,11 +2,12 @@ package ghicpp.dissect
 
 import ghicpp.*
 import ghicpp.StructorRole.*
+import ghidra.program.database.data.DataTypeUtilities
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.DataType
 import ghidra.program.model.data.NoisyStructureBuilder
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
-import ghidra.program.model.data.Undefined
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
@@ -154,6 +155,10 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
 
     /** The calls each makes on an object, its own `this` or another, by the object's `this` argument. */
     val objectCalls: Map<Function, List<ObjectCall>> = from.mapValues { (_, r) -> r.objectCalls }
+
+    /** The objects that calls returned and each stores a pointer to into `this`, by the offset of the field. */
+    val returnedStores: Map<Function, Map<Long, List<CalledObject.Returned>>> =
+        from.mapValues { (_, r) -> r.returnedStores }
 
     private fun Function.callsOnThis() = objectCalls[this]?.filter { it.obj == CalledObject.This && !it.slot }.orEmpty()
 
@@ -429,43 +434,45 @@ class FoundStructors(
     }
 }
 
-/** A field [fillData] typed: where in the class struct, its name, and its type before (null: none) and after. */
-data class FieldRetype(val offset: Int, val name: String, val was: String?, val type: String)
-
 /**
  * Fills each of this class struct's own `<Class>_data` structs ([ownData]) with the fields of [store] it holds,
  * as Auto Fill in Structure fills one: where a field is there already, [NoisyStructureBuilder] keeps the more
- * specific type, and the field keeps its name. The fields it typed.
+ * specific type, and the field keeps its name
  */
-internal fun Structure.fillData(store: Stores) =
-    ownData().flatMap { (offset, data) -> data.fillRun(offset, store, flat = data === this) }
+internal fun Structure.fillData(store: Stores): Int =
+    ownData().sumOf { (offset, data) -> data.fillRun(offset, store, flat = data === this) }
 
 /**
  * Fills this, the struct of a class's own fields at [offset] into it, with the fields of [store] it holds, as
- * [fillData]. Where it is the class struct itself ([ghicpp.isFlatInferred]), a new field is marked as inferred.
+ * [fillData], and returns how many it typed. Where it is the class struct itself ([ghicpp.isFlatInferred]), a new
+ * field is marked as inferred. A field can't hold the struct it is in, so a type holding this one is left out.
  */
-internal fun Structure.fillRun(offset: Int, store: Stores, flat: Boolean): List<FieldRetype> = buildList {
-    val inside = store.filter { (at, dt) -> offset.withLength(length).includes(at.withLength(dt.length)) }
-    val merged = NoisyStructureBuilder().also { it.populateOriginalStructure(this@fillRun) }
+internal fun Structure.fillRun(offset: Int, store: Stores, flat: Boolean): Int {
+    val inside = store.filter { (at, dt) ->
+        offset.withLength(length).includes(at.withLength(dt.length)) &&
+            (dt is Pointer || !DataTypeUtilities.isSecondPartOfFirst(dt, this))
+    }
+    val merged = NoisyStructureBuilder().also { it.populateOriginalStructure(this) }
     for ((at, dt) in inside) merged.addDataType(at.toLong() - offset, dt)
     val mark = ClassNaming.INFERRED.takeIf { flat }
-    for ((at, dt) in merged.iterator()) {
+    val typed = merged.iterator().asSequence().filter { (at, dt) ->
+        at + dt.length <= length && getComponentAt(at.toInt())?.dataType?.isEquivalent(dt) != true
+    }.toList()
+    for ((at, dt) in typed) {
         val old = getComponentAt(at.toInt())
-        if (at + dt.length > length || old?.dataType?.isEquivalent(dt) == true) continue
         val name = old?.fieldName ?: ClassNaming.fieldName(offset + at.toInt())
         replaceAtOffset(at.toInt(), dt, dt.length, name, old?.comment ?: mark)
-        add(FieldRetype(offset + at.toInt(), name, old?.dataType?.takeUnless(Undefined::isUndefined)?.name, dt.name))
     }
+    return typed.size
 }
 
 /**
  * Retypes [ns]'s own fields off what [methods] load and store through `this`, decompiled again, as the class pass
  * fills them: the `<Class>_data` structs its struct holds take the more specific type, and keep names and comments.
- * The fields it typed: none without a class struct.
  */
-fun Program.updateFieldTypes(ns: GhidraClass, methods: Collection<Function>, monitor: TaskMonitor): List<FieldRetype> {
-    val struct = classStruct(ns) ?: return emptyList()
-    return struct.fillData(
+fun Program.updateFieldTypes(ns: GhidraClass, methods: Collection<Function>, monitor: TaskMonitor) {
+    val struct = classStruct(ns) ?: return
+    struct.fillData(
         ThisFunctionDissector(this, emptyList(), DummySink).thisFields(methods, monitor).values.mergedStores(),
     )
 }

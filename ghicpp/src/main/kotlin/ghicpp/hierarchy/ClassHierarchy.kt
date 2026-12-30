@@ -143,8 +143,8 @@ data class ClassHierarchy(val classes: List<ClassView>) {
         val introducedBy: List<String>? = null,
         /** Where [slot]'s pointer is, in its table ([VirtualSlots.pfn]). */
         val entry: Address? = null,
-        /** For a VTT, its words and sub-VTTs. */
-        val vtt: List<VttPart> = emptyList(),
+        /** For a VTT, its words. */
+        val vtt: List<VttWord> = emptyList(),
     ) {
         val label: String get() = (if (isOverloaded && parameters != null) name + parameters else name) +
             (variants.map { it.label } + listOfNotNull(msvcStructor?.label))
@@ -517,8 +517,7 @@ data class ClassHierarchy(val classes: List<ClassView>) {
                             symbolId = sym.id,
                             library = sym.library,
                             aliases = aliases[sym.address].orEmpty().takeIf { kind == MemberKind.LABEL }.orEmpty(),
-                            vtt = sym.address.takeIf { kind == MemberKind.VTT }?.let(vtts::vttAt)?.parts(program)
-                                .orEmpty(),
+                            vtt = if (kind == MemberKind.VTT) vtts.vttAt(sym.address)?.words.orEmpty() else emptyList(),
                         )
                     }
 

@@ -28,6 +28,7 @@ import ghidra.util.Msg
 import ghidra.util.task.MonitoredRunnable
 import ghidra.util.task.TaskLauncher
 import ghidrakt.*
+import ghidrakt.diagnose.DummySink
 import java.awt.event.MouseEvent
 import java.util.*
 import java.util.Collections
@@ -172,8 +173,7 @@ private fun Plugin.renameSlot(ctx: DecompilerActionContext) {
             is SlotFunction -> with(slots) { pick.func.rename(newName) }
         }
     } ?: return
-    tool.statusInfo = "Renamed ${done.functions} function(s) and ${done.fields} vftable slot(s)"
-    ctx.componentProvider.warnKept("Rename Virtual Slot", done.skipped)
+    tool.statusInfo = "Renamed $done function(s) and vftable slot(s)"
 }
 
 /**
@@ -185,8 +185,7 @@ private fun Plugin.updateSlotName(ctx: DecompilerActionContext) {
     val done = ctx.componentProvider.withSlots("Update Slot Name", "Apply slot names to vftables") { slots ->
         slots.applyNames(pick.slotsIn(slots))
     } ?: return
-    tool.statusInfo = "Named ${done.fields} vftable slot(s)"
-    ctx.componentProvider.warnKept("Update Slot Name", done.skipped)
+    tool.statusInfo = "Named $done vftable slot(s)"
 }
 
 /**
@@ -200,7 +199,7 @@ private fun Plugin.updateSlotSignature(ctx: DecompilerActionContext) {
             is SlotField -> with(slots) { pick.slotsIn(slots).mapNotNull { it.target() }.distinct() }
             is SlotFunction -> listOf(pick.func)
         }
-        funcs.sumOf { it.applySignatureToSlots() }
+        funcs.sumOf { it.applySignatureToSlots(DummySink) }
     } ?: return
     tool.statusInfo = "Applied the signature to $changed vftable slot definition(s)"
 }

@@ -1,3 +1,5 @@
+@file:UseSerializers(AddressSerializer::class)
+
 package ghicpp.abi.itanium
 
 import ghicpp.leafName
@@ -5,19 +7,23 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Symbol
 import ghidrakt.*
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 
 /**
- * A VTT word at [address]: a [comment] saying which vtable it points into, and for a sub-VTT's first, that
- * construction vtable's `_ZTC` name and its primary record's `offset_to_top` word. [within] names the sub-VTTs
- * holding it, outermost first (`sub-VTT for Left`), and [role] what it is there: `vtable`, `construction vtable`
- * or `vptr for Base`.
+ * A VTT word at [address], holding the address point [target]: a [comment] saying which vtable it points into,
+ * and for a sub-VTT's first, that construction vtable's `_ZTC` name and its primary record's `offset_to_top` word.
+ * [within] names the sub-VTTs holding it, outermost first (`sub-VTT for Left`), and [role] what it is there:
+ * `vtable`, `construction vtable` or `vptr for Base`.
  */
-internal data class VttWord(
+@Serializable
+data class VttWord(
     val address: Address,
     val comment: String,
     val construction: Pair<String, Address>?,
     val within: List<String> = emptyList(),
     val role: String = comment,
+    val target: Address? = null,
 )
 
 /** A class's VTT, as its typeinfo lays it out. */
@@ -68,15 +74,14 @@ internal class VttReader(
     }
 
     /**
-     * A VTT word: [subobject]'s address point in [owner]'s group, the first of [owner]'s sub-VTT if [head], in
-     * the sub-VTTs of [within], outermost first.
+     * What the typeinfo says a VTT word holds: [subobject]'s address point in the vtable group of [owner], the
+     * innermost of [path]. [path] is the classes whose (sub-)VTTs hold the word, from the VTT's class in. A sub-VTT
+     * starts with its owner's own vtable ([isHead]).
      */
-    private data class Entry(
-        val owner: Subobject,
-        val subobject: Subobject,
-        val head: Boolean,
-        val within: List<Subobject>,
-    )
+    private data class Expected(val path: List<Subobject>, val subobject: Subobject) {
+        val owner get() = path.last()
+        val isHead get() = subobject === owner
+    }
 
     /** [typeinfo]'s class and its bases, each virtual base once; null if a typeinfo on the way can't be read. */
     private fun hierarchy(typeinfo: Address): Subobject? {
@@ -84,12 +89,10 @@ internal class VttReader(
         fun build(at: Address, isVirtual: Boolean, parent: Subobject?, delta: Long, depth: Int): Subobject? {
             val sub = Subobject(at, isVirtual, parent, delta)
             if (sub.name == null || depth > Typeinfo.MAX_BASE_DEPTH) return null
-            for (base in rtti.basesOf(at) ?: return null) {
+            for ((_, typeinfo, virtual, _, offset) in rtti.basesOf(at) ?: return null) {
                 sub.bases += when {
-                    !base.isVirtual -> build(base.typeinfo, false, sub, sub.delta + base.offset, depth + 1)
-
-                    else -> virtuals[base.typeinfo]
-                        ?: build(base.typeinfo, true, sub, 0, depth + 1)?.also { virtuals[base.typeinfo] = it }
+                    !virtual -> build(typeinfo, false, sub, sub.delta + offset, depth + 1)
+                    else -> virtuals.getOrMaybePut(typeinfo) { build(typeinfo, true, sub, 0, depth + 1) }
                 } ?: return null
             }
             return sub
@@ -110,56 +113,59 @@ internal class VttReader(
         }
     }
 
-    private fun MutableList<Entry>.addVtt(sub: Subobject, top: Boolean, within: List<Subobject> = emptyList()) {
+    /** The words of the (sub-)VTT of [path]'s last, the VTT itself if [path] is only its class. */
+    private fun MutableList<Expected>.addVtt(path: List<Subobject>) {
+        val sub = path.last()
         if (!sub.hasVirtualBases) return
-        add(Entry(sub, sub, head = true, within))
-        sub.bases.filterNot { it.isVirtual }.forEach { addVtt(it, top = false, within + it) }
+        add(Expected(path, sub))
+        sub.bases.filterNot { it.isVirtual }.forEach { addVtt(path + it) }
         fun wanted(x: Subobject) = x.isDynamic && (x === sub || x.hasVirtualBases || x.reachedVirtually(sub))
         preorder(sub, ::wanted).filter { it !== sub && wanted(it) && !it.isNonVirtualPrimary }
-            .forEach { add(Entry(sub, it, head = false, within)) }
-        if (top) preorder(sub).filter { it.isVirtual }.forEach { addVtt(it, top = false, within + it) }
+            .forEach { add(Expected(path, it)) }
+        if (path.size == 1) preorder(sub).filter { it.isVirtual }.forEach { addVtt(path + it) }
     }
 
-    /** What [entry] is in its sub-VTT, or in the VTT. */
-    private fun role(entry: Entry, root: Subobject) = when {
-        entry.head && entry.owner === root -> "vtable"
-        entry.head -> "construction vtable"
-        else -> "vptr for ${entry.subobject.shown}"
+    /** What [this] is in its sub-VTT, or in the VTT. */
+    private val Expected.role get() = when {
+        isHead && path.size == 1 -> "vtable"
+        isHead -> "construction vtable"
+        else -> "vptr for ${subobject.shown}"
     }
 
-    /** What [entry] points into: `construction vtable for B in D, for its X subobject`, as a plate says it. */
-    private fun comment(entry: Entry, root: Subobject): String {
-        val table = if (entry.owner === root) {
-            "vtable for ${root.shown}"
-        } else {
-            "construction vtable for ${entry.owner.shown} in ${root.shown}"
+    /** What [this] points into: `construction vtable for B in D, for its X subobject`, as a plate says it. */
+    private val Expected.comment: String get() {
+        val root = path.first()
+        val table = when (path.size) {
+            1 -> "vtable for ${root.shown}"
+            else -> "construction vtable for ${owner.shown} in ${root.shown}"
         }
-        return if (entry.head) table else "$table, for its ${entry.subobject.shown} subobject"
+        return if (isHead) table else "$table, for its ${subobject.shown} subobject"
     }
 
     /** The VTT at [at], or null if it isn't the one the typeinfo of the class its first word names describes. */
     fun vttAt(at: Address): Vtt? {
         val typeinfo = program.vtableAt(at)?.second?.rtti ?: return null
         val root = hierarchy(typeinfo)?.takeIf { it.hasVirtualBases } ?: return null
-        val entries = buildList { addVtt(root, top = true) }
+        val expected = buildList { addVtt(listOf(root)) }
 
         val anchorOffset = hashMapOf(root to 0L)
-        val records = entries.mapIndexed { i, entry ->
+        val records = expected.mapIndexed { i, word ->
             val header = program.vtableAt(at.add(i * ptr))?.second ?: return null
-            if (header.rtti != entry.owner.typeinfo || (entry.head && header.offsetToTop != 0L)) return null
-            if (entry.owner === root && entry.subobject.isVirtual) anchorOffset[entry.subobject] = -header.offsetToTop
+            if (header.rtti != word.owner.typeinfo || (word.isHead && header.offsetToTop != 0L)) return null
+            if (word.owner === root && word.subobject.isVirtual) anchorOffset[word.subobject] = -header.offsetToTop
             header.at
         }
-        val words = entries.zip(records).mapIndexed { i, (entry, record) ->
-            val sub = entry.subobject
-            val construction = if (entry.head && entry.owner !== root) {
+        val words = expected.zip(records).mapIndexed { i, (word, record) ->
+            val sub = word.subobject
+            val construction = if (word.isHead && word.owner !== root) {
                 val offset = (anchorOffset[sub.anchor] ?: return null) + sub.delta
                 constructionVtableName(root.name ?: return null, offset, sub.name ?: return null)?.let { it to record }
             } else {
                 null
             }
-            val within = entry.within.map { "sub-VTT for ${it.shown}" }
-            VttWord(at.add(i * ptr), comment(entry, root), construction, within, role(entry, root))
+            val within = word.path.drop(1).map { "sub-VTT for ${it.shown}" }
+            val address = at.add(i * ptr)
+            VttWord(address, word.comment, construction, within, word.role, program.pointerAt(address))
         }
         return Vtt(at, words)
     }

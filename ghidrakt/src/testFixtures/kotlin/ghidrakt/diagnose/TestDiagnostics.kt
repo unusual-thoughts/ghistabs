@@ -76,3 +76,7 @@ class CountingSink : DiagnosticSink {
     }
     val parseErrors get() = counts["parse-errors"] ?: 0
 }
+
+/** The warnings and errors that [log] logs to a fresh sink. */
+fun warningsOf(log: (DiagnosticSink) -> Unit): List<CapturingSink.LogLine> =
+    CapturingSink().also(log).lines.filter { it.level >= Level.WARN }

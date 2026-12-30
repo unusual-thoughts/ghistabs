@@ -16,6 +16,7 @@ import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.compat.*
+import ghidrakt.diagnose.CapturingSink
 import ghidrakt.diagnose.DummySink
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.AfterEach
@@ -100,8 +101,9 @@ class PureSlotsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     @Test
     fun `renaming a pure slot renames its overrides and every table's field`() {
         val pure = VirtualSlot(builder.addr(A_TABLE), ClassNaming.VFTABLE, 0)
-        val done = program.runTransaction { VirtualSlots(program, hierarchy).run { pure.rename("g") } }
-        done mustBe SlotRenames(functions = 1, fields = 3, skipped = emptyList())
+        val sink = CapturingSink()
+        program.runTransaction { VirtualSlots(program, hierarchy, sink).run { pure.rename("g") } } mustBe 4
+        sink.lines.groupingBy { it.tag }.eachCount() mustBe mapOf("function-renamed" to 1, "vftable-slot-named" to 3)
         val tables = listOf("A" to "A_vftable", "C" to "C_vftable_for_A", "D" to "D_vftable_for_A")
         tables.map { (c, t) -> slot(c, t).first } mustBe listOf("g", "g", "g")
         program.functionManager.getFunctionAt(builder.addr(D_F)).name mustBe "g"
@@ -179,7 +181,8 @@ class PureSlotsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val slots = VirtualSlots(program, hierarchy)
         slots.slotsAt(struct("A", "A_vftable"), 0).map { it.table } mustBe listOf(builder.addr(A_TABLE))
         val done = program.runTransaction { slots.renameField(struct("A", "A_vftable"), 0, "g") }
-        done.functions mustBe 1
+        // The override, and the field of each of the three tables.
+        done mustBe 4
         program.functionManager.getFunctionAt(builder.addr(D_F)).name mustBe "g"
         listOf("A" to "A_vftable", "C" to "C_vftable_for_A", "D" to "D_vftable_for_A")
             .map { (cls, name) -> struct(cls, name).getComponent(0).fieldName } mustBe listOf("g", "g", "g")

@@ -23,7 +23,9 @@ import org.junit.jupiter.api.Test
 
 /**
  * An x86 program with no RTTI: a constructor storing its class's table, which builds a member with no vtable at
- * `this` + 8, its constructor storing two words, and zeroes four words from `this` + 0x10 with `rep stosd`.
+ * `this` + 8, its constructor storing two words, and zeroes four words from `this` + 0x10 with `rep stosd`. It
+ * then builds three more of those members from `this` + 0x20, calling their constructor in a loop that counts
+ * down from 2 to -1.
  */
 @Tag("integration")
 class FillArraysIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
@@ -42,6 +44,9 @@ class FillArraysIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
                 " 8d 4e 08 e8 74 00 00 00" + // lea ecx, [esi+8]; call MEMBER_CTOR
                 " c7 06 10 20 40 00" + // mov dword ptr [esi], TABLE
                 " 8d 7e 10 b9 04 00 00 00 33 c0 f3 ab" + // lea edi, [esi+0x10]; mov ecx, 4; xor eax, eax; rep stosd
+                " 53 8d 7e 20 bb 02 00 00 00" + // push ebx; lea edi, [esi+0x20]; mov ebx, 2
+                " 8b cf e8 52 00 00 00 83 c7 08" + // loop: mov ecx, edi; call MEMBER_CTOR; add edi, 8
+                " 4b 83 fb ff 75 f0 5b" + // dec ebx; cmp ebx, -1; jne loop; pop ebx
                 " 8b c6 5f 5e c3", // mov eax, esi; pop edi; pop esi; ret
         )
         // mov eax, ecx; mov dword ptr [eax], 0; mov dword ptr [eax+4], 0; ret
@@ -49,11 +54,11 @@ class FillArraysIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         builder.setBytes(VF1, "c3")
         builder.setBytes(TABLE, "00 11 40 00")
 
-        builder.disassemble(CTOR, 0x23)
+        builder.disassemble(CTOR, 0x3d)
         builder.disassemble(MEMBER_CTOR, 0x10)
         builder.createMemoryReference(TABLE_STORE, TABLE, RefType.DATA, SourceType.ANALYSIS, 0)
         builder.withTransaction {
-            for ((at, length) in listOf(CTOR to 0x23, MEMBER_CTOR to 0x10)) {
+            for ((at, length) in listOf(CTOR to 0x3d, MEMBER_CTOR to 0x10)) {
                 val functions = program.functionManager
                 val body = AddressSet(addr(at), addr(at).add(length - 1L))
                 val func =
@@ -74,17 +79,27 @@ class FillArraysIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         return program.classStruct(ns)!!
     }
 
-    @Test
-    fun `a rep stos fill through this is an array`() {
+    /** The array the class pass lays at [at] in the holder's struct, as its count of elements and their length. */
+    private fun arrayAt(at: Int): Pair<Int, Int> {
         program.runTransaction("recover") {
             GenericVftableFinder(program).seed() mustBe 1
             ClassPass(program, PlainVtableParser(program), DummySink).run(TaskMonitor.DUMMY)
         }
         val holder = structOf("${GenericVftableFinder.SEEDED_CLASS_PREFIX}00402010")
-        val fill = holder.getComponentContaining(0x10).let { part ->
-            (part.dataType as? Structure)?.getComponentAt(0x10 - part.offset) ?: part
+        val fill = holder.getComponentContaining(at).let { part ->
+            (part.dataType as? Structure)?.getComponentAt(at - part.offset) ?: part
         }
-        (fill.dataType as Array).let { it.numElements to it.elementLength } mustBe (4 to 4)
+        return (fill.dataType as Array).let { it.numElements to it.elementLength }
+    }
+
+    @Test
+    fun `a rep stos fill through this is an array`() {
+        arrayAt(0x10) mustBe (4 to 4)
+    }
+
+    @Test
+    fun `a counted loop of constructor calls through this is an array`() {
+        arrayAt(0x20) mustBe (3 to 8)
     }
 
     @Test
