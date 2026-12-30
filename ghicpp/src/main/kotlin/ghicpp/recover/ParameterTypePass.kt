@@ -4,11 +4,8 @@ import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.StructorRole
 import ghicpp.classStruct
 import ghicpp.dissect.decompileEach
-import ghidra.program.model.data.AbstractIntegerDataType
-import ghidra.program.model.data.DataType
+import ghidra.program.model.data.*
 import ghidra.program.model.data.Pointer
-import ghidra.program.model.data.PointerDataType
-import ghidra.program.model.data.Undefined
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Parameter
@@ -30,12 +27,13 @@ import ghidrakt.diagnose.DiagnosticSink
  * Only an open parameter changes ([isOpen]). A method's `this` is left to [MethodClassPass].
  */
 class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : DiagnosticSink by sink {
+    val dtm: DataTypeManager = program.dataTypeManager
+    val DataType.id get() = dtm.getID(this)
+
     private val bases by lazy { program.addressBases() }
     private val guesser by lazy { MethodClassGuesser(bases) }
     private val byStruct by lazy {
-        bases.keys.mapNotNull(program::classWithId).mapNotNull { cls ->
-            program.classStruct(cls)?.let { program.dataTypeManager.getID(it) to cls }
-        }.toMap()
+        bases.keys.mapNotNull(program::classWithId).mapNotNull { cls -> program.classStruct(cls)?.id?.to(cls) }.toMap()
     }
 
     /**
@@ -88,8 +86,7 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
         v.def?.takeIf { it.opcode == PcodeOp.CAST || it.opcode == PcodeOp.COPY }?.getInput(0)
     }.take(MAX_CASTS).filterNot { it.isConstant }.firstNotNullOfOrNull { it.high?.dataType?.let(::classPointedTo) }
 
-    private fun classPointedTo(dt: DataType) =
-        (dt as? Pointer)?.dataType?.let { byStruct[program.dataTypeManager.getID(it)] }
+    private fun classPointedTo(dt: DataType) = (dt as? Pointer)?.dataType?.let { byStruct[it.id] }
 
     /** The most derived class that every one of [classes] is or derives from, through the bases at its address. */
     private fun commonClass(classes: List<GhidraClass>): GhidraClass? {
@@ -100,7 +97,7 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     /** Types the parameter [index] of [f] as a pointer to [cls]'s struct, where it is open, and returns [f] if so. */
     private fun type(f: Function, index: Int, cls: GhidraClass): Function? {
         val param = f.getParameter(index)?.takeUnless { it.isAutoParameter } ?: return null
-        val target = PointerDataType(program.classStruct(cls) ?: return null, program.dataTypeManager)
+        val target = PointerDataType(program.classStruct(cls) ?: return null, dtm)
         if (target.length != param.length || !param.isOpen()) return null
         val old = param.dataType.displayName
         return runCatching {
