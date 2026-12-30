@@ -7,6 +7,7 @@ import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.dissect.updateFieldTypes
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghidra.program.model.data.Category
+import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypeComponent
 import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
@@ -19,7 +20,7 @@ import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.SymbolType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
-import ghidrakt.diagnose.DummySink
+import ghidrakt.diagnose.DiagnosticSink
 
 sealed interface Drop {
     data class MoveBase(val detach: BaseEdit?, val attach: BaseEdit? = null) : Drop
@@ -183,11 +184,23 @@ private fun Structure.vfptrKeptOver(part: Structure, offset: Int): DataTypeCompo
  * `_base_<Base>` (`_vbase_` for a virtual one), and a lone `_base_` already there takes its type's name
  * once [baseCount] makes it one of several. Where the class owns the `{vfptr}` the base's vptr would cover,
  * the base goes in split around it, as its `<Base>_fields_…` runs. A packed struct is unpacked first, each field
- * kept at its offset. Returns why it couldn't, or null.
+ * kept at its offset. Returns whether it placed the base. [sink] gets why not, as a `base-not-placed` warning, and
+ * what splitting the base degraded.
  */
-fun Program.placeBase(cls: ClassView, base: ClassView, offset: Int, isVirtual: Boolean, baseCount: Int): String? {
-    val struct = structOf(cls) ?: return "${cls.qualifiedName} has no struct"
-    val part = embeddingOf(base) ?: return "${base.qualifiedName} has no struct with data"
+fun Program.placeBase(
+    cls: ClassView,
+    base: ClassView,
+    offset: Int,
+    isVirtual: Boolean,
+    baseCount: Int,
+    sink: DiagnosticSink,
+): Boolean {
+    fun notPlaced(why: String): Boolean {
+        sink.warn("base-not-placed", why)
+        return false
+    }
+    val struct = structOf(cls) ?: return notPlaced("${cls.qualifiedName} has no struct")
+    val part = embeddingOf(base) ?: return notPlaced("${base.qualifiedName} has no struct with data")
     // Ghidra's DWARF import packs a class struct whenever packing reproduces the DWARF's offsets.
     struct.isPackingEnabled = false
     if (baseCount > 1) {
@@ -203,9 +216,9 @@ fun Program.placeBase(cls: ClassView, base: ClassView, offset: Int, isVirtual: B
     // Where it can't be (no fields either side of the vptr), the base stays whole and its vptr serves, as
     // a class pass leaves it.
     kept?.let { (at, vfptr) ->
-        DtmRegistry(dataTypeManager, DummySink).splitBase(struct, listOf(cls.name), at, laid, vfptr)
+        DtmRegistry(dataTypeManager, sink).splitBase(struct, listOf(cls.name), at, laid, vfptr)
     }
-    return null
+    return true
 }
 
 /**
@@ -263,17 +276,24 @@ internal fun Program.updateFieldTypes(cls: ClassView, methods: List<Function>?, 
  * - its vftable structs (`Old_vftable…`), and its derived classes' `vftable_for_Old` labels, their
  *   `…_vftable_for_Old` structs and `_base_Old` / `_vbase_Old` fields.
  *
- * Throws what renaming the namespace throws (a bad or taken name), before anything changes. Anything
- * else that can't take its new name (a datatype already so named) keeps the old one, and is listed in
- * what this returns.
+ * Throws what renaming the namespace throws (a bad or taken name), before anything changes. [sink] gets each
+ * rename as `class-renamed`, besides what [relocateNamespace] logs. Anything else that can't take its new name (a
+ * datatype already so named) keeps the old one, with a `class-not-renamed` warning.
  */
-fun Program.renameClass(hierarchy: ClassHierarchy, cls: ClassView, newName: String): List<String> {
-    val ns = resolve(cls) ?: return listOf("no class namespace")
+fun Program.renameClass(
+    hierarchy: ClassHierarchy,
+    cls: ClassView,
+    newName: String,
+    sink: DiagnosticSink,
+    monitor: TaskMonitor,
+) {
+    val ns = resolve(cls) ?: return sink.warn("class-not-renamed", "${cls.qualifiedName} has no class namespace")
     val old = ns.name
-    if (newName == old) return emptyList()
-    val skipped = mutableListOf<String>()
-    fun attempt(what: String, rename: () -> Unit) {
-        runCatching(rename).onFailure { skipped += "$what: ${it.message}" }
+    if (newName == old) return
+    fun attempt(what: String, to: String, rename: (String) -> Unit) {
+        runCatching { rename(to) }
+            .onSuccess { sink.debug("class-renamed", "$what -> $to") }
+            .onFailure { sink.warn("class-not-renamed", "$what: ${it.message}") }
     }
 
     val structors = setOf(old, "~$old")
@@ -281,18 +301,18 @@ fun Program.renameClass(hierarchy: ClassHierarchy, cls: ClassView, newName: Stri
     // Its "self-base", `…/Old/!internal/Old`: its category follows the rename, its name doesn't.
     val selfBase = struct?.let { dataTypeManager.getDataType(ClassUtils.getBaseClassDataTypePath(it)) }
     // The namespace, and the categories filed by its path (`/ClassDataTypes/…/Old`, `…/Old/!internal`).
-    skipped += relocateNamespace(ns, ns.parentNamespace, newName)
+    relocateNamespace(ns, ns.parentNamespace, sink, monitor, newName)
     for (sym in ns.children.filter { it.name in structors }.toList()) {
-        attempt(sym.name) { sym.setName(sym.name.replaceFirst(old, newName), SourceType.USER_DEFINED) }
+        attempt(sym.name, sym.name.replaceFirst(old, newName)) { sym.setName(it, SourceType.USER_DEFINED) }
     }
 
-    struct?.let { attempt(it.pathName) { it.name = newName } }
-    selfBase?.let { attempt(it.pathName) { it.name = newName } }
+    struct?.let { attempt(it.pathName, newName) { name -> it.name = name } }
+    selfBase?.let { attempt(it.pathName, newName) { name -> it.name = name } }
     // A split base's field runs, `Old_fields_<from>_<until>`, beside the struct and the self-base.
     val fieldsPrefix = old + ClassNaming.FIELDS + "_"
     listOfNotNull(struct, selfBase).mapNotNull { dataTypeManager.getCategory(it.categoryPath) }.distinct()
         .flatMap { it.dataTypes.filter { dt -> dt.name.startsWith(fieldsPrefix) } }
-        .forEach { dt -> attempt(dt.pathName) { dt.name = newName + dt.name.removePrefix(old) } }
+        .forEach { dt -> attempt(dt.pathName, newName + dt.name.removePrefix(old)) { dt.name = it } }
 
     renameData(ns, struct, old, newName, ::attempt)
 
@@ -301,14 +321,12 @@ fun Program.renameClass(hierarchy: ClassHierarchy, cls: ClassView, newName: Stri
     dataTypeManager.getCategory(ClassNaming.vftableCategory(ns))?.dataTypes.orEmpty()
         .filter { it.name.startsWith(vftablePrefix) }
         .forEach { dt ->
-            attempt(dt.pathName) {
-                dt.name = ClassNaming.vftableName(newName) + dt.name.removePrefix(vftablePrefix)
-            }
+            val to = ClassNaming.vftableName(newName) + dt.name.removePrefix(vftablePrefix)
+            attempt(dt.pathName, to) { dt.name = it }
         }
 
     // What derived classes name after it.
     for (d in hierarchy.derivedOf(cls).map { it.cls }) renameInDerived(d, old, newName, ::attempt)
-    return skipped
 }
 
 /**
@@ -321,15 +339,15 @@ private fun Program.renameData(
     struct: Structure?,
     old: String,
     newName: String,
-    attempt: (String, () -> Unit) -> Unit,
+    attempt: (String, String, (String) -> Unit) -> Unit,
 ) {
     val dataName = old + ClassNaming.DATA
     fun isData(name: String?) = name == dataName || name?.startsWith(dataName + "_") == true
     dataTypeManager.getCategory(ClassNaming.vftableCategory(ns))?.dataTypes.orEmpty()
         .filter { isData(it.name) }
-        .forEach { dt -> attempt(dt.pathName) { dt.name = newName + dt.name.removePrefix(old) } }
+        .forEach { dt -> attempt(dt.pathName, newName + dt.name.removePrefix(old)) { dt.name = it } }
     struct?.definedComponents.orEmpty().filter { isData(it.fieldName) }.forEach { c ->
-        attempt("${struct?.pathName}.${c.fieldName}") { c.fieldName = newName + c.fieldName.removePrefix(old) }
+        attempt("${struct?.pathName}.${c.fieldName}", newName + c.fieldName.removePrefix(old)) { c.fieldName = it }
     }
 }
 
@@ -341,20 +359,20 @@ private fun Program.renameInDerived(
     d: ClassView,
     old: String,
     newName: String,
-    attempt: (String, () -> Unit) -> Unit,
+    attempt: (String, String, (String) -> Unit) -> Unit,
 ) {
     val dns = resolve(d) ?: return
     symbolTable.getSymbols(ClassNaming.vftableForLabel(old), dns).forEach { sym ->
-        attempt(sym.name) { sym.setName(ClassNaming.vftableForLabel(newName), SourceType.USER_DEFINED) }
+        attempt(sym.getName(true), ClassNaming.vftableForLabel(newName)) { sym.setName(it, SourceType.USER_DEFINED) }
     }
     dataTypeManager.getCategory(ClassNaming.vftableCategory(dns))?.dataTypes.orEmpty()
         .filter { it.name.endsWith(ClassNaming.FOR_INFIX + old) }
-        .forEach { dt -> attempt(dt.pathName) { dt.name = dt.name.removeSuffix(old) + newName } }
+        .forEach { dt -> attempt(dt.pathName, dt.name.removeSuffix(old) + newName) { dt.name = it } }
     val dStruct = d.structId?.let(dataTypeManager::getDataType) as? Structure ?: return
     for (c in dStruct.definedComponents) {
         val prefix = listOf(ClassNaming.BASE_PREFIX, ClassNaming.VBASE_PREFIX).firstOrNull { c.fieldName == it + old }
             ?: continue
-        attempt("${dStruct.pathName}.${c.fieldName}") { c.fieldName = prefix + newName }
+        attempt("${dStruct.pathName}.${c.fieldName}", prefix + newName) { c.fieldName = it }
     }
 }
 
@@ -368,10 +386,16 @@ private fun Program.renameInDerived(
  * it moves to where it does.
  *
  * Throws what moving or renaming the namespace throws (a name taken there, a namespace into itself),
- * before anything changes. Anything else that can't move keeps its place, and is listed in what this
- * returns.
+ * before anything changes. [sink] gets the move and each category or struct moved with it as `namespace-moved`.
+ * Anything else that can't move keeps its place, with a `namespace-not-moved` warning.
  */
-fun Program.relocateNamespace(ns: Namespace, newParent: Namespace, newName: String = ns.name): List<String> {
+fun Program.relocateNamespace(
+    ns: Namespace,
+    newParent: Namespace,
+    sink: DiagnosticSink,
+    monitor: TaskMonitor,
+    newName: String = ns.name,
+) {
     val oldPath = ns.path
     // Each class at or under it, with its struct and its path now.
     val classes = ns.nestedNamespaces().filterIsInstance<GhidraClass>()
@@ -381,13 +405,15 @@ fun Program.relocateNamespace(ns: Namespace, newParent: Namespace, newName: Stri
     if (ns.parentNamespace != newParent) ns.parentNamespace = newParent
     if (ns.name != newName) ns.symbol.setName(newName, SourceType.USER_DEFINED)
     val newPath = ns.path
-    if (newPath == oldPath) return emptyList()
+    if (newPath == oldPath) return
+    sink.debug("namespace-moved", oldPath.joinToString("::") + " -> " + newPath.joinToString("::"))
 
-    val skipped = mutableListOf<String>()
-    fun attempt(what: String, change: () -> Unit) {
-        runCatching(change).onFailure { skipped += "$what: ${it.message}" }
+    fun attempt(what: String, to: String, change: () -> Unit) {
+        runCatching(change)
+            .onSuccess { sink.debug("namespace-moved", "$what -> $to") }
+            .onFailure { sink.warn("namespace-not-moved", "$what: ${it.message}") }
     }
-    relocateCategories(oldPath, newPath, ::attempt)
+    relocateCategories(oldPath, newPath, monitor, ::attempt)
     for ((cls, struct) in classes) {
         struct ?: continue
         val oldParent = oldPaths.getValue(cls.id).dropLast(1)
@@ -396,9 +422,8 @@ fun Program.relocateNamespace(ns: Namespace, newParent: Namespace, newName: Stri
         if (newParentPath.isNotEmpty() && elements.endsWith(newParentPath)) continue
         val base = if (elements.endsWith(oldParent)) elements.dropLast(oldParent.size) else elements
         val target = (base + newParentPath).toCategoryPath()
-        if (target != struct.categoryPath) attempt(struct.pathName) { struct.categoryPath = target }
+        if (target != struct.categoryPath) attempt(struct.pathName, target.path) { struct.categoryPath = target }
     }
-    return skipped
 }
 
 /**
@@ -409,7 +434,8 @@ fun Program.relocateNamespace(ns: Namespace, newParent: Namespace, newName: Stri
 private fun Program.relocateCategories(
     oldPath: List<String>,
     newPath: List<String>,
-    attempt: (String, () -> Unit) -> Unit,
+    monitor: TaskMonitor,
+    attempt: (String, String, () -> Unit) -> Unit,
 ) {
     val matching = dataTypeManager.rootCategory.descendants().filter { c ->
         val elements = c.categoryPath.pathElements.toList()
@@ -417,8 +443,8 @@ private fun Program.relocateCategories(
     }.sortedByDescending { it.categoryPath.pathElements.size }.toList()
     for (category in matching) {
         val elements = category.categoryPath.pathElements.toList()
-        val prefix = elements.dropLast(oldPath.size)
-        attempt(category.categoryPathName) { moveCategory(category, prefix + newPath) }
+        val to = (elements.dropLast(oldPath.size) + newPath).toCategoryPath()
+        attempt(category.categoryPathName, to.path) { moveCategory(category, to, monitor) }
     }
 }
 
@@ -426,11 +452,9 @@ private fun Program.relocateCategories(
 private fun Program.isLongerNamespacePath(elements: List<String>, size: Int) =
     (size + 1..elements.size).any { n -> namespaceAt(elements.takeLast(n))?.isGlobal == false }
 
-private fun Program.moveCategory(category: Category, to: List<String>) {
-    val target = to.toCategoryPath()
+private fun Program.moveCategory(category: Category, target: CategoryPath, monitor: TaskMonitor) {
     if (target.parent != category.categoryPath.parent) {
-        val parent = dataTypeManager.createCategory(target.parent)
-        parent.moveCategory(category, TaskMonitor.DUMMY)
+        dataTypeManager.createCategory(target.parent).moveCategory(category, monitor)
     }
     if (category.name != target.name) category.name = target.name
 }

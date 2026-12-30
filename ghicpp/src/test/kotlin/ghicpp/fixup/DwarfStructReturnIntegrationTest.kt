@@ -1,7 +1,7 @@
 package ghicpp.fixup
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test
  * hidden pointer that the callee pops, whether the function is a method or not.
  */
 @Tag("integration")
-class DwarfStructReturnIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class DwarfStructReturnIntegrationTest : GhidraHeadlessTest() {
     @Test
     fun `a struct returned by value keeps its hidden pointer`() =
         loadProgram(TestBinaries.file("features/hello_elf_gcc12_dwarf5")).use { loaded ->

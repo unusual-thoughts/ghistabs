@@ -14,9 +14,11 @@ import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.listing.VariableUtilities
+import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.diagnose.warningsOf
 import ghidrakt.test.*
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.AfterEach
@@ -364,8 +366,8 @@ abstract class ClassHierarchyChecks : GhidraHeadlessTest() {
         val leftField = diamondStruct().definedComponents.any { it.fieldName == "_base_Left" }
 
         program.runTransaction("rename") {
-            program.renameClass(before, shape, "Figure") mustBe emptyList()
-            program.renameClass(before, left, "Port") mustBe emptyList()
+            warningsOf { program.renameClass(before, shape, "Figure", it, TaskMonitor.DUMMY) } mustBe emptyList()
+            warningsOf { program.renameClass(before, left, "Port", it, TaskMonitor.DUMMY) } mustBe emptyList()
         }
 
         val after = ClassHierarchy.of(program)
@@ -663,7 +665,8 @@ abstract class ClassHierarchyChecks : GhidraHeadlessTest() {
         program.overwrittenBy(circle, named, end) mustBe emptyList()
         program.runTransaction("edit") {
             program.setBases(circle, edit.bases(clause))
-            program.placeBase(circle, named, end, isVirtual = false, baseCount = 2) mustBe null
+            val placed = warningsOf { program.placeBase(circle, named, end, isVirtual = false, baseCount = 2, it) }
+            placed mustBe emptyList()
         }
 
         val after = ClassHierarchy.of(program).cls("Circle")
@@ -699,7 +702,10 @@ abstract class ClassHierarchyChecks : GhidraHeadlessTest() {
         val geo = program.runTransaction("namespace") {
             program.symbolTable.createNameSpace(null, "geo", SourceType.USER_DEFINED)
         }
-        program.runTransaction("move") { program.relocateNamespace(ns(), geo) } mustBe emptyList()
+        fun relocate(moved: Namespace, parent: Namespace, name: String = moved.name) = program.runTransaction("move") {
+            warningsOf { program.relocateNamespace(moved, parent, it, TaskMonitor.DUMMY, name) }
+        }
+        relocate(ns(), geo) mustBe emptyList()
         fun check(path: List<String>) {
             val moved = ClassHierarchy.of(program)[circle.id]!!
             moved.path mustBe path
@@ -725,11 +731,10 @@ abstract class ClassHierarchyChecks : GhidraHeadlessTest() {
         moved.dropRefusal(geoNode, namedNode, DnDConstants.ACTION_MOVE) mustBe
             "a namespace only drops on another namespace or the root"
 
-        program.runTransaction("rename") { program.relocateNamespace(geo, geo.parentNamespace, "shapes") } mustBe
-            emptyList()
+        relocate(geo, geo.parentNamespace, "shapes") mustBe emptyList()
         check(listOf("shapes", "Circle"))
 
-        program.runTransaction("back") { program.relocateNamespace(ns(), program.globalNamespace) } mustBe emptyList()
+        relocate(ns(), program.globalNamespace) mustBe emptyList()
         ClassHierarchy.of(program)[circle.id]!!.path mustBe listOf("Circle")
         foundStruct() mustBe circle.structId
     }

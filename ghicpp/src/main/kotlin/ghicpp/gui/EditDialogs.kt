@@ -12,7 +12,6 @@ import ghicpp.hierarchy.ClassHierarchy.*
 import ghidra.framework.plugintool.PluginTool
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
-import ghidra.util.Msg
 import ghidra.util.layout.PairLayout
 import ghidrakt.*
 import java.awt.Component
@@ -125,21 +124,15 @@ fun Program.applyEdits(edits: List<BaseEdit>, tool: PluginTool, component: Compo
     val addition = edits.firstOrNull { it.added != null }
     val clause = addition?.let { askClause(it, tool, component) ?: return }
     val place = (placement(addition, clause, component) ?: return).at
-    runCatching {
-        runTransaction("Edit class hierarchy") {
-            for (edit in edits) setBases(edit.of, edit.bases(clause.takeIf { edit.added != null }))
-            val count = addition?.bases(clause)?.size ?: 0
-            val revirtualized = addition?.takeIf { it.isReclause && clause?.isVirtual != it.removed?.isVirtual }
-            if (place == null && revirtualized != null) {
-                respellBase(revirtualized.of, revirtualized.added!!, clause!!.isVirtual, count)
-            }
-            place?.let { (base, offset) -> placeBase(addition!!.of, base, offset, clause!!.isVirtual, count) }
+    LoggedTask(this, "Edit Class Hierarchy") { log, _ ->
+        for (edit in edits) setBases(edit.of, edit.bases(clause.takeIf { edit.added != null }))
+        val count = addition?.bases(clause)?.size ?: 0
+        val revirtualized = addition?.takeIf { it.isReclause && clause?.isVirtual != it.removed?.isVirtual }
+        if (place == null && revirtualized != null) {
+            respellBase(revirtualized.of, revirtualized.added!!, clause!!.isVirtual, count)
         }
-    }.onFailure {
-        Msg.showError(this, component, "Edit Class Hierarchy", it.message, it)
-    }.getOrNull()?.let {
-        Msg.showWarn(this, component, "Edit Class Hierarchy", "The base wasn't placed: $it")
-    }
+        place?.let { (base, offset) -> placeBase(addition!!.of, base, offset, clause!!.isVirtual, count, log) }
+    }.launch(component)
 }
 
 fun Program.moveNamespace(h: ClassHierarchy, from: List<String>, to: List<String>, component: Component) {
@@ -154,13 +147,9 @@ fun Program.moveNamespace(h: ClassHierarchy, from: List<String>, to: List<String
     ) {
         return
     }
-    runCatching {
-        runTransaction("Move $what") { relocateNamespace(ns, parent) }
-    }.onFailure {
-        Msg.showError(this, component, "Move $what", it.message, it)
-    }.getOrNull()?.ifEmpty { null }?.let {
-        Msg.showWarn(this, component, "Move $what", "Kept their old place:\n" + it.joinToString("\n"))
-    }
+    LoggedTask(this, "Move $what", "Moved", "namespace-moved") { log, monitor ->
+        relocateNamespace(ns, parent, log, monitor)
+    }.launch(component)
 }
 
 /**
@@ -276,20 +265,15 @@ fun Program.moveMembers(members: List<Member>, target: ClassView, tool: PluginTo
     }
     // How each is declared there, asked before anything moves; Cancel moves none.
     val declared = askMemberAttrs(moving.map { it to target }, tool, component) ?: return
-    val failed = runTransaction("Move members to ${target.qualifiedName}") {
-        moving.mapNotNull { m ->
+    LoggedTask(this, "Move Members to ${target.qualifiedName}", "Moved", "member-moved") { log, _ ->
+        for (m in moving) {
             runCatching {
                 moveMember(m, target)
                 declared[m]?.let { writeMember(m.address, it) }
-            }.exceptionOrNull()?.let { "${m.label}: ${it.message}" }
+            }.fold(
+                onSuccess = { log.debug("member-moved", "${m.label} -> ${target.qualifiedName}", m.address) },
+                onFailure = { log.warn("member-not-moved", "${m.label}: ${it.message}", m.address) },
+            )
         }
-    }
-    if (failed.isNotEmpty()) {
-        Msg.showWarn(
-            this,
-            component,
-            "Move Members",
-            "Not moved:\n" + failed.joinToString("\n"),
-        )
-    }
+    }.launch(component)
 }
