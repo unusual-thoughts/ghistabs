@@ -114,12 +114,12 @@ class ItaniumLabelAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTes
         comments["TSd"]?.let { words ->
             words mustBe listOf(
                 "vtable for $iostream",
-                "construction vtable for $istream-in-$iostream",
-                "vtable for $ios-in-$istream-in-$iostream, in its construction vtable",
-                "construction vtable for $ostream-in-$iostream",
-                "vtable for $ios-in-$ostream-in-$iostream, in its construction vtable",
-                "vtable for $ios-in-$iostream",
-                "vtable for $ostream-in-$iostream",
+                "construction vtable for $istream in $iostream",
+                "construction vtable for $istream in $iostream, for its $ios subobject",
+                "construction vtable for $ostream in $iostream",
+                "construction vtable for $ostream in $iostream, for its $ios subobject",
+                "vtable for $iostream, for its $ios subobject",
+                "vtable for $iostream, for its $ostream subobject",
             )
         }
     }

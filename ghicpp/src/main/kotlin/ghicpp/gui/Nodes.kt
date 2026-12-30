@@ -9,6 +9,7 @@ import ghicpp.Access
 import ghicpp.ClassNaming
 import ghicpp.MemberAttrs
 import ghicpp.VirtKind
+import ghicpp.abi.itanium.VttWord
 import ghicpp.gui.Hues.*
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
@@ -274,6 +275,10 @@ class ClassNode private constructor(
  * and virtuality, or that it is imported, and a `c`/`v` badge on the icon its cv-qualifiers ([memberIcon]).
  */
 open class MemberNode(val member: Member, private val shown: String = member.label) : GTreeNode() {
+    init {
+        if (member.vtt.isNotEmpty()) setChildren(member.vtt.withIndex().toList().vttNodes())
+    }
+
     override fun getName() = shown
     override fun getIcon(expanded: Boolean): Icon = memberIcon(member.kind, member.attrs, member.library != null)
     override fun getToolTip(): String = buildString {
@@ -300,11 +305,50 @@ open class MemberNode(val member: Member, private val shown: String = member.lab
         }
     }
 
-    override fun isLeaf() = true
+    override fun isLeaf() = member.vtt.isEmpty()
 
     // Overloads share a name: equal only to its own filtered clone, as a [ClassNode].
     private val identity = Any()
     override fun equals(other: Any?) = other is MemberNode && other.identity === identity
+    override fun hashCode() = identity.hashCode()
+}
+
+/**
+ * The nodes of [this], a run of a VTT's, the sub-VTTs [depth] deep in: each word not in one, named by its
+ * index and what it is there (`[2] vptr for Named`), and each such sub-VTT, holding its own.
+ */
+private fun List<IndexedValue<VttWord>>.vttNodes(depth: Int = 0): List<VttNode> {
+    val sub = firstOrNull()?.value?.within?.getOrNull(depth)
+    val run = if (sub == null) 1 else takeWhile { it.value.within.getOrNull(depth) == sub }.size
+    val (index, word) = firstOrNull() ?: return emptyList()
+    val node = when (sub) {
+        null -> VttNode("[$index] ${word.role}", word.address, word.target)
+        else -> VttNode(sub, word.address, children = take(run).vttNodes(depth + 1))
+    }
+    return listOf(node) + drop(run).vttNodes(depth)
+}
+
+/**
+ * A sub-VTT of the VTT above it, at its first word, or one of its words: going to a word goes to the address point
+ * it holds ([target]).
+ */
+class VttNode(
+    private val shown: String,
+    val at: Address,
+    val target: Address? = null,
+    children: List<VttNode> = emptyList(),
+) : GTreeNode() {
+    init {
+        setChildren(children)
+    }
+
+    override fun getName() = shown
+    override fun getIcon(expanded: Boolean): Icon = memberKindIcon(if (isLeaf) MemberKind.VFTABLE else MemberKind.VTT)
+    override fun getToolTip() = "<html>at $at" + target?.let { "<br>holds $it" }.orEmpty()
+    override fun isLeaf() = childCount == 0
+
+    private val identity = Any()
+    override fun equals(other: Any?) = other is VttNode && other.identity === identity
     override fun hashCode() = identity.hashCode()
 }
 
@@ -506,6 +550,7 @@ internal val GTreeNode.address: Address? get() = when (this) {
     is InheritedSlotNode -> inherited.address
     is UnfilledSlotNode -> unfilled.entry
     is MemberNode -> member.address
+    is VttNode -> target ?: at
     is BaseSlotsNode -> entry
     is ClassNode -> info?.address
     else -> null
@@ -538,7 +583,7 @@ internal fun memberKindIcon(kind: MemberKind): Icon = MEMBER_ICONS.getValue(kind
 private val MEMBER_ICONS: Map<MemberKind, Pair<Icon, Float>> = mapOf(
     MemberKind.VFTABLE to (GIcon("icon.table") to TEAL.hue),
     MemberKind.VTABLE to (GIcon("icon.plugin.composite.editor.provider.structure") to TEAL.hue),
-    MemberKind.VTT to (GIcon("icon.plugin.composite.editor.array") to TEAL.hue),
+    MemberKind.VTT to (GIcon("icon.ghicpp.classtree.vtt") to TEAL.hue),
     MemberKind.CONSTRUCTION_VTABLE to (GIcon("icon.plugin.composite.editor.provider.structure") to TEAL.hue),
     MemberKind.CONSTRUCTION_VFTABLE to (GIcon("icon.table") to TEAL.hue),
     MemberKind.RTTI to (GIcon("icon.information") to TEAL.hue),
