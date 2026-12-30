@@ -5,10 +5,10 @@ import ghidra.app.util.importer.MessageLog
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.test.disableWindowsResourceAnalyzer
 import ghistabs.importer.ImportProbe
 import ghistabs.materialize.resolveRef
 import ghistabs.test.defaultContext
-import ghistabs.test.disableWindowsResourceAnalyzer
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.params.ParameterizedTest
@@ -19,7 +19,7 @@ import java.io.File
 @Tag("probe")
 class TypedefAliasProbe : AbstractGhidraHeadlessIntegrationTest() {
     @ParameterizedTest
-    @MethodSource("ghistabs.integration.Fixtures#all")
+    @MethodSource("ghidrakt.test.Fixtures#all")
     fun dumpAliases(binaryName: String) {
         val fixture = File("src/test/resources/binaries/$binaryName")
         assumeTrue(fixture.exists(), "fixture absent")

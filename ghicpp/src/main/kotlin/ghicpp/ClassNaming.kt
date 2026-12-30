@@ -67,9 +67,12 @@ object ClassNaming {
 
     fun vtableLabel(internal: Boolean, construction: Boolean = false) = prefix(internal, construction) + VTABLE
 
-    /** A vftable's label: `vftable_for_<base>` given a [base], else `vftable` with its prefixes. */
+    /**
+     * A vftable's label: `vftable_for_<base>` given a [base], else `vftable` with its prefixes. A construction
+     * vftable's label starts with `construction-` either way.
+     */
     fun vftableLabel(internal: Boolean, construction: Boolean = false, base: String? = null) = when {
-        base != null && !construction -> vftableForLabel(base)
+        base != null -> prefix(internal = false, construction) + vftableForLabel(base)
         else -> prefix(internal, construction) + VFTABLE
     }
 
@@ -96,8 +99,8 @@ object ClassNaming {
         name == VFTABLE || name == vftableLabel(internal = true) || name.startsWith(vftableForLabel(""))
 
     /** Whether [name] labels any vftable, a construction one's included. */
-    fun isVftableLabel(name: String) =
-        isClassVftableLabel(name) || name == vftableLabel(false, true) || name == vftableLabel(true, true)
+    fun isVftableLabel(name: String) = isClassVftableLabel(name) || name == vftableLabel(false, true) ||
+        name == vftableLabel(true, true) || name.startsWith(CONSTRUCTION_PREFIX + VFTABLE_FOR)
 
     fun isBaseField(name: String) = name.startsWith(BASE_PREFIX) || name.startsWith(VBASE_PREFIX)
 

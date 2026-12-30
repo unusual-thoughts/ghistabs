@@ -138,7 +138,7 @@ fun Program.sizeClassStruct(ns: GhidraClass, size: Int) {
  *
  * But for [owner]'s own vptr right where it goes: one of a class's vptrs past its start is a secondary one, and what
  * its constructors build there is the base subobject holding it, as a member couldn't. It goes over that vptr, then
- * gives it back to [owner], split around it as a base is ([BaseSplitter.splitBase]), where the member has a vptr
+ * gives it back to [owner], split around it as a base is ([splitBase]), where the member has a vptr
  * there; one known only from its constructors, which store the vptr as a plain field, keeps it whole.
  */
 internal fun DiagnosticSink.placeMember(owner: Structure, at: Int, member: Structure) {
@@ -189,7 +189,7 @@ internal fun DiagnosticSink.placeMember(owner: Structure, at: Int, member: Struc
             into.settleHolders()
             owner.settleHolders()
             if (vfptr != null && into == owner && member.holdsVfptrAt(0)) {
-                BaseSplitter(DtmRegistry(owner.dataTypeManager), this)
+                DtmRegistry(owner.dataTypeManager, this)
                     .splitBase(owner, listOf(owner.name), at, laid, vfptr)
             }
         }
@@ -201,6 +201,35 @@ fun Structure.holdsVfptrAt(at: Int): Boolean {
     val holder = takeIf { at in 0..<length }?.getComponentContaining(at) ?: return false
     if (holder.fieldName == ClassUtils.VFPTR) return holder.offset == at
     return holder.isBaseField() && (holder.dataType as? Structure)?.holdsVfptrAt(at - holder.offset) == true
+}
+
+/**
+ * Whether this class struct holds [base] at [at] already. The base can be whole, its self-base
+ * ([ClassUtils.getBaseClassDataTypePath]), or split around a deriving class's vptr ([BaseSplitter]): a
+ * `{vfptr}` at [at], then a `_fields` run of the base.
+ */
+fun Structure.holdsBase(at: Int, base: Structure): Boolean {
+    val selfBase = ClassUtils.getBaseClassDataTypePath(base)
+    fun DataType.isOf() = this == base || dataTypePath == selfBase ||
+        (this is Structure && base.holdsRun(this))
+    val runAt = at + dataTypeManager.dataOrganization.pointerSize
+    return definedComponents.run {
+        any { it.offset == at && it.dataType.isOf() } || (
+            any { it.offset == at && it.fieldName == ClassUtils.VFPTR } &&
+                any { it.offset == runAt && it.isBaseField() && it.dataType.isOf() }
+            )
+    }
+}
+
+/**
+ * A struct of [room] bytes for [cls], a base nothing gives a struct to. Such a base has no vtable or constructor
+ * of its own, like a plain struct of a few fields. Its deriving class leaves it [room] bytes, up to the next base
+ * or the class's end. Null where [cls] has no class namespace or there is no room.
+ */
+fun Program.guessBaseStruct(cls: ClassDecl, room: Int): Structure? {
+    val ns = cls.ns?.toClass()?.takeIf { room > 0 } ?: return null
+    sizeClassStruct(ns, room)
+    return classStruct(ns)?.takeUnless { it.isZeroLength }
 }
 
 /** Whether this is [member] laid at [at] already. */
@@ -247,7 +276,7 @@ fun Structure.isOwnData(part: DataTypeComponent) = (part.dataType as? Structure)
 
 /**
  * Whether [part] holds one of this class struct's own `<Class>_fields` runs, its own fields and those of its
- * bases laid inside it, without the vptr a deriving class took over ([BaseSplitter]); filed beside it, or
+ * bases laid inside it, without the vptr a deriving class took over ([splitBase]); filed beside it, or
  * beside its self-base.
  */
 fun Structure.isOwnFields(part: DataTypeComponent) = (part.dataType as? Structure)?.let(::holdsRun) == true
@@ -318,7 +347,7 @@ fun Structure.copyNonVirtualPart(cls: Structure, onFailure: (DataTypeComponent, 
 /** Whether this is a virtual base's field. */
 fun DataTypeComponent.isVirtualBaseField() = fieldName.orEmpty().startsWith(ClassNaming.VBASE_PREFIX)
 
-/** A base's `_fields` run ([BaseSplitter]): `<Base>_fields_<from>_<to>`, filed beside the base. */
+/** A base's `_fields` run ([splitBase]): `<Base>_fields_<from>_<to>`, filed beside the base. */
 private val BASE_RUN = Regex("(.+)${ClassNaming.FIELDS}_(\\d+)_(\\d+)")
 
 /**

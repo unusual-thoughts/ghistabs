@@ -5,7 +5,7 @@ Three test tiers, split by JUnit tag. Pick the narrowest one for the change you 
 The tests are in two projects. **ghistabs** (the root, `src/test/`) holds the stabs tests, and the
 C++ tests that need a binary's stabs. **ghicpp** (`ghicpp/src/test/`) holds the C++ tests that run on
 ghicpp alone. Both use the test fixtures of **ghidrakt** (`ghidrakt/src/testFixtures/`): the `must…`
-assertions (`ghidrakt.test`), `CapturingSink` and `TestBinaries`.
+assertions (`ghidrakt.test`), `CapturingSink`, `TestBinaries` and `Fixtures`.
 
 A task named without a project path, like `./gradlew integrationTest`, runs in both projects. Give
 `--tests` a project path, since a project whose tests the filter doesn't match can fail the run:
@@ -116,10 +116,19 @@ decides which task runs it. So a class's unit test, integration test, and probe 
 to the SUT — e.g. `ghistabs.importer` holds `DemanglerReplaceCoreTest` (unit) and
 `DemanglerReplaceIntegrationTest` (integration) side by side.
 
-A test sits in ghicpp when it needs nothing of ghistabs, and in the root otherwise. The C++ tests that
-import a binary's stabs stay in the root, in their `ghicpp.*` packages: `ClassHierarchyIntegrationTest`,
-`ItaniumRttiAnalyzerStabsIntegrationTest`, `Gcc2SecondaryVtableIntegrationTest`,
-`VtableRecordIntegrationTest`, `TypeinfoReaderIntegrationTest` and `VxTableTagIntegrationTest`.
+A test sits in ghicpp when it needs nothing of ghistabs, and in the root otherwise, so a ghicpp-only
+change is covered by ghicpp's suite alone. ghicpp's tests over a `hello.cc` build extend `HelloFixtureTest`,
+which runs Ghidra's DWARF and demangler analyzers and ghicpp's own on it instead of a stabs import. A test of
+C++ code that needs what only the stabs give (gcc 2.x classes, the stabs' own records, origin or options)
+stays in the root, under `src/test/kotlin/ghicpp/` in the package of the code it tests, named for the stabs
+where ghicpp has a test of the same name: `ghicpp.gui.ClassHierarchyStabsIntegrationTest`,
+`ghicpp.analyzers.ItaniumLabelStabsIntegrationTest`, `ghicpp.abi.gcc2.Gcc2SecondaryVtableStabsIntegrationTest`,
+`ghicpp.VxTableTagStabsIntegrationTest` and the like.
+
+Checks that hold whatever the classes come from live in an abstract class in ghicpp's test fixtures
+(`ghicpp/src/testFixtures/`), which a test in each project extends to run them over its own builds:
+`ghicpp.gui.ClassHierarchyChecks` runs in ghicpp's `ClassHierarchyIntegrationTest` over the RTTI and DWARF
+and in the root's `ClassHierarchyStabsIntegrationTest` over the stabs, so a regression either way shows.
 
 Run **`./gradlew listTests`** to see every ghistabs test class grouped by tag (it doesn't list ghicpp's), with its test count — the way to
 find where a test lives. It asks JUnit rather than reading sources, so it sees the generated fixture
@@ -135,7 +144,7 @@ classes and tags inherited from a base class; the price is that it needs the tes
 - **Probes** (`@Tag("probe")`, generators only, run via `probes`): `DegradationDumpProbe` (`ghistabs`),
   `SourceSkeletonProbe` (`render`), `StringTypeProbe` / `TypedefShorteningProbe` (`materialize`).
 
-`Fixtures` (`ghistabs`) is the single source of the fixture corpus and the `-Pfixture`
+`Fixtures` (`ghidrakt.test`) is the single source of the fixture corpus and the `-Pfixture`
 narrowing — parameterised suites draw their list from it (`select(...)` or `@MethodSource`).
 
 ## Adding a test
@@ -146,7 +155,8 @@ narrowing — parameterised suites draw their list from it (`select(...)` or `@M
 - A suite that needs *a* fixture of a given shape rather than the corpus → `Fixtures
   .orDefault("<committed fixture>")`, which `-Pfixture` can still redirect.
 - Logic testable without a real binary → a `test` (unit) test, or a synthetic behavioural class.
-- A C++ test → `ghicpp/src/test/`, unless it imports stabs; then the root's `src/test/`, in the same package.
+- A C++ test → `ghicpp/src/test/`, unless it imports stabs; then the root's `src/test/kotlin/ghicpp/`, in the
+  package of the code it tests.
 - A diagnostic dump with no assertion → tag it `@Tag("probe")`, not `integration`.
 
 ## In CI

@@ -2,6 +2,7 @@
 
 package ghistabs.materialize
 
+import ghicpp.isVptrFieldName
 import ghidra.program.model.data.*
 import ghidra.program.model.lang.CompilerSpec
 import ghidrakt.*
@@ -245,7 +246,7 @@ private fun DataTypeRegistry.stub(ast: Type, placeholder: DataType, body: Global
  * [undef] under the caller's [label]/[at] when the pointee doesn't resolve.
  */
 private fun DataTypeRegistry.pointerTo(pointee: GlobalTypeDecl, label: String, at: String): PointerDataType =
-    PointerDataType(resolveRef(pointee) ?: undef(label, at, pointee), dtm.dataOrganization.pointerSize, dtm)
+    PointerDataType(resolveRef(pointee) ?: undef(label, at, pointee), dataOrganization.pointerSize, this)
 
 private fun DataTypeRegistry.pointerOrOffset(pointee: GlobalTypeDecl, label: String, at: String): DataType =
     memberPointerTo(pointee) ?: pointerTo(pointee, label, at)
@@ -373,7 +374,7 @@ fun DataTypeRegistry.buildFunctionDefinition(
     thisType: DataType? = null,
     at: String = name,
     stubFormals: List<DataType> = emptyList(),
-) = FunctionDefinitionDataType(category, name, dtm).apply {
+) = FunctionDefinitionDataType(category, name, this).apply {
     returnType = resolveRef(sig.ret) ?: run {
         degradation("function-ret-untyped", at, sig.ret.toString())
         VoidDataType()
@@ -388,7 +389,7 @@ fun DataTypeRegistry.buildFunctionDefinition(
     // normal form; any other method without one is gdb read_args' broken-emitter complaint. Without
     // `this`, a __thiscall FD with arity 0 silently produces a wrong-shaped signature.
     if (thisType != null && argDefs.isEmpty()) {
-        val safe = if (thisType is VoidDataType) PointerDataType(VoidDataType(), dtm) else thisType
+        val safe = if (thisType is VoidDataType) PointerDataType(VoidDataType(), dataTypeManager) else thisType
         argDefs += ParameterDefinitionImpl("this", safe, null)
         argDefs += stubFormals.mapIndexed { i, dt -> ParameterDefinitionImpl("arg${i + 1}", dt, null) }
         if ((sig as? TypeDecl.Method)?.cls != null) {
@@ -398,7 +399,7 @@ fun DataTypeRegistry.buildFunctionDefinition(
     setArguments(*argDefs.toTypedArray())
     // Skip unsupported conventions (e.g. __thiscall on x86-64 ELF would throw
     // when the FD attaches to the DTM).
-    if (thisType != null && CompilerSpec.CALLING_CONVENTION_thiscall in dtm.knownCallingConventionNames) {
+    if (thisType != null && CompilerSpec.CALLING_CONVENTION_thiscall in knownCallingConventionNames) {
         runCatching { setCallingConvention(CompilerSpec.CALLING_CONVENTION_thiscall) }
             .onFailure { degradation("function-calling-convention", at, "$callingConvention rejected: ${it.message}") }
     }
@@ -408,7 +409,7 @@ fun DataTypeRegistry.materializeAll(): Int {
     // Two phases: (1) materialize each CanonicalGroup winner into its (cat,name)
     // slot and alias members to it; (2) non-registerable top-level asts
     // (FunctionT, Method, XRef aliases) via materializeTopLevel() — byId only, no DTM slot.
-    dtm.runTransaction("ghistabs build types") {
+    runTransaction("ghistabs build types") {
         // Pre-seed placeholders for every member id so Ref(id) cycle-breaks during
         // body materialization. Struct/Union and Enum placeholders go into the DTM
         // up-front so later in-place mutations land on the DTM-resident object — and a
@@ -471,7 +472,7 @@ private fun DataTypeRegistry.materializeTypedefs() {
         } else {
             CATEGORY
         }
-        val typedef = register(TypedefDataType(category, ghidraName, typedefTarget, dtm))
+        val typedef = register(TypedefDataType(category, ghidraName, typedefTarget, this))
         // A typedef has its own id (`ofstream:t(28,23)=(28,24)=xs…`), so `ofstream os` is emitted as
         // `os:(28,23)` — resolving that to the target is what made the decompiler print
         // `basic_ofstream<char,…>` for it. The declared type is the typedef, so this is unconditional.
@@ -496,8 +497,8 @@ private fun DataTypeRegistry.namedBuiltin(name: String, body: GlobalTypeDecl): D
  * of the same name forks `.conflict` against it: Ghidra opens mingw PEs with the gcc spec, whose 4-byte
  * `wchar_t` is not mingw's 2.
  */
-private fun DataTypeRegistry.builtinNamed(name: String): DataType? =
-    BuiltInDataTypeManager.getDataTypeManager().getDataType(CategoryPath.ROOT, name)?.clone(dtm)
+private fun DataTypeManager.builtinNamed(name: String): DataType? =
+    BuiltInDataTypeManager.getDataTypeManager().getDataType(CategoryPath.ROOT, name)?.clone(this)
 
 /** Materialize a non-registerable top-level ast (XRef alias, FunctionT, Method). */
 internal fun DataTypeRegistry.materializeTopLevel(ast: Type): DataType = cacheIfAbsent(ast.id) {

@@ -66,10 +66,18 @@ class DwarfClassRecordSource : ClassRecordSource {
 
         /**
          * How many classes and member functions [recordDwarfClasses] recorded, whether it wrote the class record
-         * ([first]) or only added to one another source, the stabs import, had written, and how many class namespaces
-         * it turned back into namespaces.
+         * ([first]) or only added to one another source, the stabs import, had written, how many class namespaces it
+         * turned back into namespaces, how many empty demangler structs it replaced with DWARF ones, and how many
+         * structors it took parameters out of that their code is not passed.
          */
-        data class Count(val classes: Int, val members: Int, val first: Boolean = true, val namespaces: Int = 0)
+        data class Count(
+            val classes: Int,
+            val members: Int,
+            val first: Boolean = true,
+            val namespaces: Int = 0,
+            val stubs: Int = 0,
+            val structors: Int = 0,
+        )
 
         /**
          * Records the classes [this] program's DWARF describes, as the stabs import records its own: each class's
@@ -96,7 +104,11 @@ class DwarfClassRecordSource : ClassRecordSource {
                     monitor.message = "DWARF classes: recording members"
                     val members = recordMembers()
                     monitor.message = "DWARF classes: restoring namespaces"
-                    Count(entries.size, members, old.isEmpty(), restoreNamespaces(old.keys + entries.keys))
+                    val namespaces = restoreNamespaces(old.keys + entries.keys)
+                    monitor.message = "DWARF classes: replacing demangler placeholders"
+                    val stubs = replaceDemanglerStubs()
+                    monitor.message = "DWARF classes: dropping structor parameters"
+                    Count(entries.size, members, old.isEmpty(), namespaces, stubs, dropUnpassedParams())
                 }
             } ?: Count(0, 0)
             getOptions(ClassHierarchyRecords.CATEGORY)[RECORDED] = if (count.first) count.classes else 0

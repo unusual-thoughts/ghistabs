@@ -40,9 +40,9 @@ internal fun DataTypeRegistry.thisTypeFor(body: TypeDecl.Method<GlobalTypeId>, a
  * land here. The stab can't say which gcc wrote it, so ≥ 3.4's `int A::**` comes out one level
  * short — same width, so no layout moves.
  */
-internal fun DataTypeRegistry.memberPointer(): DataType =
+internal fun DataTypeManager.memberPointer(): DataType =
     // Unbound, like BuiltinTable's primitives: a program-bound `int` would fork `int.conflict`.
-    AbstractIntegerDataType.getSignedDataType(dtm.dataOrganization.pointerSize, null)
+    AbstractIntegerDataType.getSignedDataType(dataOrganization.pointerSize, null)
 
 /** [memberPointer] when a pointer to [pointee] is gcc ≤ 3.3's `int A::*`, else null. */
 internal fun DataTypeRegistry.memberPointerTo(pointee: GlobalTypeDecl): DataType? =
@@ -75,7 +75,7 @@ internal fun DataTypeRegistry.fillStructBases(
         // deliberately keeps out of the DTM: splicing one in makes `replaceAtOffset` resolve it on
         // the way in, forking a `.conflict` twin of a class we already built properly. Both are
         // "we have no base type here" for layout purposes.
-        val dt = raw?.takeIf { dtm.contains(it) && !it.isZeroLength && it.length in 1..gap }
+        val dt = raw?.takeIf { contains(it) && !it.isZeroLength && it.length in 1..gap }
         if (dt == null) {
             // Unresolved, or larger-than-gap (cross-CU size disagreement). Leave the span as
             // Ghidra's default Undefined1 fill rather than name a subobject we can't stand behind.
@@ -87,7 +87,7 @@ internal fun DataTypeRegistry.fillStructBases(
                 degradation(
                     "base-synthesized",
                     "$qualifiedName@+$offsetBytes",
-                    if (raw == null || raw.isZeroLength || raw.length <= 0 || !dtm.contains(raw)) {
+                    if (raw == null || raw.isZeroLength || raw.length <= 0 || !contains(raw)) {
                         "Ref unresolved, $gap-byte subobject left undefined"
                     } else {
                         "${raw.name} (${raw.length}b) larger than gap ($gap b); left undefined"
@@ -169,7 +169,7 @@ internal fun DataTypeRegistry.basesFilledByClassStructBuilder(body: TypeDecl.Agg
     body.bases.filter { !it.isVirtual && types.inheritsVirtually(it.type) } +
         baseGaps(body).filter { (base, gap) ->
             !types.inheritsVirtually(base.type) && gap > 0 &&
-                (resolveRef(base.type) as? Structure)?.takeIf { dtm.contains(it) }?.let { it.length > gap } == true
+                (resolveRef(base.type) as? Structure)?.takeIf { contains(it) }?.let { it.length > gap } == true
         }.map { it.first }
 
 private fun DataTypeRegistry.isEmptyBase(type: GlobalTypeDecl) =
@@ -250,7 +250,7 @@ fun virtualBaseOffsets(nvEnd: Int, nvAlign: Int, vbases: List<Pair<Int, Int>>, c
  * self-bases and `_fields_` structs it creates are looked up again by name.
  */
 internal fun DataTypeRegistry.buildClasses(vfptrModel: VfptrModel?) =
-    ClassStructBuilder(this, vfptrModel?.let { VfptrPlacer(this, it, this) }).buildAll()
+    ClassStructBuilder(this, vfptrModel?.let { VfptrPlacer(this, it) }).buildAll()
 
 private class ClassStructBuilder(val registry: DataTypeRegistry, val vfptrs: VfptrPlacer?) :
     DiagnosticSink by registry {
@@ -279,7 +279,7 @@ private class ClassStructBuilder(val registry: DataTypeRegistry, val vfptrs: Vfp
         val placer = vfptrs ?: return
         val polyBase = types.firstPolymorphicBase(located.classBody)
         if (polyBase == null && !located.classBody.declaresVptr) return
-        placer.place(struct, located.vftablePath(types), located.classBody, polyBase)
+        placer.place(struct, located.vftablePath(types), located.classBody.vptrOffsetBytesOf(), polyBase)
     }
 
     /** The bases [fillStructBases] left: [basesFilledByClassStructBuilder], then any virtual base. */
@@ -391,7 +391,7 @@ private class ClassStructBuilder(val registry: DataTypeRegistry, val vfptrs: Vfp
     private fun selfBaseOf(cls: Structure, size: Int): Structure = selfBases.getOrPut(cls.dataTypePath) {
         val path = ClassUtils.getBaseClassDataTypePath(cls)
         registry.getOrRegister<Structure>(path) {
-            StructureDataType(path.categoryPath, path.dataTypeName, size, registry.dtm).apply {
+            StructureDataType(path.categoryPath, path.dataTypeName, size, registry).apply {
                 description = "${cls.name} as a base subobject"
             }
         }.also { into ->

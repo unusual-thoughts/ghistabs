@@ -23,6 +23,7 @@ import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
+import ghidrakt.diagnose.DummySink
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 
@@ -42,10 +43,8 @@ data class VirtualSlot(val table: Address, val label: String, val index: Int) : 
     override fun toString() = "slot $index" + name?.let { " of $it" }.orEmpty()
 }
 
-private val SlotTable.slots get() = pfns.indices.map { VirtualSlot(address, label, it) }
-
-/** How many functions and slot fields a rename changed, and what kept its old name, and why. */
-data class SlotRenames(val functions: Int, val fields: Int, val skipped: List<String>)
+private fun SlotTable.slotAt(i: Int) = VirtualSlot(address, label, i)
+private val SlotTable.slots get() = pfns.indices.map { slotAt(it) }
 
 /**
  * The program's classes' vftables, construction ones aside ([slotTables]), and which base's table each
@@ -54,10 +53,15 @@ data class SlotRenames(val functions: Int, val fields: Int, val skipped: List<St
  * that table, while that table has one.
  *
  * Where a slot is, and what it holds, is read off memory by the ABI's geometry, laid or not; its name and
- * type are its field's ([field]), in whatever struct is laid over it, edited or not.
+ * type are its field's ([field]), in whatever struct is laid over it, edited or not. A rename logs each function and
+ * field it renames to [sink], as `function-renamed` or `vftable-slot-named`, and warns of each that kept its name.
  */
 @Suppress("TooManyFunctions")
-class VirtualSlots(private val program: Program, private val hierarchy: ClassHierarchy) {
+class VirtualSlots(
+    private val program: Program,
+    private val hierarchy: ClassHierarchy,
+    private val sink: DiagnosticSink = DummySink,
+) {
     /** Each class's vftables, by its id. */
     private val tables: Map<Long, List<SlotTable>> =
         hierarchy.classes.associate { c -> c.id to program.resolve(c)?.slotTables().orEmpty() }
@@ -89,17 +93,18 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     /** Where [this]'s pointer is, in its table. */
     val VirtualSlot.pfn: Address? get() = byAddress[table]?.pfns?.getOrNull(index)
 
+    val pointerAt = MemoNull { addr: Address -> runCatching { program.pointerAt(addr) }.getOrNull() }
+    val functionAt = MemoNull { addr: Address -> program.functionManager.getFunctionAt(addr)?.orThunked }
+
     /** What [this] points at, off memory. */
-    private fun VirtualSlot.pointee(): Address? = pfn?.let { runCatching { program.pointerAt(it) }.getOrNull() }
+    private fun VirtualSlot.pointee(): Address? = pfn?.let(pointerAt)
 
     /** The function [this] holds, past a thunk; none for an empty or pure virtual slot, or an import. */
     fun VirtualSlot.target(): Function? = held()?.takeUnless { it in unnamedStubs }
 
     /** The function [this] holds, past a thunk; none for an empty slot, an import or a named pure virtual stub. */
     private fun VirtualSlot.held(): Function? = pointee()?.let { at ->
-        program.functionManager.getFunctionAt(at)?.orThunked?.takeUnless {
-            it.isExternal || PlainVtables.isPureVirtualStub(it.name)
-        }
+        functionAt(at)?.takeUnless { it.isExternal || PlainVtables.isPureVirtualStub(it.name) }
     }
 
     /**
@@ -160,7 +165,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
         while (true) {
             val up = byAddress[s.table]?.extended()?.takeIf { seen.add(it.address) } ?: break
             if (s.index >= up.pfns.size) break
-            val next = VirtualSlot(up.address, up.label, s.index)
+            val next = up.slotAt(s.index)
             // A table's null terminator (gcc 2.x's) is read as one more slot: none to override. An Itanium
             // abstract class's destructor slots hold null too, and are overridden.
             if (s.index == up.pfns.lastIndex && next.pointee()?.offset == 0L &&
@@ -182,61 +187,63 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
     /**
      * Renames [this]'s virtual slot to [newName]: every function its slots hold, [this] with them, and the
      * slot's field in every table, with the definition the field points at, which shares its name. A name
-     * starting with `~` names a destructor slot instead ([renameDestructor]); any other is refused on one.
+     * starting with `~` names a destructor slot instead ([renameDestructor]); any other is refused on one. Returns how
+     * many functions and fields it renamed.
      */
-    fun Function.rename(newName: String): SlotRenames {
+    fun Function.rename(newName: String): Int {
         val slots = implementingSlots()
         if (newName.startsWith("~")) return renameDestructor(slots)
         require(slots.none { it.isDestructor() }) {
             "$name fills a destructor slot: name it ~ to name every class's destructor after its class"
         }
-        val skipped = mutableListOf<String>()
-        var functions = 0
-        for (f in (slots.mapNotNull { it.target() } + this).distinct()) {
-            if (f.name == newName) continue
-            runCatching { f.setName(newName, SourceType.USER_DEFINED) }
-                .onSuccess { functions++ }.onFailure { skipped += "${f.qualifiedName}: ${it.message}" }
-        }
-        val fields = namingSlots { slots.count { nameSlot(it, newName, skipped) } }
-        return SlotRenames(functions, fields, skipped)
+        val functions = (slots.mapNotNull { it.target() } + this).distinct().count { it.takeName(newName) }
+        return functions + namingSlots { slots.count { nameSlot(it, newName) } }
+    }
+
+    /** Renames [this] to [name] unless it already has that name. Returns whether it renamed it. */
+    private fun Function.takeName(name: String): Boolean {
+        val old = qualifiedName
+        return this.name != name && runCatching { setName(name, SourceType.USER_DEFINED) }
+            .onSuccess { sink.debug("function-renamed", "$old -> $name", entryPoint) }
+            .onFailure { sink.warn("function-not-renamed", "$old: ${it.message}", entryPoint) }.isSuccess
     }
 
     /**
      * Renames the virtual slot [this] is one of to [newName], as [Function.rename] does from a function holding it.
      * A slot no table fills with a function, such as a pure virtual no class overrides, has only its fields renamed.
      */
-    fun VirtualSlot.rename(newName: String): SlotRenames {
+    fun VirtualSlot.rename(newName: String): Int {
         val root = root()
         val slots = allSlots.filter { it.root() == root }
         slots.firstNotNullOfOrNull { it.target() }?.let { return it.rename(newName) }
-        val skipped = mutableListOf<String>()
-        return namingSlots { SlotRenames(0, slots.count { nameSlot(it, newName, skipped) }, skipped) }
+        return namingSlots { slots.count { nameSlot(it, newName) } }
     }
 
-    /** Names each of [slots] after the function it holds, when that function has a name of its own. */
-    fun applyNames(slots: Collection<VirtualSlot>): SlotRenames {
-        val skipped = mutableListOf<String>()
-        val fields = namingSlots {
-            slots.count { s ->
-                val name = s.target()?.takeUnless { it.symbol.source == SourceType.DEFAULT }?.name
-                name != null && nameSlot(s, name, skipped)
-            }
+    /**
+     * Names each of [slots] after the function it holds, when that function has a name of its own. Returns how many
+     * fields it renamed.
+     */
+    fun applyNames(slots: Collection<VirtualSlot>): Int = namingSlots {
+        slots.count { s ->
+            val name = s.target()?.takeUnless { it.symbol.source == SourceType.DEFAULT }?.name
+            name != null && nameSlot(s, name)
         }
-        return SlotRenames(0, fields, skipped)
     }
 
     /**
      * Names [slot]'s field [name], or `name_1`… if the table has a field so named. Its definition is to take the
      * same name, once the [namingSlots] block that [this] queues it in is done.
      */
-    private fun PendingRenames.nameSlot(slot: VirtualSlot, name: String, skipped: MutableList<String>): Boolean {
+    private fun PendingRenames.nameSlot(slot: VirtualSlot, name: String): Boolean {
         val (struct, field) = slot.field() ?: return false
         if (field.fieldName == name) return false
         val unique = struct.freeFieldName(name, field)
+        val old = "${struct.name}.${field.fieldName ?: field.defaultFieldName}"
         return field.fieldName != unique && runCatching {
             field.fieldName = unique
             field.definition?.let { rename(it, unique) }
-        }.onFailure { skipped += "${struct.name}.${field.fieldName}: ${it.message}" }.isSuccess
+        }.onSuccess { sink.debug("vftable-slot-named", "$old -> $unique", slot.pfn) }
+            .onFailure { sink.warn("vftable-slot-not-named", "$old: ${it.message}", slot.pfn) }.isSuccess
     }
 
     /** Runs [block], which names slots ([nameSlot]), then renames the definitions it queued, together. */
@@ -392,27 +399,19 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
      * the same. Itanium's destructor takes two slots, complete then deleting, so the other one of the pair
      * is named with it: off [this]'s variant where its mangled name says, else the pair is taken to start
      * at an even slot, destructors being declared first. MSVC's slot holds the scalar deleting destructor,
-     * gcc 2.x's the destructor itself.
+     * gcc 2.x's the destructor itself. Returns how many functions and fields it renamed.
      */
-    internal fun Function.renameDestructor(slots: List<VirtualSlot>): SlotRenames {
+    internal fun Function.renameDestructor(slots: List<VirtualSlot>): Int {
         val abi = destructorAbi()
         val all = if (abi.destructorSlots > 1) slots + pairedWith() else slots
-        val skipped = mutableListOf<String>()
-        var functions = 0
-        var fields = 0
-        namingSlots {
-            for (slot in all.distinct()) {
+        return namingSlots {
+            all.distinct().sumOf { slot ->
                 val f = slot.target()
-                val cls = (f?.parentNamespace as? GhidraClass)?.name ?: owner[slot.table]?.name ?: continue
+                val cls = (f?.parentNamespace as? GhidraClass)?.name ?: owner[slot.table]?.name ?: return@sumOf 0
                 val name = abi.slotDestructorName(cls)
-                if (f != null && f.name != name) {
-                    runCatching { f.setName(name, SourceType.USER_DEFINED) }
-                        .onSuccess { functions++ }.onFailure { skipped += "${f.qualifiedName}: ${it.message}" }
-                }
-                if (nameSlot(slot, name, skipped)) fields++
+                listOf(f?.takeName(name) == true, nameSlot(slot, name)).count { it }
             }
         }
-        return SlotRenames(functions, fields, skipped)
     }
 
     private val vtableAbi by lazy { destructorAbi() }
@@ -465,7 +464,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             val pfn = slot.pfn ?: return@count false
             val field = program.slotFieldAt(pfn)?.second ?: return@count false
             val note = slotNote(field.comment)
-            val laid = runCatching { "${program.pointerAt(pfn)}" }.getOrNull()
+            val laid = "${slot.pointee()}"
             val declarer = slot.introducedBy()?.takeIf { it != owner[slot.table]?.path }?.joinToString("::")
             val ours = note == null || note == laid || note.startsWith(TYPED_OFF) || note in OUR_NOTES
             val comment = slotComment(declarer, if (note == laid) slot.stubNote() ?: note else note)
@@ -498,7 +497,7 @@ class VirtualSlots(private val program: Program, private val hierarchy: ClassHie
             val destructor = overriders[slot].orEmpty().let { o ->
                 o.any { it.isDestructor() } || (o.isEmpty() && cls.isAbstract && slot.index < vtableAbi.destructorSlots)
             }
-            val renamed = destructor && nameSlot(slot, vtableAbi.slotDestructorName(cls.name), mutableListOf())
+            val renamed = destructor && nameSlot(slot, vtableAbi.slotDestructorName(cls.name))
             val field = slot.field()?.second ?: return@count renamed
             val comment = slotComment(declarerIn(field.comment), if (destructor) ABSTRACT_DESTRUCTOR else LOST_PRIMARY)
             val commented = field.comment != comment
@@ -558,7 +557,7 @@ private fun Program.slotFieldAt(pfn: Address): Pair<Structure, DataTypeComponent
  * ([VirtualSlots.commentDeclarers]).
  */
 fun Program.typeAndCommentSlots(sink: DiagnosticSink, monitor: TaskMonitor) {
-    val slots = VirtualSlots(this, ClassHierarchy.of(this, monitor))
+    val slots = VirtualSlots(this, ClassHierarchy.of(this, monitor, members = false))
     val typed = slots.typePureSlots(monitor)
     if (typed > 0) sink.debug("vftable-pure-slot-typed", count = typed.toLong())
     slots.nameNullSlots(monitor)
@@ -569,7 +568,7 @@ fun Program.typeAndCommentSlots(sink: DiagnosticSink, monitor: TaskMonitor) {
 internal fun Namespace.slots(): Map<Address, VirtualSlot> = buildMap {
     val slots = slotTables().flatMap { t ->
         t.pfns.mapIndexedNotNull { i, pfn ->
-            runCatching { symbol.program.pointerAt(pfn) }.getOrNull()?.let { it to VirtualSlot(t.address, t.label, i) }
+            runCatching { symbol.program.pointerAt(pfn) }.getOrNull()?.let { it to t.slotAt(i) }
         }
     }.sortedBy { it.second }
     for ((target, slot) in slots) {
@@ -627,15 +626,19 @@ internal fun Program.syncLaidSlots(funcs: Collection<Function>): Int {
 
 /**
  * Copies [this]'s signature into each of its [slotDefinitions], as `ApplyClassFunctionSignatureUpdatesScript`
- * does for a whole class: every vftable holding it then calls it so. A definition keeps its name. How many
- * it changed.
+ * does for a whole class: every vftable holding it then calls it so. A definition keeps its name. Returns how many
+ * it changed, and logs each to [sink] as `vftable-slot-signed`.
  */
-internal fun Function.applySignatureToSlots(): Int {
-    val defs = slotDefinitions()
-    for (def in defs) {
-        def.replaceWith(slotDefinition(def.categoryPath, def.name, signature, program.dataTypeManager))
+internal fun Function.applySignatureToSlots(sink: DiagnosticSink): Int {
+    val dtm = program.dataTypeManager
+    val changed = slotDefinitions().map { it to slotDefinition(it.categoryPath, it.name, signature, dtm) }
+        .filter { (def, signed) -> def.getPrototypeString(true) != signed.getPrototypeString(true) }
+    for ((def, signed) in changed) {
+        val change = "${def.getPrototypeString(true)} -> ${signed.getPrototypeString(true)}"
+        sink.debug("vftable-slot-signed", "${def.pathName}: $change", entryPoint)
+        def.replaceWith(signed)
     }
-    return defs.size
+    return changed.size
 }
 
 /** [name], else the first of `name_1`, `name_2`… that no field of this struct but [field] has and [free] takes. */

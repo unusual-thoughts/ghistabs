@@ -16,7 +16,9 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.diagnose.CapturingSink
 import ghidrakt.diagnose.DummySink
+import ghidrakt.diagnose.Level
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeNull
 import ghidrakt.test.mustBeTrue
@@ -136,7 +138,7 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
         program.layout("Secret") mustBe listOf(
             0 to "vfptr: Secret_vftable *",
             4 to "_base_Logger: Logger_fields_4_4",
-            4 to "_data: Secret_data",
+            4 to "_base_Point: Point",
         )
         // The run is `Logger`'s own fields too, so what it gains past its end every deriving class does.
         program.layout("Logger") mustBe listOf(0 to "vfptr: Logger_vftable *", 4 to "_fields: Logger_fields_4_4")
@@ -161,6 +163,7 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
             12 to "_base_Left",
             20 to "_base_Right",
             28 to "_data",
+            32 to "_vbase_Base",
         )
         program.layout("Right") mustBe listOf(0 to "vbptr: int *")
     }
@@ -206,10 +209,13 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
     fun `applying a method's signature to its slot retypes it in every vftable holding it`() {
         // `Core::f`, the second slot of `Core`'s table and of `Up`'s for it.
         val f = program.functionManager.getFunctions(true).single { it.getName(true).slotOnly() == "Core::vfun1" }
+        val sink = CapturingSink()
         program.runTransaction {
             f.setReturnType(IntegerDataType.dataType, SourceType.USER_DEFINED)
-            f.applySignatureToSlots() mustBe 1
+            f.applySignatureToSlots(sink) mustBe 1
+            f.applySignatureToSlots(sink) mustBe 0
         }
+        sink.lines.map { it.tag } mustBe listOf("vftable-slot-signed")
         for (table in listOf("Core_vftable", "Up_vftable_for_Core")) {
             (program.secondSlot(table) as FunctionDefinition).returnType.name mustBe "int"
         }
@@ -217,10 +223,11 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
 
     @Test
     fun `the window shows which constructor or destructor a member is`() {
-        // The class pass names `Circle`'s two constructors; this build's destructors stay `FUN_`s.
+        // The class pass names `Circle`'s two constructors; this build's destructors stay `FUN_`s. Its methods type
+        // `Circle::r` a double, and so the argument of the constructor storing it.
         val circle = ClassHierarchy.of(program).classes.single { it.qualifiedName == "Circle" }
         circle.members.filter { it.msvcStructor != null }.map { it.label } mustBe
-            listOf("Circle(int) [constructor]", "Circle(undefined8) [constructor]")
+            listOf("Circle(double) [constructor]", "Circle(int) [constructor]")
         MsvcStructor.ofName("~Circle", "Circle") mustBe MsvcStructor.DESTRUCTOR
         MsvcStructor.ofName("`scalar_deleting_destructor'", "Circle") mustBe MsvcStructor.SCALAR_DELETING_DESTRUCTOR
         MsvcStructor.ofMangled("??_ECircle@@UAEPAXI@Z") mustBe MsvcStructor.VECTOR_DELETING_DESTRUCTOR
@@ -245,13 +252,13 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
     @Test
     fun `renaming a virtual slot renames every override of it and its field in every vftable`() = program.rolledBack {
         val h = ClassHierarchy.of(program)
-        VirtualSlots(program, h).apply {
+        val sink = CapturingSink()
+        VirtualSlots(program, h, sink).apply {
             // `Rect::area`, the second slot of `Rect`'s table: `Shape`'s pure `area`, `Circle`'s and `Label`'s too.
-            val area = h.classes.single { it.qualifiedName == "Rect" }.slots[1].target()!!
-            val done = area.rename("area")
-            done.skipped mustBe emptyList()
-            done.functions mustBe 3
+            h.classes.single { it.qualifiedName == "Rect" }.slots[1].target()!!.rename("area")
         }
+        sink.lines.filter { it.level >= Level.WARN } mustBe emptyList()
+        sink.lines.count { it.tag == "function-renamed" } mustBe 3
         for (table in listOf("Shape_vftable", "Circle_vftable", "Rect_vftable", "Label_vftable_for_Rect")) {
             program.classStruct(table).getComponent(1).fieldName mustBe "area"
         }
@@ -269,10 +276,10 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
                 // `Rect::perim`, its fourth slot, inherited by `Label`.
                 val perim = rect.slots[3].target()!!
                 perim.setName("perim", SourceType.USER_DEFINED)
-                applyNames(rect.slots).fields mustBe 1
+                applyNames(rect.slots) mustBe 1
                 program.classStruct("Rect_vftable").getComponent(3).fieldName mustBe "perim"
                 program.classStruct("Label_vftable_for_Rect").getComponent(3).fieldName.slotOnly() mustBe "vfun3"
-                applyNames(perim.slots).fields mustBe 1
+                applyNames(perim.slots) mustBe 1
                 program.classStruct("Label_vftable_for_Rect").getComponent(3).fieldName mustBe "perim"
             }
         }
@@ -298,10 +305,11 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
     @Test
     fun `renaming a destructor slot names each class's scalar deleting destructor`() = program.rolledBack {
         val h = ClassHierarchy.of(program)
-        VirtualSlots(program, h).apply {
+        val sink = CapturingSink()
+        VirtualSlots(program, h, sink).apply {
             fun cls(name: String) = h.classes.single { it.qualifiedName == name }
-            val dtor = cls("Rect").slots[0].target()!!
-            dtor.rename("~Rect").skipped mustBe emptyList()
+            cls("Rect").slots[0].target()!!.rename("~Rect")
+            sink.lines.filter { it.level >= Level.WARN } mustBe emptyList()
             for (name in listOf("Rect", "Circle", "Label")) {
                 // cl folds some classes' into one, outside any class: named the same, all the same.
                 cls(name).slots[0].target()!!.name mustBe "`scalar_deleting_destructor'"

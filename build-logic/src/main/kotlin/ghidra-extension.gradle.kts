@@ -20,6 +20,16 @@ val bundledJars = configurations.named("runtimeClasspath").map { cfg ->
     cfg.filter { jar -> dirs.any { jar.canonicalPath.startsWith(it) } }
 }
 
+/**
+ * The data/ of each of [bundledJars] whose project is a Ghidra module, by its `Module.manifest`: what Ghidra
+ * would read there were it installed on its own.
+ */
+val bundledModuleData = bundledJars.map { jars ->
+    jars.mapNotNull { jar -> rootProject.allprojects.find { it.name == jar.nameWithoutExtension } }
+        .filter { it.file("Module.manifest").exists() }
+        .map { it.layout.projectDirectory.dir("data") }
+}
+
 // zipSource assumes a Java layout, differently per version: 10.4 takes all of `src/**/*`, which drags
 // the test fixture binaries into the shipped zip, while 11+ takes `src/main/java/`, which doesn't
 // exist here — leaving the task NO-SOURCE so no source zip ships at all. Name the Kotlin sources
@@ -52,6 +62,13 @@ tasks.named<Zip>("buildExtension") {
     from(bundledJars) {
         into("${project.name}/lib")
         rename { prefix + it }
+    }
+    // Ghidra reads theme files and extension point manifests only from a module's data/: a bundled module's
+    // go in this one's, never over a file of this one's.
+    from(bundledModuleData) {
+        include("**")
+        into("${project.name}/data")
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     }
 }
 

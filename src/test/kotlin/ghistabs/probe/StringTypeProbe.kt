@@ -9,12 +9,12 @@ import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
 import ghidrakt.diagnose.Level
+import ghidrakt.test.disableWindowsResourceAnalyzer
 import ghistabs.entrypoints.StabsAnalyzer
 import ghistabs.importer.ImportContext
 import ghistabs.importer.ImportOptions
 import ghistabs.importer.ImportProbe
 import ghistabs.materialize.isUndefined
-import ghistabs.test.disableWindowsResourceAnalyzer
 import ghistabs.test.importAndAnalyze
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
@@ -34,7 +34,7 @@ import java.io.File
 @Tag("probe")
 class StringTypeProbe : AbstractGhidraHeadlessIntegrationTest() {
     @ParameterizedTest
-    @MethodSource("ghistabs.integration.Fixtures#all")
+    @MethodSource("ghidrakt.test.Fixtures#all")
     fun probe(binaryName: String) {
         val fixture = File("src/test/resources/binaries/$binaryName")
         assumeTrue(fixture.exists(), "fixture absent")

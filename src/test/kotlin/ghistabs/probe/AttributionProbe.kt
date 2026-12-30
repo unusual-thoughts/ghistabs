@@ -8,6 +8,7 @@ import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.Level
 import ghidrakt.options.set
+import ghidrakt.test.disableWindowsResourceAnalyzer
 import ghistabs.importer.ImportOptions.Companion.LOG_LEVEL
 import ghistabs.importer.ImportOptions.Companion.SHORTEN_TYPEDEFS
 import ghistabs.importer.ImportOptions.Companion.SOURCE_ROOTS
@@ -16,7 +17,6 @@ import ghistabs.render.Renderer
 import ghistabs.render.Renderer.Mode
 import ghistabs.render.Scorecard
 import ghistabs.test.defaultContext
-import ghistabs.test.disableWindowsResourceAnalyzer
 import ghistabs.test.hintsOf
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
@@ -40,7 +40,7 @@ import java.io.File
 @Tag("probe")
 class AttributionProbe : AbstractGhidraHeadlessIntegrationTest() {
     @ParameterizedTest
-    @MethodSource("ghistabs.integration.Fixtures#all")
+    @MethodSource("ghidrakt.test.Fixtures#all")
     fun grade(binaryName: String) {
         // The environment too, and not only through gradle's `-PsourceRoot`, so the probe runs from an IDE.
         val roots = listOfNotNull(System.getProperty("sourceRoot"), System.getenv("GHISTABS_SOURCE_ROOT"))

@@ -75,8 +75,8 @@ class ImportContext<Terminal : DiagnosticSink>(
     fun types(harvest: Harvest) = TypeGraph(harvest, this)
     fun sources(harvest: Harvest) = SourceIndex(harvest, options.foldSources, this)
     fun hints(harvest: Harvest) = SourceHints(harvest, types(harvest), sources(harvest), this)
-    fun demanglerReplacer(registry: DataTypeRegistry) = DemanglerReplacer(program, registry, monitor, this)
-    fun classApplier(registry: DataTypeRegistry) = ClassApplier(registry, program, resolver, monitor, this)
+    fun demanglerReplacer(registry: DataTypeRegistry) = DemanglerReplacer(program, registry, monitor)
+    fun classApplier(registry: DataTypeRegistry) = ClassApplier(registry, program, resolver, monitor)
 }
 
 /**
