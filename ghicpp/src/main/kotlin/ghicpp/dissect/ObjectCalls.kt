@@ -192,33 +192,30 @@ internal fun HighFunction.vptrsStored(thisAt: Address?): Map<Returned, Address> 
  * counts when every input that isn't a constant comes from that one call. The check after `operator new` merges
  * its result with a null that way.
  */
-internal fun Varnode.returnedBy(): Varnode? = returnedBy(0, HashMap())
+internal fun Varnode.returnedBy(): Varnode? {
+    // Each varnode at each depth traced once: phis that meet again would otherwise be traced once per path,
+    // which grows exponentially with their number.
+    lateinit var trace: MemoNull<Pair<Varnode, Int>, Varnode>
+    trace = MemoNull { (vn, depth) ->
+        val op = vn.def
+        when {
+            op == null -> null
 
-/**
- * [seen] holds each varnode already traced, with its answer, so phis that meet again are traced once rather than
- * once per path, which grows exponentially with their number. A varnode still being traced, reached again
- * around a loop, answers null, as it did once [MAX_TRACE_BACK] cut it off.
- */
-private fun Varnode.returnedBy(depth: Int, seen: MutableMap<Varnode, Varnode?>): Varnode? {
-    if (this in seen) return seen[this]
-    seen[this] = null
-    val op = def ?: return null
-    val call = when {
-        op.opcode == PcodeOp.CALL -> this
+            op.opcode == PcodeOp.CALL -> vn
 
-        depth >= MAX_TRACE_BACK -> null
+            depth >= MAX_TRACE_BACK -> null
 
-        op.opcode in TRACED -> op[0]?.returnedBy(depth + 1, seen)
+            op.opcode in TRACED -> op[0]?.let { trace(it to depth + 1) }
 
-        op.opcode == PcodeOp.MULTIEQUAL -> op.inputs.filter {
-            // keep the phi inputs that are neither a constant nor a copy of one
-            it.asConstant() == null && it.def?.asCopy()?.asConstant() == null
-        }.map { it.returnedBy(depth + 1, seen) }.distinct().singleOrNull()
+            op.opcode == PcodeOp.MULTIEQUAL -> op.inputs.filter {
+                // keep the phi inputs that are neither a constant nor a copy of one
+                it.asConstant() == null && it.def?.asCopy()?.asConstant() == null
+            }.map { trace(it to depth + 1) }.distinct().singleOrNull()
 
-        else -> null
+            else -> null
+        }
     }
-    seen[this] = call
-    return call
+    return trace(this to 0)
 }
 
 private val TRACED = setOf(PcodeOp.CAST, PcodeOp.COPY, PcodeOp.INT_ADD, PcodeOp.PTRSUB, PcodeOp.PTRADD)
