@@ -143,8 +143,8 @@ private fun ClassTree.addMemberActions() {
         object : DockingAction("Apply Signature to Vftables", owner) {
             override fun actionPerformed(context: ActionContext?) {
                 val p = program ?: return
-                Action("vftable-slot-signed").run(p, component, "Apply signature to vftables", "Signed") { log ->
-                    runCatching { selectedMethods().forEach { (f, _) -> f.applySignatureToSlots(log) } }
+                ActionLog("vftable-slot-signed").run(p, component, "Apply Signature to Vftables", "Signed") { log ->
+                    selectedMethods().forEach { (f, _) -> f.applySignatureToSlots(log) }
                 }
             }
         }.apply {
@@ -310,8 +310,8 @@ private fun List<Pair<Function, ClassView>>.hasSlots() =
 private fun ClassTree.applySlotNames(of: VirtualSlots.() -> List<VirtualSlot>) {
     val p = program ?: return
     val h = shown ?: return
-    Action("vftable-slot-named").run(p, component, "Apply slot names to vftables", "Named") { log ->
-        VirtualSlots(p, h, log).runCatching { applyNames(of(this)) }
+    ActionLog("vftable-slot-named").run(p, component, "Apply Slot Names to Vftables", "Named") { log ->
+        VirtualSlots(p, h, log).run { applyNames(of(this)) }
     }
 }
 
@@ -325,10 +325,10 @@ private fun ClassTree.renameSlot(current: String, rename: VirtualSlots.(String) 
     val dialog = InputDialog("Rename Virtual Slot", "New name:", current)
     tool.showDialog(dialog, this)
     val name = dialog.value?.trim()?.takeUnless { dialog.isCanceled || it.isEmpty() } ?: return
-    Action("function-renamed", "vftable-slot-named")
-        .run(p, component, "Rename virtual slot $current", "Renamed") { log ->
-            VirtualSlots(p, h, log).runCatching { rename(name) }
-        }
+    val title = "Rename Virtual Slot $current"
+    ActionLog("function-renamed", "vftable-slot-named").run(p, component, title, "Renamed") { log ->
+        VirtualSlots(p, h, log).run { rename(name) }
+    }
 }
 
 /** A struct for [cls], which has none, where Ghidra files a class's; its datatype id. */

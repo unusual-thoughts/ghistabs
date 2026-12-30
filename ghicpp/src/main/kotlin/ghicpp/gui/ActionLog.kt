@@ -17,7 +17,7 @@ private fun List<String>.listed() =
 private const val MAX_LISTED = 40
 
 /** The lines an action's run logs under one of the [changed] categories, and its warnings. */
-internal class Action(private vararg val changed: String) : DiagnosticSink {
+internal class ActionLog(private vararg val changed: String) : DiagnosticSink {
     val changes = mutableListOf<String>()
     val warnings = mutableListOf<String>()
 
@@ -37,24 +37,21 @@ internal class Action(private vararg val changed: String) : DiagnosticSink {
     }
 
     /**
-     * Writes what [this] kept to the application log, then lists it in a dialog titled [title]: the changes under the
-     * heading [done], and the warnings under [kept].
+     * Runs [action] in a transaction titled [title], with this as its log, and returns what it returns. A dialog
+     * titled [title] then lists what it logged, the changes under the heading [done]. If [action] throws, the
+     * transaction is rolled back, an error dialog says why, and the result is null.
      */
+    fun <T> run(program: Program, component: Component, title: String, done: String, action: (DiagnosticSink) -> T) =
+        runCatching { program.runTransaction(title) { action(this) } }
+            .onSuccess { showLog(component, title, done) }
+            .onFailure { Msg.showError(this, component, title, it.message) }
+            .getOrNull()
+
+    /** Writes what this kept to the application log, then lists it in a dialog: the changes, then the warnings. */
     private fun showLog(component: Component, title: String, done: String) {
         (changes + warnings).forEach { Msg.info(this, it) }
-        val sections = listOf(done to changes, "warnings" to warnings).filter { it.second.isNotEmpty() }
+        val sections = listOf(done to changes, "Warnings" to warnings).filter { it.second.isNotEmpty() }
         val text = sections.joinToString("\n\n") { (heading, lines) -> "$heading:\n" + lines.listed() }
         Msg.showInfo(this, component, title, text.ifEmpty { "Nothing changed." })
     }
-
-    fun <T> run(
-        program: Program,
-        component: Component,
-        title: String,
-        done: String,
-        action: (DiagnosticSink) -> Result<T>,
-    ) = program.runTransaction(title) { action(this) }
-        .onSuccess { showLog(component, title, done) }
-        .onFailure { Msg.showError(this, component, title, it.message) }
-        .getOrNull()
 }
