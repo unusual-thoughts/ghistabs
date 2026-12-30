@@ -144,9 +144,9 @@ private fun ClassTree.addMemberActions() {
             override fun actionPerformed(context: ActionContext?) {
                 val p = program ?: return
                 val funcs = selectedMethods().map { it.first }
-                ActionLog("vftable-slot-signed").run(p, component, "Apply Signature to Vftables", "Signed") { log, _ ->
+                LoggedTask(p, "Apply Signature to Vftables", "Signed", "vftable-slot-signed") { log, _ ->
                     funcs.forEach { it.applySignatureToSlots(log) }
-                }
+                }.launch(component)
             }
         }.apply {
             popupMenuData = MenuData(arrayOf("Apply Signature to Vftables..."), PROCESS_ICON)
@@ -313,9 +313,9 @@ private fun List<Pair<Function, ClassView>>.hasSlots() =
 private fun ClassTree.applySlotNames(of: VirtualSlots.() -> List<VirtualSlot>) {
     val p = program ?: return
     val h = shown ?: return
-    ActionLog("vftable-slot-named").run(p, component, "Apply Slot Names to Vftables", "Named") { log, _ ->
+    LoggedTask(p, "Apply Slot Names to Vftables", "Named", "vftable-slot-named") { log, _ ->
         VirtualSlots(p, h, log).run { applyNames(of(this)) }
-    }
+    }.launch(component)
 }
 
 /**
@@ -328,10 +328,9 @@ private fun ClassTree.renameSlot(current: String, rename: VirtualSlots.(String) 
     val dialog = InputDialog("Rename Virtual Slot", "New name:", current)
     tool.showDialog(dialog, this)
     val name = dialog.value?.trim()?.takeUnless { dialog.isCanceled || it.isEmpty() } ?: return
-    val title = "Rename Virtual Slot $current"
-    ActionLog("function-renamed", "vftable-slot-named").run(p, component, title, "Renamed") { log, _ ->
+    LoggedTask(p, "Rename Virtual Slot $current", "Renamed", "function-renamed", "vftable-slot-named") { log, _ ->
         VirtualSlots(p, h, log).run { rename(name) }
-    }
+    }.launch(component)
 }
 
 /** A struct for [cls], which has none, where Ghidra files a class's; its datatype id. */
