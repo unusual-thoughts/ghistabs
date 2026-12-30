@@ -7,6 +7,7 @@ import ghidra.program.model.data.*
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Program
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghidrakt.diagnose.warningsOf
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -21,7 +22,7 @@ class PlaceBaseIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             base,
         ->
         program.overwrittenBy(derived, base, 0) mustBe emptyList()
-        program.placeBase(derived, base, 0, false, 1) mustBe null
+        warningsOf { program.placeBase(derived, base, 0, false, 1, it) mustBe true } mustBe emptyList()
 
         val struct = program.dataTypeManager.getDataType(derived.structId!!) as Structure
         val vfptr = struct.getComponentAt(0)
@@ -39,7 +40,7 @@ class PlaceBaseIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             derived,
             base,
         ->
-        program.placeBase(derived, base, 0, false, 1) mustBe null
+        warningsOf { program.placeBase(derived, base, 0, false, 1, it) mustBe true } mustBe emptyList()
 
         val struct = program.dataTypeManager.getDataType(derived.structId!!) as Structure
         struct.getComponentAt(0).dataType.name mustBe "Base"

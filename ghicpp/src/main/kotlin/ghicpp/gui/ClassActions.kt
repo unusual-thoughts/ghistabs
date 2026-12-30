@@ -351,12 +351,9 @@ private fun ClassTree.renameNamespace(node: NamespaceNode) {
     val dialog = InputDialog("Rename Namespace", "New name:", ns.name)
     tool.showDialog(dialog, this)
     val name = dialog.value?.trim()?.takeUnless { dialog.isCanceled || it.isEmpty() || it == ns.name } ?: return
-    val skipped = runCatching {
-        p.runTransaction("Rename namespace ${ns.name}") { p.relocateNamespace(ns, ns.parentNamespace, name) }
-    }.onFailure { Msg.showError(this, component, "Rename Namespace", it.message, it) }.getOrNull()
-    if (!skipped.isNullOrEmpty()) {
-        Msg.showWarn(this, component, "Rename Namespace", "Kept their old place:\n" + skipped.joinToString("\n"))
-    }
+    LoggedTask(p, "Rename Namespace ${ns.name}", "Renamed", "namespace-moved") { log, monitor ->
+        p.relocateNamespace(ns, ns.parentNamespace, log, monitor, name)
+    }.launch(component)
 }
 
 private fun ClassTree.renameSelected(cls: ClassView) {
@@ -365,11 +362,9 @@ private fun ClassTree.renameSelected(cls: ClassView) {
     val dialog = InputDialog("Rename Class", "New name:", cls.name)
     tool.showDialog(dialog, this)
     val name = dialog.value?.trim()?.takeUnless { dialog.isCanceled || it.isEmpty() || it == cls.name } ?: return
-    val skipped = runCatching { p.runTransaction("Rename class ${cls.name}") { p.renameClass(h, cls, name) } }
-        .getOrElse { return Msg.showError(this, component, "Rename Class", it.message) }
-    if (skipped.isNotEmpty()) {
-        Msg.showWarn(this, component, "Rename Class", "Kept their old names:\n" + skipped.joinToString("\n"))
-    }
+    LoggedTask(p, "Rename Class ${cls.name}", "Renamed", "class-renamed", "namespace-moved") { log, monitor ->
+        p.renameClass(h, cls, name, log, monitor)
+    }.launch(component)
 }
 
 private fun ClassTree.openStruct(id: Long) = program?.apply {

@@ -19,6 +19,7 @@ import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
 import ghidrakt.diagnose.DummySink
 import ghidrakt.diagnose.Level
+import ghidrakt.diagnose.warningsOf
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeNull
 import ghidrakt.test.mustBeTrue
@@ -287,7 +288,8 @@ abstract class MsvcClassStructsIntegrationTest(fixture: String) :
     @Test
     fun `renaming a class renames its own fields' struct and the field holding it`() = program.rolledBack {
         val h = ClassHierarchy.of(program)
-        program.renameClass(h, h.classes.single { it.qualifiedName == "Label" }, "Tag") mustBe emptyList()
+        val label = h.classes.single { it.qualifiedName == "Label" }
+        warningsOf { program.renameClass(h, label, "Tag", it, TaskMonitor.DUMMY) } mustBe emptyList()
         program.layout("Tag").last() mustBe (36 to "_data: Tag_data")
     }
 
