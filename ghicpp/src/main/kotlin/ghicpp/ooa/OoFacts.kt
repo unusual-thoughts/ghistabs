@@ -24,6 +24,7 @@ import ghidra.program.model.pcode.*
 import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.compat.*
 import java.io.Writer
 
 /**
@@ -330,12 +331,7 @@ class OoFactExporter(private val program: Program, private val monitor: TaskMoni
             // The decompiler ignores the return type of a default signature, which is not locked. Locking the
             // parameters it found first keeps `this` where it was.
             if (signatureSource == SourceType.DEFAULT) {
-                HighFunctionDBUtil.commitParamsToDatabase(
-                    first,
-                    true,
-                    HighFunctionDBUtil.ReturnCommitOption.NO_COMMIT,
-                    SourceType.ANALYSIS,
-                )
+                commitParamsKeepingReturn(first, true, SourceType.ANALYSIS)
             }
             setReturnType(PointerDataType(dtm), signatureSource)
             val high = decomp.decompileFunction(this, DECOMPILE_TIMEOUT_SECONDS, monitor).highFunction

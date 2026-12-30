@@ -9,6 +9,7 @@ import ghidra.program.model.data.FunctionDefinition
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.TypeDef
 import ghidra.util.task.TaskMonitor
+import ghidrakt.compat.*
 
 /** What the archive scripts share, whichever ABI's debug info they build from. */
 object StlArchiveTypes {

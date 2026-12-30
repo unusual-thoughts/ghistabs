@@ -14,6 +14,7 @@ import ghidra.program.model.data.Structure
 import ghidra.program.model.data.StructureDataType
 import ghidra.program.model.gclass.ClassUtils
 import ghidrakt.DtmRegistry
+import ghidrakt.compat.*
 import ghidrakt.diagnose.DummySink
 
 /**

@@ -25,4 +25,5 @@ class FillOutStructureHelper(program: Program, monitor: TaskMonitor) {
 
     val componentMap get() = cmd.componentMap
     val storePcodeOps get() = cmd.storePcodeOps
+    val loadPcodeOps get() = cmd.loadPcodeOps
 }

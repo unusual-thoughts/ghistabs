@@ -16,3 +16,6 @@ import ghidra.util.task.TaskMonitor
  * time: there is nothing to report and nothing worth cancelling between two of them.
  */
 fun DataTypeManager.remove(dataType: DataType): Boolean = remove(dataType, TaskMonitor.DUMMY)
+
+/** Pre-12: no list form either, so the types go one at a time. */
+fun DataTypeManager.remove(dataTypes: List<DataType>, monitor: TaskMonitor) = dataTypes.forEach { remove(it, monitor) }
