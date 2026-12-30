@@ -25,9 +25,9 @@ class LoggingMonitor(val inner: TaskMonitor = TaskMonitor.DUMMY) : TaskMonitor b
         fun summary() = Summary(
             max,
             events.firstOrNull()?.time,
-            events.lastOrNull()?.time?.let { events.first().time.until(it) },
+            events.lastOrNull()?.time?.let { Duration.between(events.first().time, it) },
             events.zipWithNext().groupingBy { it.first.msg.orEmpty() }
-                .fold(Duration.ZERO) { acc, (a, b) -> acc + a.time.until(b.time) },
+                .fold(Duration.ZERO) { acc, (a, b) -> acc + Duration.between(a.time, b.time) },
             events.size,
             events.minOfOrNull { it.progress },
             events.maxOfOrNull { it.progress },
