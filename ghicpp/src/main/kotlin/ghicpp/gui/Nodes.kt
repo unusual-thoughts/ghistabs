@@ -9,11 +9,11 @@ import ghicpp.Access
 import ghicpp.ClassNaming
 import ghicpp.MemberAttrs
 import ghicpp.VirtKind
+import ghicpp.abi.itanium.VttWord
 import ghicpp.gui.Hues.*
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghicpp.hierarchy.VirtualSlot
-import ghicpp.abi.itanium.VttWord
 import ghicpp.hierarchy.basesStated
 import ghidra.program.model.address.Address
 import ghidra.program.model.symbol.SourceType
