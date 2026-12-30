@@ -122,7 +122,7 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
  * those from how the function alone uses the parameter.
  */
 fun Parameter.isOpen(): Boolean {
-    val inner = (dataType as? Pointer)?.let { it.dataType ?: DataType.DEFAULT } ?: dataType
-    return Undefined.isUndefined(inner) ||
+    val inner = dataType.pointee ?: dataType
+    return inner.isUndefined ||
         (source.isLowerPriorityThan(SourceType.USER_DEFINED) && inner is AbstractIntegerDataType && inner.length > 1)
 }
