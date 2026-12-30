@@ -144,7 +144,7 @@ class ClassStructFiller(
      */
     private fun Structure.guessed(cls: ClassDecl, at: Int, all: List<ClassBase>, store: Stores, name: String) =
         program.guessBaseStruct(cls, roomFor(at, all))?.also {
-            it.fillRun(0, store.mapKeys { (offset, _) -> offset - at }, flat = true)
+            it.fillRun(0, store.mapKeys { (offset, _) -> offset - at })
             degradation("base-size-guessed", name, "${it.length} bytes from the deriving class")
         }
 
@@ -192,7 +192,7 @@ class ClassStructFiller(
      */
     private fun Structure.placeData(store: Stores, ns: GhidraClass) {
         if (numDefinedComponents == 0) {
-            fillRun(0, store.filterKeys { it >= 0 }, flat = true)
+            fillRun(0, store.filterKeys { it >= 0 })
             return
         }
         val own = store.filter { (at, dt) -> at >= 0 && componentsOverlapping(at, dt.length).isEmpty() }

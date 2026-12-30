@@ -6,15 +6,15 @@ import ghicpp.MemberAttrs.Companion.isGuessedClass
 import ghicpp.MemberAttrs.Companion.isPlacedByClassPass
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.recordGuessed
-import ghicpp.dissect.CalledObject
+import ghicpp.dissect.*
 import ghicpp.dissect.CalledObject.FieldPointee
 import ghicpp.dissect.CalledObject.Returned
 import ghicpp.dissect.ObjectCall
 import ghicpp.dissect.ThisFunctionDissector
+import ghicpp.dissect.isOpen
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.data.Structure
-import ghidra.program.model.data.Undefined
 import ghidra.program.model.listing.BookmarkType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
@@ -241,6 +241,24 @@ class MethodClassPass(
     }
 
     /**
+     * Types the pointer fields that the functions of [evidence] use, with the rules [run] uses, and returns how many
+     * fields it typed, each logged as `member-pointer-typed`. It moves no method. Every function in a recorded class
+     * counts as a method of that class. A function of [evidence] in no recorded class is left out.
+     */
+    fun typeFields(evidence: Collection<Function>, monitor: TaskMonitor): Int {
+        val byId = bases.keys.associateBy { it.id }
+        val methods = program.functionManager.getFunctions(true)
+            .mapNotNull { f -> byId[f.parentNamespace.id]?.let { f to it } }.toMap()
+        val ctors = methods.filter { (f, cls) ->
+            program.memberAttrs(f.entryPoint)?.structor == StructorRole.CONSTRUCTOR || f.name == cls.name
+        }
+        val read = ThisFunctionDissector(program, emptyList(), this)
+            .readCalls(evidence.filter { it in methods }, monitor, "Decompiling the classes' methods")
+        val reads = read.objectCalls.mapValues { (f, calls) -> calls to read.returnedStores[f].orEmpty() }
+        return typeMembers(reads, methods, ctors)
+    }
+
+    /**
      * Types the pointer fields of [methods]' classes that their [reads] show pointing to an object of a class
      * ([MethodClassGuesser.memberClass]), where the field is still undefined: how many it typed.
      */
@@ -275,24 +293,15 @@ class MethodClassPass(
 
     /**
      * Types the field [at] bytes into [this]'s struct, inside its bases and `<Class>_data` structs, as a pointer to
-     * [cls]'s struct, where its bytes are undefined. True when it changed the field.
+     * [cls]'s struct, where its bytes are undefined ([isOpen]). True when it changed the field.
      */
     private fun GhidraClass.typeMember(at: Long, cls: GhidraClass, uses: Int): Boolean {
-        val target = program.classStruct(cls) ?: return false
+        val target = PointerDataType(program.classStruct(cls) ?: return false, program.dataTypeManager)
         val (struct, offset) = innermost(at) ?: return false
-        val ptr = program.defaultPointerSize
-        if (offset < 0 || offset + ptr > struct.length) return false
-        val parts = struct.componentsOverlapping(offset, ptr)
-        if (parts.any { it.offset < offset || !Undefined.isUndefined(it.dataType) }) return false
-        val name = parts.firstOrNull { it.offset == offset }?.fieldName ?: "field_0x${at.toString(16)}"
+        if (offset < 0 || offset + target.length > struct.length || !struct.isOpen(offset, target)) return false
+        val name = struct.getComponentAt(offset)?.fieldName ?: "field_0x${at.toString(16)}"
         return runCatching {
-            struct.replaceAtOffset(
-                offset,
-                PointerDataType(target, program.dataTypeManager),
-                ptr,
-                name,
-                "points to a ${cls.name}, as $uses use(s) show",
-            )
+            struct.replaceAtOffset(offset, target, target.length, name, "points to a ${cls.name}, as $uses use(s) show")
             debug("member-pointer-typed", "$qualifiedName+0x${at.toString(16)} -> ${cls.qualifiedName} *")
         }.isSuccess
     }

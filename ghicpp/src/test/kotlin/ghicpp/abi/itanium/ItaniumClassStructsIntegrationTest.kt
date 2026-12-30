@@ -3,7 +3,6 @@ package ghicpp.abi.itanium
 import ghicpp.ClassNaming
 import ghicpp.ClassStructsFixtureTest
 import ghicpp.analyzers.ItaniumRttiAnalyzer
-import ghicpp.dissect.updateFieldTypes
 import ghicpp.hierarchy.*
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.data.DoubleDataType
@@ -20,6 +19,7 @@ import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
+import ghidrakt.diagnose.DummySink
 import ghidrakt.diagnose.Level
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeTrue
@@ -115,37 +115,22 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
     }
 
     @Test
-    fun `updating field types from a method types the fields it reads`() {
-        // `Label::area` returns `color`, which `Label::Label` stores a constant in.
-        val area = program.methods("Label").single { it.name.isAreaForRect() }
-        program.runTransaction { program.updateFieldTypes(area.classNs, listOf(area), TaskMonitor.DUMMY) }
-        program.data("Label") mustBe listOf(0 to "field_0x24: int")
-    }
-
-    @Test
-    fun `updating field types from a class types the fields its methods use`() {
-        // `Diamond::operator+=` adds to `d`, which `Diamond::Diamond` stores a constant in.
-        val methods = program.methods("Diamond")
-        program.runTransaction { program.updateFieldTypes(methods[0].classNs, methods, TaskMonitor.DUMMY) }
-        program.data("Diamond") mustBe listOf(0 to "field_0x1c: int")
-    }
-
-    @Test
     fun `the window updates a class's field types from its own methods`() {
+        // `Diamond::operator+=` adds to `d`, which `Diamond::Diamond` stores a constant in.
         val diamond = ClassHierarchy.of(program).classes.single { it.qualifiedName == "Diamond" }
         program.methodsOf(program.resolve(diamond)!!).map { it.entryPoint }.sorted() mustBe
             program.methods("Diamond").filterNot { it.isThunk }.map { it.entryPoint }.sorted()
-        program.runTransaction { program.updateFieldTypes(diamond, null, TaskMonitor.DUMMY) }
+        program.runTransaction { program.typeFields(listOf(diamond to null), TaskMonitor.DUMMY, DummySink) }
         program.data("Diamond") mustBe listOf(0 to "field_0x1c: int")
     }
 
     @Test
     fun `the window updates a class's field types from a method selected`() {
+        // `Label::area` returns `color`, which `Label::Label` stores a constant in.
         val label = ClassHierarchy.of(program).classes.single { it.qualifiedName == "Label" }
         val area = label.members.single { it.name.isAreaForRect() }
-        program.runTransaction {
-            program.updateFieldTypes(label, listOf(program.functionOf(area)!!), TaskMonitor.DUMMY)
-        }
+        val methods = listOfNotNull(program.functionOf(area))
+        program.runTransaction { program.typeFields(listOf(label to methods), TaskMonitor.DUMMY, DummySink) }
         program.data("Label") mustBe listOf(0 to "field_0x24: int")
     }
 
@@ -227,8 +212,6 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
     private fun Program.methods(cls: String) = functionManager.getFunctions(true).filter {
         it.parentNamespace.name == cls
     }
-
-    private val Function.classNs get() = parentNamespace as GhidraClass
 
     /** [cls]'s `<Class>_data` struct, a field per line: its offset, then its name and its type's. */
     private fun Program.data(cls: String) =
