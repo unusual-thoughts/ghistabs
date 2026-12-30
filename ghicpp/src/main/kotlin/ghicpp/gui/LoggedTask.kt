@@ -23,14 +23,15 @@ private const val MAX_LISTED = 40
 /**
  * A modal task titled [title] that can be cancelled, and runs [action] in one transaction ([ProgramTask]) with this as
  * its log. It keeps the lines [action] logs under one of the [changed] categories, and its warnings. If [action]
- * throws or is cancelled, the transaction is rolled back ([launch]).
+ * throws or is cancelled, the transaction is rolled back ([launch]). With no heading [done] for its changes, it lists
+ * none, and shows a dialog only for warnings or a failure.
  *
  * [action] runs off the Swing thread, so it must not read the tree's selection.
  */
 internal class LoggedTask(
     program: Program,
     title: String,
-    private val done: String,
+    private val done: String? = null,
     private vararg val changed: String,
     private val action: (DiagnosticSink, TaskMonitor) -> Unit,
 ) : ProgramTask(program, title, true, true, true),
@@ -69,10 +70,11 @@ internal class LoggedTask(
         TaskLauncher(this, component)
         val failed = failure
         if (failed is CancelledException) return
-        val sections = listOf(done to changes.takeIf { failed == null }.orEmpty(), "Warnings" to warnings)
-            .filter { it.second.isNotEmpty() }
+        val changed = done?.let { it to changes.takeIf { failed == null }.orEmpty() }
+        val sections = listOfNotNull(changed, "Warnings" to warnings).filter { it.second.isNotEmpty() }
         sections.forEach { (_, lines) -> lines.forEach { Msg.info(this, it) } }
         val text = sections.joinToString("\n\n") { (heading, lines) -> "$heading:\n" + lines.listed() }
+        if (failed == null && done == null && text.isEmpty()) return
         if (failed == null) return Msg.showInfo(this, component, taskTitle, text.ifEmpty { "Nothing changed." })
         val error = listOfNotNull(failed.message, text.ifEmpty { null }).joinToString("\n\n")
         Msg.showError(this, component, taskTitle, error.ifEmpty { "$failed" }, failed)
