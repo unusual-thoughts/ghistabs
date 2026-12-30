@@ -276,7 +276,7 @@ class ClassNode private constructor(
  */
 open class MemberNode(val member: Member, private val shown: String = member.label) : GTreeNode() {
     init {
-        if (member.vtt.isNotEmpty()) setChildren(vttNodes(member.vtt.withIndex().toList(), 0))
+        if (member.vtt.isNotEmpty()) setChildren(member.vtt.withIndex().toList().vttNodes())
     }
 
     override fun getName() = shown
@@ -314,18 +314,18 @@ open class MemberNode(val member: Member, private val shown: String = member.lab
 }
 
 /**
- * The nodes of [words], a run of a VTT's, the sub-VTTs [depth] deep in: each word not in one, named by its
+ * The nodes of [this], a run of a VTT's, the sub-VTTs [depth] deep in: each word not in one, named by its
  * index and what it is there (`[2] vptr for Named`), and each such sub-VTT, holding its own.
  */
-private fun vttNodes(words: List<IndexedValue<VttWord>>, depth: Int): List<VttNode> {
-    val sub = words.firstOrNull()?.value?.within?.getOrNull(depth)
-    val run = if (sub == null) 1 else words.takeWhile { it.value.within.getOrNull(depth) == sub }.size
-    val (index, word) = words.firstOrNull() ?: return emptyList()
+private fun List<IndexedValue<VttWord>>.vttNodes(depth: Int = 0): List<VttNode> {
+    val sub = firstOrNull()?.value?.within?.getOrNull(depth)
+    val run = if (sub == null) 1 else takeWhile { it.value.within.getOrNull(depth) == sub }.size
+    val (index, word) = firstOrNull() ?: return emptyList()
     val node = when (sub) {
         null -> VttNode("[$index] ${word.role}", word.address, word.target)
-        else -> VttNode(sub, word.address, children = vttNodes(words.take(run), depth + 1))
+        else -> VttNode(sub, word.address, children = take(run).vttNodes(depth + 1))
     }
-    return listOf(node) + vttNodes(words.drop(run), depth)
+    return listOf(node) + drop(run).vttNodes(depth)
 }
 
 /**

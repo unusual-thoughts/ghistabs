@@ -86,8 +86,8 @@ internal class VttReader(
     /** [typeinfo]'s class and its bases, each virtual base once; null if a typeinfo on the way can't be read. */
     private fun hierarchy(typeinfo: Address): Subobject? {
         val virtuals = HashMap<Address, Subobject>()
-        fun build(at: Address, isVirtual: Boolean, parent: Subobject?, delta: Long, depth: Int): Subobject? {
-            val sub = Subobject(at, isVirtual, parent, delta)
+        fun build(at: Address, virtual: Boolean, parent: Subobject?, delta: Long, depth: Int): Subobject? {
+            val sub = Subobject(at, virtual, parent, delta)
             if (sub.name == null || depth > Typeinfo.MAX_BASE_DEPTH) return null
             for ((_, typeinfo, isVirtual, _, offset) in rtti.basesOf(at) ?: return null) {
                 sub.bases += when {
