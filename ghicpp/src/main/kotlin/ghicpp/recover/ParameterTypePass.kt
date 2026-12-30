@@ -66,7 +66,7 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
         }
         return sites.filter { callees == null || it.callee in callees }
             .groupBy({ it.callee to it.index }, { it.cls })
-            .mapNotNull { (param, classes) -> commonClass(classes)?.let { type(param.first, param.second, it) } }
+            .mapNotNull { (param, classes) -> guesser.commonBase(classes)?.let { type(param.first, param.second, it) } }
     }
 
     /** A call passing an object of [cls] as the parameter [index] of [callee]. */
@@ -87,12 +87,6 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     }.take(MAX_CASTS).filterNot { it.isConstant }.firstNotNullOfOrNull { it.high?.dataType?.let(::classPointedTo) }
 
     private fun classPointedTo(dt: DataType) = (dt as? Pointer)?.dataType?.let { byStruct[it.id] }
-
-    /** The most derived class that every one of [classes] is or derives from, through the bases at its address. */
-    private fun commonClass(classes: List<GhidraClass>): GhidraClass? {
-        val chains = classes.distinctBy { it.id }.map(guesser::addressChain)
-        return chains.first().firstOrNull { c -> chains.all { c in it } }
-    }
 
     /** Types the parameter [index] of [f] as a pointer to [cls]'s struct, where it is open, and returns [f] if so. */
     private fun type(f: Function, index: Int, cls: GhidraClass): Function? {
