@@ -23,7 +23,7 @@ private const val MAX_LISTED = 40
 /**
  * A modal task titled [title] that can be cancelled, and runs [action] in one transaction ([ProgramTask]) with this as
  * its log. It keeps the lines [action] logs under one of the [changed] categories, and its warnings. If [action]
- * throws or is cancelled, the transaction is rolled back. The task says why it failed, and a cancel needs no word.
+ * throws or is cancelled, the transaction is rolled back ([launch]).
  *
  * [action] runs off the Swing thread, so it must not read the tree's selection.
  */
@@ -37,7 +37,7 @@ internal class LoggedTask(
     DiagnosticSink {
     private val changes = mutableListOf<String>()
     private val warnings = mutableListOf<String>()
-    private var rolledBack = false
+    private var failure: Throwable? = null
 
     override fun log(
         category: String,
@@ -55,21 +55,26 @@ internal class LoggedTask(
     }
 
     override fun doRun(monitor: TaskMonitor) = runCatching { action(this, monitor) }.getOrElse {
-        rolledBack = true
-        // ProgramTask shows an error for any other throwable, a cancel included.
-        throw if (it is CancelledException) RollbackException(it) else it
+        failure = it
+        // ProgramTask rolls back quietly on this one, and shows its own error for any other throwable.
+        throw RollbackException(it)
     }
 
     /**
      * Runs this over [component], then writes what it kept to the application log and lists it in a dialog, the
-     * changes under the heading [done], then the warnings. A task rolled back shows no dialog.
+     * changes under the heading [done], then the warnings. A run that failed was rolled back, so its dialog is its
+     * error, with only the warnings logged before it. A cancelled run shows nothing.
      */
     fun launch(component: Component) {
         TaskLauncher(this, component)
-        if (rolledBack) return
-        (changes + warnings).forEach { Msg.info(this, it) }
-        val sections = listOf(done to changes, "Warnings" to warnings).filter { it.second.isNotEmpty() }
+        val failed = failure
+        if (failed is CancelledException) return
+        val sections = listOf(done to changes.takeIf { failed == null }.orEmpty(), "Warnings" to warnings)
+            .filter { it.second.isNotEmpty() }
+        sections.forEach { (_, lines) -> lines.forEach { Msg.info(this, it) } }
         val text = sections.joinToString("\n\n") { (heading, lines) -> "$heading:\n" + lines.listed() }
-        Msg.showInfo(this, component, taskTitle, text.ifEmpty { "Nothing changed." })
+        if (failed == null) return Msg.showInfo(this, component, taskTitle, text.ifEmpty { "Nothing changed." })
+        val error = listOfNotNull(failed.message, text.ifEmpty { null }).joinToString("\n\n")
+        Msg.showError(this, component, taskTitle, error.ifEmpty { "$failed" }, failed)
     }
 }
