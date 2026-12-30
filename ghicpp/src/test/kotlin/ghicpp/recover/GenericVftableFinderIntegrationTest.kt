@@ -1,6 +1,7 @@
 package ghicpp.recover
 
 import ghicpp.ClassNaming
+import ghicpp.GhidraHeadlessTest
 import ghicpp.abi.generic.PlainVtableParser
 import ghidra.app.cmd.function.CreateFunctionCmd
 import ghidra.program.database.ProgramBuilder
@@ -11,7 +12,6 @@ import ghidra.program.model.data.Pointer
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.RefType
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DummySink
@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test
  * nothing disassembled, a switch jumping through a table into its own body, and a table nothing refers to.
  */
 @Tag("integration")
-class GenericVftableFinderIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class GenericVftableFinderIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program: Program get() = builder.program
 

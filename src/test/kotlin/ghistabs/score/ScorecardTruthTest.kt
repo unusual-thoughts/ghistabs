@@ -1,12 +1,12 @@
 package ghistabs.score
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.score.TruthSpec
 import ghicpp.score.Truths
 import ghicpp.score.json
 import ghicpp.score.readTruth
 import ghicpp.score.truthOf
 import ghicpp.score.writeTruth
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
@@ -22,7 +22,7 @@ import java.io.File
  */
 @Tag("truth")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class ScorecardTruthTest : AbstractGhidraHeadlessIntegrationTest() {
+class ScorecardTruthTest : GhidraHeadlessTest() {
     fun truths() = Truths.ALL
 
     @ParameterizedTest(name = "{0}")

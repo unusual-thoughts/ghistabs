@@ -1,7 +1,7 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.must
 import ghistabs.importer.runOnRecords
 import ghistabs.parse.StabReader
@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test
  * nothing defined is still reported.
  */
 @Tag("integration")
-class TailPaddingHolesIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class TailPaddingHolesIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

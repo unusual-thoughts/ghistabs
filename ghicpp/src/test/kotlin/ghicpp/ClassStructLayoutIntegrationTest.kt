@@ -8,7 +8,6 @@ import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.compat.*
 import ghidrakt.diagnose.CapturingSink
@@ -24,7 +23,7 @@ import org.junit.jupiter.api.Test
  * deriving class's vptr ([VfptrModel.SPLIT_BASE]), inside an `Owner_fields` run; and an 8-byte `Member` to lay.
  */
 @Tag("integration")
-class ClassStructLayoutIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class ClassStructLayoutIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program: Program get() = builder.program
     private val sink = CapturingSink()

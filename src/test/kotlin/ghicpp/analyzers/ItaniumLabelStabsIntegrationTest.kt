@@ -1,9 +1,9 @@
 package ghicpp.analyzers
 
 import ghicpp.ClassNaming
+import ghicpp.GhidraHeadlessTest
 import ghicpp.abi.itanium.Itanium
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.Fixtures
 import ghidrakt.test.mustBe
@@ -24,7 +24,7 @@ import java.io.File
  * analyzer alone.
  */
 @Tag("integration")
-class ItaniumLabelStabsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class ItaniumLabelStabsIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     private val program get() = loaded.program
 

@@ -1,9 +1,9 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.data.TypeDef
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
@@ -42,7 +42,7 @@ import org.junit.jupiter.api.Test
  * whether or not shortening is on, so the off case is no longer the trivially-empty configuration.
  */
 @Tag("integration")
-class TypedefShorteningConflictIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class TypedefShorteningConflictIntegrationTest : GhidraHeadlessTest() {
     @Test
     fun forksNoConflictsShorteningOn() = assertNoStabsConflicts(shorten = true)
 

@@ -1,8 +1,8 @@
 package ghistabs.probe
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.util.importer.MessageLog
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.disableWindowsResourceAnalyzer
@@ -26,7 +26,7 @@ import java.io.File
  * algorithm ([ghistabs.materialize.typedefShorteningRenames]) — is exercised.
  */
 @Tag("probe")
-class TypedefShorteningProbe : AbstractGhidraHeadlessIntegrationTest() {
+class TypedefShorteningProbe : GhidraHeadlessTest() {
     @ParameterizedTest
     @MethodSource("ghidrakt.test.Fixtures#all")
     fun dumpRenames(binaryName: String) {

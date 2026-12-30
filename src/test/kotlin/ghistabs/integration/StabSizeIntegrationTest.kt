@@ -1,8 +1,8 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.Structure
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.mustBe
 import ghistabs.importer.runOnRecords
 import ghistabs.parse.StabReader
@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test
  * past its last field. Both shapes below were once trimmed to their last described byte.
  */
 @Tag("integration")
-class StabSizeIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class StabSizeIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

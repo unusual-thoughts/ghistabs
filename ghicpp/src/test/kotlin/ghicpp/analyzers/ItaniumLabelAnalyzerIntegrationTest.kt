@@ -1,12 +1,12 @@
 package ghicpp.analyzers
 
 import ghicpp.ClassNaming
+import ghicpp.GhidraHeadlessTest
 import ghicpp.abi.itanium.Itanium
 import ghicpp.recover.GccVftableLayoutPass
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.CommentType
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DummySink
@@ -27,7 +27,7 @@ import java.util.stream.Stream
  * offset ahead of its `offset_to_top` and with three construction vtables carrying `Sd`'s typeinfo too.
  */
 @Tag("integration")
-class ItaniumLabelAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class ItaniumLabelAnalyzerIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     private val program get() = loaded.program
 

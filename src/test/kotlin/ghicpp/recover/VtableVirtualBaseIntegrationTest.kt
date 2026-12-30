@@ -1,5 +1,6 @@
 package ghicpp.recover
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.itanium.ItaniumRttiParser
 import ghidra.app.util.opinion.ElfLoader
@@ -8,7 +9,6 @@ import ghidra.program.model.data.*
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.CommentType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.diagnose.DummySink
 import ghidrakt.test.must
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test
  * `Core`, and goes at +16.
  */
 @Tag("integration")
-class VtableVirtualBaseIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class VtableVirtualBaseIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

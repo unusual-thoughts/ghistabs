@@ -8,7 +8,6 @@ import ghidra.program.model.data.StructureDataType
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.AfterEach
@@ -18,7 +17,7 @@ import org.junit.jupiter.api.Test
 
 /** [sizeClassStruct] grows a class struct, and the `<Class>_data` struct that ends it with it. */
 @Tag("integration")
-class ClassStructSizingIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class ClassStructSizingIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program: Program get() = builder.program
     private lateinit var ns: GhidraClass

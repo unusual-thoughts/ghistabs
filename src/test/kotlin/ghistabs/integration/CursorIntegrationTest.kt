@@ -1,7 +1,7 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.AfterEach
@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 
 /** A cursor that can't move past a word doesn't hand it out, so a read loop moves on or stops at the end of space. */
 @Tag("integration")
-class CursorIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class CursorIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 

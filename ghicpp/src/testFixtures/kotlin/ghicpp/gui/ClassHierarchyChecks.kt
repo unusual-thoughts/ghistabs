@@ -4,6 +4,7 @@ import docking.widgets.tree.GTreeNode
 import docking.widgets.tree.support.GTreeFilter
 import ghicpp.Access
 import ghicpp.ClassNaming
+import ghicpp.GhidraHeadlessTest
 import ghicpp.MemberAttrs
 import ghicpp.VirtKind
 import ghicpp.hierarchy.*
@@ -14,7 +15,6 @@ import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.listing.VariableUtilities
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.*
@@ -42,7 +42,7 @@ import java.awt.dnd.DnDConstants
  * that every check runs on, and `describedHellos()`, those whose debug info describes the member functions.
  */
 @Tag("integration")
-abstract class ClassHierarchyChecks : AbstractGhidraHeadlessIntegrationTest() {
+abstract class ClassHierarchyChecks : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     protected val program: Program get() = loaded.program
 

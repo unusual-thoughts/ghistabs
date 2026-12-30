@@ -1,7 +1,7 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.mustBe
 import ghistabs.importer.runOnRecords
 import ghistabs.index.virtualBases
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test
  * (gcc 4.2.1's pseudo-field bases, promoted per §100). Two virtual edges, one virtual base.
  */
 @Tag("integration")
-class VirtualBaseDiamondIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class VirtualBaseDiamondIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

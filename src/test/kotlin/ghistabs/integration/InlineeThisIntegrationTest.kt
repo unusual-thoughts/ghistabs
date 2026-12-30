@@ -1,7 +1,7 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.model.data.Pointer
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.Fixtures
 import ghidrakt.test.TestBinaries
@@ -23,7 +23,7 @@ import java.io.File
  * the inlinee's object, not a copy of the parameter, and keeps its type under a suffixed name.
  */
 @Tag("integration")
-class InlineeThisIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class InlineeThisIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     private val program get() = loaded.program
 

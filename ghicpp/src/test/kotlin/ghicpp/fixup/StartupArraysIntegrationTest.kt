@@ -1,5 +1,6 @@
 package ghicpp.fixup
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.fixup.StartupKind.INIT
 import ghicpp.fixup.StartupKind.TERM
 import ghicpp.recover.GenericVftableFinder
@@ -11,7 +12,6 @@ import ghidra.program.model.data.*
 import ghidra.program.model.data.Array
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType.DEFAULT
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
@@ -29,7 +29,7 @@ import java.io.File
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class StartupArraysIntegrationTest(private val fixture: String, private val compiler: String) :
-    AbstractGhidraHeadlessIntegrationTest() {
+    GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     private val program: Program get() = loaded.program
     private val ptr get() = program.defaultPointerSize
@@ -104,7 +104,7 @@ class ElfInitArrayStartupArraysIntegrationTest : StartupArraysIntegrationTest("h
  * depending on the import mode. A declared type at the list stays, and a pointer Ghidra discovered there does not.
  */
 @Tag("integration")
-class DeclaredStartupArrayIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class DeclaredStartupArrayIntegrationTest : GhidraHeadlessTest() {
     private val builder = ProgramBuilder("ctors", ProgramBuilder._X86, "windows", this).apply {
         setExecute(createMemory(".text", "0x401000", 0x100), true)
         setBytes("0x401080", "ff ff ff ff 00 10 40 00 10 10 40 00 00 00 00 00")

@@ -4,6 +4,7 @@ import ghicpp.Access
 import ghicpp.Access.*
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassRecordSource
+import ghicpp.GhidraHeadlessTest
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.VirtKind
 import ghicpp.hierarchy.ClassHierarchy
@@ -13,7 +14,6 @@ import ghidra.program.model.data.Structure
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
@@ -28,7 +28,7 @@ import java.io.File
  */
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-abstract class DwarfClassesIntegrationTest(private val fixture: String) : AbstractGhidraHeadlessIntegrationTest() {
+abstract class DwarfClassesIntegrationTest(private val fixture: String) : GhidraHeadlessTest() {
     class Gcc13 : DwarfClassesIntegrationTest("hello_elf64_gcc13_dwarf5")
 
     class Clang18 : DwarfClassesIntegrationTest("hello_elf64_clang18_dwarf5")

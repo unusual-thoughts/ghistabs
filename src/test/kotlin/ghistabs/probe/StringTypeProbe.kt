@@ -1,10 +1,10 @@
 package ghistabs.probe
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.data.*
 import ghidra.program.model.listing.Program
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
@@ -32,7 +32,7 @@ import java.io.File
  *    fully resolved" check.
  */
 @Tag("probe")
-class StringTypeProbe : AbstractGhidraHeadlessIntegrationTest() {
+class StringTypeProbe : GhidraHeadlessTest() {
     @ParameterizedTest
     @MethodSource("ghidrakt.test.Fixtures#all")
     fun probe(binaryName: String) {

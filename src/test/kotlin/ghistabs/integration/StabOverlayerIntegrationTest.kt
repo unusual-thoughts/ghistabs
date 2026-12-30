@@ -1,10 +1,10 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.CommentType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustNotBeNull
 import ghistabs.importer.StabOverlayer
@@ -22,7 +22,7 @@ import java.nio.ByteOrder
  * `.stab` entry, `n_strx` references `.stabstr`, and address-bearing records reference code/data.
  */
 @Tag("integration")
-class StabOverlayerIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class StabOverlayerIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     private val stabBase = 0x401000L

@@ -7,7 +7,6 @@ import ghidra.program.model.data.IntegerDataType
 import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.data.StructureDataType
 import ghidra.program.model.data.TypedefDataType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.compat.*
@@ -18,7 +17,7 @@ import org.junit.jupiter.api.Test
 
 /** A [DtmRegistry] handed out as a DTM records what is written through it, and lets go of what the DTM drops. */
 @Tag("integration")
-class DtmRegistryTrackingIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class DtmRegistryTrackingIntegrationTest : GhidraHeadlessTest() {
     private val cat = CategoryPath("/t")
 
     private fun withRegistry(body: (DtmRegistry) -> Unit) {

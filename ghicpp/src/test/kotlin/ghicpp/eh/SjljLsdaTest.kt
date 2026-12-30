@@ -1,9 +1,9 @@
 package ghicpp.eh
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.eh.gcc.sjlj.SjljLsda
 import ghicpp.eh.gcc.sjlj.SjljLsda.Kind
 import ghidra.program.database.ProgramBuilder
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeEmpty
@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
 
 /** Reads through the program's memory, as the analyzer does, so it needs a program to read from. */
 @Tag("integration")
-class SjljLsdaTest : AbstractGhidraHeadlessIntegrationTest() {
+class SjljLsdaTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

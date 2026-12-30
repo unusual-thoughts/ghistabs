@@ -1,6 +1,6 @@
 package ghistabs.integration
 
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghicpp.GhidraHeadlessTest
 import ghidrakt.*
 import ghidrakt.test.Fixtures
 import ghidrakt.test.mustBe
@@ -22,7 +22,7 @@ import java.io.File
  * so it is still counted as a failure.
  */
 @Tag("integration")
-class VtableUnlinkedIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class VtableUnlinkedIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
 
     @AfterEach

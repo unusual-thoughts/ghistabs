@@ -1,6 +1,7 @@
 package ghicpp.dissect
 
 import ghicpp.ClassDecl
+import ghicpp.GhidraHeadlessTest
 import ghicpp.OPERATOR_DELETE
 import ghicpp.StructorConvention
 import ghicpp.StructorRole.*
@@ -8,7 +9,6 @@ import ghicpp.TestClass
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.DataType
 import ghidra.program.model.listing.Function
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeNull
 import org.junit.jupiter.api.AfterEach
@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 @Tag("integration")
-class ThisFunctionDissectorIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class ThisFunctionDissectorIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val functions = mutableMapOf<String, Function>()
 

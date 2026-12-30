@@ -1,7 +1,7 @@
 package ghistabs.probe
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.util.importer.MessageLog
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghistabs.parse.StabReader
@@ -32,7 +32,7 @@ import java.io.File
  */
 @Tag("probe")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class TextPartitionProbe : AbstractGhidraHeadlessIntegrationTest() {
+class TextPartitionProbe : GhidraHeadlessTest() {
     private class Run(val start: Long, val file: String, val fromInclude: Boolean) {
         var end: Long = Long.MAX_VALUE
         var own = 0

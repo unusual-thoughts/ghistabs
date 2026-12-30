@@ -4,6 +4,7 @@ package ghicpp.hierarchy
 
 import ghicpp.Access
 import ghicpp.ClassNaming
+import ghicpp.GhidraHeadlessTest
 import ghicpp.abi.VftableBuilder
 import ghicpp.abi.itanium.Itanium
 import ghicpp.hierarchy.ClassHierarchy.*
@@ -13,7 +14,6 @@ import ghidra.program.model.lang.CompilerSpec
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.compat.*
 import ghidrakt.diagnose.DummySink
@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test
  * slots, a primary table's and a secondary's, and one override for both, two tables down from `A`'s.
  */
 @Tag("integration")
-class PureSlotsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class PureSlotsIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program: Program get() = builder.program
     private lateinit var hierarchy: ClassHierarchy

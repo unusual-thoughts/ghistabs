@@ -1,5 +1,6 @@
 package ghicpp.analyzers
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.eh.gcc.sjlj.MIN_UNNAMED_PERSONALITY
 import ghicpp.eh.gcc.sjlj.SjljLsdaPass
 import ghidra.app.plugin.exceptionhandlers.gcc.datatype.DwarfEncodingModeDataType
@@ -11,7 +12,6 @@ import ghidra.program.model.data.SignedLeb128DataType
 import ghidra.program.model.data.UnsignedLeb128DataType
 import ghidra.program.model.data.VoidDataType
 import ghidra.program.model.listing.CommentType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.*
@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test
  * its unwind context the way gcc's SJLJ code does, and one LSDA: a single `catch (Foo&)`.
  */
 @Tag("integration")
-class SjljLsdaAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class SjljLsdaAnalyzerIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 

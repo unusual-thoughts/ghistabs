@@ -1,11 +1,11 @@
 package ghicpp.abi.gcc2
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.VtableRecord
 import ghicpp.abi.itanium.Itanium
 import ghicpp.abi.slots
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.VoidDataType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustNotBeNull
 import org.junit.jupiter.api.Tag
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test
  * reads back is the first real function, not the reserved header reinterpreted as one.
  */
 @Tag("integration")
-class Gcc2VtableSlotIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class Gcc2VtableSlotIntegrationTest : GhidraHeadlessTest() {
     @Test
     fun thunkTableSkipsTheTwoWordHeader() = checkFirstTwoSlots(Gcc2Thunks) { addr -> intLE(addr) }
 

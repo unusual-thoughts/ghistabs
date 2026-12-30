@@ -1,9 +1,9 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.util.demangler.DemangledFunction
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.*
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeA
@@ -23,11 +23,11 @@ import org.junit.jupiter.api.Test
  * AC7.2: Stub replacement is idempotent when stub already missing.
  * AC7.3: Parameter type references are updated after replacement.
  *
- * These tests use real Ghidra Program/DTM objects via AbstractGhidraHeadlessIntegrationTest,
+ * These tests use real Ghidra Program/DTM objects via GhidraHeadlessTest,
  * verifying actual demangler stub replacement against the program database.
  */
 @Tag("integration")
-class DemanglerReplaceIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class DemanglerReplaceIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

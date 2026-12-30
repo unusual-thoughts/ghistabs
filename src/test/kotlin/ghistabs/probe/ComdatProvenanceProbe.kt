@@ -1,7 +1,7 @@
 package ghistabs.probe
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.util.importer.MessageLog
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghistabs.harvest.Func
@@ -35,7 +35,7 @@ private val CU_RANGE_TAGS = listOf("unfinished-cu", "empty-cu-range", "inverted-
 
 @Tag("probe")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class ComdatProvenanceProbe : AbstractGhidraHeadlessIntegrationTest() {
+class ComdatProvenanceProbe : GhidraHeadlessTest() {
     /** One merged body: every CU's copy of it, and the file each copy attributes it to. */
     private data class Merged(val name: String, val copies: List<Func>) {
         /** A copy's own lowest-address line entry — what the header hints would read off it. */

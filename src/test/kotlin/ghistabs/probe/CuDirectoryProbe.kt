@@ -1,7 +1,7 @@
 package ghistabs.probe
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.util.importer.MessageLog
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghistabs.harvest.sourceFileOf
@@ -35,7 +35,7 @@ import java.io.File
  */
 @Tag("probe")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class CuDirectoryProbe : AbstractGhidraHeadlessIntegrationTest() {
+class CuDirectoryProbe : GhidraHeadlessTest() {
     /** One CU's `N_SO` pair. [directory] is absent where gcc emitted no trailing-slash record. */
     private data class Cu(val directory: String?, val filename: String) {
         val shape = when {

@@ -3,7 +3,6 @@ package ghicpp
 import ghicpp.MemberAttrs.Companion.isPlacedByClassPass
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.program.model.listing.Function
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
@@ -15,7 +14,7 @@ import java.io.File
 
 /** Each stripped fixture through the whole analysis: how its methods take `this`. */
 @Tag("probe")
-class MethodConventionProbe : AbstractGhidraHeadlessIntegrationTest() {
+class MethodConventionProbe : GhidraHeadlessTest() {
     @ParameterizedTest
     @CsvSource(
         "features/hello_msvc.exe, windows",

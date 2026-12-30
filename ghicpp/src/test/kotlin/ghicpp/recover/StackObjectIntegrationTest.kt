@@ -1,5 +1,6 @@
 package ghicpp.recover
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.classStruct
 import ghicpp.eh.localDestructors
@@ -12,7 +13,6 @@ import ghidra.program.model.address.AddressSet
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test
  * too: the `FuncInfo` in data holds one unwind action, a funclet loading the local's address and jumping to it.
  */
 @Tag("integration")
-class StackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class StackObjectIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program: Program get() = builder.program
 

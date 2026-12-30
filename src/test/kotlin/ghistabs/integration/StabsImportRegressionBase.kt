@@ -29,7 +29,6 @@ import ghidra.program.model.listing.CommentType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.Symbol
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.compat.*
@@ -118,7 +117,7 @@ val OBSERVED_DIR = File("$OUTPUT_ROOT/observed-counters")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Tag("integration")
 abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode) :
-    AbstractGhidraHeadlessIntegrationTest() {
+    GhidraHeadlessTest() {
 
     // Manual inputs live under src/test/resources/ (binaries — gitignored,
     // user-placed — and baselines — tracked); test-generated dumps go to
