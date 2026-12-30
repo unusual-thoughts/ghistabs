@@ -17,7 +17,6 @@ import ghidra.app.plugin.core.symboltree.actions.PinSymbolAction
 import ghidra.app.services.CodeViewerService
 import ghidra.app.services.DataTypeManagerService
 import ghidra.app.util.AddEditDialog
-import ghidra.program.model.address.Address
 import ghidra.program.model.data.DataTypeConflictHandler
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.VariableUtilities
@@ -28,9 +27,6 @@ import ghidra.util.HTMLUtilities
 import ghidra.util.Msg
 import ghidra.util.task.TaskLauncher
 import ghidrakt.*
-import ghidrakt.diagnose.DiagnosticSink
-import ghidrakt.diagnose.Level
-import ghidrakt.diagnose.diagnosticText
 import resources.Icons
 
 private val STRUCT_ICON = GIcon("icon.plugin.datatypes.structure")
@@ -147,11 +143,10 @@ private fun ClassTree.addMemberActions() {
         object : DockingAction("Apply Signature to Vftables", owner) {
             override fun actionPerformed(context: ActionContext?) {
                 val p = program ?: return
-                val log = ActionLog("vftable-slot-signed")
-                p.runTransaction("Apply signature to vftables") {
-                    selectedMethods().forEach { (f, _) -> f.applySignatureToSlots(log) }
-                }
-                showLog("Apply Signature to Vftables", log, done = "Signed", kept = "Not signed")
+                val funcs = selectedMethods().map { it.first }
+                LoggedTask(p, "Apply Signature to Vftables", "Signed", "vftable-slot-signed") { log, _ ->
+                    funcs.forEach { it.applySignatureToSlots(log) }
+                }.launch(component)
             }
         }.apply {
             popupMenuData = MenuData(arrayOf("Apply Signature to Vftables..."), PROCESS_ICON)
@@ -164,8 +159,10 @@ private fun ClassTree.addMemberActions() {
     )
     addLocalAction(
         object : DockingAction("Apply Slot Names to Vftables", owner) {
-            override fun actionPerformed(context: ActionContext?) =
-                applySlotNames { selectedMethods().flatMap { (f, _) -> f.slots } }
+            override fun actionPerformed(context: ActionContext?) {
+                val funcs = selectedMethods().map { it.first }
+                applySlotNames { funcs.flatMap { it.slots } }
+            }
         }.apply {
             popupMenuData = MenuData(arrayOf("Apply Slot Names to Vftables..."), PROCESS_ICON)
             popupWhen { selectedMethods().hasSlots() }
@@ -302,45 +299,6 @@ private fun ClassTree.updateFieldTypes(targets: List<Pair<ClassView, List<Functi
     }
 }
 
-/**
- * Writes what [log] kept to the application log, then lists it in a dialog titled [title]: the changes under the
- * heading [done], and the warnings under [kept].
- */
-private fun ClassTree.showLog(title: String, log: ActionLog, done: String, kept: String) {
-    (log.changes + log.warnings).forEach { Msg.info(this, it) }
-    val sections = listOf(done to log.changes, kept to log.warnings).filter { it.second.isNotEmpty() }
-    val text = sections.joinToString("\n\n") { (heading, lines) -> "$heading:\n" + lines.listed() }
-    Msg.showInfo(this, component, title, text.ifEmpty { "Nothing changed." })
-}
-
-/** The first [MAX_LISTED] of these, one per line, and how many more the log holds. */
-private fun List<String>.listed() =
-    take(MAX_LISTED).joinToString("\n") + if (size > MAX_LISTED) "\nand ${size - MAX_LISTED} more, in the log" else ""
-
-/** How many lines a section of the dialog lists at most. */
-private const val MAX_LISTED = 40
-
-/** The lines an action's run logs under one of the [changed] categories, and its warnings. */
-private class ActionLog(private vararg val changed: String) : DiagnosticSink {
-    val changes = mutableListOf<String>()
-    val warnings = mutableListOf<String>()
-
-    override fun log(
-        category: String,
-        message: String?,
-        level: Level,
-        address: Address?,
-        degrades: String?,
-        count: Long,
-    ) {
-        val text = diagnosticText(degrades, message) ?: return
-        when {
-            category in changed -> changes += text
-            level >= Level.WARN -> warnings += "[$category] $text" + address?.let { " at $it" }.orEmpty()
-        }
-    }
-}
-
 /** The selected members' functions with their classes, when they are all functions; empty otherwise. */
 private fun ClassTree.selectedMethods(): List<Pair<Function, ClassView>> {
     val p = program ?: return emptyList()
@@ -351,18 +309,18 @@ private fun ClassTree.selectedMethods(): List<Pair<Function, ClassView>> {
 private fun List<Pair<Function, ClassView>>.hasSlots() =
     isNotEmpty() && all { (f, _) -> f.slotDefinitions().isNotEmpty() }
 
-/** Names the slots [of] picks after the functions they hold, then lists them in a dialog ([showLog]). */
+/** Names the slots [of] picks after the functions they hold, then lists them in a dialog. */
 private fun ClassTree.applySlotNames(of: VirtualSlots.() -> List<VirtualSlot>) {
     val p = program ?: return
     val h = shown ?: return
-    val log = ActionLog("vftable-slot-named")
-    p.runTransaction("Apply slot names to vftables") { VirtualSlots(p, h, log).run { applyNames(of(this)) } }
-    showLog("Apply Slot Names to Vftables", log, done = "Named", kept = "Kept their old names")
+    LoggedTask(p, "Apply Slot Names to Vftables", "Named", "vftable-slot-named") { log, _ ->
+        VirtualSlots(p, h, log).run { applyNames(of(this)) }
+    }.launch(component)
 }
 
 /**
  * Asks for a new name for the slot named [current], then renames that slot and every function implementing it with
- * [rename]. A dialog then lists what it renamed ([showLog]).
+ * [rename]. A dialog then lists what it renamed.
  */
 private fun ClassTree.renameSlot(current: String, rename: VirtualSlots.(String) -> Int) {
     val p = program ?: return
@@ -370,10 +328,9 @@ private fun ClassTree.renameSlot(current: String, rename: VirtualSlots.(String) 
     val dialog = InputDialog("Rename Virtual Slot", "New name:", current)
     tool.showDialog(dialog, this)
     val name = dialog.value?.trim()?.takeUnless { dialog.isCanceled || it.isEmpty() } ?: return
-    val log = ActionLog("function-renamed", "vftable-slot-named")
-    VirtualSlots(p, h, log).runCatching { p.runTransaction("Rename virtual slot $current") { rename(name) } }
-        .getOrElse { return Msg.showError(this, component, "Rename Virtual Slot", it.message) }
-    showLog("Rename Virtual Slot", log, done = "Renamed", kept = "Kept their old names")
+    LoggedTask(p, "Rename Virtual Slot $current", "Renamed", "function-renamed", "vftable-slot-named") { log, _ ->
+        VirtualSlots(p, h, log).run { rename(name) }
+    }.launch(component)
 }
 
 /** A struct for [cls], which has none, where Ghidra files a class's; its datatype id. */
