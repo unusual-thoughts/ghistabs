@@ -116,8 +116,7 @@ val OBSERVED_DIR = File("$OUTPUT_ROOT/observed-counters")
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Tag("integration")
-abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode) :
-    GhidraHeadlessTest() {
+abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode) : GhidraHeadlessTest() {
 
     // Manual inputs live under src/test/resources/ (binaries — gitignored,
     // user-placed — and baselines — tracked); test-generated dumps go to
