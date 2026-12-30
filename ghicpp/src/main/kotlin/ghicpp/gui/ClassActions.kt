@@ -143,8 +143,9 @@ private fun ClassTree.addMemberActions() {
         object : DockingAction("Apply Signature to Vftables", owner) {
             override fun actionPerformed(context: ActionContext?) {
                 val p = program ?: return
-                ActionLog("vftable-slot-signed").run(p, component, "Apply Signature to Vftables", "Signed") { log ->
-                    selectedMethods().forEach { (f, _) -> f.applySignatureToSlots(log) }
+                val funcs = selectedMethods().map { it.first }
+                ActionLog("vftable-slot-signed").run(p, component, "Apply Signature to Vftables", "Signed") { log, _ ->
+                    funcs.forEach { it.applySignatureToSlots(log) }
                 }
             }
         }.apply {
@@ -158,8 +159,10 @@ private fun ClassTree.addMemberActions() {
     )
     addLocalAction(
         object : DockingAction("Apply Slot Names to Vftables", owner) {
-            override fun actionPerformed(context: ActionContext?) =
-                applySlotNames { selectedMethods().flatMap { (f, _) -> f.slots } }
+            override fun actionPerformed(context: ActionContext?) {
+                val funcs = selectedMethods().map { it.first }
+                applySlotNames { funcs.flatMap { it.slots } }
+            }
         }.apply {
             popupMenuData = MenuData(arrayOf("Apply Slot Names to Vftables..."), PROCESS_ICON)
             popupWhen { selectedMethods().hasSlots() }
@@ -310,7 +313,7 @@ private fun List<Pair<Function, ClassView>>.hasSlots() =
 private fun ClassTree.applySlotNames(of: VirtualSlots.() -> List<VirtualSlot>) {
     val p = program ?: return
     val h = shown ?: return
-    ActionLog("vftable-slot-named").run(p, component, "Apply Slot Names to Vftables", "Named") { log ->
+    ActionLog("vftable-slot-named").run(p, component, "Apply Slot Names to Vftables", "Named") { log, _ ->
         VirtualSlots(p, h, log).run { applyNames(of(this)) }
     }
 }
@@ -326,7 +329,7 @@ private fun ClassTree.renameSlot(current: String, rename: VirtualSlots.(String) 
     tool.showDialog(dialog, this)
     val name = dialog.value?.trim()?.takeUnless { dialog.isCanceled || it.isEmpty() } ?: return
     val title = "Rename Virtual Slot $current"
-    ActionLog("function-renamed", "vftable-slot-named").run(p, component, title, "Renamed") { log ->
+    ActionLog("function-renamed", "vftable-slot-named").run(p, component, title, "Renamed") { log, _ ->
         VirtualSlots(p, h, log).run { rename(name) }
     }
 }

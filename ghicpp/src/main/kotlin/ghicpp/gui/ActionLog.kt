@@ -2,8 +2,12 @@ package ghicpp.gui
 
 import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Program
+import ghidra.program.util.ProgramTask
 import ghidra.util.Msg
-import ghidrakt.*
+import ghidra.util.exception.CancelledException
+import ghidra.util.exception.RollbackException
+import ghidra.util.task.TaskLauncher
+import ghidra.util.task.TaskMonitor
 import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.Level
 import ghidrakt.diagnose.diagnosticText
@@ -37,15 +41,36 @@ internal class ActionLog(private vararg val changed: String) : DiagnosticSink {
     }
 
     /**
-     * Runs [action] in a transaction titled [title], with this as its log, and returns what it returns. A dialog
-     * titled [title] then lists what it logged, the changes under the heading [done]. If [action] throws, the
-     * transaction is rolled back, an error dialog says why, and the result is null.
+     * Runs [action] with this as its log, in a modal task titled [title] that can be cancelled, and returns what it
+     * returns. The task is one transaction ([ProgramTask]). A dialog titled [title] then lists what [action] logged,
+     * the changes under the heading [done]. If [action] throws or is cancelled, the transaction is rolled back and
+     * the result is null. The task says why it failed, and a cancel needs no word.
+     *
+     * [action] runs off the Swing thread, so it must not read the tree's selection.
      */
-    fun <T> run(program: Program, component: Component, title: String, done: String, action: (DiagnosticSink) -> T) =
-        runCatching { program.runTransaction(title) { action(this) } }
-            .onSuccess { showLog(component, title, done) }
-            .onFailure { Msg.showError(this, component, title, it.message) }
-            .getOrNull()
+    fun <T> run(
+        program: Program,
+        component: Component,
+        title: String,
+        done: String,
+        action: (DiagnosticSink, TaskMonitor) -> T,
+    ): T? {
+        var result: T? = null
+        var rolledBack = false
+        val task = object : ProgramTask(program, title, true, true, true) {
+            override fun doRun(monitor: TaskMonitor) {
+                result = runCatching { action(this@ActionLog, monitor) }.getOrElse {
+                    rolledBack = true
+                    // ProgramTask shows an error for any other throwable, a cancel included.
+                    throw if (it is CancelledException) RollbackException(it) else it
+                }
+            }
+        }
+        TaskLauncher(task, component)
+        if (rolledBack) return null
+        showLog(component, title, done)
+        return result
+    }
 
     /** Writes what this kept to the application log, then lists it in a dialog: the changes, then the warnings. */
     private fun showLog(component: Component, title: String, done: String) {
