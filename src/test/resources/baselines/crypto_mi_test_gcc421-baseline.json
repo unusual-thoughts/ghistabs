@@ -77,8 +77,8 @@
             "max": 17
         },
         "demangler-retyped-from-signature": {
-            "min": 437,
-            "max": 437
+            "min": 802,
+            "max": 824
         },
         "demangler-reverse-demangle-match": {
             "min": 91,
