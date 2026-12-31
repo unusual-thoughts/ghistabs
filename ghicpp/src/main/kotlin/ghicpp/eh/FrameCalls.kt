@@ -110,7 +110,7 @@ internal fun Function.frameStores(
         val frame = getRegisterVarnodeValue(base)?.takeIf(::isSymbol) ?: return@propagate
         for ((op, inputs) in inputValues(insn)) {
             if (op.opcode != PcodeOp.STORE || inputs.getOrNull(1)?.address != frame.address.addWrap(slot)) continue
-            inputs.getOrNull(2)?.signedConstant?.let { put(insn.address, insn to it) }
+            inputs.getOrNull(2)?.asSignedConstant()?.let { put(insn.address, insn to it) }
         }
     }
 }.values.toMap()
@@ -127,7 +127,7 @@ private fun VarnodeContext.argument(at: FirstArgument): Varnode? = when {
 }
 
 /** The constant word the memory at [base] plus [offset] holds. */
-private fun VarnodeContext.constantAt(base: Varnode, offset: Long): Long? = read(base, offset, 4)?.signedConstant
+private fun VarnodeContext.constantAt(base: Varnode, offset: Long): Long? = read(base, offset, 4)?.asSignedConstant()
 
 /** What the [size] bytes at [base] plus [offset] hold, where it is known ([load]). */
 private fun VarnodeContext.read(base: Varnode, offset: Long, size: Int) =

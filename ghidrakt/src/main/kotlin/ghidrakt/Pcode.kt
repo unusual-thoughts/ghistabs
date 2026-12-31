@@ -38,7 +38,7 @@ fun PcodeOp.directCallee(program: Program): Function? =
 fun Varnode.asConstant() = takeIf { isConstant }?.offset
 
 /** The constant this is, sign-extended from its size. */
-val Varnode.signedConstant get() = asConstant()?.let { Scalar(size * Byte.SIZE_BITS, it).signedValue }
+fun Varnode.asSignedConstant() = asConstant()?.let { Scalar(size * Byte.SIZE_BITS, it).signedValue }
 
 /**
  * Runs [visit] on each instruction of [this] that [SymbolicPropogator] reaches from its entry, before the

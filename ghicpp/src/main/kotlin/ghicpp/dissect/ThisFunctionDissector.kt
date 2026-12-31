@@ -412,7 +412,7 @@ class ThisFunctionDissector(
 
     /** How many bytes [this] steps [from] by, as `from + n` or as `from[1]` of n-byte elements. */
     private fun Varnode.stepFrom(from: Varnode): Long? = def?.let { op ->
-        op.asAdd()?.let { (base, n) -> n.signedConstant.takeIf { base == from } }
+        op.asAdd()?.let { (base, n) -> n.asSignedConstant().takeIf { base == from } }
             ?: op.asPtrAdd()?.let { (base, index, size) ->
                 size.asConstant().takeIf { base == from && index.asConstant() == 1L }
             }
@@ -428,9 +428,11 @@ class ThisFunctionDissector(
         .mapNotNull { phi ->
             val inputs = phi.inputs.map { it.uncopied() }
             val next = inputs.firstOrNull { input ->
-                input.def?.asAdd()?.let { (left, right) -> left == phi.output && right.signedConstant == -1L } == true
+                input.def?.asAdd()?.let { (left, right) ->
+                    left == phi.output && right.asSignedConstant() == -1L
+                } == true
             } ?: return@mapNotNull null
-            val start = inputs.mapNotNull { it.signedConstant }.singleOrNull() ?: return@mapNotNull null
+            val start = inputs.mapNotNull { it.asSignedConstant() }.singleOrNull() ?: return@mapNotNull null
             (start - (phi.output.exitValue ?: next.exitValue ?: 0L)).takeIf { it in 1..MAX_FILL }?.toInt()
         }
         .singleOrNull()
@@ -439,7 +441,7 @@ class ThisFunctionDissector(
     private val Varnode.exitValue: Long? get() = descendants.asSequence()
         .filter { it.opcode == PcodeOp.INT_NOTEQUAL || it.opcode == PcodeOp.INT_EQUAL }
         .filter { cmp -> cmp.output?.descendants?.asSequence()?.any { it.opcode == PcodeOp.CBRANCH } == true }
-        .firstNotNullOfOrNull { cmp -> cmp.inputs.firstNotNullOfOrNull { it.signedConstant } }
+        .firstNotNullOfOrNull { cmp -> cmp.inputs.firstNotNullOfOrNull { it.asSignedConstant() } }
 
     /** [this] through the copies the decompiler leaves where it merges a loop's variables. */
     private fun Varnode.uncopied(): Varnode {
