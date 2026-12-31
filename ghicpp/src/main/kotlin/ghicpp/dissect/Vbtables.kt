@@ -91,23 +91,33 @@ private class VbaseReader(
         val vbtable: Address? = null,
     )
 
-    fun Varnode.read(depth: Int = 0): Read? {
-        if (depth > MAX_DEPTH) return null
-        if (isConstant) return Read(null, offset)
-        if (high == self) return Read(self, 0)
-        val op = def ?: return null
-        return when (op.opcode) {
-            PcodeOp.CAST, PcodeOp.COPY -> op[0]?.read(depth + 1)
+    fun Varnode.read(): Read? = reads(this)
 
-            PcodeOp.INT_ADD, PcodeOp.PTRSUB -> sum(op[0]?.read(depth + 1), op[1]?.read(depth + 1))
+    /**
+     * Each varnode read once: a sum whose terms share a subterm would otherwise read it once per path to it. With
+     * no phi followed, what it reads has no cycle.
+     */
+    private val reads: MemoNull<Varnode, Read> = MemoNull { vn ->
+        val op = vn.def
+        when {
+            vn.isConstant -> Read(null, vn.offset)
 
-            PcodeOp.PTRADD -> {
-                val size = op[2]?.asConstant() ?: return null
-                val index = op[1]?.read(depth + 1)?.takeIf { it.root == null && it.vbtable == null } ?: return null
-                sum(op[0]?.read(depth + 1), index.copy(offset = index.offset * size))
+            vn.high == self -> Read(self, 0)
+
+            op == null -> null
+
+            op.opcode == PcodeOp.CAST || op.opcode == PcodeOp.COPY -> op[0]?.let(this)
+
+            op.opcode == PcodeOp.INT_ADD || op.opcode == PcodeOp.PTRSUB ->
+                sum(op[0]?.let(this), op[1]?.let(this))
+
+            op.opcode == PcodeOp.PTRADD -> {
+                val size = op[2]?.asConstant()
+                val index = op[1]?.let(this)?.takeIf { it.root == null && it.vbtable == null }
+                index?.let { size?.let { sum(op[0]?.let(this), index.copy(offset = index.offset * size)) } }
             }
 
-            PcodeOp.LOAD -> load(op[1]?.read(depth + 1) ?: return null)
+            op.opcode == PcodeOp.LOAD -> op[1]?.let(this)?.let(::load)
 
             else -> null
         }
@@ -142,7 +152,6 @@ private class VbaseReader(
     }
 
     private companion object {
-        const val MAX_DEPTH = 24
         const val MAX_ENTRIES = 64
         const val MAX_VBASE_OFFSET = 0x10000L
     }
