@@ -46,14 +46,13 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
      */
     fun run(monitor: TaskMonitor): Int {
         fun <T> Iterable<T>.filterSet(f: (T) -> Boolean): Set<T> = filterTo(mutableSetOf(), f)
-        fun Collection<Function>.allCallers() = flatMapTo(mutableSetOf()) { it.callers() }
         val functions = program.functions.filterNot { it.isThunk || it.isExternal }.toList()
         val methods = functions.filterSet { it.parentNamespace.id in bases }
         val ctors = methods.filter { program.memberAttrs(it.entryPoint)?.structor == StructorRole.CONSTRUCTOR }
         val takers = functions.filterSet { f -> f.parameters.any { classPointedTo(it.dataType) != null } }
-        val evidence = methods + ctors.allCallers() + takers
+        val evidence = methods + ctors.callers() + takers
         val open = functions.filterSet { f -> f.parameters.any { it.mayTake() } }
-        return run(open.allCallers().intersect(evidence), monitor, callees = open)
+        return run(open.callers().intersect(evidence), monitor, callees = open)
     }
 
     /**
