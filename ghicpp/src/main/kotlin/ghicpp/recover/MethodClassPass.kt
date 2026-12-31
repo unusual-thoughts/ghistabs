@@ -60,8 +60,8 @@ data class MethodClassGuess(val cls: GhidraClass, val sites: Int)
 data class MemberUse(val cls: GhidraClass, val called: Boolean)
 
 /**
- * Guesses the classes of the functions called on objects of the classes in [bases], each by its namespace id with the
- * base it shares its address with. A [GhidraClass] that `createClass` returns equals the one its symbol holds but
+ * Guesses the classes of the functions called on objects of the classes in [bases], each by its namespace id with
+ * its primary base ([primaryBases]). A [GhidraClass] that `createClass` returns equals the one its symbol holds but
  * hashes apart, so classes are keyed and told apart by id. With [siblingsShareBase], a function called on sibling
  * classes belongs to their common base.
  */
@@ -76,13 +76,13 @@ class MethodClassGuesser(
     /** [classOf] [f], where that is known ([hasKnownClass]) or a class pass placed [f] there ([recorded]). */
     private fun knownClassOf(f: Function) = classOf(f)?.takeIf { f.hasKnownClass() || f in recorded }
 
-    /** [cls], then the base it shares its address with, and so on up. */
-    fun addressChain(cls: GhidraClass): List<GhidraClass> =
+    /** [cls], then its primary base, and so on up. */
+    fun primaryChain(cls: GhidraClass): List<GhidraClass> =
         generateSequence(cls) { bases[it.id] }.take(MAX_DEPTH).toList()
 
-    /** The most derived class that every one of [classes] is or derives from, through the bases at its address. */
+    /** The most derived class that every one of [classes] is or derives from, through their primary bases. */
     fun commonBase(classes: Collection<GhidraClass>): GhidraClass? {
-        val chains = classes.distinctBy { it.id }.map(::addressChain)
+        val chains = classes.distinctBy { it.id }.map(::primaryChain)
         return chains.firstOrNull()?.firstOrNull { c -> chains.all { c in it } }
     }
 
@@ -90,7 +90,7 @@ class MethodClassGuesser(
      * The class of each function [calls] pass an object whose class is known: the caller's own `this`, when
      * the caller is known to be a method of one of [bases], or an object the caller built with a constructor.
      * A method of a class is also called on its derived classes' objects, so where those are of several classes it
-     * belongs to the one all the others derive from, through the bases they share their address with. Where none
+     * belongs to the one all the others derive from, through their primary bases. Where none
      * of them is, it belongs to the most derived class they all derive from with [siblingsShareBase], and to none
      * without.
      */
@@ -110,16 +110,19 @@ class MethodClassGuesser(
      */
     fun memberClass(uses: Collection<MemberUse>): GhidraClass? {
         val called = uses.filter { it.called }.map { it.cls }.distinctBy { it.id }
-        if (called.isNotEmpty()) return called.singleOrNull { c -> called.all { it in addressChain(c) } }
+        if (called.isNotEmpty()) return called.singleOrNull { c -> called.all { it in primaryChain(c) } }
         val stored = uses.map { it.cls }.distinctBy { it.id }
-        return stored.singleOrNull { c -> stored.all { c in addressChain(it) } }
+        return stored.singleOrNull { c -> stored.all { c in primaryChain(it) } }
     }
 }
 
 private const val MAX_DEPTH = 64
 
-/** Each class [ClassHierarchyRecords][readClassRecord] holds, by namespace id, with the base at its address. */
-fun Program.addressBases(): Map<Long, GhidraClass?> {
+/**
+ * Each class [ClassHierarchyRecords][readClassRecord] holds, by namespace id, with its primary base: the non-virtual
+ * base at offset 0, which a pointer to the class also points to.
+ */
+fun Program.primaryBases(): Map<Long, GhidraClass?> {
     val records = readClassRecord().orEmpty()
     val classes = records.keys.mapNotNull { id -> classWithId(id)?.let { id to it } }.toMap()
     return classes.mapValues { (id, _) ->
@@ -166,8 +169,8 @@ class MethodClassPass(
 ) : DiagnosticSink by sink {
     private val thisStorage = program.thisStorage()
 
-    /** Each recorded class by its namespace id, with its non-virtual base at offset 0, the one at its address. */
-    val bases by lazy { program.addressBases() }
+    /** Each recorded class by its namespace id, with its primary base ([primaryBases]). */
+    val bases by lazy { program.primaryBases() }
 
     /**
      * How many it moved, round by round. Only the evidence is decompiled: the recorded classes' methods and

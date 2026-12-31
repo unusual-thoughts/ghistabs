@@ -22,9 +22,9 @@ import ghidrakt.diagnose.DiagnosticSink
 
 /**
  * Types the parameters of functions from the class objects their callers pass. An argument is a class object when
- * the decompiler types it as a pointer to the struct of a class [addressBases] holds. That is the caller's own
+ * the decompiler types it as a pointer to the struct of a class [primaryBases] holds. That is the caller's own
  * `this`, a field or a parameter typed so, or an object a constructor built. The parameter becomes a pointer to the
- * most derived class that all of those objects are or derive from, through the bases at their address.
+ * most derived class that all of those objects are or derive from, through their primary bases.
  *
  * Only an open parameter changes ([isOpen]). A method's `this` is left to [MethodClassPass].
  */
@@ -32,7 +32,7 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     val dtm: DataTypeManager = program.dataTypeManager
     val DataType.id get() = dtm.getID(this)
 
-    private val bases by lazy { program.addressBases() }
+    private val bases by lazy { program.primaryBases() }
     private val guesser by lazy { MethodClassGuesser(bases) }
     private val byStruct by lazy {
         bases.keys.mapNotNull(program::classWithId).mapNotNull { cls -> program.classStruct(cls)?.id?.to(cls) }.toMap()
