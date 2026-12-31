@@ -256,6 +256,11 @@ class DemanglerReplacer(
                 else -> stub to repl
             }
         }
+        // Decompiler Parameter ID can type a parameter by a stub that its declaration does not name. The `char` of
+        // `ctype<wchar_t>::do_narrow` comes out as the empty ctype<wchar_t>, and the swap would make it the whole
+        // class by value.
+        val swapped = pairs.mapTo(mutableSetOf()) { it.first }
+        for (f in program.functionManager.getFunctions(true)) f.retypeFromSignature(swapped, ::parameterType)
         // Batched: one whole-program reference sweep for all replacements (updateCategoryPath=false keeps
         // each at its real category), instead of Ghidra's per-`replaceDataType` sweep — O(stubs × program).
         try {
@@ -284,7 +289,7 @@ class DemanglerReplacer(
         if (unbound.isEmpty()) return
 
         for (f in program.functionManager.getFunctions(true)) {
-            f.retypeFromSignature(unbound)
+            f.retypeFromSignature(unbound) { d -> registeredType(d)?.let { d.decorated(it, dtm) } }
             f.retypeFromOwner(unbound)
         }
     }
@@ -343,18 +348,20 @@ class DemanglerReplacer(
     }
 
     /**
-     * Retype [this]'s formals and return that reach an [unbound] stub from the types its mangled name
-     * declares. A free function's `std::basic_ostream<char,…>&` has no owning class to retype from,
+     * Retype [this]'s formals and return that reach one of [stubs] to the types its mangled name declares, as
+     * [resolve] finds them. A free function's `std::basic_ostream<char,…>&` has no owning class to retype from,
      * but the declared type itself names the instantiation.
      */
-    private fun Function.retypeFromSignature(unbound: Set<DataType>) {
+    private fun Function.retypeFromSignature(stubs: Set<DataType>, resolve: (DemangledDataType) -> DataType?) {
+        // A method under custom storage holds its `this` as a parameter that is not an auto-parameter.
+        val params = parameters.filterNot { it.isAutoParameter || it.name == Function.THIS_PARAM_NAME }
+        if ((params.map { it.dataType } + returnType).none { undecorate(it) in stubs }) return
         val demangled = mangledName?.let { Demangler.of(it) as? DemangledFunction } ?: return
         fun DataType.retyped(declared: DemangledDataType?): DataType? = declared
-            ?.takeIf { undecorate(this) in unbound }
-            ?.let { d -> registeredType(d)?.let { d.decorated(it, dtm) } }
+            ?.takeIf { undecorate(this) in stubs }
+            ?.let(resolve)
             ?.takeIf { it.isParameterSized }
             ?.also { debug("demangler-retyped-from-signature", "$name@$entryPoint :: ${it.pathName}") }
-        val params = parameters.filterNot { it.isAutoParameter }
         demangled.formals.takeIf { it.size == params.size }?.let { formals ->
             for ((p, d) in params.zip(formals)) {
                 p.dataType?.retyped(d)?.let { p.setDataType(it, SourceType.IMPORTED) }
