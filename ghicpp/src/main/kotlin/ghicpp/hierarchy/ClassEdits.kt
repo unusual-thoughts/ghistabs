@@ -272,7 +272,7 @@ internal fun Program.typeFields(
     val methods = targets.mapNotNull { (cls, fs) ->
         resolve(cls)?.let { ns -> ns to (fs ?: with(fill) { methodsOf(ns) - ns.adjustedThis() }) }
     }.toMap()
-    return MethodClassPass(this, sink).typeFields(methods.values.flatten(), monitor) +
+    return MethodClassPass(this, sink).typeFields(methods, monitor) +
         fill.typeFields(methods, monitor, keepTyped = true)
 }
 
