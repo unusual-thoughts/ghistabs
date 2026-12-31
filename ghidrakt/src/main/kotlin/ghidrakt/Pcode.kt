@@ -55,7 +55,9 @@ fun PcodeOp.directCallee(program: Program): Function? =
 
 fun Varnode.asConstant() = takeIf { isConstant }?.offset
 
-fun Varnode.asConstantAddr() = asConstant()?.runCatching { address.addressSpace.getAddress(this) }?.getOrNull()
+/** The address in [program]'s default space that this constant is; null where it isn't a constant or one. */
+fun Varnode.asConstantAddr(program: Program) =
+    asConstant()?.let { runCatching { program.addressFactory.defaultAddressSpace.getAddress(it) }.getOrNull() }
 
 /** The constant this is, sign-extended from its size. */
 fun Varnode.asSignedConstant() = asConstant()?.let { Scalar(size * Byte.SIZE_BITS, it).signedValue }
