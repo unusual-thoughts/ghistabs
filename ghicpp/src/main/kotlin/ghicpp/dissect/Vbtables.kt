@@ -98,26 +98,22 @@ private class VbaseReader(
      * no phi followed, what it reads has no cycle.
      */
     private val reads: MemoNull<Varnode, Read> = MemoNull { vn ->
+        if (vn.isConstant) return@MemoNull Read(null, vn.offset)
+        if (vn.high == self) return@MemoNull Read(self, 0)
+        fun Varnode.recurse() = this@MemoNull(this)
         val op = vn.def
-        when {
-            vn.isConstant -> Read(null, vn.offset)
+        when (op?.opcode) {
+            PcodeOp.CAST, PcodeOp.COPY -> op[0]?.recurse()
 
-            vn.high == self -> Read(self, 0)
+            PcodeOp.INT_ADD, PcodeOp.PTRSUB -> sum(op[0]?.recurse(), op[1]?.recurse())
 
-            op == null -> null
-
-            op.opcode == PcodeOp.CAST || op.opcode == PcodeOp.COPY -> op[0]?.let(this)
-
-            op.opcode == PcodeOp.INT_ADD || op.opcode == PcodeOp.PTRSUB ->
-                sum(op[0]?.let(this), op[1]?.let(this))
-
-            op.opcode == PcodeOp.PTRADD -> {
-                val size = op[2]?.asConstant()
-                val index = op[1]?.let(this)?.takeIf { it.root == null && it.vbtable == null }
-                index?.let { size?.let { sum(op[0]?.let(this), index.copy(offset = index.offset * size)) } }
+            PcodeOp.PTRADD -> op[2]?.asConstant()?.let { size ->
+                op[1]?.recurse()?.takeIf { it.root == null && it.vbtable == null }?.let { index ->
+                    sum(op[0]?.recurse(), index.copy(offset = index.offset * size))
+                }
             }
 
-            op.opcode == PcodeOp.LOAD -> op[1]?.let(this)?.let(::load)
+            PcodeOp.LOAD -> op[1]?.recurse()?.load()
 
             else -> null
         }
@@ -130,13 +126,15 @@ private class VbaseReader(
         return Read(a.root ?: b.root, a.offset + b.offset, a.throughVbtable || b.throughVbtable, a.vbtable ?: b.vbtable)
     }
 
-    /** What [from] loads: the vbtable stored at `self` + pdisp, or one of that vbtable's entries after the first. */
-    private fun load(from: Read): Read? = when {
-        from.root == self && !from.throughVbtable && from.vbtable == null ->
-            vbtables[from.offset]?.let { Read(null, 0, vbtable = it) }
+    /** What [this] loads: the vbtable stored at `self` + pdisp, or one of that vbtable's entries after the first. */
+    private fun Read.load(): Read? = when (root) {
+        self if !throughVbtable && vbtable == null -> vbtables[offset]?.let {
+            Read(null, 0, vbtable = it)
+        }
 
-        from.root == null && from.vbtable != null ->
-            vbtableEntry(from.vbtable, from.offset)?.let { Read(null, it, throughVbtable = true) }
+        null if vbtable != null -> vbtableEntry(vbtable, offset)?.let {
+            Read(null, it, throughVbtable = true)
+        }
 
         else -> null
     }
@@ -164,7 +162,7 @@ private class VbaseReader(
  *
  * An MSVC constructor first stores a vbtable's address at `this + pdisp`. It then reaches a virtual base's
  * vptr as `this + *(*(this + pdisp) + vdisp) + k`, so the offset is `pdisp`'s vbtable entry at `vdisp`
- * ([vbtableEntry]) plus `k`. No Itanium vtable is read this way: its vbase offsets sit before its address
+ * ([VbaseReader.vbtableEntry]) plus `k`. No Itanium vtable is read this way: its vbase offsets sit before its address
  * point, and its slots hold code.
  */
 fun HighFunction.storesThroughVbtables(self: HighVariable): Map<Address, Long> {
