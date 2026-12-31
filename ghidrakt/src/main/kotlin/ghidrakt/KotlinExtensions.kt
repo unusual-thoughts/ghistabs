@@ -66,7 +66,7 @@ class Once<T, R>(private val f: (T) -> R) : (T) -> R {
     override fun invoke(arg: T): R = value ?: f(arg).also { value = it }
 }
 
-class Memo<T, R>(private val f: (T) -> R) : (T) -> R {
+class Memo<T, R>(private val f: Memo<T, R>.(T) -> R) : (T) -> R {
     private val cache = mutableMapOf<T, R>()
     override fun invoke(arg: T): R = cache.getOrPut(arg) { f(arg) }
 }
