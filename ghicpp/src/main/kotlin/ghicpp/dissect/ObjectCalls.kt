@@ -192,32 +192,24 @@ internal fun HighFunction.vptrsStored(thisAt: Address?): Map<Returned, Address> 
  * counts when every input that isn't a constant comes from that one call. The check after `operator new` merges
  * its result with a null that way.
  */
-internal fun Varnode.returnedBy(): Varnode? {
-    // Each varnode at each depth traced once: phis that meet again would otherwise be traced once per path,
-    // which grows exponentially with their number.
-    lateinit var trace: MemoNull<Pair<Varnode, Int>, Varnode>
-    trace = MemoNull { (vn, depth) ->
-        val op = vn.def
-        when {
-            op == null -> null
+internal fun Varnode.returnedBy(): Varnode? = MemoNull<Varnode, Varnode> { vn ->
+    // Each varnode traced once: phis that meet again would otherwise be traced once per path, which grows
+    // exponentially with their number. A loop back to a varnode still being traced answers null.
+    val op = vn.def
+    when {
+        op == null -> null
 
-            op.opcode == PcodeOp.CALL -> vn
+        op.opcode == PcodeOp.CALL -> vn
 
-            depth >= MAX_TRACE_BACK -> null
+        op.opcode in TRACED -> op[0]?.let(this)
 
-            op.opcode in TRACED -> op[0]?.let { trace(it to depth + 1) }
+        op.opcode == PcodeOp.MULTIEQUAL -> op.inputs.filter {
+            // keep the phi inputs that are neither a constant nor a copy of one
+            it.asConstant() == null && it.def?.asCopy()?.asConstant() == null
+        }.map(this).distinct().singleOrNull()
 
-            op.opcode == PcodeOp.MULTIEQUAL -> op.inputs.filter {
-                // keep the phi inputs that are neither a constant nor a copy of one
-                it.asConstant() == null && it.def?.asCopy()?.asConstant() == null
-            }.map { trace(it to depth + 1) }.distinct().singleOrNull()
-
-            else -> null
-        }
+        else -> null
     }
-    return trace(this to 0)
-}
+}(this)
 
 private val TRACED = setOf(PcodeOp.CAST, PcodeOp.COPY, PcodeOp.INT_ADD, PcodeOp.PTRSUB, PcodeOp.PTRADD)
-
-private const val MAX_TRACE_BACK = 16

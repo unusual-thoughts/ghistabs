@@ -66,15 +66,29 @@ class Once<T, R>(private val f: (T) -> R) : (T) -> R {
     override fun invoke(arg: T): R = value ?: f(arg).also { value = it }
 }
 
-class Memo<T, R>(private val f: (T) -> R) : (T) -> R {
+/**
+ * [f] of each argument, computed once. [f] can call the memo itself, as `this(arg)`, to recurse, but not around a
+ * cycle: an argument that depends on itself recurses forever. Use [MemoNull] there.
+ */
+class Memo<T, R>(private val f: Memo<T, R>.(T) -> R) : (T) -> R {
     private val cache = mutableMapOf<T, R>()
     override fun invoke(arg: T): R = cache.getOrPut(arg) { f(arg) }
 }
 
-/** A [Memo] that also keeps a null result, which `getOrPut` would compute again on every call. */
-class MemoNull<T, R>(private val f: (T) -> R?) : (T) -> R? {
+/**
+ * A [Memo] that also keeps a null result, which `getOrPut` would compute again on every call.
+ *
+ * [f] can call the memo itself, as `this(arg)`, to recurse. An argument still being computed answers null when
+ * that recursion comes back to it, so a cycle ends there instead of looping forever.
+ */
+class MemoNull<T, R>(private val f: MemoNull<T, R>.(T) -> R?) : (T) -> R? {
     private val cache = mutableMapOf<T, R?>()
-    override fun invoke(arg: T): R? = if (arg in cache) cache[arg] else f(arg).also { cache[arg] = it }
+    override fun invoke(arg: T): R? = if (arg in cache) {
+        cache[arg]
+    } else {
+        cache[arg] = null
+        f(arg).also { cache[arg] = it }
+    }
 }
 
 /** [this] rounded up to a multiple of [n]; itself where [n] isn't positive. */
