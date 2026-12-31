@@ -102,7 +102,7 @@ class StructReturnAnalyzer :
 
         // Only install the models we are about to use, and only once each.
         val ready = work.mapTo(mutableSetOf()) { (_, base, fix) -> base to fix }
-            .filterTo(mutableSetOf()) { (base, fix) -> install(program, base, fix, log) }
+            .filterToSet { (base, fix) -> install(program, base, fix, log) }
 
         val fixed = work.count { (f, base, fix) ->
             (base to fix) in ready && reassign(f, fix.conventionFor(base), log)

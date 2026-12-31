@@ -172,8 +172,8 @@ class MethodClassPass(
         val functions = program.functionManager.getFunctions(true).toList()
         val candidates = functions.filterTo(mutableSetOf()) { it.isCandidate() }
         if (candidates.isEmpty()) return MethodClassResult()
-        val recorded = functions.filterTo(mutableSetOf()) { it.isPlacedByClassPass() }
-        val recordedCtors = recorded.filterTo(mutableSetOf()) {
+        val recorded = functions.filterToSet { it.isPlacedByClassPass() }
+        val recordedCtors = recorded.filterToSet {
             program.memberAttrs(it.entryPoint)?.structor == StructorRole.CONSTRUCTOR
         }
         // What counts as placed in its class: what a class pass placed, and, trusted, what an earlier run guessed.

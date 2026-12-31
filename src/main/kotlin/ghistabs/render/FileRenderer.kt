@@ -53,11 +53,9 @@ class FileRenderer(override val renderer: Renderer, override val source: GhidraS
     private val compilerWritten = if (renderer.decomp == null) {
         emptySet()
     } else {
-        rawFuncs.filterTo(mutableSetOf()) { Gcc2.isTypeinfoName(it.name) || it.isImplicitMember() }
+        rawFuncs.filterToSet { Gcc2.isTypeinfoName(it.name) || it.isImplicitMember() }
     }
-    private val generatedData = statics.filterTo(mutableSetOf()) {
-        renderer.decomp != null && CxxAbi.isGeneratedData(it.body.name)
-    }
+    private val generatedData = statics.filterToSet { renderer.decomp != null && CxxAbi.isGeneratedData(it.body.name) }
 
     private val laidOut = FunctionSpans.of(rawFuncs - compilerWritten, source)
     override fun Int?.indentAt() = if (this != null && laidOut.inFunction(this)) 4 else 0

@@ -60,7 +60,7 @@ internal fun Program.framePointers(function: Function, monitor: TaskMonitor = Ta
     var found: Set<Register>? = null
     function.propagate(monitor) { insn ->
         if (found == null && insn.flowType.isCall) {
-            found = kept.filterTo(mutableSetOf()) { inFrame(getRegisterVarnodeValue(it)) }
+            found = kept.filterToSet { inFrame(getRegisterVarnodeValue(it)) }
         }
     }
     return found.orEmpty()

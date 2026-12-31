@@ -343,7 +343,7 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
      * function that does, and that neither store one nor sit in a slot themselves.
      */
     private fun Map<Function, Set<ClassDecl>>.deleters(convention: StructorConvention, discover: Boolean = true) =
-        thisCalls.values.flatten().filterTo(mutableSetOf()) { it.name in convention.operatorDeleteNames }.let { named ->
+        thisCalls.values.flatten().filterToSet { it.name in convention.operatorDeleteNames }.let { named ->
             when {
                 named.isNotEmpty() || !discover -> named
 
@@ -360,9 +360,7 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
         slots: Map<Function, Set<ClassDecl>>,
         convention: StructorConvention,
         discover: Boolean = true,
-    ): Set<Function> = slots.deleters(convention, discover).filterTo(mutableSetOf()) {
-        it.name !in convention.operatorDeleteNames
-    }
+    ): Set<Function> = slots.deleters(convention, discover).filterToSet { it.name !in convention.operatorDeleteNames }
 }
 
 /**
