@@ -21,6 +21,7 @@ import ghidrakt.compat.*
 operator fun PcodeOp.get(i: Int): Varnode? = getInput(i)
 fun PcodeOp.asAdd(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.INT_ADD }?.inputs?.let { it[0] to it[1] }
 fun PcodeOp.asStore(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.STORE }?.inputs?.let { it[1] to it[2] }
+fun PcodeOp.asLoad() = takeIf { opcode == PcodeOp.LOAD }?.get(1)
 
 /** A PTRADD's base, index and element size. */
 fun PcodeOp.asPtrAdd(): Triple<Varnode, Varnode, Varnode>? =

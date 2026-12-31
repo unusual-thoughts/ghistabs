@@ -115,10 +115,8 @@ internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> = pcod
 }.toList()
 
 /** How far into `this` the pointer [this] is offset from was loaded from; null where it wasn't loaded from `this`. */
-private fun Varnode.loadedFromThis(thisAt: Address?): Long? {
-    val load = offsetFrom().first.def?.takeIf { it.opcode == PcodeOp.LOAD } ?: return null
-    return load[1]?.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset
-}
+private fun Varnode.loadedFromThis(thisAt: Address?): Long? =
+    offsetFrom().first.def?.asLoad()?.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset
 
 /**
  * The objects that calls returned and [this] stores a pointer to into `this`, by the offset into `this` of each
@@ -126,9 +124,8 @@ private fun Varnode.loadedFromThis(thisAt: Address?): Long? {
  */
 internal fun HighFunction.returnedStores(thisAt: Address?): Map<Long, List<Returned>> = buildGroup {
     for (op in pcodeOps) {
-        if (op.opcode != PcodeOp.STORE) continue
-        val at = op[1]?.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset ?: continue
-        val value = op[2] ?: continue
+        val (dst, value) = op.asStore() ?: continue
+        val at = dst.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset ?: continue
         val obj = value.pointerInto()?.let { function.program.objectOf(value, it.root, thisAt) }
         if (obj is Returned) push(at, obj)
     }

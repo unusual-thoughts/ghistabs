@@ -90,10 +90,10 @@ fun Program.vptrWriters(
 fun HighFunction.constantStores(castless: Boolean = false): Map<HighVariable, Map<Long, Address>> {
     val stores = mutableMapOf<HighVariable, MutableMap<Long, Address>>()
     for (op in pcodeOps) {
-        if (op.opcode != PcodeOp.STORE) continue
-        val stored = op[2]?.let { if (castless) it.castless() else it } ?: continue
-        val value = stored.constant()?.let { function.program.addressIn(it) } ?: continue
-        val (root, offset) = op[1]?.pointerInto() ?: continue
+        val (at, stored) = op.asStore() ?: continue
+        val constant = (if (castless) stored.castless() else stored).constant() ?: continue
+        val value = function.program.addressIn(constant) ?: continue
+        val (root, offset) = at.pointerInto() ?: continue
         stores.getOrPut(root) { mutableMapOf() }[offset] = value
     }
     return stores
@@ -135,14 +135,13 @@ internal fun HighFunction.objectsBuilt(
 internal fun Varnode.constantAddress(program: Program): Address? = castless().constant()?.let { program.addressIn(it) }
 
 /** This varnode with all the casts around it removed. */
-private tailrec fun Varnode.castless(): Varnode = def?.asCast()?.castless() ?: this
+internal tailrec fun Varnode.castless(): Varnode = def?.asCast()?.castless() ?: this
 
 /** The constant [this] is, the decompiler's `&DAT_…` (`PTRSUB 0, addr`) included. */
 private fun Varnode.constant(): Long? = when {
     isConstant -> offset
     def?.opcode == PcodeOp.PTRSUB && def[0]?.asConstant() == 0L -> def[1]?.asConstant()
-    def?.opcode == PcodeOp.COPY -> def[0]?.asConstant()
-    else -> null
+    else -> def?.asCopy()?.asConstant()
 }
 
 /** [value] as an address in the default space, where it is in memory. */

@@ -403,7 +403,7 @@ class ThisFunctionDissector(
     private fun PcodeOp.memsetFill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
         if (directCallee(program)?.name !in MEMSET_NAMES) return null
         val (dest, _, size) = asCallArgs()?.takeIf { it.size >= 3 } ?: return null
-        val at = dest.uncopied().offsetInto(into) ?: return null
+        val at = dest.offsetInto(into) ?: return null
         val n = size.uncopied().asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL } ?: return null
         return at.toInt() to ArrayDataType(Undefined1DataType.dataType, n, 1, program.dataTypeManager)
     }

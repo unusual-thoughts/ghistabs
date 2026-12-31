@@ -10,11 +10,7 @@ import ghidra.program.model.pcode.Varnode
 import ghidrakt.*
 
 /** The address that [this] was loaded from, looking through casts. Null when [this] was not loaded. */
-private fun Varnode.loaded(): Varnode? = when (def?.opcode) {
-    PcodeOp.CAST -> def[0]?.loaded()
-    PcodeOp.LOAD -> def[1]
-    else -> null
-}
+private fun Varnode.loaded(): Varnode? = castless().def?.asLoad()
 
 private fun Varnode.isConstantPointer(): Boolean = isConstant ||
     def?.let { it.opcode == PcodeOp.PTRSUB || it.opcode == PcodeOp.COPY || it.opcode == PcodeOp.CAST } == true
@@ -170,12 +166,9 @@ fun HighFunction.storesThroughVbtables(self: HighVariable): Map<Address, Long> {
     val vbtables = constantStores()[self].orEmpty().filterValues(program::mayBeVbtable)
     if (vbtables.isEmpty()) return emptyMap()
     return VbaseReader(program, self, vbtables).run {
-        pcodeOps.asSequence()
-            .filter { it.opcode == PcodeOp.STORE && it[2]?.isConstantPointer() == true }
-            .mapNotNull { op ->
-                op[1]?.read()?.takeIf { it.root == self && it.throughVbtable }?.let {
-                    (op.seqnum.target to it.offset)
-                }
-            }.toMap()
+        pcodeOps.asSequence().mapNotNull { op ->
+            op.asStore()?.takeIf { (_, value) -> value.isConstantPointer() }?.first?.read()
+                ?.takeIf { it.root == self && it.throughVbtable }?.let { op.seqnum.target to it.offset }
+        }.toMap()
     }
 }
