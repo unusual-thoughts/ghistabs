@@ -245,7 +245,7 @@ fun Program.moveMember(member: Member, target: ClassView) {
     sym.setNameAndNamespace(sym.name, ns, sym.source.takeUnless { it == SourceType.DEFAULT } ?: SourceType.USER_DEFINED)
 }
 
-fun Program.resolve(cls: ClassView) = symbolTable.getSymbol(cls.id)?.asClass()
+fun Program.resolve(cls: ClassView) = classWithId(cls.id)
 
 /** The functions [ns] holds, its thunks and imports aside. */
 internal fun Program.methodsOf(ns: GhidraClass): List<Function> = ns.children

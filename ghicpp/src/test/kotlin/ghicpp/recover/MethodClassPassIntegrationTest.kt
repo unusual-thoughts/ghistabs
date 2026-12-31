@@ -56,8 +56,10 @@ class MethodClassPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private fun call(caller: String, callee: String, built: GhidraClass? = null) =
         ThisCall(fn(caller), fn(callee), built)
 
+    private val bases get() = mapOf(a.id to null, b.id to a, c.id to a, d.id to b, e.id to null)
+
     private fun guess(calls: List<ThisCall>, recorded: Set<Function> = emptySet(), siblingsShareBase: Boolean = false) =
-        MethodClassGuesser(mapOf(a to null, b to a, c to a, d to b, e to null), recorded, siblingsShareBase)
+        MethodClassGuesser(bases, recorded, siblingsShareBase)
             .guess(calls).mapKeys { it.key.name }
 
     @Test
@@ -109,11 +111,7 @@ class MethodClassPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     private fun member(vararg uses: Pair<GhidraClass, Boolean>) =
-        MethodClassGuesser(mapOf(a to null, b to a, c to a, d to b)).memberClass(
-            uses.map {
-                MemberUse(it.first, it.second)
-            },
-        )
+        MethodClassGuesser(bases - e.id).memberClass(uses.map { MemberUse(it.first, it.second) })
 
     @Test
     fun `a field that methods of a class and of its base are called through points to the derived class`() {
