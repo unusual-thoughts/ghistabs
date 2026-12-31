@@ -38,14 +38,18 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
 
     /**
      * Types parameters from the calls that the recorded classes' methods, their constructors' callers and the
-     * functions taking a class object make, and returns how many it typed, each logged as `parameter-typed`.
+     * functions taking a class object make, and returns how many it typed, each logged as `parameter-typed`. It
+     * starts from the functions with a parameter it may type ([mayTake]), and decompiles only those of the callers
+     * above that call one ([callers]).
      */
     fun run(monitor: TaskMonitor): Int {
         val functions = program.functionManager.getFunctions(true).filterNot { it.isThunk || it.isExternal }
         val methods = functions.filter { it.parentNamespace.id in bases }
         val ctors = methods.filter { program.memberAttrs(it.entryPoint)?.structor == StructorRole.CONSTRUCTOR }
         val takers = functions.filter { f -> f.parameters.any { classPointedTo(it.dataType) != null } }
-        return run(methods + ctors.flatMap { it.getCallingFunctions(monitor) } + takers, monitor)
+        val evidence = (methods + ctors.flatMap { it.callers() } + takers).toSet()
+        val open = functions.filterTo(mutableSetOf()) { f -> f.parameters.any { it.mayTake() } }
+        return run(open.flatMap { it.callers() }.filter { it in evidence }, monitor, callees = open)
     }
 
     /**
@@ -88,11 +92,13 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
 
     private fun classPointedTo(dt: DataType) = dt.pointee?.let { byStruct[it.id] }
 
+    /** Whether this is an open parameter ([isOpen]) as wide as a pointer, and not one the compiler adds. */
+    private fun Parameter.mayTake() = !isAutoParameter && length == dtm.dataOrganization.pointerSize && isOpen()
+
     /** Types the parameter [index] of [f] as a pointer to [cls]'s struct, where it is open, and returns [f] if so. */
     private fun type(f: Function, index: Int, cls: GhidraClass): Function? {
-        val param = f.getParameter(index)?.takeUnless { it.isAutoParameter } ?: return null
+        val param = f.getParameter(index)?.takeIf { it.mayTake() } ?: return null
         val target = PointerDataType(program.classStruct(cls) ?: return null, dtm)
-        if (target.length != param.length || !param.isOpen()) return null
         val old = param.dataType.displayName
         return runCatching {
             param.setDataType(target, SourceType.ANALYSIS)
