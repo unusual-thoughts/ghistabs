@@ -83,7 +83,7 @@ class TypedefShorteningNamespaceIntegrationTest : AbstractGhidraHeadlessIntegrat
 
     /** The non-empty struct [this]'s `this` points at, or null. */
     private fun Function.thisStruct() = parameters.firstOrNull { it.name == Function.THIS_PARAM_NAME }
-        ?.let { (it.dataType as? Pointer)?.dataType as? Structure }
+        ?.let { it.dataType.pointee as? Structure }
         ?.takeUnless { it.isZeroLength || it.numComponents == 0 }
 
     private fun Function.describe() = "${getName(true)} : ${getParameter(0).dataType.pathName}"

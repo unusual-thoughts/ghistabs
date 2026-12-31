@@ -38,7 +38,7 @@ class VfptrPlacer(private val registry: DtmRegistry, private val model: VfptrMod
                 fieldName = it.fieldName,
                 offsetBytes = it.offset,
                 isUndefined = it.dataType is Undefined1DataType,
-                pointsAtStruct = (it.dataType as? Pointer)?.dataType is Structure,
+                pointsAtStruct = it.dataType.pointee is Structure,
             )
         }
         return when (val action = chooseVfptrAction(polyBase != null, vptrOffset, snapshot, ClassUtils.VFPTR)) {

@@ -141,7 +141,7 @@ class StructReturnAnalyzer :
      * returns a pointer under a caller-cleans convention pops nothing, so the pop says it was a hidden pointer.
      */
     private fun Function.restoreValueReturn(log: MessageLog): Boolean {
-        val returned = (`return`.formalDataType as? Pointer)?.dataType as? Composite ?: return false
+        val returned = `return`.formalDataType.pointee as? Composite ?: return false
         if (isThunk || `return`.isForcedIndirect || stackPurgeSize != program.defaultPointerSize) return false
         val convention = when (val cc = callingConventionName) {
             in CORRECTABLE_CONVENTIONS -> cc

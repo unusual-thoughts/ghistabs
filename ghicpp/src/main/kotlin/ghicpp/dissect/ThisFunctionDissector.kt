@@ -367,7 +367,7 @@ class ThisFunctionDissector(
 
     /** Whether a pointer to this is a buffer's: a pointer to characters, or to bytes of no type. */
     private val DataType.isBufferElement
-        get() = this is DataTypeWithCharset || (length == 1 && (Undefined.isUndefined(this) || this is ByteDataType))
+        get() = this is DataTypeWithCharset || (length == 1 && (isUndefined || this is ByteDataType))
 
     /**
      * The arrays [this] fills through `this`, by offset into it: a pointer from `this` + k stepping by one element
@@ -381,7 +381,7 @@ class ThisFunctionDissector(
     private fun PcodeOp.fill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? = asStore()?.let { (dst, src) ->
         dst.loopArray(into) { step -> Undefined.getUndefinedDataType(src.size).takeIf { step == src.size } }
     } ?: memsetFill(into) ?: asCallArgs()?.firstOrNull()?.let { arg ->
-        val pointee = (arg.high?.dataType as? Pointer)?.dataType
+        val pointee = arg.high?.dataType?.pointee
         arg.loopArray(into) { step ->
             pointee?.takeIf { it.length == step } ?: Undefined.getUndefinedDataType(step)
         }

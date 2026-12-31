@@ -6,7 +6,9 @@ import ghicpp.isTemplated
 import ghidra.program.model.data.*
 import ghidra.util.task.TaskMonitor
 import ghidrakt.Memo
+import ghidrakt.isUndefined
 import ghidrakt.monitored
+import ghidrakt.pointee
 
 /** `__x` and `_X` are reserved to the implementation — a name the program never chose. */
 private fun String.isReservedToImplementation() =
@@ -102,10 +104,7 @@ class TemplateNameShortener(aliases: Map<String, String>) {
  * extends DataTypeDB`, so the bare `is BuiltInDataType` test answers differently for the same logical
  * type depending on whether it has been resolved yet. A pointee-less pointer counts as a base type.
  */
-fun DataType.isGhidraBaseType(): Boolean = when (this) {
-    is Pointer -> dataType?.isGhidraBaseType() != false
-    else -> this is BuiltInDataType || Undefined.isUndefined(this)
-}
+fun DataType.isGhidraBaseType(): Boolean = pointee?.isGhidraBaseType() ?: (this is BuiltInDataType || isUndefined)
 
 /**
  * Typedef alias → the spelling of the type it aliases, read off the stabs typedef declarations

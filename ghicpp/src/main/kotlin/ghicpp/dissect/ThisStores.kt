@@ -8,7 +8,6 @@ import ghidra.program.model.data.DataType
 import ghidra.program.model.data.NoisyStructureBuilder
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
-import ghidra.program.model.data.Undefined
 import ghidra.program.model.listing.Function
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
@@ -440,8 +439,7 @@ class FoundStructors(
 internal fun Structure.isOpen(at: Int, dt: DataType): Boolean {
     val parts = componentsOverlapping(at, dt.length)
     val same = parts.singleOrNull()?.takeIf { it.offset == at && it.length == dt.length }?.dataType
-    val pointee = (same as? Pointer)?.let { it.dataType ?: DataType.DEFAULT }
-    return parts.all { Undefined.isUndefined(it.dataType) } || (dt is Pointer && Undefined.isUndefined(pointee))
+    return parts.all { it.dataType.isUndefined } || (dt is Pointer && same?.pointee?.isUndefined == true)
 }
 
 /**

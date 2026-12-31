@@ -57,7 +57,7 @@ class DwarfNamespacesIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             "CryptoPP::AdditiveCipherAbstractPolicy,CryptoPP::OFB_ModePolicy>>"
         program.functions
             .filter { it.parentNamespace.getName(true).spelled == cls }
-            .mapNotNull { f -> (f.parameters.firstOrNull { it.isAutoParameter }?.dataType as? Pointer)?.dataType }
+            .mapNotNull { f -> f.parameters.firstOrNull { it.isAutoParameter }?.dataType?.pointee }
             .map { it.categoryPath.pathElements.first() }.toSet() mustBe setOf("DWARF")
     }
 

@@ -322,7 +322,7 @@ class MethodClassPass(
     private fun GhidraClass.memberClassAt(offset: Long): GhidraClass? {
         val (struct, at) = innermost(offset) ?: return null
         val part = struct.getComponentAt(at)?.takeIf { it.offset == at } ?: return null
-        val pointee = (part.dataType as? Pointer)?.dataType ?: return null
+        val pointee = part.dataType.pointee ?: return null
         return byStruct[program.dataTypeManager.getID(pointee)]
     }
 

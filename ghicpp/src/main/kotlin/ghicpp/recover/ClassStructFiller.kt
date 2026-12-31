@@ -100,7 +100,7 @@ class ClassStructFiller(
         val (record, at) = records.minByOrNull { it.second } ?: return false
         val vfptr = PointerDataType(vftableStruct(ns, record, 0, records.size), dtm)
         val old = struct.vfptrAt(at) ?: return false
-        if ((old.dataType as? Pointer)?.dataType?.dataTypePath == vfptr.dataType.dataTypePath) return false
+        if (old.dataType.pointee?.dataTypePath == vfptr.dataType.dataTypePath) return false
         if (struct.getComponentContaining(at)?.offset != at) return false
         // Ghidra's DWARF import packs a struct whose fields sit where packing puts them. Unpacked, the struct keeps
         // its offsets while a split puts two fields in place of one.

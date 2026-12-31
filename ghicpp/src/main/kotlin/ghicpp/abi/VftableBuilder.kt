@@ -257,7 +257,7 @@ class SlotDefinitions(private val byTarget: MutableMap<Address, DataType> = muta
     fun addLaid(table: Data) {
         for (slot in table.components) {
             val target = slot.value as? Address ?: continue
-            val definition = (slot.dataType as? Pointer)?.dataType as? FunctionDefinition ?: continue
+            val definition = slot.dataType.pointee as? FunctionDefinition ?: continue
             add(target, definition)
         }
     }
