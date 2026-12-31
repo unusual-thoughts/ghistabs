@@ -174,15 +174,15 @@ internal fun HighFunction.returnedObject(thisAt: Address?): Returned? = pcodeOps
  * The constant [this] stores last at the front of each object a call returned, `this` being what comes in at
  * [thisAt]: the vptr of the most derived constructor inlined after `operator new`, as an address.
  */
-internal fun HighFunction.vptrsStored(thisAt: Address?): Map<Returned, Address> = buildGroup {
+internal fun HighFunction.vptrsStored(thisAt: Address?): Map<Returned, Address> = buildMap {
     for (op in pcodeOps) {
         val (dst, src) = op.asStore() ?: continue
         val vptr = src.constantAddress(function.program) ?: continue
         val into = dst.pointerInto()?.takeIf { it.offset == 0L } ?: continue
         val obj = function.program.objectOf(dst, into.root, thisAt) as? Returned ?: continue
-        push(obj, function.program.addressFactory.defaultAddressSpace.getAddress(value))
+        put(obj, vptr)
     }
-}.mapValues { (_, stored) -> stored.last() }
+}
 
 /**
  * The call [this] pointer is the result of, through copies, casts and constant offsets ([offsetFrom]); null for
