@@ -11,10 +11,10 @@ import ghicpp.dissect.CalledObject.FieldPointee
 import ghicpp.dissect.CalledObject.Returned
 import ghicpp.dissect.ObjectCall
 import ghicpp.dissect.ThisFunctionDissector
+import ghicpp.dissect.isOpen
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.data.Structure
-import ghidra.program.model.data.Undefined
 import ghidra.program.model.listing.BookmarkType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
@@ -61,26 +61,25 @@ data class MethodClassGuess(val cls: GhidraClass, val sites: Int)
 data class MemberUse(val cls: GhidraClass, val called: Boolean)
 
 /**
- * Guesses the classes of the functions called on objects of the classes in [bases], each with the base it
- * shares its address with. A [GhidraClass] hashes by identity, so each class goes by its one instance among
- * [bases]' keys, and a function's namespace by id. With [siblingsShareBase], a function called on sibling classes
- * belongs to their common base.
+ * Guesses the classes of the functions called on objects of the classes in [bases], each by its namespace id with the
+ * base it shares its address with. A [GhidraClass] that `createClass` returns equals the one its symbol holds but
+ * hashes apart, so classes are keyed and told apart by id. With [siblingsShareBase], a function called on sibling
+ * classes belongs to their common base.
  */
 class MethodClassGuesser(
-    private val bases: Map<GhidraClass, GhidraClass?>,
+    private val bases: Map<Long, GhidraClass?>,
     private val recorded: Set<Function> = emptySet(),
     private val siblingsShareBase: Boolean = false,
 ) {
-    private val byId = bases.keys.associateBy { it.id }
-
     /** The class [f] is a method of, if one of [bases]. */
-    private fun classOf(f: Function) = byId[f.parentNamespace.id]
+    private fun classOf(f: Function) = (f.parentNamespace as? GhidraClass)?.takeIf { it.id in bases }
 
     /** [classOf] [f], where that is known ([hasKnownClass]) or a class pass placed [f] there ([recorded]). */
     private fun knownClassOf(f: Function) = classOf(f)?.takeIf { f.hasKnownClass() || f in recorded }
 
     /** [cls], then the base it shares its address with, and so on up. */
-    fun addressChain(cls: GhidraClass): List<GhidraClass> = generateSequence(cls) { bases[it] }.take(MAX_DEPTH).toList()
+    fun addressChain(cls: GhidraClass): List<GhidraClass> =
+        generateSequence(cls) { bases[it.id] }.take(MAX_DEPTH).toList()
 
     /**
      * The class of each function [calls] pass an object whose class is known: the caller's own `this`, when
@@ -94,7 +93,7 @@ class MethodClassGuesser(
         classOf(it.callee) == null
     }.groupBy { it.callee }.mapNotNull { (f, sites) ->
         val classes = sites.mapNotNull { it.built ?: knownClassOf(it.caller) }
-        val chains = classes.distinct().map(::addressChain)
+        val chains = classes.distinctBy { it.id }.map(::addressChain)
         val common = chains.firstOrNull()?.firstOrNull { c -> chains.all { c in it } }
         val cls = common?.takeIf { siblingsShareBase || it in classes }
         cls?.let { f to MethodClassGuess(it, classes.size) }
@@ -107,9 +106,9 @@ class MethodClassGuesser(
      * bases, so the field points to the class all the built ones derive from. Null where no one class fits.
      */
     fun memberClass(uses: Collection<MemberUse>): GhidraClass? {
-        val called = uses.filter { it.called }.map { it.cls }.distinct()
+        val called = uses.filter { it.called }.map { it.cls }.distinctBy { it.id }
         if (called.isNotEmpty()) return called.singleOrNull { c -> called.all { it in addressChain(c) } }
-        val stored = uses.map { it.cls }.distinct()
+        val stored = uses.map { it.cls }.distinctBy { it.id }
         return stored.singleOrNull { c -> stored.all { c in addressChain(it) } }
     }
 }
@@ -153,16 +152,15 @@ class MethodClassPass(
     private val typePointerFields: Boolean = true,
 ) : DiagnosticSink by sink {
     private val thisStorage = program.thisStorage()
-    private val symbols = program.symbolTable
 
-    /** Each recorded class, with its non-virtual base at offset 0, the one it shares its address with. */
+    /** Each recorded class by its namespace id, with its non-virtual base at offset 0, the one at its address. */
     val bases by lazy {
         val records = program.readClassRecord().orEmpty()
-        val classes = records.keys.mapNotNull { id -> symbols.getSymbol(id)?.asClass()?.let { id to it } }.toMap()
-        classes.map { (id, cls) ->
+        val classes = records.keys.mapNotNull { id -> program.classWithId(id)?.let { id to it } }.toMap()
+        classes.mapValues { (id, _) ->
             val base = records.getValue(id).bases.firstOrNull { !it.isVirtual && (it.offset ?: 0L) == 0L }
-            cls to base?.namespaceId?.let(classes::get)
-        }.toMap()
+            base?.namespaceId?.let(classes::get)
+        }
     }
 
     /**
@@ -174,7 +172,6 @@ class MethodClassPass(
         val functions = program.functionManager.getFunctions(true).toList()
         val candidates = functions.filterTo(mutableSetOf()) { it.isCandidate() }
         if (candidates.isEmpty()) return MethodClassResult()
-        val byId = bases.keys.associateBy { it.id }
         val recorded = functions.filterTo(mutableSetOf()) { it.isPlacedByClassPass() }
         val recordedCtors = recorded.filterTo(mutableSetOf()) {
             program.memberAttrs(it.entryPoint)?.structor == StructorRole.CONSTRUCTOR
@@ -182,7 +179,7 @@ class MethodClassPass(
         // What counts as placed in its class: what a class pass placed, and, trusted, what an earlier run guessed.
         val trusted = recorded + functions.filter { trustGuesses && it.isGuessedClass() }
         val methods = functions.filter { it.hasKnownClass() || it in trusted }
-            .mapNotNull { f -> byId[f.parentNamespace.id]?.let { f to it } }.toMap(mutableMapOf())
+            .mapNotNull { f -> f.recordedClass?.let { f to it } }.toMap(mutableMapOf())
         // A constructor the debug info names goes by its class's name.
         val ctors = methods.filter { (f, cls) -> f in recordedCtors || (f.hasKnownClass() && f.name == cls.name) }
         monitor.message = "Finding constructors' callers"
@@ -241,6 +238,24 @@ class MethodClassPass(
     }
 
     /**
+     * Types the pointer fields that [methods] use, with the rules [run] uses, and returns how many fields it typed,
+     * each logged as `member-pointer-typed`. It moves no method. Every function in a recorded class counts as a
+     * method of that class, and one in no recorded class is left out.
+     */
+    fun typeFields(methods: Collection<Function>, monitor: TaskMonitor): Int {
+        val inClass = program.functionManager.getFunctions(true)
+            .mapNotNull { f -> f.recordedClass?.let { f to it } }.toMap()
+        val ctors = inClass.filter { (f, cls) ->
+            program.memberAttrs(f.entryPoint)?.structor == StructorRole.CONSTRUCTOR || f.name == cls.name
+        }
+        val evidence = methods.filter { it in inClass }.toSet()
+        val read = ThisFunctionDissector(program, emptyList(), this)
+            .readCalls(evidence, monitor, "Decompiling the classes' methods")
+        val reads = read.objectCalls.mapValues { (f, calls) -> calls to read.returnedStores[f].orEmpty() }
+        return typeMembers(reads, inClass, ctors)
+    }
+
+    /**
      * Types the pointer fields of [methods]' classes that their [reads] show pointing to an object of a class
      * ([MethodClassGuesser.memberClass]), where the field is still undefined: how many it typed.
      */
@@ -275,24 +290,15 @@ class MethodClassPass(
 
     /**
      * Types the field [at] bytes into [this]'s struct, inside its bases and `<Class>_data` structs, as a pointer to
-     * [cls]'s struct, where its bytes are undefined. True when it changed the field.
+     * [cls]'s struct, where its bytes are undefined ([isOpen]). True when it changed the field.
      */
     private fun GhidraClass.typeMember(at: Long, cls: GhidraClass, uses: Int): Boolean {
-        val target = program.classStruct(cls) ?: return false
+        val target = PointerDataType(program.classStruct(cls) ?: return false, program.dataTypeManager)
         val (struct, offset) = innermost(at) ?: return false
-        val ptr = program.defaultPointerSize
-        if (offset < 0 || offset + ptr > struct.length) return false
-        val parts = struct.componentsOverlapping(offset, ptr)
-        if (parts.any { it.offset < offset || !Undefined.isUndefined(it.dataType) }) return false
-        val name = parts.firstOrNull { it.offset == offset }?.fieldName ?: "field_0x${at.toString(16)}"
+        if (offset < 0 || offset + target.length > struct.length || !struct.isOpen(offset, target)) return false
+        val name = struct.getComponentAt(offset)?.fieldName ?: "field_0x${at.toString(16)}"
         return runCatching {
-            struct.replaceAtOffset(
-                offset,
-                PointerDataType(target, program.dataTypeManager),
-                ptr,
-                name,
-                "points to a ${cls.name}, as $uses use(s) show",
-            )
+            struct.replaceAtOffset(offset, target, target.length, name, "points to a ${cls.name}, as $uses use(s) show")
             debug("member-pointer-typed", "$qualifiedName+0x${at.toString(16)} -> ${cls.qualifiedName} *")
         }.isSuccess
     }
@@ -363,10 +369,13 @@ class MethodClassPass(
 
     /** Each recorded class, by the id of its struct. */
     private val byStruct by lazy {
-        bases.keys.mapNotNull { cls ->
+        bases.keys.mapNotNull(program::classWithId).mapNotNull { cls ->
             program.classStruct(cls)?.let { program.dataTypeManager.getID(it) to cls }
         }.toMap()
     }
+
+    /** The recorded class [this] is a method of, if any. */
+    private val Function.recordedClass get() = (parentNamespace as? GhidraClass)?.takeIf { it.id in bases }
 
     /**
      * The class whose struct [cls]'s lays at [offset], a member object or a base there, inside its `<Class>_data`
