@@ -205,7 +205,7 @@ fun Structure.holdsVfptrAt(at: Int): Boolean {
 
 /**
  * Whether this class struct holds [base] at [at] already. The base can be whole, its self-base
- * ([ClassUtils.getBaseClassDataTypePath]), or split around a deriving class's vptr ([BaseSplitter]): a
+ * ([ClassUtils.getBaseClassDataTypePath]), or split around a deriving class's vptr ([splitBase]): a
  * `{vfptr}` at [at], then a `_fields` run of the base.
  */
 fun Structure.holdsBase(at: Int, base: Structure): Boolean {
@@ -350,6 +350,10 @@ fun DataTypeComponent.isVirtualBaseField() = fieldName.orEmpty().startsWith(Clas
 /** A base's `_fields` run ([splitBase]): `<Base>_fields_<from>_<to>`, filed beside the base. */
 private val BASE_RUN = Regex("(.+)${ClassNaming.FIELDS}_(\\d+)_(\\d+)")
 
+fun Structure.asFieldOffset() = BASE_RUN.matchEntire(name)?.groupValues?.takeIf {
+    it[1] == categoryPath.name
+}?.get(2)?.toInt()
+
 /**
  * Grows each of [structs], class structs, to hold its bases whole, a base before the classes deriving from it. A
  * member laid past a base's end goes into the base's own tail run ([placeMember]), which each deriving class holds
@@ -359,15 +363,15 @@ private val BASE_RUN = Regex("(.+)${ClassNaming.FIELDS}_(\\d+)_(\\d+)")
 fun DataTypeManager.growToHoldBases(structs: Collection<Structure>) {
     val done = mutableSetOf<Structure>()
     fun grow(struct: Structure) {
-        if (!done.add(struct)) return
-        val end = struct.definedComponents.filter { it.isBaseField() }.mapNotNull { part ->
-            val run = part.dataType as? Structure ?: return@mapNotNull null
-            val match = BASE_RUN.matchEntire(run.name)?.takeIf { it.groupValues[1] == run.categoryPath.name }
-                ?: return@mapNotNull null
-            val base = getDataType(run.categoryPath, match.groupValues[1]) as? Structure ?: return@mapNotNull null
+        fun baseEnd(part: DataTypeComponent): Int? {
+            val run = part.dataType as? Structure ?: return null
+            val fieldOffset = run.asFieldOffset() ?: return null
+            val base = getDataType(run.categoryPath, run.categoryPath.name) as? Structure ?: return null
             grow(base)
-            part.offset - match.groupValues[2].toInt() + base.length
-        }.maxOrNull() ?: return
+            return part.offset - fieldOffset + base.length
+        }
+        if (!done.add(struct)) return
+        val end = struct.definedComponents.filter { it.isBaseField() }.mapNotNull(::baseEnd).maxOrNull() ?: return
         if (end > struct.length && !struct.isPackingEnabled) struct.growStructure(end - struct.length)
     }
     structs.forEach(::grow)
