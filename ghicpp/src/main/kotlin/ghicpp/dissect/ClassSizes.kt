@@ -119,7 +119,7 @@ class AllocationSizeFinder(
     ): Map<ClassDecl, Long> {
         val inlinedAt = inlined.mapTo(mutableSetOf()) { it.at }
         monitor.message = "Finding constructors' callers"
-        val callers = ctors.keys.flatMapTo(mutableSetOf()) { it.getCallingFunctions(monitor) }
+        val callers = ctors.keys.flatMapTo(mutableSetOf()) { it.callers() }
         val calls = dissector.readCalls(callers, monitor, "Decompiling constructors' callers for allocation sizes")
         val sizes = mutableMapOf<ClassDecl, MutableSet<Long>>()
         for (call in calls.objectCalls.values.flatten()) {
