@@ -12,7 +12,6 @@ import ghicpp.dissect.CalledObject.Returned
 import ghicpp.dissect.ObjectCall
 import ghicpp.dissect.ThisFunctionDissector
 import ghicpp.dissect.isOpen
-import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.BookmarkType

@@ -45,13 +45,12 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
      * above that call one ([callers]).
      */
     fun run(monitor: TaskMonitor): Int {
-        fun <T> Iterable<T>.filterSet(f: (T) -> Boolean): Set<T> = filterTo(mutableSetOf(), f)
         val functions = program.functions.filterNot { it.isThunk || it.isExternal }.toList()
-        val methods = functions.filterSet { it.parentNamespace.id in bases }
+        val methods = functions.filterToSet { it.parentNamespace.id in bases }
         val ctors = methods.filter { program.memberAttrs(it.entryPoint)?.structor == StructorRole.CONSTRUCTOR }
-        val takers = functions.filterSet { f -> f.parameters.any { classPointedTo(it.dataType) != null } }
+        val takers = functions.filterToSet { f -> f.parameters.any { classPointedTo(it.dataType) != null } }
         val evidence = methods + ctors.callers() + takers
-        val open = functions.filterSet { f -> f.parameters.any { it.mayTake() } }
+        val open = functions.filterToSet { f -> f.parameters.any { it.mayTake() } }
         return run(open.callers().intersect(evidence), monitor, callees = open)
     }
 
