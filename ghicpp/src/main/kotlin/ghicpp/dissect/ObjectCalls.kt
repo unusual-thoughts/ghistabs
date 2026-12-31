@@ -177,11 +177,10 @@ internal fun HighFunction.returnedObject(thisAt: Address?): Returned? = pcodeOps
 internal fun HighFunction.vptrsStored(thisAt: Address?): Map<Returned, Address> = buildMap {
     for (op in pcodeOps) {
         val (dst, src) = op.asStore() ?: continue
-        val (base, off) = src.offsetFrom()
-        val addr = base.asConstantAddr()?.plus(off) ?: continue
+        val vptr = src.constantAddress(function.program) ?: continue
         val into = dst.pointerInto()?.takeIf { it.offset == 0L } ?: continue
         val obj = function.program.objectOf(dst, into.root, thisAt) as? Returned ?: continue
-        put(obj, addr)
+        put(obj, vptr)
     }
 }
 
