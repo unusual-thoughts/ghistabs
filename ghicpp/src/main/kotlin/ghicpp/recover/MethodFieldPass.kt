@@ -1,15 +1,12 @@
 package ghicpp.recover
 
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
-import ghicpp.abi.SlotTable
-import ghicpp.abi.slotTables
 import ghicpp.classStruct
 import ghicpp.dissect.ThisFunctionDissector
 import ghicpp.dissect.fillData
 import ghicpp.dissect.mergedStores
-import ghicpp.hierarchy.methods
+import ghicpp.hierarchy.ownMethods
 import ghidra.program.model.listing.Function
-import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
@@ -20,14 +17,13 @@ import ghidrakt.diagnose.DiagnosticSink
  * and store through `this`. The Type Fields action does the same for the classes picked. The class pass reads its
  * constructors' stores alone, before the methods are placed. Only the `<Class>_data` structs its struct holds
  * change, each field taking the more specific type. A function that only a table for a base holds may take `this`
- * at that base's vptr, so its offsets go by the base, and it is left out.
+ * at that base's vptr, so its offsets go by the base, and it is left out ([ownMethods]).
  */
 class MethodFieldPass(private val program: Program, sink: DiagnosticSink) : DiagnosticSink by sink {
     /** How many fields it typed. */
     fun run(monitor: TaskMonitor): Int {
-        val symbols = program.symbolTable
-        val classes = program.readClassRecord().orEmpty().keys.mapNotNull { symbols.getSymbol(it)?.asClass() }
-        return typeFields(classes.flatMap { it.methods() - it.adjustedThis() }, monitor)
+        val classes = program.readClassRecord().orEmpty().keys.mapNotNull(program::classWithId)
+        return typeFields(classes.flatMap { it.ownMethods() }, monitor)
     }
 
     /**
@@ -45,14 +41,5 @@ class MethodFieldPass(private val program: Program, sink: DiagnosticSink) : Diag
                 warn("class-fields-untyped", "${ns.getName(true)}: $it")
             }.getOrDefault(0)
         }
-    }
-
-    /** The functions only [this]'s tables for a base hold. */
-    internal fun GhidraClass.adjustedThis(): Set<Function> {
-        val (own, forBases) = slotTables().partition { it.base == null }
-        fun held(tables: List<SlotTable>) = tables.flatMap { it.pfns }.mapNotNullTo(mutableSetOf()) {
-            runCatching { program.pointerAt(it) }.getOrNull()?.let(program.functionManager::getFunctionAt)?.orThunked
-        }
-        return held(forBases) - held(own)
     }
 }

@@ -4,6 +4,8 @@ import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassEdit
 import ghicpp.MemberAttrs.Companion.memberAttrs
+import ghicpp.abi.SlotTable
+import ghicpp.abi.slotTables
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghicpp.recover.MethodClassPass
 import ghicpp.recover.MethodFieldPass
@@ -253,6 +255,22 @@ internal fun GhidraClass.methods(): List<Function> = children
     .mapNotNull { symbol.program.functionManager.getFunctionAt(it.address)?.takeUnless(Function::isThunk) }
     .toList()
 
+/**
+ * [methods] except those only [this]'s tables for a base hold. Those may take `this` at that base's vptr, so their
+ * offsets go by the base.
+ */
+internal fun GhidraClass.ownMethods() = methods() - adjustedThis()
+
+/** The functions only [this]'s tables for a base hold. */
+private fun GhidraClass.adjustedThis(): Set<Function> {
+    val program = symbol.program
+    val (own, forBases) = slotTables().partition { it.base == null }
+    fun held(tables: List<SlotTable>) = tables.flatMap { it.pfns }.mapNotNullTo(mutableSetOf()) {
+        runCatching { program.pointerAt(it) }.getOrNull()?.let(program.functionManager::getFunctionAt)?.orThunked
+    }
+    return held(forBases) - held(own)
+}
+
 /** The function at [m]'s address, when it is a function member. */
 internal fun Program.functionOf(m: Member): Function? = m.takeIf { it.kind == MemberKind.FUNCTION }
     ?.let { functionManager.getFunctionAt(it.address) }
@@ -268,12 +286,10 @@ internal fun Program.typeFields(
     targets: List<Pair<ClassView, List<Function>?>>,
     monitor: TaskMonitor,
     sink: DiagnosticSink,
-): Int = MethodFieldPass(this, sink).run {
-    val methods = targets.flatMap { (cls, fs) ->
-        fs ?: resolve(cls)?.let { it.methods() - it.adjustedThis() }.orEmpty()
-    }
-    MethodClassPass(this@typeFields, sink).typeFields(methods, monitor) +
-        typeFields(methods, monitor, keepTyped = true)
+): Int {
+    val methods = targets.flatMap { (cls, fs) -> fs ?: resolve(cls)?.ownMethods().orEmpty() }
+    return MethodClassPass(this, sink).typeFields(methods, monitor) +
+        MethodFieldPass(this, sink).typeFields(methods, monitor, keepTyped = true)
 }
 
 /**
