@@ -17,6 +17,7 @@ import ghidra.program.model.data.Array
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
+import ghidra.program.model.listing.Variable
 import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.SymbolType
 import ghidra.program.model.symbol.SymbolUtilities
@@ -256,11 +257,11 @@ class DemanglerReplacer(
                 else -> stub to repl
             }
         }
-        // Decompiler Parameter ID can type a parameter by a stub that its declaration does not name. The `char` of
-        // `ctype<wchar_t>::do_narrow` comes out as the empty ctype<wchar_t>, and the swap would make it the whole
-        // class by value.
         val swapped = pairs.mapTo(mutableSetOf()) { it.first }
-        for (f in program.functionManager.getFunctions(true)) f.retypeFromSignature(swapped, ::parameterType)
+        for (f in program.functionManager.getFunctions(true)) {
+            f.retypeFromSignature(swapped, ::parameterType)
+            f.unstubByValue(swapped)
+        }
         // Batched: one whole-program reference sweep for all replacements (updateCategoryPath=false keeps
         // each at its real category), instead of Ghidra's per-`replaceDataType` sweep — O(stubs × program).
         try {
@@ -353,8 +354,7 @@ class DemanglerReplacer(
      * but the declared type itself names the instantiation.
      */
     private fun Function.retypeFromSignature(stubs: Set<DataType>, resolve: (DemangledDataType) -> DataType?) {
-        // A method under custom storage holds its `this` as a parameter that is not an auto-parameter.
-        val params = parameters.filterNot { it.isAutoParameter || it.name == Function.THIS_PARAM_NAME }
+        val params = parameters.filterNot { it.isInjected }
         if ((params.map { it.dataType } + returnType).none { undecorate(it) in stubs }) return
         val demangled = mangledName?.let { Demangler.of(it) as? DemangledFunction } ?: return
         fun DataType.retyped(declared: DemangledDataType?): DataType? = declared
@@ -368,6 +368,26 @@ class DemanglerReplacer(
             }
         }
         returnType?.retyped(demangled.returnType)?.let { setReturnType(it, SourceType.IMPORTED) }
+    }
+
+    /**
+     * Retype to `undefined` each formal and return that holds one of [stubs] by value, when no declaration typed it.
+     *
+     * A stub reports a length of 1, so the decompiler reads a pointer to it as a pointer into an array of 1-byte
+     * stubs. Each byte that `ctype<wchar_t>::do_narrow` loads through `this` takes the stub's type, and Decompiler
+     * Parameter ID commits that type to the `char` parameter it flows into. Swapping the stub would pass the whole
+     * class by value, which the decompiler can't place when the class is larger than a stack argument.
+     */
+    private fun Function.unstubByValue(stubs: Set<DataType>) {
+        fun Variable.stubbed() = source == SourceType.DEFAULT && dataType.withoutTypedefs() in stubs
+        for (p in parameters.filter { it.stubbed() }) {
+            p.setDataType(Undefined.getUndefinedDataType(p.length), p.source)
+            debug("demangler-unstubbed-by-value", "$name@$entryPoint :: ${p.name}")
+        }
+        if (`return`.stubbed()) {
+            setReturnType(Undefined.getUndefinedDataType(`return`.length), signatureSource)
+            debug("demangler-unstubbed-by-value", "$name@$entryPoint :: return")
+        }
     }
 
     /** Why [ownerSpelling] couldn't name the class owning a site. Each cause is counted separately —
