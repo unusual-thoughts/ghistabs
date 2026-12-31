@@ -4,8 +4,11 @@ import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassEdit
 import ghicpp.MemberAttrs.Companion.memberAttrs
-import ghicpp.dissect.updateFieldTypes
+import ghicpp.abi.SlotTable
+import ghicpp.abi.slotTables
 import ghicpp.hierarchy.ClassHierarchy.*
+import ghicpp.recover.MethodClassPass
+import ghicpp.recover.MethodFieldPass
 import ghidra.program.model.data.Category
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.DataTypeComponent
@@ -135,7 +138,7 @@ fun Program.setBases(owner: ClassView, bases: List<BaseRef>) {
     writeClassEdit(owner.id, ClassHierarchyRecords.Entry(owner.structId, entries))
 }
 
-/** [edit] applied to its owner's bases, [added] spelled as [clause] gives it. */
+/** [this] applied to its owner's bases, [added] spelled as [clause] gives it. */
 fun BaseEdit.bases(clause: BaseRef?): List<BaseRef> {
     val kept = of.bases.toMutableList()
     val at = removed?.let(kept::indexOf)?.takeIf { it >= 0 }
@@ -244,28 +247,53 @@ fun Program.moveMember(member: Member, target: ClassView) {
     sym.setNameAndNamespace(sym.name, ns, sym.source.takeUnless { it == SourceType.DEFAULT } ?: SourceType.USER_DEFINED)
 }
 
-fun Program.resolve(cls: ClassView) = symbolTable.getSymbol(cls.id)?.asClass()
+fun Program.resolve(cls: ClassView) = classWithId(cls.id)
 
-/** The functions [ns] holds, its thunks and imports aside. */
-internal fun Program.methodsOf(ns: GhidraClass): List<Function> = ns.children
+/** The functions [this] holds, its thunks and imports aside. */
+internal fun GhidraClass.methods(): List<Function> = children
     .filter { it.symbolType == SymbolType.FUNCTION && !it.isExternal }
-    .mapNotNull { functionManager.getFunctionAt(it.address)?.takeUnless(Function::isThunk) }.toList()
+    .mapNotNull { symbol.program.functionManager.getFunctionAt(it.address)?.takeUnless(Function::isThunk) }
+    .toList()
+
+/**
+ * [methods] except those only [this]'s tables for a base hold. Those may take `this` at that base's vptr, so their
+ * offsets go by the base.
+ */
+internal fun GhidraClass.ownMethods() = methods() - adjustedThis()
+
+/** The functions only [this]'s tables for a base hold. */
+private fun GhidraClass.adjustedThis(): Set<Function> {
+    val program = symbol.program
+    val (own, forBases) = slotTables().partition { it.base == null }
+    fun held(tables: List<SlotTable>) = tables.flatMap { it.pfns }.mapNotNullTo(mutableSetOf()) {
+        runCatching { program.pointerAt(it) }.getOrNull()?.let(program.functionManager::getFunctionAt)?.orThunked
+    }
+    return held(forBases) - held(own)
+}
 
 /** The function at [m]'s address, when it is a function member. */
 internal fun Program.functionOf(m: Member): Function? = m.takeIf { it.kind == MemberKind.FUNCTION }
     ?.let { functionManager.getFunctionAt(it.address) }
 
 /**
- * Retypes [cls]'s own fields off what [methods] load and store through `this`, or off all of [methodsOf] its
- * namespace's when null.
+ * Types the fields of each class in [targets] from the methods paired with it, or from all of its own methods when
+ * those are null, and returns how many it typed. [sink] gets each one, as `member-pointer-typed` or `field-typed`,
+ * and the warnings. A field that holds a known class's object becomes a pointer to
+ * that class ([MethodClassPass.typeFields]). The loads and stores through `this` then type the class's own fields
+ * ([MethodFieldPass.typeFields]). Only fields still undefined change, so a type set by hand stays.
  */
-internal fun Program.updateFieldTypes(cls: ClassView, methods: List<Function>?, monitor: TaskMonitor) {
-    val ns = resolve(cls) ?: return
-    updateFieldTypes(ns, methods ?: methodsOf(ns), monitor)
+internal fun Program.typeFields(
+    targets: List<Pair<ClassView, List<Function>?>>,
+    monitor: TaskMonitor,
+    sink: DiagnosticSink,
+): Int {
+    val methods = targets.flatMap { (cls, fs) -> fs ?: resolve(cls)?.ownMethods().orEmpty() }
+    return MethodClassPass(this, sink).typeFields(methods, monitor) +
+        MethodFieldPass(this, sink).typeFields(methods, monitor, keepTyped = true)
 }
 
 /**
- * Rename [cls] to [newName] in [program], and everything spelled after it:
+ * Rename [cls] to [newName] in [this], and everything spelled after it:
  *
  * - its namespace, which the class record and member attributes key by id, not name;
  * - its constructors and destructors (`Old`, `~Old`, every variant);

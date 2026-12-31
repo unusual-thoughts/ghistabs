@@ -144,11 +144,6 @@ private fun DataTypeRegistry.reportDemanglerIncumbents(conflicts: List<DataType>
         }
 }
 
-// Ghidra's gap-fill byte is DataType.DEFAULT (DefaultDataType), which does NOT implement Undefined,
-// so a bare `is Undefined` silently misses it. Undefined.isUndefined covers DefaultDataType, the
-// UndefinedN family, and undefined arrays — everything the old `.name.startsWith("undefined")` caught.
-val DataType.isUndefined get() = Undefined.isUndefined(this)
-
 /** Every component is in the `UndefinedN` family — distinguishes "body ran but bound nothing" from "body never ran". */
 private fun Composite.allComponentsUndefined(): Boolean = numComponents != 0 &&
     components.all { it.dataType.isUndefined }

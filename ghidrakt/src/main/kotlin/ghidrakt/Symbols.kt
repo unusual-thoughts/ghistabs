@@ -23,6 +23,9 @@ fun Symbol.asPlainNamespace() = takeIf { it.isPlainNamespace }?.`object` as? Nam
 fun Symbol.asClass() = takeIf { it.isClass }?.`object` as? GhidraClass
 fun Symbol.asNamespace() = takeIf { it.isNamespace }?.`object` as? Namespace
 
+/** The class whose namespace has the id [id], if any. */
+fun Program.classWithId(id: Long) = symbolTable.getSymbol(id)?.asClass()
+
 /** [this] namespace, then every namespace and class nested in it, level by level. */
 fun Namespace.nestedNamespaces(): Sequence<Namespace> = generateSequence(listOf(this)) { level ->
     level.flatMap { ns -> ns.children.mapNotNull { it.asNamespace() } }.ifEmpty { null }

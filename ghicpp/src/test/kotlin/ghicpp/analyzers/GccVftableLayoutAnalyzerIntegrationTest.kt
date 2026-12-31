@@ -154,7 +154,7 @@ class GccVftableLayoutAnalyzerIntegrationTest : GhidraHeadlessTest() {
         val secondary = dtm.getDataType(category, "Bar_vftable1") as? Structure
         secondary.mustNotBeNull("no ns::Bar secondary under $category")
         // Its slot definitions keep a category of their own, or the thunk's would collide with `a`'s.
-        val thunkSlot = secondary!!.definedComponents.mapNotNull { (it.dataType as? Pointer)?.dataType }
+        val thunkSlot = secondary!!.definedComponents.mapNotNull { it.dataType.pointee }
             .filterIsInstance<FunctionDefinition>().single()
         thunkSlot.categoryPath.mustBe(CategoryPath(category, "internal_0"))
 

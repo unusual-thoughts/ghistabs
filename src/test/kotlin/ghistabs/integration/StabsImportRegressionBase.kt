@@ -1264,7 +1264,7 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
 
         val raw = declaring.filterNot { (_, dt, off) ->
             dt.getComponentAt(off)?.takeIf { it.offset == off && it.fieldName == ClassUtils.VFPTR }
-                ?.let { (it.dataType as? Pointer)?.dataType?.name?.contains("_vftable") } == true
+                ?.let { it.dataType.pointee?.name?.contains("_vftable") } == true
         }.map { (_, dt, off) -> "${dt.pathName} +$off: ${dt.getComponentAt(off)?.run { "$fieldName $dataType" }}" }
         raw.sorted().take(10).mustBeEmpty(
             "${raw.size} of ${declaring.size} classes declaring their own vptr have no {vfptr} of their own there",
@@ -1598,7 +1598,7 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
             program.dataTypeManager.allDataTypes.asSequence()
                 .filterIsInstance<Structure>()
                 .filter { it.name == vft.name.substringBeforeLast("_vftable") }
-                .any { cls -> cls.components.any { (it.dataType as? Pointer)?.dataType === vft } }
+                .any { cls -> cls.components.any { it.dataType.pointee === vft } }
         }
 
         backEdges.must(
@@ -2122,7 +2122,7 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
         val wrongThis = thiscalled.mapNotNull { f ->
             val self = f.parameters.firstOrNull { it.name == "this" } ?: return@mapNotNull null
             "${f.parentNamespace.name}::${f.name}(${self.dataType.name} this)"
-                .takeUnless { (self.dataType as? Pointer)?.dataType?.name == f.parentNamespace.name }
+                .takeUnless { self.dataType.pointee?.name == f.parentNamespace.name }
         }
         wrongThis.take(10).mustBeEmpty(
             "${wrongThis.size} of ${thiscalled.size} __thiscall methods do not take their own class pointer",
@@ -2307,7 +2307,7 @@ abstract class StabsImportRegressionBase(val binaryName: String, val mode: Mode)
         val slots = components
             .filterNot { it.fieldName?.startsWith(Gcc2.RESERVED) == true }
             .filter { it.length == program.defaultPointerSize }
-        return slots.count { (it.dataType as? Pointer)?.dataType is FunctionDefinition } to slots.size
+        return slots.count { it.dataType.pointee is FunctionDefinition } to slots.size
     }
 
     /**

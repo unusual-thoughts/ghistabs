@@ -82,7 +82,7 @@ class ThisFunctionDissector(
         }
 
         val helpers = setupHelpers(roles, subobjectCalls, slots.keys)
-        val unread = helpers.values.flatten().filterTo(mutableSetOf()) { it !in thisStores }
+        val unread = helpers.values.flatten().filterToSet { it !in thisStores }
         unread.gather("Decompiling what constructors call on this")
 
         val inlined = if (!findNews(roles, monitor)) uses.inlined else inlinedAfter(uses.inlined, monitor)
@@ -108,7 +108,7 @@ class ThisFunctionDissector(
             return false
         }
         val ctors = roles.filterValues { it.second == CONSTRUCTOR }.mapValues { it.value.first }
-        val callers = ctors.keys.flatMapTo(mutableSetOf()) { it.getCallingFunctions(monitor) }
+        val callers = ctors.keys.callers()
         val calls = readCalls(callers, monitor, "Decompiling constructors' callers for operator new").objectCalls
         val news = calls.values.flatten().mapNotNull { call ->
             val obj = call.obj as? CalledObject.Returned ?: return@mapNotNull null
@@ -130,9 +130,7 @@ class ThisFunctionDissector(
     /** [inlined], with the vptr storers that call [foundNews] read again for the constructors they inline after it. */
     private fun inlinedAfter(inlined: List<InlinedConstruction>, monitor: TaskMonitor): List<InlinedConstruction> {
         val writes = program.vptrWriters(tables)
-        val callers = writes.keys.filter { f ->
-            f.getCalledFunctions(monitor).any { it.orThunked in foundNews }
-        }.toSet()
+        val callers = writes.keys.filterToSet { f -> f.callees().any { it in foundNews } }
         cache.reads.keys.removeAll { it.func in callers }
         val again = decompile(callers, writes, monitor, "Decompiling constructors inlined after operator new")
         return inlined.filter { it.function !in callers } + again.inlined
@@ -326,7 +324,7 @@ class ThisFunctionDissector(
     fun allocations(monitor: TaskMonitor): List<Allocation> {
         if (operatorNewNames.isEmpty()) return emptyList()
         val news = program.functionManager.getFunctions(true).filter { it.isOperatorNew() }
-        val callers = news.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.getCallingFunctions(monitor) }
+        val callers = news.flatMapTo(sortedSetOf(compareBy { it.entryPoint })) { it.callers() }
         val read = readCalls(callers, monitor, "Decompiling operator new's callers for what they build")
         return read.objectCalls.flatMap { (func, calls) ->
             calls.mapNotNull { call ->
@@ -367,7 +365,7 @@ class ThisFunctionDissector(
 
     /** Whether a pointer to this is a buffer's: a pointer to characters, or to bytes of no type. */
     private val DataType.isBufferElement
-        get() = this is DataTypeWithCharset || (length == 1 && (Undefined.isUndefined(this) || this is ByteDataType))
+        get() = this is DataTypeWithCharset || (length == 1 && (isUndefined || this is ByteDataType))
 
     /**
      * The arrays [this] fills through `this`, by offset into it: a pointer from `this` + k stepping by one element
@@ -381,7 +379,7 @@ class ThisFunctionDissector(
     private fun PcodeOp.fill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? = asStore()?.let { (dst, src) ->
         dst.loopArray(into) { step -> Undefined.getUndefinedDataType(src.size).takeIf { step == src.size } }
     } ?: memsetFill(into) ?: asCallArgs()?.firstOrNull()?.let { arg ->
-        val pointee = (arg.high?.dataType as? Pointer)?.dataType
+        val pointee = arg.high?.dataType?.pointee
         arg.loopArray(into) { step ->
             pointee?.takeIf { it.length == step } ?: Undefined.getUndefinedDataType(step)
         }
@@ -412,7 +410,7 @@ class ThisFunctionDissector(
 
     /** How many bytes [this] steps [from] by, as `from + n` or as `from[1]` of n-byte elements. */
     private fun Varnode.stepFrom(from: Varnode): Long? = def?.let { op ->
-        op.asAdd()?.let { (base, n) -> n.signedConstant.takeIf { base == from } }
+        op.asAdd()?.let { (base, n) -> n.asSignedConstant().takeIf { base == from } }
             ?: op.asPtrAdd()?.let { (base, index, size) ->
                 size.asConstant().takeIf { base == from && index.asConstant() == 1L }
             }
@@ -428,9 +426,11 @@ class ThisFunctionDissector(
         .mapNotNull { phi ->
             val inputs = phi.inputs.map { it.uncopied() }
             val next = inputs.firstOrNull { input ->
-                input.def?.asAdd()?.let { (left, right) -> left == phi.output && right.signedConstant == -1L } == true
+                input.def?.asAdd()?.let { (left, right) ->
+                    left == phi.output && right.asSignedConstant() == -1L
+                } == true
             } ?: return@mapNotNull null
-            val start = inputs.mapNotNull { it.signedConstant }.singleOrNull() ?: return@mapNotNull null
+            val start = inputs.mapNotNull { it.asSignedConstant() }.singleOrNull() ?: return@mapNotNull null
             (start - (phi.output.exitValue ?: next.exitValue ?: 0L)).takeIf { it in 1..MAX_FILL }?.toInt()
         }
         .singleOrNull()
@@ -439,7 +439,7 @@ class ThisFunctionDissector(
     private val Varnode.exitValue: Long? get() = descendants.asSequence()
         .filter { it.opcode == PcodeOp.INT_NOTEQUAL || it.opcode == PcodeOp.INT_EQUAL }
         .filter { cmp -> cmp.output?.descendants?.asSequence()?.any { it.opcode == PcodeOp.CBRANCH } == true }
-        .firstNotNullOfOrNull { cmp -> cmp.inputs.firstNotNullOfOrNull { it.signedConstant } }
+        .firstNotNullOfOrNull { cmp -> cmp.inputs.firstNotNullOfOrNull { it.asSignedConstant() } }
 
     /** [this] through the copies the decompiler leaves where it merges a loop's variables. */
     private fun Varnode.uncopied(): Varnode {

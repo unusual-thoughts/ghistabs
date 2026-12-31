@@ -9,10 +9,8 @@ import ghidra.program.model.data.NoisyStructureBuilder
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Function
-import ghidra.program.model.listing.GhidraClass
-import ghidra.program.model.listing.Program
-import ghidra.util.task.TaskMonitor
 import ghidrakt.*
+import ghidrakt.diagnose.DiagnosticSink
 import ghidrakt.diagnose.DummySink
 
 /** Stores to a `this` variable within one method */
@@ -345,7 +343,7 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
      * function that does, and that neither store one nor sit in a slot themselves.
      */
     private fun Map<Function, Set<ClassDecl>>.deleters(convention: StructorConvention, discover: Boolean = true) =
-        thisCalls.values.flatten().filterTo(mutableSetOf()) { it.name in convention.operatorDeleteNames }.let { named ->
+        thisCalls.values.flatten().filterToSet { it.name in convention.operatorDeleteNames }.let { named ->
             when {
                 named.isNotEmpty() || !discover -> named
 
@@ -362,9 +360,7 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
         slots: Map<Function, Set<ClassDecl>>,
         convention: StructorConvention,
         discover: Boolean = true,
-    ): Set<Function> = slots.deleters(convention, discover).filterTo(mutableSetOf()) {
-        it.name !in convention.operatorDeleteNames
-    }
+    ): Set<Function> = slots.deleters(convention, discover).filterToSet { it.name !in convention.operatorDeleteNames }
 }
 
 /**
@@ -435,26 +431,45 @@ class FoundStructors(
 }
 
 /**
- * Fills each of this class struct's own `<Class>_data` structs ([ownData]) with the fields of [store] it holds,
- * as Auto Fill in Structure fills one: where a field is there already, [NoisyStructureBuilder] keeps the more
- * specific type, and the field keeps its name
+ * Whether [dt] at [at] would only replace bytes of this that are undefined. For a pointer [dt], a pointer to an
+ * undefined type of the same size at [at] counts as undefined too. A dereference alone gives a field that type.
  */
-internal fun Structure.fillData(store: Stores): Int =
-    ownData().sumOf { (offset, data) -> data.fillRun(offset, store, flat = data === this) }
+internal fun Structure.isOpen(at: Int, dt: DataType): Boolean {
+    val parts = componentsOverlapping(at, dt.length)
+    val same = parts.singleOrNull()?.takeIf { it.offset == at && it.length == dt.length }?.dataType
+    return parts.all { it.dataType.isUndefined } || (dt is Pointer && same?.pointee?.isUndefined == true)
+}
 
 /**
- * Fills this, the struct of a class's own fields at [offset] into it, with the fields of [store] it holds, as
- * [fillData], and returns how many it typed. Where it is the class struct itself ([ghicpp.isFlatInferred]), a new
- * field is marked as inferred. A field can't hold the struct it is in, so a type holding this one is left out.
+ * Fills each of this class struct's own `<Class>_data` structs ([ownData]) with the fields of [store] it holds,
+ * as Auto Fill in Structure fills one: where a field is there already, [NoisyStructureBuilder] keeps the more
+ * specific type, and the field keeps its name. With [keepTyped], a field already typed stays as it is ([isOpen]).
+ * Returns how many fields it typed, and logs each one to [sink] as `field-typed`.
  */
-internal fun Structure.fillRun(offset: Int, store: Stores, flat: Boolean): Int {
+internal fun Structure.fillData(store: Stores, keepTyped: Boolean = false, sink: DiagnosticSink = DummySink): Int =
+    ownData().sumOf { (offset, data) -> data.fillRun(offset, store, keepTyped = keepTyped, owner = this, sink = sink) }
+
+/**
+ * Fills this, the struct of the own fields at [offset] into the class struct [owner], with the fields of [store] it
+ * holds, as [fillData], and returns how many fields it typed. [sink] gets each one by its offset into [owner]. Where
+ * this is [owner] itself ([ghicpp.isFlatInferred]), a new field is marked as inferred. A field can't hold the struct
+ * it is in, so a type holding this one is left out.
+ */
+internal fun Structure.fillRun(
+    offset: Int,
+    store: Stores,
+    keepTyped: Boolean = false,
+    owner: Structure = this,
+    sink: DiagnosticSink = DummySink,
+): Int {
     val inside = store.filter { (at, dt) ->
         offset.withLength(length).includes(at.withLength(dt.length)) &&
-            (dt is Pointer || !DataTypeUtilities.isSecondPartOfFirst(dt, this))
+            (dt is Pointer || !DataTypeUtilities.isSecondPartOfFirst(dt, this)) &&
+            (!keepTyped || isOpen(at - offset, dt))
     }
     val merged = NoisyStructureBuilder().also { it.populateOriginalStructure(this) }
     for ((at, dt) in inside) merged.addDataType(at.toLong() - offset, dt)
-    val mark = ClassNaming.INFERRED.takeIf { flat }
+    val mark = ClassNaming.INFERRED.takeIf { owner === this }
     val typed = merged.iterator().asSequence().filter { (at, dt) ->
         at + dt.length <= length && getComponentAt(at.toInt())?.dataType?.isEquivalent(dt) != true
     }.toList()
@@ -462,17 +477,8 @@ internal fun Structure.fillRun(offset: Int, store: Stores, flat: Boolean): Int {
         val old = getComponentAt(at.toInt())
         val name = old?.fieldName ?: ClassNaming.fieldName(offset + at.toInt())
         replaceAtOffset(at.toInt(), dt, dt.length, name, old?.comment ?: mark)
+        val was = old?.dataType?.takeUnless { it == DataType.DEFAULT }?.displayName ?: "undefined"
+        sink.debug("field-typed", "${owner.name}+0x${(offset + at.toInt()).toString(16)}: $was -> ${dt.displayName}")
     }
     return typed.size
-}
-
-/**
- * Retypes [ns]'s own fields off what [methods] load and store through `this`, decompiled again, as the class pass
- * fills them: the `<Class>_data` structs its struct holds take the more specific type, and keep names and comments.
- */
-fun Program.updateFieldTypes(ns: GhidraClass, methods: Collection<Function>, monitor: TaskMonitor) {
-    val struct = classStruct(ns) ?: return
-    struct.fillData(
-        ThisFunctionDissector(this, emptyList(), DummySink).thisFields(methods, monitor).values.mergedStores(),
-    )
 }

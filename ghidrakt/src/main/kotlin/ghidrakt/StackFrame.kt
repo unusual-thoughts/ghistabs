@@ -101,7 +101,7 @@ fun Function.staleFrameShift(offsets: Collection<Int>, span: AddressSetView): In
     val used = program.listing.getInstructions(span, true).seq
         .flatMap { it.pcode.asSequence() }
         .mapNotNull { it.asAdd()?.takeIf { (first, _) -> program.getRegister(first) == fp }?.second }
-        .mapNotNull { it.signedConstant?.toInt() }
+        .mapNotNull { it.asSignedConstant()?.toInt() }
         // Above that, the saves themselves and the epilogue's `lea -saves(%ebp),%esp`.
         .filterTo(mutableSetOf()) { it < -saves }
     val hfp = 2 * word

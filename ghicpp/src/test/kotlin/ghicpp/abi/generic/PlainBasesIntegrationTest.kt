@@ -9,6 +9,7 @@ import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.DataType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.symbol.SourceType
+import ghidrakt.*
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -73,7 +74,7 @@ class PlainBasesIntegrationTest : GhidraHeadlessTest() {
         )
         val tables: Map<ClassDecl, List<Function?>> =
             slots.entries.associate { (c, fs) -> cls(c) to fs.map { it?.let(::fn) } }
-        val pure = tables.mapValues { (_, fs) -> fs.indices.filterTo(mutableSetOf()) { fs[it] == null } }
+        val pure = tables.mapValues { (_, fs) -> fs.indices.filterToSet { fs[it] == null } }
         BaseCandidates(tables, pure).inferBases(classes.values, uses)
         return classes.values.filter { it.bases.isNotEmpty() }
             .associate { c -> c.name to c.bases.map { it.cls.name to it.offset } }

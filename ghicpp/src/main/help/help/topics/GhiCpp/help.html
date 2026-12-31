@@ -140,10 +140,12 @@
     <CODE>_base_</CODE> and <CODE>_vbase_</CODE> fields, then lists what it renamed. Anything that can't take the new
     name (one already taken) keeps its old one, listed under Warnings. Classes only imported from a library
     have no rename.
-    <B>Update Field Types</B>, on a class laid without debug info, decompiles its functions again and
-    gives the fields its constructors store a more specific type off what they all load and store
-    through <CODE>this</CODE>, as analysis first did; on functions, it does the same off just those.
-    Names and comments stay.
+    <B>Type Fields</B>, on a class, types its fields from all of its methods. A field that holds an
+    object of a known class becomes a pointer to that class, and the loads and stores through
+    <CODE>this</CODE> type the others. <B>Type Fields with Derived Classes</B> also types every class
+    deriving from it, and on functions, <B>Type Fields</B> types their classes' fields from just those.
+    Only fields still undefined change, so a type set by hand stays, and so do names and comments. It
+    then lists the fields it typed.
     <B>Apply Signature to Vftables</B>, on functions some vftable's slot points at, copies each
     one's signature, as edited, into the function definition its slots are typed with, which every
     vftable holding it shares, so they all call it the same way.

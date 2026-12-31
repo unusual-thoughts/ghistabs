@@ -239,7 +239,7 @@ class DemanglerReplaceIntegrationTest : GhidraHeadlessTest() {
         }
         val replacer = program.defaultContext().demanglerReplacer(registry)
         fun third(mangled: String) = replacer.parameterType((Demangler.of(mangled) as DemangledFunction).formals[2])
-            .let { (it as? Pointer)?.dataType ?: it }
+            ?.let { it.pointee ?: it }
 
         third("_ZNSt5dequeIjSaIjEE15_M_destroy_dataESt15_Deque_iteratorIjRjPjES5_RKS0_") mustBe allocator
         third("_ZSt13__destroy_auxISt15_Deque_iteratorIjRjPjEEvT_S4_11__true_type") mustBe trueType

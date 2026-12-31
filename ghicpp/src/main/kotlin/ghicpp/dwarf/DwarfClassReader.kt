@@ -147,7 +147,7 @@ internal class DwarfClassReader(private val dwarf: DWARFProgram) {
         val unpassed = parameters.takeIf { variants.isNotEmpty() }?.filter {
             when (it.name) {
                 Gcc2.IN_CHARGE -> it.dataType !is Pointer
-                in Itanium.VTT_PARAMS -> !takesVtt && (it.dataType as? Pointer)?.dataType is Pointer
+                in Itanium.VTT_PARAMS -> !takesVtt && it.dataType.pointee is Pointer
                 else -> false
             }
         }.orEmpty().ifEmpty { return false }

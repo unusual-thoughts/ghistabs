@@ -14,7 +14,6 @@ import ghistabs.entrypoints.StabsAnalyzer
 import ghistabs.importer.ImportContext
 import ghistabs.importer.ImportOptions
 import ghistabs.importer.ImportProbe
-import ghistabs.materialize.isUndefined
 import ghistabs.test.importAndAnalyze
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag

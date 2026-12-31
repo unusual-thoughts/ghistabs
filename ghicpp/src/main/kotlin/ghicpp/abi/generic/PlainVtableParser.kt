@@ -552,7 +552,7 @@ class PlainVtableParser(private val program: Program, private val sink: Diagnost
         own: Map<PlainClass, List<Function?>>,
         stubs: Set<Function>,
     ) = targets.mapValues { (cls, ats) ->
-        ats.indices.filterTo(mutableSetOf()) { i ->
+        ats.indices.filterToSet { i ->
             ats[i].offset == 0L || program.holdsPureVirtualStub(ats[i], PlainVtables::isPureVirtualStub) ||
                 own.getValue(cls)[i] in stubs
         }

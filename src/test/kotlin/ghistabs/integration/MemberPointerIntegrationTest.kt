@@ -1,6 +1,7 @@
 package ghistabs.integration
 
 import ghidra.program.model.data.*
+import ghidrakt.pointee
 import ghidrakt.test.must
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Tag
@@ -74,7 +75,7 @@ class MemberPointerIntegrationTest : FeatureFixtureTest() {
                 "$fn not found"
             }
             func.getParameter(0).must("$fn's `c` should be the `C *` it holds, got ${func.signature}") {
-                name == "c" && (dataType as? Pointer)?.dataType?.stripTypedefs()?.name == "C"
+                name == "c" && dataType.pointee?.stripTypedefs()?.name == "C"
             }
         }
     }
