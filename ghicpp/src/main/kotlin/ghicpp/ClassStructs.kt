@@ -347,28 +347,21 @@ fun Structure.copyNonVirtualPart(cls: Structure, onFailure: (DataTypeComponent, 
 /** Whether this is a virtual base's field. */
 fun DataTypeComponent.isVirtualBaseField() = fieldName.orEmpty().startsWith(ClassNaming.VBASE_PREFIX)
 
-/** A base's `_fields` run ([splitBase]): `<Base>_fields_<from>_<to>`, filed beside the base. */
-private val BASE_RUN = Regex("(.+)${ClassNaming.FIELDS}_(\\d+)_(\\d+)")
-
-fun Structure.asFieldOffset() = BASE_RUN.matchEntire(name)?.groupValues?.takeIf {
-    it[1] == categoryPath.name
-}?.get(2)?.toInt()
-
 /**
  * Grows each of [structs], class structs, to hold its bases whole, a base before the classes deriving from it. A
  * member laid past a base's end goes into the base's own tail run ([placeMember]), which each deriving class holds
  * and grows with. But where that run is zero-length, an empty base's, in a class that also ends in its own empty
- * run at the same offset, Ghidra cannot grow it there, and the class would stay as short as it was.
+ * run at the same offset, Ghidra cannot grow it there, and the class would stay as short as it was. A run counts
+ * where it is cut straight from a base filed in a category of the base's name, as class structs are ([runSource]).
  */
 fun DataTypeManager.growToHoldBases(structs: Collection<Structure>) {
     val done = mutableSetOf<Structure>()
     fun grow(struct: Structure) {
         fun baseEnd(part: DataTypeComponent): Int? {
             val run = part.dataType as? Structure ?: return null
-            val fieldOffset = run.asFieldOffset() ?: return null
-            val base = getDataType(run.categoryPath, run.categoryPath.name) as? Structure ?: return null
+            val (base, from) = run.runSource()?.takeIf { it.first.name == run.categoryPath.name } ?: return null
             grow(base)
-            return part.offset - fieldOffset + base.length
+            return part.offset - from + base.length
         }
         if (!done.add(struct)) return
         val end = struct.definedComponents.filter { it.isBaseField() }.mapNotNull(::baseEnd).maxOrNull() ?: return
