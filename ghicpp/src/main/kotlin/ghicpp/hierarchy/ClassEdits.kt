@@ -292,7 +292,7 @@ internal fun Program.typeFields(
     sink: DiagnosticSink,
 ): Int {
     val methods = targets.flatMap { (cls, fs) -> fs ?: resolve(cls)?.ownMethods().orEmpty() }.toSet()
-    val callers = methods.flatMap { it.callers() }
+    val callers = methods.callers()
     return MethodClassPass(this, sink).typeFields(methods, monitor) +
         ParameterTypePass(this, sink).run(callers, monitor, callees = methods) +
         MethodFieldPass(this, sink).typeFields(methods, monitor, keepTyped = true)
