@@ -4,8 +4,10 @@ import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.StructorRole
 import ghicpp.classStruct
 import ghicpp.dissect.decompileEach
-import ghidra.program.model.data.*
-import ghidra.program.model.data.Pointer
+import ghidra.program.model.data.AbstractIntegerDataType
+import ghidra.program.model.data.DataType
+import ghidra.program.model.data.DataTypeManager
+import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Parameter
@@ -43,13 +45,15 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
      * above that call one ([callers]).
      */
     fun run(monitor: TaskMonitor): Int {
-        val functions = program.functionManager.getFunctions(true).filterNot { it.isThunk || it.isExternal }
-        val methods = functions.filter { it.parentNamespace.id in bases }
+        fun <T> Iterable<T>.filterSet(f: (T) -> Boolean): Set<T> = filterTo(mutableSetOf(), f)
+        fun Collection<Function>.allCallers() = flatMapTo(mutableSetOf()) { it.callers() }
+        val functions = program.functions.filterNot { it.isThunk || it.isExternal }.toList()
+        val methods = functions.filterSet { it.parentNamespace.id in bases }
         val ctors = methods.filter { program.memberAttrs(it.entryPoint)?.structor == StructorRole.CONSTRUCTOR }
-        val takers = functions.filter { f -> f.parameters.any { classPointedTo(it.dataType) != null } }
-        val evidence = (methods + ctors.flatMap { it.callers() } + takers).toSet()
-        val open = functions.filterTo(mutableSetOf()) { f -> f.parameters.any { it.mayTake() } }
-        return run(open.flatMap { it.callers() }.filter { it in evidence }, monitor, callees = open)
+        val takers = functions.filterSet { f -> f.parameters.any { classPointedTo(it.dataType) != null } }
+        val evidence = methods + ctors.allCallers() + takers
+        val open = functions.filterSet { f -> f.parameters.any { it.mayTake() } }
+        return run(open.allCallers().intersect(evidence), monitor, callees = open)
     }
 
     /**
