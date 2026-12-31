@@ -31,7 +31,7 @@ class MethodFieldPass(private val program: Program, sink: DiagnosticSink) : Diag
     }
 
     /**
-     * Types the fields of each class in [methods] from what the functions paired with it load and store through
+     * Types the fields of the class each of [methods] is in from what its methods among them load and store through
      * `this`, and returns how many fields it typed, each logged as `field-typed`. With [keepTyped], only fields that
      * are still undefined change ([ghicpp.dissect.isOpen]).
      */

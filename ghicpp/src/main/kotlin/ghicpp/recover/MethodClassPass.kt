@@ -238,9 +238,9 @@ class MethodClassPass(
     }
 
     /**
-     * Types the pointer fields that the functions paired with each class in [methods] use, with the rules [run] uses,
-     * and returns how many fields it typed, each logged as `member-pointer-typed`. It moves no method. Every function
-     * in a recorded class counts as a method of that class, and one in no recorded class is left out.
+     * Types the pointer fields that [methods] use, with the rules [run] uses, and returns how many fields it typed,
+     * each logged as `member-pointer-typed`. It moves no method. Every function in a recorded class counts as a
+     * method of that class, and one in no recorded class is left out.
      */
     fun typeFields(methods: Collection<Function>, monitor: TaskMonitor): Int {
         val inClass = program.functionManager.getFunctions(true)
