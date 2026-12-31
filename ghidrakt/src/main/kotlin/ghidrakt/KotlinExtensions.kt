@@ -72,7 +72,7 @@ class Memo<T, R>(private val f: (T) -> R) : (T) -> R {
 }
 
 /** A [Memo] that also keeps a null result, which `getOrPut` would compute again on every call. */
-class MemoNull<T, R>(private val f: (T) -> R?) : (T) -> R? {
+class MemoNull<T, R>(private val f: MemoNull<T, R>.(T) -> R?) : (T) -> R? {
     private val cache = mutableMapOf<T, R?>()
     override fun invoke(arg: T): R? = if (arg in cache) cache[arg] else f(arg).also { cache[arg] = it }
 }
