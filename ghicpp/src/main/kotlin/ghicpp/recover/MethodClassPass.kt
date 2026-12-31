@@ -183,7 +183,7 @@ class MethodClassPass(
         // A constructor the debug info names goes by its class's name.
         val ctors = methods.filter { (f, cls) -> f in recordedCtors || (f.hasKnownClass() && f.name == cls.name) }
         monitor.message = "Finding constructors' callers"
-        val evidence = methods.keys + ctors.keys.flatMap { it.callers() }
+        val evidence = methods.keys + ctors.keys.callers()
         return guessRounds(evidence, candidates, methods, ctors, trusted, monitor).also { result ->
             if (trustGuesses) log("method-class-rounds", "$result: ${result.perRound.joinToString(", ")} per round")
         }

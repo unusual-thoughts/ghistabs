@@ -108,7 +108,7 @@ class ThisFunctionDissector(
             return false
         }
         val ctors = roles.filterValues { it.second == CONSTRUCTOR }.mapValues { it.value.first }
-        val callers = ctors.keys.flatMapTo(mutableSetOf()) { it.callers() }
+        val callers = ctors.keys.callers()
         val calls = readCalls(callers, monitor, "Decompiling constructors' callers for operator new").objectCalls
         val news = calls.values.flatten().mapNotNull { call ->
             val obj = call.obj as? CalledObject.Returned ?: return@mapNotNull null
