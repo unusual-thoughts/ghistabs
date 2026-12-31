@@ -7,7 +7,7 @@ import ghicpp.classStruct
 import ghicpp.dissect.ThisFunctionDissector
 import ghicpp.dissect.fillData
 import ghicpp.dissect.mergedStores
-import ghicpp.hierarchy.methodsOf
+import ghicpp.hierarchy.methods
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
@@ -27,7 +27,7 @@ class MethodFieldPass(private val program: Program, sink: DiagnosticSink) : Diag
     fun run(monitor: TaskMonitor): Int {
         val symbols = program.symbolTable
         val classes = program.readClassRecord().orEmpty().keys.mapNotNull { symbols.getSymbol(it)?.asClass() }
-        return typeFields(classes.associateWith { program.methodsOf(it) - it.adjustedThis() }, monitor)
+        return typeFields(classes.flatMap { it.methods() - it.adjustedThis() }, monitor)
     }
 
     /**
@@ -35,14 +35,11 @@ class MethodFieldPass(private val program: Program, sink: DiagnosticSink) : Diag
      * `this`, and returns how many fields it typed, each logged as `field-typed`. With [keepTyped], only fields that
      * are still undefined change ([ghicpp.dissect.isOpen]).
      */
-    fun typeFields(
-        methods: Map<GhidraClass, Collection<Function>>,
-        monitor: TaskMonitor,
-        keepTyped: Boolean = false,
-    ): Int {
+    fun typeFields(methods: Collection<Function>, monitor: TaskMonitor, keepTyped: Boolean = false): Int {
         val fields = ThisFunctionDissector(program, emptyList(), this)
-            .thisFields(methods.values.flatten().toSet(), monitor)
-        return methods.entries.sumOf { (ns, fs) ->
+            .thisFields(methods.toSet(), monitor)
+        return methods.groupBy { it.parentNamespace.id }.entries.sumOf { (id, fs) ->
+            val ns = program.classWithId(id) ?: return@sumOf 0
             val struct = program.classStruct(ns) ?: return@sumOf 0
             runCatching { struct.fillData(fs.mapNotNull(fields::get).mergedStores(), keepTyped, this) }.onFailure {
                 warn("class-fields-untyped", "${ns.getName(true)}: $it")

@@ -6,7 +6,7 @@ import ghicpp.MemberAttrs.Companion.isGuessedClass
 import ghicpp.MemberAttrs.Companion.isPlacedByClassPass
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.recordGuessed
-import ghicpp.dissect.*
+import ghicpp.dissect.CalledObject
 import ghicpp.dissect.CalledObject.FieldPointee
 import ghicpp.dissect.CalledObject.Returned
 import ghicpp.dissect.ObjectCall
@@ -242,13 +242,13 @@ class MethodClassPass(
      * and returns how many fields it typed, each logged as `member-pointer-typed`. It moves no method. Every function
      * in a recorded class counts as a method of that class, and one in no recorded class is left out.
      */
-    fun typeFields(methods: Map<GhidraClass, Collection<Function>>, monitor: TaskMonitor): Int {
+    fun typeFields(methods: Collection<Function>, monitor: TaskMonitor): Int {
         val inClass = program.functionManager.getFunctions(true)
             .mapNotNull { f -> f.recordedClass?.let { f to it } }.toMap()
         val ctors = inClass.filter { (f, cls) ->
             program.memberAttrs(f.entryPoint)?.structor == StructorRole.CONSTRUCTOR || f.name == cls.name
         }
-        val evidence = methods.values.flatten().filter { it in inClass }.toSet()
+        val evidence = methods.filter { it in inClass }.toSet()
         val read = ThisFunctionDissector(program, emptyList(), this)
             .readCalls(evidence, monitor, "Decompiling the classes' methods")
         val reads = read.objectCalls.mapValues { (f, calls) -> calls to read.returnedStores[f].orEmpty() }

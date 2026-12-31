@@ -136,7 +136,7 @@ fun Program.setBases(owner: ClassView, bases: List<BaseRef>) {
     writeClassEdit(owner.id, ClassHierarchyRecords.Entry(owner.structId, entries))
 }
 
-/** [edit] applied to its owner's bases, [added] spelled as [clause] gives it. */
+/** [this] applied to its owner's bases, [added] spelled as [clause] gives it. */
 fun BaseEdit.bases(clause: BaseRef?): List<BaseRef> {
     val kept = of.bases.toMutableList()
     val at = removed?.let(kept::indexOf)?.takeIf { it >= 0 }
@@ -247,10 +247,11 @@ fun Program.moveMember(member: Member, target: ClassView) {
 
 fun Program.resolve(cls: ClassView) = classWithId(cls.id)
 
-/** The functions [ns] holds, its thunks and imports aside. */
-internal fun Program.methodsOf(ns: GhidraClass): List<Function> = ns.children
+/** The functions [this] holds, its thunks and imports aside. */
+internal fun GhidraClass.methods(): List<Function> = children
     .filter { it.symbolType == SymbolType.FUNCTION && !it.isExternal }
-    .mapNotNull { functionManager.getFunctionAt(it.address)?.takeUnless(Function::isThunk) }.toList()
+    .mapNotNull { symbol.program.functionManager.getFunctionAt(it.address)?.takeUnless(Function::isThunk) }
+    .toList()
 
 /** The function at [m]'s address, when it is a function member. */
 internal fun Program.functionOf(m: Member): Function? = m.takeIf { it.kind == MemberKind.FUNCTION }
@@ -267,17 +268,16 @@ internal fun Program.typeFields(
     targets: List<Pair<ClassView, List<Function>?>>,
     monitor: TaskMonitor,
     sink: DiagnosticSink,
-): Int {
-    val fill = MethodFieldPass(this, sink)
-    val methods = targets.mapNotNull { (cls, fs) ->
-        resolve(cls)?.let { ns -> ns to (fs ?: with(fill) { methodsOf(ns) - ns.adjustedThis() }) }
-    }.toMap()
-    return MethodClassPass(this, sink).typeFields(methods, monitor) +
-        fill.typeFields(methods, monitor, keepTyped = true)
+): Int = MethodFieldPass(this, sink).run {
+    val methods = targets.flatMap { (cls, fs) ->
+        fs ?: resolve(cls)?.let { it.methods() - it.adjustedThis() }.orEmpty()
+    }
+    MethodClassPass(this@typeFields, sink).typeFields(methods, monitor) +
+        typeFields(methods, monitor, keepTyped = true)
 }
 
 /**
- * Rename [cls] to [newName] in [program], and everything spelled after it:
+ * Rename [cls] to [newName] in [this], and everything spelled after it:
  *
  * - its namespace, which the class record and member attributes key by id, not name;
  * - its constructors and destructors (`Old`, `~Old`, every variant);
