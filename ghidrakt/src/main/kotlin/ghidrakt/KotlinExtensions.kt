@@ -83,7 +83,9 @@ class Memo<T, R>(private val f: Memo<T, R>.(T) -> R) : (T) -> R {
  */
 class MemoNull<T, R>(private val f: MemoNull<T, R>.(T) -> R?) : (T) -> R? {
     private val cache = mutableMapOf<T, R?>()
-    override fun invoke(arg: T): R? = cache[arg] ?: run {
+    override fun invoke(arg: T): R? = if (arg in cache) {
+        cache[arg]
+    } else {
         cache[arg] = null
         f(arg).also { cache[arg] = it }
     }
