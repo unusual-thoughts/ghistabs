@@ -33,6 +33,13 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
         place(cls.qualifiedName, ClassNaming.vftablePath(cls), struct, holder, calls)
 
     /**
+     * Lays [pointeeAt]'s struct [pointee]'s vfptr at its front, to a generic vftable beside it, or grows the table
+     * to hold [calls]' slots. True when it changed either.
+     */
+    fun place(pointee: Structure, calls: List<VirtualCall>) =
+        place(pointee.name, pointee.categoryPath.at(ClassNaming.vftableName(pointee.name)), pointee, pointee, calls)
+
+    /**
      * The struct the field [at] bytes into [struct] points to, of an object nothing else tells the class of, that
      * a generic vfptr goes in: `<Struct>_<field>`, the field laid as a pointer to it where it is free; null
      * where the field is something else.
@@ -54,10 +61,10 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
     }
 
     /**
-     * Lays [owner]'s vfptr at the front of [holder], to the generic vftable at [path]; as the other [place], for a
-     * struct of a class or not.
+     * Lays [owner]'s vfptr at the front of [holder], to the generic vftable at [path], for the two public [place]s:
+     * a class's struct, or a placeholder's.
      */
-    fun place(
+    private fun place(
         owner: String,
         path: DataTypePath,
         struct: Structure,

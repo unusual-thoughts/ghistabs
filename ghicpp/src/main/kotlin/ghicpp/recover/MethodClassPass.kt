@@ -298,9 +298,7 @@ class MethodClassPass(
             place(cls, struct, holder, siteCalls)
         }
         return ofClasses + untyped.count { (field, fieldCalls) ->
-            val pointee = pointeeAt(field.first, field.second) ?: return@count false
-            val path = pointee.categoryPath.at(ClassNaming.vftableName(pointee.name))
-            place(pointee.name, path, pointee, pointee, fieldCalls)
+            pointeeAt(field.first, field.second)?.let { place(it, fieldCalls) } == true
         }
     }
 
