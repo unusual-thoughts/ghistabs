@@ -404,7 +404,7 @@ class ThisFunctionDissector(
         if (directCallee(program)?.name !in MEMSET_NAMES) return null
         val (dest, _, size) = asCallArgs()?.takeIf { it.size >= 3 } ?: return null
         val at = dest.offsetInto(into) ?: return null
-        val n = size.constant()?.toInt()?.takeIf { it in 1..MAX_FILL } ?: return null
+        val n = size.asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL } ?: return null
         return at.toInt() to ArrayDataType(Undefined1DataType.dataType, n, 1, program.dataTypeManager)
     }
 
