@@ -5,7 +5,6 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Program
 import ghidra.program.model.pcode.HighFunction
 import ghidra.program.model.pcode.HighVariable
-import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
 import ghidrakt.*
 
@@ -92,22 +91,11 @@ private class VbaseReader(
         vn.asSignedConstant()?.let { return@MemoNull Read(null, it) }
         if (vn.high == self) return@MemoNull Read(self, 0)
         fun Varnode.recurse() = this@MemoNull(this)
-        val op = vn.def
-        when (op?.opcode) {
-            PcodeOp.CAST, PcodeOp.COPY -> op[0]?.recurse()
-
-            PcodeOp.INT_ADD, PcodeOp.PTRSUB -> sum(op[0]?.recurse(), op[1]?.recurse())
-
-            PcodeOp.PTRADD -> op[2]?.asConstant()?.let { size ->
-                op[1]?.recurse()?.takeIf { it.root == null && it.vbtable == null }?.let { index ->
-                    sum(op[0]?.recurse(), index.copy(offset = index.offset * size))
-                }
-            }
-
-            PcodeOp.LOAD -> op[1]?.recurse()?.load()
-
-            else -> null
-        }
+        val op = vn.def ?: return@MemoNull null
+        op.asCopyOrCast()?.recurse()
+            ?: op.asConstantOffset()?.let { (base, k) -> base.recurse()?.let { it.copy(offset = it.offset + k) } }
+            ?: op.asSum()?.let { (a, b) -> sum(a.recurse(), b.recurse()) }
+            ?: op.asLoad()?.recurse()?.load()
     }
 
     private fun sum(a: Read?, b: Read?): Read? {
