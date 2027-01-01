@@ -239,7 +239,7 @@ class ThisFunctionDissector(
                 inlined,
                 objectCalls,
                 writes[func]?.let { high.objectsBuilt(tables) }.orEmpty(),
-                self?.let { high.constantStores(castless = true)[it] }.orEmpty().filterValues(program::mayBeVbtable),
+                self?.let { high.constantStores()[it] }.orEmpty().filterValues(program::mayBeVbtable),
                 version,
                 high.returnedStores(thisAt),
             )
@@ -390,8 +390,8 @@ class ThisFunctionDissector(
      * element for the step, or null where the step doesn't fit.
      */
     private fun Varnode.loopArray(into: (PointerInto) -> Boolean, elem: (Int) -> DataType?): Pair<Int, DataType>? {
-        val phi = uncopied().def?.takeIf { it.opcode == PcodeOp.MULTIEQUAL } ?: return null
-        val inputs = phi.inputs.map { it.uncopied() }
+        val phi = copySource().def?.takeIf { it.opcode == PcodeOp.MULTIEQUAL } ?: return null
+        val inputs = phi.inputs.map { it.copySource() }
         val start = inputs.firstNotNullOfOrNull { it.offsetInto(into) } ?: return null
         val step = inputs.firstNotNullOfOrNull { it.stepFrom(phi.output) }?.takeIf { it in 1..MAX_FILL } ?: return null
         val type = elem(step.toInt()) ?: return null
@@ -404,7 +404,7 @@ class ThisFunctionDissector(
         if (directCallee(program)?.name !in MEMSET_NAMES) return null
         val (dest, _, size) = asCallArgs()?.takeIf { it.size >= 3 } ?: return null
         val at = dest.offsetInto(into) ?: return null
-        val n = size.uncopied().asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL } ?: return null
+        val n = size.constant()?.toInt()?.takeIf { it in 1..MAX_FILL } ?: return null
         return at.toInt() to ArrayDataType(Undefined1DataType.dataType, n, 1, program.dataTypeManager)
     }
 
@@ -424,7 +424,7 @@ class ThisFunctionDissector(
     private fun PcodeBlockBasic.countdown(): Int? = iterator.asSequence()
         .filter { it.opcode == PcodeOp.MULTIEQUAL }
         .mapNotNull { phi ->
-            val inputs = phi.inputs.map { it.uncopied() }
+            val inputs = phi.inputs.map { it.copySource() }
             val next = inputs.firstOrNull { input ->
                 input.def?.asAdd()?.let { (left, right) ->
                     left == phi.output && right.asSignedConstant() == -1L
@@ -440,13 +440,6 @@ class ThisFunctionDissector(
         .filter { it.opcode == PcodeOp.INT_NOTEQUAL || it.opcode == PcodeOp.INT_EQUAL }
         .filter { cmp -> cmp.output?.descendants?.asSequence()?.any { it.opcode == PcodeOp.CBRANCH } == true }
         .firstNotNullOfOrNull { cmp -> cmp.inputs.firstNotNullOfOrNull { it.asSignedConstant() } }
-
-    /** [this] through the copies the decompiler leaves where it merges a loop's variables. */
-    private fun Varnode.uncopied(): Varnode {
-        var v = this
-        repeat(MAX_COPIES) { v = v.def?.asCopy() ?: return v }
-        return v
-    }
 
     /** The variable `this` comes in as, at [thisAt]; null where nothing reads it. */
     private fun HighFunction.thisVariable(thisAt: Address?): HighVariable? = pcodeOps.asSequence()
@@ -476,8 +469,6 @@ class ThisFunctionDissector(
 
         /** The most elements a fill may count, past which its count is likely no constant at all. */
         const val MAX_FILL = 0x10000
-
-        const val MAX_COPIES = 8
     }
 }
 

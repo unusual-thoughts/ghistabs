@@ -9,11 +9,8 @@ import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
 import ghidrakt.*
 
-/** The address that [this] was loaded from, looking through casts. Null when [this] was not loaded. */
-private fun Varnode.loaded(): Varnode? = castless().def?.asLoad()
-
-private fun Varnode.isConstantPointer(): Boolean = isConstant ||
-    def?.let { it.opcode == PcodeOp.PTRSUB || it.opcode == PcodeOp.COPY || it.opcode == PcodeOp.CAST } == true
+/** The address that [this] was loaded from, looking through copies and casts. Null when [this] was not loaded. */
+private fun Varnode.loaded(): Varnode? = copySource().def?.asLoad()
 
 /**
  * Whether [at] may be an MSVC vbtable. A vbtable's first entry is the offset from the vbptr back to the start of
@@ -167,7 +164,7 @@ fun HighFunction.storesThroughVbtables(self: HighVariable): Map<Address, Long> {
     if (vbtables.isEmpty()) return emptyMap()
     return VbaseReader(program, self, vbtables).run {
         pcodeOps.asSequence().mapNotNull { op ->
-            op.asStore()?.takeIf { (_, value) -> value.isConstantPointer() }?.first?.read()
+            op.asStore()?.takeIf { (_, value) -> value.constant() != null }?.first?.read()
                 ?.takeIf { it.root == self && it.throughVbtable }?.let { op.seqnum.target to it.offset }
         }.toMap()
     }

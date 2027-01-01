@@ -3,6 +3,7 @@ package ghicpp.recover
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.StructorRole
 import ghicpp.classStruct
+import ghicpp.dissect.copyChain
 import ghicpp.dissect.decompileEach
 import ghidra.program.model.data.AbstractIntegerDataType
 import ghidra.program.model.data.DataType
@@ -85,9 +86,8 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     }
 
     /** The class of the object [arg] points to, before the casts the decompiler adds to fit the callee. */
-    private fun classPassed(arg: Varnode): GhidraClass? = generateSequence(arg) { v ->
-        v.def?.let { it.asCast() ?: it.asCopy() }
-    }.take(MAX_CASTS).filterNot { it.isConstant }.firstNotNullOfOrNull { it.high?.dataType?.let(::classPointedTo) }
+    private fun classPassed(arg: Varnode): GhidraClass? =
+        arg.copyChain().filterNot { it.isConstant }.firstNotNullOfOrNull { it.high?.dataType?.let(::classPointedTo) }
 
     private fun classPointedTo(dt: DataType) = dt.pointee?.let { byStruct[it.id] }
 
@@ -109,9 +109,6 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     private companion object {
         /** How many rounds a run types parameters in at most. */
         const val MAX_ROUNDS = 8
-
-        /** How many casts and copies [classPassed] looks through. */
-        const val MAX_CASTS = 8
     }
 }
 

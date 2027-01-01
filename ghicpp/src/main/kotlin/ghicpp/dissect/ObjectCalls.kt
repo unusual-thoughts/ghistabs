@@ -132,28 +132,18 @@ internal fun HighFunction.returnedStores(thisAt: Address?): Map<Long, List<Retur
 }
 
 /**
- * The call [this] pointer is the result of, through copies, casts and constant offsets; null for none. A phi
- * counts when every input that isn't a constant comes from that one call. The check after `operator new` merges
- * its result with a null that way.
+ * The call [this] pointer is the result of, through copies, casts and constant offsets ([offsetFrom]); null for
+ * none. A phi counts when every input that isn't a [constant] comes from that one call. The check after
+ * `operator new` merges its result with a null that way.
  */
 internal fun Varnode.returnedBy(): Varnode? = MemoNull<Varnode, Varnode> { vn ->
     // Each varnode traced once: phis that meet again would otherwise be traced once per path, which grows
     // exponentially with their number. A loop back to a varnode still being traced answers null.
-    val op = vn.def
-    when {
-        op == null -> null
-
-        op.opcode == PcodeOp.CALL -> vn
-
-        op.opcode in TRACED -> op[0]?.let(this)
-
-        op.opcode == PcodeOp.MULTIEQUAL -> op.inputs.filter {
-            // keep the phi inputs that are neither a constant nor a copy of one
-            it.asConstant() == null && it.def?.asCopy()?.asConstant() == null
-        }.map(this).distinct().singleOrNull()
-
+    val from = vn.offsetFrom().first
+    val op = from.def
+    when (op?.opcode) {
+        PcodeOp.CALL -> from
+        PcodeOp.MULTIEQUAL -> op.inputs.filter { it.constant() == null }.map(this).distinct().singleOrNull()
         else -> null
     }
 }(this)
-
-private val TRACED = setOf(PcodeOp.CAST, PcodeOp.COPY, PcodeOp.INT_ADD, PcodeOp.PTRSUB, PcodeOp.PTRADD)

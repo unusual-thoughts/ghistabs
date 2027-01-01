@@ -82,17 +82,12 @@ fun Program.vptrWriters(
 /**
  * The addresses this function stores as constants into each object, by the variable the object is
  * ([PointerInto.root]) and the offset into it: the vptrs and vbtables a constructor stores, among others.
- *
- * Set [castless] to also catch constants that the decompiler casts to the type of the field they are stored in. This
- * matters for MSVC vbtables: once a class struct is laid out with a vptr at the vbptr's offset, the decompiler casts
- * the stored vbtable address to the vftable pointer type, and a plain constant check misses it.
  */
-fun HighFunction.constantStores(castless: Boolean = false): Map<HighVariable, Map<Long, Address>> {
+fun HighFunction.constantStores(): Map<HighVariable, Map<Long, Address>> {
     val stores = mutableMapOf<HighVariable, MutableMap<Long, Address>>()
     for (op in pcodeOps) {
         val (at, stored) = op.asStore() ?: continue
-        val constant = (if (castless) stored.castless() else stored).constant() ?: continue
-        val value = function.program.addressIn(constant) ?: continue
+        val value = stored.constantAddress(function.program) ?: continue
         val (root, offset) = at.pointerInto() ?: continue
         stores.getOrPut(root) { mutableMapOf() }[offset] = value
     }
@@ -128,21 +123,21 @@ internal fun HighFunction.objectsBuilt(
     }.toMap()
 }
 
+/** The address in memory that [this] holds as a [constant]. */
+internal fun Varnode.constantAddress(program: Program): Address? = constant()?.let { program.addressIn(it) }
+
 /**
- * The address in memory that this constant varnode holds, including the decompiler's `&DAT_…` forms, looking
- * through casts. A 32-bit caller's stack argument often comes wrapped in a cast.
+ * The constant [this] is, through the copies, casts and constant offsets that [offsetFrom] follows. That covers the
+ * decompiler's `&DAT_…` (`PTRSUB 0, addr`), and a vbtable address it casts to the vptr type of the field it goes in.
  */
-internal fun Varnode.constantAddress(program: Program): Address? = castless().constant()?.let { program.addressIn(it) }
+internal fun Varnode.constant(): Long? = offsetFrom().let { (base, offset) -> base.asConstant()?.plus(offset) }
 
-/** This varnode with all the casts around it removed. */
-internal tailrec fun Varnode.castless(): Varnode = def?.asCast()?.castless() ?: this
+/** [this] and the varnodes it is a copy or a cast of, nearest first. */
+internal fun Varnode.copyChain(): Sequence<Varnode> =
+    generateSequence(this) { it.def?.let { op -> op.asCopy() ?: op.asCast() } }.take(MAX_TRACE)
 
-/** The constant [this] is, the decompiler's `&DAT_…` (`PTRSUB 0, addr`) included. */
-private fun Varnode.constant(): Long? = when {
-    isConstant -> offset
-    def?.opcode == PcodeOp.PTRSUB && def[0]?.asConstant() == 0L -> def[1]?.asConstant()
-    else -> def?.asCopy()?.asConstant()
-}
+/** The varnode that [this] copies or casts, through every copy and cast between them. */
+internal fun Varnode.copySource(): Varnode = copyChain().last()
 
 /** [value] as an address in the default space, where it is in memory. */
 private fun Program.addressIn(value: Long) =
@@ -176,7 +171,7 @@ fun Varnode.offsetFrom(offset: Long = 0, depth: Int = 0): Pair<Varnode, Long> = 
 
 private const val MAX_TRACE = 16
 
-/** The variable [this] points into, and where; null for a constant, which points into no object. */
+/** The variable [this] points into, and where; null for a [constant], which points into no object. */
 fun Varnode.pointerInto(): PointerInto? = offsetFrom().let { (base, offset) ->
     when {
         base.isConstant -> null
