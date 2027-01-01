@@ -25,7 +25,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * An x86 program whose vtables nothing found: class `A`, whose method `call` calls slot 2 of `this`'s vtable and
- * `callMember` slot 1 of the vtable of the `B` its field at +4 points to.
+ * `callMember` slot 1 of the vtable of the `B` its field at +4 points to, `callUntyped` slot 3 of the vtable of
+ * what its untyped field at +8 points to.
  */
 @Tag("integration")
 class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
@@ -42,18 +43,25 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         builder.setBytes(CALL, "8b 01 6a 05 ff 50 08 c3", true)
         // mov ecx, [ecx + 4]; mov eax, [ecx]; call [eax + 4]; ret
         builder.setBytes(CALL_MEMBER, "8b 49 04 8b 01 ff 50 04 c3", true)
+        // mov ecx, [ecx + 8]; mov eax, [ecx]; call [eax + 0xc]; ret
+        builder.setBytes(CALL_UNTYPED, "8b 49 08 8b 01 ff 50 0c c3", true)
         // ret: a function taking `this` nothing placed yet, for the pass to guess the class of
         builder.setBytes(UNPLACED, "c3", true)
         builder.withTransaction {
             val symbols = program.symbolTable
             a = symbols.createClass(null, "A", SourceType.USER_DEFINED)
             b = symbols.createClass(null, "B", SourceType.USER_DEFINED)
-            program.sizeClassStruct(a, 8)
+            program.sizeClassStruct(a, 12)
             program.sizeClassStruct(b, 8)
             val dtm = program.dataTypeManager
             program.classStruct(a)!!.replaceAtOffset(4, PointerDataType(program.classStruct(b), dtm), 4, "b", null)
             program.writeClassRecord(listOf(a, b).associate { it.id to Entry(null, emptyList()) })
-            for ((at, name) in listOf(CALL to "call", CALL_MEMBER to "callMember", UNPLACED to null)) {
+            for ((at, name) in listOf(
+                CALL to "call",
+                CALL_MEMBER to "callMember",
+                CALL_UNTYPED to "callUntyped",
+                UNPLACED to null,
+            )) {
                 val f = builder.createFunction(at)
                 f.setCallingConvention("__thiscall")
                 if (name != null) {
@@ -68,13 +76,15 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     @AfterEach
     fun tearDown() = builder.dispose()
 
-    private fun run() = program.runTransaction("method classes") {
-        MethodClassPass(program, DummySink).run(TaskMonitor.DUMMY)
+    private fun run(placeholderVtables: Boolean = true) = program.runTransaction("method classes") {
+        MethodClassPass(program, DummySink, placeholderVtables = placeholderVtables).run(TaskMonitor.DUMMY)
     }
 
     /** The vftable [cls]'s `{vfptr}` points to, and its slots' prototypes. */
-    private fun vftable(cls: GhidraClass): Pair<Structure, List<String>> {
-        val vfptr = program.classStruct(cls)!!.getComponentAt(0)
+    private fun vftable(cls: GhidraClass) = vftable(program.classStruct(cls)!!)
+
+    private fun vftable(struct: Structure): Pair<Structure, List<String>> {
+        val vfptr = struct.getComponentAt(0)
         vfptr.fieldName mustBe ClassUtils.VFPTR
         val table = (vfptr.dataType as Pointer).dataType as Structure
         return table to table.definedComponents.map {
@@ -84,7 +94,7 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
     @Test
     fun `calls through an untyped vptr lay a generic vftable of the slots up to the highest called`() {
-        run().vfptrsLaid mustBe 2
+        run().vfptrsLaid mustBe 3
         val (table, slots) = vftable(a)
         table.dataTypePath mustBe ClassNaming.vftablePath(a)
         table.isGenericVftable() mustBe true
@@ -97,12 +107,28 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `an untyped field called through points to a struct of its own holding a generic vfptr`() {
+        run()
+        val field = program.classStruct(a)!!.getComponentAt(8)
+        val pointee = (field.dataType as Pointer).dataType as Structure
+        pointee.name mustBe "A_field_0x8"
+        vftable(pointee).second.last() mustBe "undefined __thiscall vfun3(A_field_0x8 * this)"
+        run().vfptrsLaid mustBe 0
+    }
+
+    @Test
+    fun `an untyped field called through stays untyped where the option is off`() {
+        run(placeholderVtables = false).vfptrsLaid mustBe 2
+        Undefined.isUndefined(program.classStruct(a)!!.getComponentAt(8).dataType) mustBe true
+    }
+
+    @Test
     fun `a vftable found keeps its place, and a run again changes nothing`() {
         program.runTransaction("found") {
             val found = StructureDataType(ClassNaming.vftablePath(b).categoryPath, ClassNaming.vftableName("B"), 0)
             program.dataTypeManager.addDataType(found, DataTypeConflictHandler.KEEP_HANDLER)
         }
-        run().vfptrsLaid mustBe 1
+        run().vfptrsLaid mustBe 2
         Undefined.isUndefined(program.classStruct(b)!!.getComponentAt(0).dataType) mustBe true
         run().vfptrsLaid mustBe 0
     }
@@ -110,6 +136,7 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private companion object {
         const val CALL = "0x401000"
         const val CALL_MEMBER = "0x401010"
-        const val UNPLACED = "0x401020"
+        const val CALL_UNTYPED = "0x401020"
+        const val UNPLACED = "0x401030"
     }
 }
