@@ -30,15 +30,15 @@ fun PcodeOp.asSum(): Pair<Varnode, Varnode>? = asAdd() ?: takeIf { opcode == Pco
 
 /**
  * What this offsets by a constant, and by how much: an INT_ADD, INT_SUB or PTRSUB of a constant, or a PTRADD of a
- * constant index by a constant element size.
+ * constant index by a constant element size. Adds and indexes are signed, so a 32-bit `p + -4` goes back 4 bytes.
+ * A PTRSUB's offset is not, because `PTRSUB 0, addr` is how the decompiler writes an address.
  */
-fun PcodeOp.asConstantOffset(): Pair<Varnode, Long>? = this[1]?.asConstant()?.let { k ->
-    when (opcode) {
-        PcodeOp.INT_ADD, PcodeOp.PTRSUB -> k
-        PcodeOp.INT_SUB -> -k
-        PcodeOp.PTRADD -> this[2]?.asConstant()?.times(k)
-        else -> null
-    }
+fun PcodeOp.asConstantOffset(): Pair<Varnode, Long>? = when (opcode) {
+    PcodeOp.INT_ADD -> inputs[1].asSignedConstant()
+    PcodeOp.INT_SUB -> inputs[1].asSignedConstant()?.unaryMinus()
+    PcodeOp.PTRSUB -> inputs[1].asConstant()
+    PcodeOp.PTRADD -> inputs[1].asSignedConstant()?.let { index -> inputs[2].asConstant()?.times(index) }
+    else -> null
 }?.let { offset -> inputs[0] to offset }
 
 fun PcodeOp.asCopy() = takeIf { opcode == PcodeOp.COPY }?.get(0)

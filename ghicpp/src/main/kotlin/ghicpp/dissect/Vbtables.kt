@@ -89,7 +89,7 @@ private class VbaseReader(
      * no phi followed, what it reads has no cycle.
      */
     private val reads: MemoNull<Varnode, Read> = MemoNull { vn ->
-        if (vn.isConstant) return@MemoNull Read(null, vn.offset)
+        vn.asSignedConstant()?.let { return@MemoNull Read(null, it) }
         if (vn.high == self) return@MemoNull Read(self, 0)
         fun Varnode.recurse() = this@MemoNull(this)
         val op = vn.def
