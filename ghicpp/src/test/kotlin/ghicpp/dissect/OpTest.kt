@@ -11,7 +11,7 @@ import ghidrakt.typed
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-class PcodeOpsTest {
+class OpTest {
     private val consts = GenericAddressSpace("const", 64, AddressSpace.TYPE_CONSTANT, 0)
     private val regs = GenericAddressSpace("register", 32, AddressSpace.TYPE_REGISTER, 1)
     private val out = Varnode(regs.getAddress(8), 4)
