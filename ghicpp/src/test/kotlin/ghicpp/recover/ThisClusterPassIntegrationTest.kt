@@ -25,8 +25,9 @@ import org.junit.jupiter.api.Test
  * An x86 program of `__thiscall` functions: `K::m` and `L::n`, methods of two recorded classes; `f`, which calls
  * `K::m` on its own `this`, and `g`, which calls `f` so; `p` and `q`, which call no method, `p` storing at `this` + 8
  * and calling `q` on its `this`, which stores at `this` + 12; `r`, which calls both `K::m` and `L::n` on its own;
- * `v`, which `K::caller` calls on its `this`, and `D::dm` too; `w`, which calls `K`'s constructor on its own; and `x`,
- * which calls `K::m` and `y` on its own, `y` calling `L::n` on its.
+ * `v`, which `K::caller` calls on its `this`, and `D::dm` too; `w`, which calls `K`'s constructor on its own; `x`,
+ * which calls `K::m` and `y` on its own, `y` calling `L::n` on its; and `h`, which `K::z` calls on its `this` and which
+ * calls `r` on its own.
  * `K::member` calls `s` and `t` on the member at `this` + 8, and `K::pointer` calls `u` and `L::n` on what the field
  * at `this` + 12 points to.
  */
@@ -76,6 +77,10 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             Body(X, "56 8b f1 e8 58 fe ff ff 8b ce e8 11 00 00 00 5e c3"),
             // call N; ret
             Body(Y, "e8 bb fe ff ff c3"),
+            // call H; ret
+            Body(Z, "e8 0b 00 00 00 c3", "z"),
+            // call R; ret
+            Body(H, "e8 ab fe ff ff c3"),
         )
         for (b in bodies) builder.setBytes(b.at, b.bytes)
         for (b in bodies) builder.disassemble(b.at, b.length)
@@ -91,7 +96,7 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
                     ?: functions.createFunction(null, builder.addr(b.at), body, SourceType.DEFAULT)
                 b.name?.let { func.setName(it, SourceType.USER_DEFINED) }
                 when (b.at) {
-                    M, MEMBER, POINTER, CALLER, CTOR -> func.parentNamespace = k
+                    M, MEMBER, POINTER, CALLER, CTOR, Z -> func.parentNamespace = k
                     N -> func.parentNamespace = l
                     DM -> func.parentNamespace = d
                 }
@@ -171,6 +176,14 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `a function whose calls on this contradict each other passes no bounds on`() {
+        build()
+        run()
+        fn(H).parentNamespace mustBe k
+        fn(R).parentNamespace.isGlobal.mustBeTrue()
+    }
+
+    @Test
     fun `a function that methods of a class and of one deriving from it call on this goes in the base`() {
         build(derived = true)
         run()
@@ -207,5 +220,7 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         const val DM = "0x401190"
         const val X = "0x4011a0"
         const val Y = "0x4011c0"
+        const val Z = "0x4011d0"
+        const val H = "0x4011e0"
     }
 }
