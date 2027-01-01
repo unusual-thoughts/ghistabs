@@ -85,9 +85,9 @@ fun Program.vptrWriters(
 fun HighFunction.constantStores(): Map<HighVariable, Map<Long, Address>> {
     val stores = mutableMapOf<HighVariable, MutableMap<Long, Address>>()
     for (op in pcodeOps) {
-        val (at, stored) = op.asStore() ?: continue
-        val value = stored.constantAddress(function.program) ?: continue
-        val (root, offset) = at.pointerInto() ?: continue
+        val store = op.asOp<Op.Store>() ?: continue
+        val value = store.value.constantAddress(function.program) ?: continue
+        val (root, offset) = store.pointer.pointerInto() ?: continue
         stores.getOrPut(root) { mutableMapOf() }[offset] = value
     }
     return stores
@@ -132,7 +132,9 @@ internal fun Varnode.constantAddress(program: Program): Address? = constant()?.l
 internal fun Varnode.constant(): Long? = offsetFrom().let { (base, offset) -> base.asConstant()?.plus(offset) }
 
 /** [this] and the varnodes it is a copy or a cast of, nearest first. */
-internal fun Varnode.copyChain(): Sequence<Varnode> = generateSequence(this) { it.def?.asCopyOrCast() }.take(MAX_TRACE)
+internal fun Varnode.copyChain(): Sequence<Varnode> = generateSequence(this) {
+    it.definedBy<Op.Copying>()?.source
+}.take(MAX_TRACE)
 
 /** The varnode that [this] copies or casts, through every copy and cast between them. */
 internal fun Varnode.copySource(): Varnode = copyChain().last()
@@ -151,10 +153,12 @@ data class PointerInto(val root: HighVariable, val offset: Long) {
 }
 
 /** [this] traced back through copies, casts and constant adds: the varnode it is offset from, and by how much. */
-fun Varnode.offsetFrom(offset: Long = 0, depth: Int = 0): Pair<Varnode, Long> = def?.takeIf { depth < MAX_TRACE }?.let {
-    it.asCopyOrCast()?.offsetFrom(offset, depth + 1)
-        ?: it.asConstantOffset()?.let { (base, k) -> base.offsetFrom(offset + k, depth + 1) }
-} ?: (this to offset)
+fun Varnode.offsetFrom(offset: Long = 0, depth: Int = 0): Pair<Varnode, Long> =
+    when (val op = definition?.takeIf { depth < MAX_TRACE }) {
+        is Op.Copying -> op.source.offsetFrom(offset, depth + 1)
+        is Op.Offsetting -> op.constantOffset?.let { k -> op.base.offsetFrom(offset + k, depth + 1) }
+        else -> null
+    } ?: (this to offset)
 
 private const val MAX_TRACE = 16
 

@@ -24,13 +24,18 @@ val flags = data["attributes"]?.value as? Scalar
 val isVirtual = data.flag("virtual")
 ```
 
-P-code gets indexing and pattern accessors that return `null` instead of throwing:
+P-code ops come typed, with their inputs named and their number checked against the op's definition:
 
 ```kotlin
-val size = call[1]?.asConstant()                       // op[i] is null past the last input
+when (val op = pcode.typed) {                           // a data class per opcode, grouped by interfaces
+    is Op.Store -> op.pointer to op.value
+    is Op.Offsetting -> op.evaluate { known[it] }       // IntAdd, IntSub, PtrAdd, PtrSub
+    is Op.Calling -> op.arguments                       // Call, CallInd
+    else -> null
+}
+val size = call.asOp<Op.Call>()?.arguments?.firstOrNull()?.asConstant()
+val loaded = varnode.definedBy<Op.Load>()?.pointer
 val callee = op.directCallee(program)                  // through thunks to the real target
-val (base, offset) = def.asAdd() ?: return null
-val delta = varnode.signedConstant                     // sign-extended from the varnode's size
 ```
 
 Functions, symbols and data types:

@@ -260,7 +260,8 @@ class ThisFunctionDissector(
         at: Map<Address, List<Pair<ClassDecl, Long>>>,
         objectCalls: List<ObjectCall>,
     ): List<InlinedConstruction> = high.pcodeOps.asSequence().filter { it.isOperatorNew() }.mapNotNull { newCall ->
-        val size = newCall.asCallArgs()?.firstOrNull()?.asConstant()?.takeIf { it > 0 } ?: return@mapNotNull null
+        val size =
+            newCall.asOp<Op.Call>()?.arguments?.firstOrNull()?.asConstant()?.takeIf { it > 0 } ?: return@mapNotNull null
         val allocated = newCall.output?.high ?: return@mapNotNull null
         processStructure(allocated, high.function, true, false, null)
         val stores = storesThrough(newCall, allocated)
@@ -306,7 +307,7 @@ class ThisFunctionDissector(
      */
     private fun FillOutStructureHelper.storesThrough(newCall: PcodeOp, allocated: HighVariable) =
         if (allocated.instances.mapNotNull { it.def }.any { it != newCall && it.isOperatorNew() }) {
-            storePcodeOps.filter { it.pcodeOp.asStore()?.first?.returnedBy()?.def == newCall }
+            storePcodeOps.filter { it.pcodeOp.asOp<Op.Store>()?.pointer?.returnedBy()?.def == newCall }
         } else {
             storePcodeOps
         }
@@ -377,9 +378,10 @@ class ThisFunctionDissector(
     private fun HighFunction.fills(into: (PointerInto) -> Boolean): List<Pair<Address, Pair<Int, DataType>>> =
         pcodeOps.asSequence().mapNotNull { op -> op.fill(into)?.let { op.seqnum.target to it } }.toList()
 
-    private fun PcodeOp.fill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? = asStore()?.let { (dst, src) ->
-        dst.loopArray(into) { step -> Undefined.getUndefinedDataType(src.size).takeIf { step == src.size } }
-    } ?: memsetFill(into) ?: asCallArgs()?.firstOrNull()?.let { arg ->
+    private fun PcodeOp.fill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? = asOp<Op.Store>()?.let { store ->
+        val size = store.value.size
+        store.pointer.loopArray(into) { step -> Undefined.getUndefinedDataType(size).takeIf { step == size } }
+    } ?: memsetFill(into) ?: asOp<Op.Call>()?.arguments?.firstOrNull()?.let { arg ->
         val pointee = arg.high?.dataType?.pointee
         arg.loopArray(into) { step ->
             pointee?.takeIf { it.length == step } ?: Undefined.getUndefinedDataType(step)
@@ -392,7 +394,7 @@ class ThisFunctionDissector(
      */
     private fun Varnode.loopArray(into: (PointerInto) -> Boolean, elem: (Int) -> DataType?): Pair<Int, DataType>? {
         val phi = copySource().def ?: return null
-        val inputs = phi.asPhi()?.map { it.copySource() } ?: return null
+        val inputs = phi.asOp<Op.MultiEqual>()?.sources?.map { it.copySource() } ?: return null
         val start = inputs.firstNotNullOfOrNull { it.offsetInto(into) } ?: return null
         val step = inputs.firstNotNullOfOrNull { it.stepFrom(phi.output) }?.takeIf { it in 1..MAX_FILL } ?: return null
         val type = elem(step.toInt()) ?: return null
@@ -403,14 +405,15 @@ class ThisFunctionDissector(
     /** `memset(this + k, c, n)`'s n bytes at k, where `memset` is named so and n is a constant. */
     private fun PcodeOp.memsetFill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
         if (directCallee(program)?.name !in MEMSET_NAMES) return null
-        val (dest, _, size) = asCallArgs()?.takeIf { it.size >= 3 } ?: return null
+        val (dest, _, size) = asOp<Op.Call>()?.arguments?.takeIf { it.size >= 3 } ?: return null
         val at = dest.offsetInto(into) ?: return null
         val n = size.asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL } ?: return null
         return at.toInt() to ArrayDataType(Undefined1DataType.dataType, n, 1, program.dataTypeManager)
     }
 
-    /** How many bytes [this] steps [from] by, where it adds a constant to [from] ([asConstantOffset]). */
-    private fun Varnode.stepFrom(from: Varnode): Long? = def?.asConstantOffset()?.takeIf { it.first == from }?.second
+    /** How many bytes [this] steps [from] by, where it adds a constant to [from] ([Op.Offsetting]). */
+    private fun Varnode.stepFrom(from: Varnode): Long? =
+        definedBy<Op.Offsetting>()?.takeIf { it.base == from }?.constantOffset
 
     /**
      * How many turns the loop heading at [this] takes. One counter there counts down by 1 from a constant. The loop
@@ -419,10 +422,10 @@ class ThisFunctionDissector(
      */
     private fun PcodeBlockBasic.countdown(): Int? = iterator.asSequence()
         .mapNotNull { phi ->
-            val inputs = phi.asPhi()?.map { it.copySource() } ?: return@mapNotNull null
+            val inputs = phi.asOp<Op.MultiEqual>()?.sources?.map { it.copySource() } ?: return@mapNotNull null
             val next = inputs.firstOrNull { input ->
-                input.def?.asAdd()?.let { (left, right) ->
-                    left == phi.output && right.asSignedConstant() == -1L
+                input.definedBy<Op.IntAdd>()?.let { add ->
+                    add.left == phi.output && add.right.asSignedConstant() == -1L
                 } == true
             } ?: return@mapNotNull null
             val start = inputs.mapNotNull { it.asSignedConstant() }.singleOrNull() ?: return@mapNotNull null

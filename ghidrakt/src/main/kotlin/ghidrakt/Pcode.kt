@@ -19,29 +19,10 @@ import ghidrakt.compat.*
 
 /** Input [i], or null past the last input. */
 operator fun PcodeOp.get(i: Int): Varnode? = getInput(i)
-fun PcodeOp.asAdd() = (typed as? Op.IntAdd)?.let { it.left to it.right }
-fun PcodeOp.asStore() = (typed as? Op.Store)?.let { it.pointer to it.value }
-fun PcodeOp.asLoad() = (typed as? Op.Load)?.pointer
-
-/** The two terms this adds: an INT_ADD, or a PTRADD of one-byte elements. */
-fun PcodeOp.asSum(): Pair<Varnode, Varnode>? =
-    asAdd() ?: (typed as? Op.PtrAdd)?.takeIf { it.elementSize == 1L }?.let { it.base to it.index }
-
-/** What this offsets by a constant, and by how much, as [Op.Offsetting] reads it. */
-fun PcodeOp.asConstantOffset(): Pair<Varnode, Long>? =
-    (typed as? Op.Offsetting)?.let { op -> op.constantOffset?.let { op.base to it } }
-
-fun PcodeOp.asCopy() = (typed as? Op.Copy)?.source
-fun PcodeOp.asCast() = (typed as? Op.Cast)?.source
-fun PcodeOp.asCopyOrCast() = (typed as? Op.Copying)?.source
-fun PcodeOp.asPhi() = (typed as? Op.MultiEqual)?.sources
-
-fun PcodeOp.asCallAddr() = (typed as? Op.Call)?.address
-fun PcodeOp.asCallArgs() = (typed as? Op.Call)?.arguments
 
 /** The function this calls directly, through a thunk to what it thunks, or null for no direct call. */
 fun PcodeOp.directCallee(program: Program): Function? =
-    asCallAddr()?.let(program.functionManager::getFunctionAt)?.orThunked
+    asOp<Op.Call>()?.address?.let(program.functionManager::getFunctionAt)?.orThunked
 
 fun Varnode.asConstant() = takeIf { isConstant }?.offset
 

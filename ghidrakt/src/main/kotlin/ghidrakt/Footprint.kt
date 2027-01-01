@@ -64,7 +64,7 @@ private fun VarnodeContext.footprint(insn: Instruction, body: AddressSetView, re
     val ops = inputValues(insn).map { (op, inputs) ->
         val sets = op.output?.let { out -> returns.any(out::intersects) } == true
         val works = works(op, inputs, sets, readBack)
-        val reads = (op.typed is Op.Load && !works) || op.asCopy()?.let { it in readBack } == true
+        val reads = (op.typed is Op.Load && !works) || op.asOp<Op.Copy>()?.source?.let { it in readBack } == true
         op.output?.let { if (reads) readBack += it }
         Triple(op, sets, works)
     }

@@ -412,7 +412,7 @@ private class EspWalk(private val program: Program, private val f: Function) {
 
             is Op.IntAnd -> set(typed.left.value())
 
-            is Op.Offsetting -> set(typed.constantOffset?.let { k -> typed.base.value()?.plus(k) })
+            is Op.Offsetting -> set(typed.evaluate { it.value() })
 
             else -> set(null)
         }

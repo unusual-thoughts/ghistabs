@@ -50,9 +50,7 @@ sealed interface Op {
     /** Writes a boolean: a one-byte output that is 0 or 1. */
     sealed interface Predicate : Assignment
 
-    sealed interface Comparison :
-        Binary,
-        Predicate
+    sealed interface Comparison : Binary, Predicate
 
     /** Reads or writes integers as signed, in two's complement. */
     sealed interface Signed : Op
@@ -86,13 +84,18 @@ sealed interface Op {
 
         /** The offset in bytes, when it is a constant. */
         val constantOffset: Long?
+
+        /** What this writes, from what [value] knows of [base], when the offset is a constant. */
+        fun evaluate(value: (Varnode) -> Long?): Long? = constantOffset?.let { k -> value(base)?.plus(k) }
     }
 
     /** Writes [base] plus [addend]. */
-    sealed interface Sum :
-        Binary,
-        Offsetting {
+    sealed interface Sum : Binary, Offsetting {
         val addend get() = right
+
+        /** What this writes, from what [value] knows of [base], and of [addend] when it is not a constant. */
+        override fun evaluate(value: (Varnode) -> Long?): Long? =
+            value(base)?.let { b -> (constantOffset ?: value(addend))?.plus(b) }
     }
 
     /** Reads or writes memory in the space with ID [spaceId], at the offset [pointer] holds. */
@@ -444,3 +447,9 @@ val PcodeOp.typed: Op get() = when (opcode) {
 
 /** The op that writes this, by what it does, or null for an input or a constant. */
 val Varnode.definition: Op? get() = def?.typed
+
+/** This op as a [T], or null when it is another op. */
+inline fun <reified T : Op> PcodeOp.asOp(): T? = typed as? T
+
+/** The op that writes this, when it is a [T]. */
+inline fun <reified T : Op> Varnode.definedBy(): T? = definition as? T

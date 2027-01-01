@@ -84,7 +84,8 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     /** The class objects [call] passes, where its callee takes as many parameters as it passes. */
     private fun sitesOf(call: PcodeOp): Sequence<Site> {
         val callee = call.directCallee(program) ?: return emptySequence()
-        val args = call.asCallArgs()?.takeIf { it.size == callee.parameterCount } ?: return emptySequence()
+        val args =
+            call.asOp<Op.Call>()?.arguments?.takeIf { it.size == callee.parameterCount } ?: return emptySequence()
         return args.asSequence().mapIndexedNotNull { i, arg -> classPassed(arg)?.let { Site(callee, i, it) } }
     }
 
