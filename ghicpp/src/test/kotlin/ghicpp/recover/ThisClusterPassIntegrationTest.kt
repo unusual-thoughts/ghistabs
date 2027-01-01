@@ -34,11 +34,8 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     private lateinit var k: GhidraClass
     private lateinit var l: GhidraClass
 
-    /**
-     * Builds the program, with a class `D` recorded as deriving from `K` where [derived], and `K` from `L`
-     * where [kBase].
-     */
-    private fun build(derived: Boolean = false, kBase: Boolean = false) {
+    /** Builds the program, with a class `D` recorded as deriving from `K` where [derived]. */
+    private fun build(derived: Boolean = false) {
         builder = ProgramBuilder("this-clusters", ProgramBuilder._X86)
         builder.setExecute(builder.createMemory(".text", "0x401000", 0x200), true)
         val bodies = listOf(
@@ -82,9 +79,8 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
                 func.signatureSource = SourceType.ANALYSIS
             }
             val base = ClassHierarchyRecords.Base(k.id, null, isVirtual = false, access = null, offset = 0L)
-            val lBase = ClassHierarchyRecords.Base(l.id, null, isVirtual = false, access = null, offset = 0L)
             program.writeClassRecord(
-                mapOf(k.id to ClassHierarchyRecords.Entry(null, if (kBase) listOf(lBase) else emptyList())) +
+                mapOf(k.id to ClassHierarchyRecords.Entry(null, emptyList())) +
                     mapOf(l.id to ClassHierarchyRecords.Entry(null, emptyList())) +
                     (if (derived) mapOf(d.id to ClassHierarchyRecords.Entry(null, listOf(base))) else emptyMap()),
             )
@@ -112,14 +108,6 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         fn(G).parentNamespace mustBe k
         fn(G).isGuessedClass().mustBeTrue()
         fn(V).parentNamespace mustBe k
-    }
-
-    @Test
-    fun `a function a class's method calls on this stays where the class has a base at its start`() {
-        build(kBase = true)
-        run()
-        fn(V).parentNamespace.isGlobal.mustBeTrue()
-        fn(F).parentNamespace mustBe k
     }
 
     @Test

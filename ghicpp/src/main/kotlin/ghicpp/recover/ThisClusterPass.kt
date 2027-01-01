@@ -39,13 +39,13 @@ data class ThisClusterResult(
  * Groups the unnamed functions that take a `this` ([isMethodCandidate]) by the calls they make on it. A function that
  * passes its own `this` to another as that one's `this` is a method of the same class, or of a class deriving from
  * it, so such calls link the functions into groups. A group goes into the one recorded class whose methods its
- * functions call on `this` or are called on by, where that leaves no other class. So where they call its methods, no
- * class may derive from it, and where its methods call them, it may have no base at its start. A group of two
- * functions or more that no such method is linked to becomes a class of its own, `NPKlass_<address>` after its first
- * function ([NON_POLYMORPHIC_PREFIX]), with a struct as large as the fields they load and store through `this`. A
- * group linked to methods of several classes stays where it is. A method counts where its class is known
- * ([hasKnownClass]), a class pass placed it ([isPlacedByClassPass]) or [MethodClassPass] guessed it
- * ([isGuessedClass]). Each function moved is a guess too ([recordGuessed]), and gets an Analysis bookmark.
+ * functions call on `this` or are called on by, where that leaves no other class: where they call its methods, no
+ * class may derive from it. A group of two functions or more that no such method is linked to becomes a class of its
+ * own, `NPKlass_<address>` after its first function ([NON_POLYMORPHIC_PREFIX]), with a struct as large as the fields
+ * they load and store through `this`. A group linked to methods of several classes stays where it is. A method
+ * counts where its class is known ([hasKnownClass]), a class pass placed it ([isPlacedByClassPass]) or
+ * [MethodClassPass] guessed it ([isGuessedClass]). Each function moved is a guess too ([recordGuessed]), and gets an
+ * Analysis bookmark.
  *
  * Only where `this` comes in a register of its own ([hasOwnThisRegister]), as x86 `__thiscall`'s ECX: where the
  * default convention's first argument comes there too, a function passing its first argument on looks the same as
@@ -59,7 +59,6 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
         if (!program.hasOwnThisRegister()) return ThisClusterResult()
         val records = program.readClassRecord().orEmpty()
         val derivedFrom = records.values.flatMapTo(mutableSetOf()) { e -> e.bases.mapNotNull { it.namespaceId } }
-        val based = records.filterValues { e -> e.bases.any { !it.isVirtual && (it.offset ?: 0L) == 0L } }.keys
         val functions = program.functionManager.getFunctions(true).toList()
         val candidates = functions.filterToSet { it.isMethodCandidate(thisStorage) }
         val methods = functions.filter { it.hasKnownClass() || it.isPlacedByClassPass() || it.isGuessedClass() }
@@ -82,9 +81,8 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
             val down = g.flatMap { calledBy[it].orEmpty() }
             val classes = (up + down).distinctBy { it.id }
             val cls = classes.singleOrNull()
-            val barring = up.filter { it.id in derivedFrom } + down.filter { it.id in based }
             when {
-                cls != null && barring.isEmpty() ->
+                cls != null && up.none { it.id in derivedFrom } ->
                     joined += g.filter { f -> f.place(cls, "${sites[f]} call(s) on `this`") }
 
                 classes.isEmpty() && g.size >= 2 -> {
