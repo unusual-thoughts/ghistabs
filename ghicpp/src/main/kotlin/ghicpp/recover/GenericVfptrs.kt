@@ -116,10 +116,9 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
         if (top < numComponents) return false
         for (slot in numComponents..top) {
             val sites = bySlot[slot].orEmpty()
-            val call = sites.firstOrNull()
-            val name = ClassNaming.slotName(slot, call?.at)
+            val name = ClassNaming.slotName(slot)
             val definition = FunctionDefinitionDataType(categoryPath, name, dtm).apply {
-                val args = bySlot[slot]?.first()?.args.orEmpty()
+                val args = sites.firstOrNull()?.args.orEmpty()
                 setArguments(
                     ParameterDefinitionImpl(THIS_PARAM_NAME, PointerDataType(self, dtm), null),
                     *args.mapIndexed { i, size ->
