@@ -115,10 +115,8 @@ internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> = pcod
 }.toList()
 
 /** How far into `this` the pointer [this] is offset from was loaded from; null where it wasn't loaded from `this`. */
-private fun Varnode.loadedFromThis(thisAt: Address?): Long? {
-    val load = offsetFrom().first.def?.takeIf { it.opcode == PcodeOp.LOAD } ?: return null
-    return load[1]?.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset
-}
+private fun Varnode.loadedFromThis(thisAt: Address?): Long? =
+    offsetFrom().first.def?.asLoad()?.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset
 
 /**
  * The objects that calls returned and [this] stores a pointer to into `this`, by the offset into `this` of each
@@ -126,37 +124,22 @@ private fun Varnode.loadedFromThis(thisAt: Address?): Long? {
  */
 internal fun HighFunction.returnedStores(thisAt: Address?): Map<Long, List<Returned>> = buildGroup {
     for (op in pcodeOps) {
-        if (op.opcode != PcodeOp.STORE) continue
-        val at = op[1]?.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset ?: continue
-        val value = op[2] ?: continue
+        val (dst, value) = op.asStore() ?: continue
+        val at = dst.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset ?: continue
         val obj = value.pointerInto()?.let { function.program.objectOf(value, it.root, thisAt) }
         if (obj is Returned) push(at, obj)
     }
 }
 
 /**
- * The call [this] pointer is the result of, through copies, casts and constant offsets; null for none. A phi
- * counts when every input that isn't a constant comes from that one call. The check after `operator new` merges
- * its result with a null that way.
+ * The call [this] pointer is the result of, through copies, casts and constant offsets ([offsetFrom]); null for
+ * none. A phi counts when every input that isn't a [constant] comes from that one call. The check after
+ * `operator new` merges its result with a null that way.
  */
 internal fun Varnode.returnedBy(): Varnode? = MemoNull<Varnode, Varnode> { vn ->
     // Each varnode traced once: phis that meet again would otherwise be traced once per path, which grows
     // exponentially with their number. A loop back to a varnode still being traced answers null.
-    val op = vn.def
-    when {
-        op == null -> null
-
-        op.opcode == PcodeOp.CALL -> vn
-
-        op.opcode in TRACED -> op[0]?.let(this)
-
-        op.opcode == PcodeOp.MULTIEQUAL -> op.inputs.filter {
-            // keep the phi inputs that are neither a constant nor a copy of one
-            it.asConstant() == null && it.def?.asCopy()?.asConstant() == null
-        }.map(this).distinct().singleOrNull()
-
-        else -> null
-    }
+    val from = vn.offsetFrom().first
+    from.takeIf { it.def?.opcode == PcodeOp.CALL }
+        ?: from.def?.asPhi()?.filter { it.constant() == null }?.map(this)?.distinct()?.singleOrNull()
 }(this)
-
-private val TRACED = setOf(PcodeOp.CAST, PcodeOp.COPY, PcodeOp.INT_ADD, PcodeOp.PTRSUB, PcodeOp.PTRADD)
