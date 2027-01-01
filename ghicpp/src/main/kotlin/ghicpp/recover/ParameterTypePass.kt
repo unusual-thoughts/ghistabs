@@ -61,10 +61,10 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     fun run(callers: Collection<Function>, monitor: TaskMonitor, callees: Set<Function>? = null, round: Int = 1): Int {
         val typed = typeFrom(callers.toSet(), callees, monitor)
         if (typed.isEmpty() || round == MAX_ROUNDS) return typed.size
-        return typed.size + run(typed.mapTo(mutableSetOf()) { it.callee }, monitor, callees, round + 1)
+        return typed.size + run(typed.map { it.callee }, monitor, callees, round + 1)
     }
 
-    /** The function of each parameter it typed from what [callers] pass. */
+    /** The parameters it typed from what [callers] pass, each with the class it typed it to. */
     private fun typeFrom(callers: Set<Function>, callees: Set<Function>?, monitor: TaskMonitor): List<Site> {
         val sites = mutableListOf<Site>()
         program.decompileEach(callers, monitor, "Decompiling callers for the objects they pass") { _, high ->
@@ -78,7 +78,7 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
             }
     }
 
-    /** A call passing an object of [cls] as the parameter [index] of [callee]. */
+    /** The parameter [index] of [callee], and [cls], the class of what is passed in it. */
     private data class Site(val callee: Function, val index: Int, val cls: GhidraClass)
 
     /** The class objects [call] passes, where its callee takes as many parameters as it passes. */
@@ -97,7 +97,7 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     /** Whether this is an open parameter ([isOpen]) as wide as a pointer, and not one the compiler adds. */
     private fun Parameter.mayTake() = !isAutoParameter && length == dtm.dataOrganization.pointerSize && isOpen()
 
-    /** Attempts to type the parameter [index] of [callee] as a pointer to [cls]'s struct, where it is open */
+    /** Attempts to type the parameter [index] of [callee] as a pointer to [cls]'s struct, where it is open. */
     private fun Site.tryType(): Boolean {
         val param = callee.getParameter(index)?.takeIf { it.mayTake() } ?: return false
         val target = PointerDataType(program.classStruct(cls) ?: return false, dtm)
