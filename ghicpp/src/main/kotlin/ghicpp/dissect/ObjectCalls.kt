@@ -120,6 +120,40 @@ private fun Varnode.loadedFromThis(thisAt: Address?): Long? =
     offsetFrom().first.def?.asLoad()?.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset
 
 /**
+ * A call at [at] through slot [slot] of the vtable whose pointer sits [offset] bytes into [obj], passing it
+ * arguments of [args] bytes each after `this`. The decompiler shows it raw, as
+ * `(**(code **)(*(obj + offset) + slot * 4))(obj + offset)`, where nothing types that pointer.
+ */
+data class VirtualCall(val at: Address, val obj: CalledObject, val offset: Long, val slot: Int, val args: List<Int>)
+
+private fun Program.virtualCall(op: PcodeOp, thisAt: Address?): VirtualCall? {
+    if (op.opcode != PcodeOp.CALLIND) return null
+    val (table, byte) = op[0]?.loadedFrom()?.offsetFrom() ?: return null
+    val ptr = defaultPointerSize
+    if (byte < 0 || byte % ptr != 0L) return null
+    val vptrAt = table.loadedFrom() ?: return null
+    val vptr = vptrAt.pointerInto() ?: return null
+    val obj = objectOf(vptrAt, vptr.root, thisAt)
+    val args = op.inputs.drop(if (op[1]?.pointerInto() == vptr) 2 else 1).map { it.size }
+    return VirtualCall(op.seqnum.target, obj, vptr.offset, (byte / ptr).toInt(), args)
+}
+
+/**
+ * The virtual calls [this] makes: each indirect call whose target is read from a pointer-aligned slot of a table,
+ * where the table's address was itself read from memory, the vtable pointer. Each [VirtualCall] gives where that
+ * pointer was read from, as an object ([CalledObject]: `this`, the object a field of `this` points to, one a call
+ * returned, or a local) and an offset into it, the slot, and the sizes of the arguments. [thisAt] is the storage that
+ * [function]'s own `this` arrives in (as `Function.thisAt` gives it), which tells `this` apart from the other
+ * objects. The sizes leave out the object where the call passes it first; under `__thiscall` the decompiler may show
+ * it in no argument, and then every argument counts.
+ */
+internal fun HighFunction.virtualCalls(thisAt: Address?): List<VirtualCall> =
+    pcodeOps.asSequence().mapNotNull { function.program.virtualCall(it, thisAt) }.toList()
+
+/** The address the value [this] is a copy of was loaded from; null where it wasn't loaded. */
+private fun Varnode.loadedFrom(): Varnode? = offsetFrom().takeIf { it.second == 0L }?.first?.def?.asLoad()
+
+/**
  * The objects that calls returned and [this] stores a pointer to into `this`, by the offset into `this` of each
  * field they go in, [thisAt] being the storage that its `this` arrives in (as `Function.thisAt` gives it).
  */

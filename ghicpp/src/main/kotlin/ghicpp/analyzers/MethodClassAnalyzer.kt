@@ -53,7 +53,7 @@ class MethodClassAnalyzer :
     }
 
     override fun registerOptions(options: Options, program: Program) =
-        options.register(TRUST_GUESSES, TYPE_POINTER_FIELDS, TYPE_PARAMETERS, TYPE_FIELDS)
+        options.register(TRUST_GUESSES, TYPE_POINTER_FIELDS, TYPE_PARAMETERS, TYPE_FIELDS, PLACEHOLDER_VTABLES)
 
     override fun canAnalyze(program: Program) = program.compilerSpec.callingConventions.any { it.hasThisPointer() }
 
@@ -66,6 +66,7 @@ class MethodClassAnalyzer :
             sink,
             trustGuesses = options[TRUST_GUESSES],
             typePointerFields = options[TYPE_POINTER_FIELDS],
+            placeholderVtables = options[PLACEHOLDER_VTABLES],
         ).run(monitor)
         if (result.moved > 0) report("$result")
         val params = if (options[TYPE_PARAMETERS]) ParameterTypePass(program, sink).run(monitor) else 0
@@ -113,6 +114,19 @@ class MethodClassAnalyzer :
             "Type each class's fields from what all of its methods load and store through this, " +
                 "not only its constructors",
             true,
+        )
+
+        /**
+         * Whether [MethodClassPass] lays a generic vfptr where methods make virtual calls through a vtable pointer no
+         * vftable was found for, and points a field of unknown class called through so to a placeholder struct.
+         */
+        val PLACEHOLDER_VTABLES = BoolOption(
+            "Placeholder vtables",
+            "Where methods make virtual calls through a vtable pointer that no vftable was found for, lay a " +
+                "placeholder vftable with a slot for each one called: in the struct of the class the object is " +
+                "of, or, for a pointer field whose class nothing tells, in a placeholder struct named after it " +
+                "that the field is typed to point to",
+            false,
         )
 
         /**
