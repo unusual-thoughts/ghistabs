@@ -43,7 +43,8 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
         if (!struct.isFreeAt(at)) return null
         val field = part?.fieldName ?: "field_0x${at.toString(16)}"
         val name = "${struct.name}_$field"
-        val pointee = StructureDataType(struct.categoryPath, name, ptr, dtm).apply {
+        // In a category of its own, as a class's struct is, with its vftable beside it.
+        val pointee = StructureDataType(CategoryPath(struct.categoryPath, name), name, ptr, dtm).apply {
             description = "$GENERIC_POINTEE_TAG What ${struct.name}'s field at +0x${at.toString(16)} points to, an " +
                 "object with a vtable, as the virtual calls through it show"
         }

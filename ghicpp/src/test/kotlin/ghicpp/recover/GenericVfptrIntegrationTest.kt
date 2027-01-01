@@ -15,6 +15,7 @@ import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
+import ghidrakt.at
 import ghidrakt.diagnose.DummySink
 import ghidrakt.runTransaction
 import ghidrakt.test.mustBe
@@ -112,7 +113,12 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val field = program.classStruct(a)!!.getComponentAt(8)
         val pointee = (field.dataType as Pointer).dataType as Structure
         pointee.name mustBe "A_field_0x8"
-        vftable(pointee).second.last() mustBe "undefined __thiscall vfun3(A_field_0x8 * this)"
+        // Filed as a class's struct is: in a category of its own, its vftable beside it.
+        val category = CategoryPath(program.classStruct(a)!!.categoryPath, "A_field_0x8")
+        pointee.categoryPath mustBe category
+        val (table, slots) = vftable(pointee)
+        table.dataTypePath mustBe category.at(ClassNaming.vftableName("A_field_0x8"))
+        slots.last() mustBe "undefined __thiscall vfun3(A_field_0x8 * this)"
         run().vfptrsLaid mustBe 0
     }
 

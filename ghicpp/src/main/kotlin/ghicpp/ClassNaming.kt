@@ -2,7 +2,6 @@ package ghicpp
 
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.CategoryPath
-import ghidra.program.model.data.Composite
 import ghidra.program.model.data.DataTypePath
 import ghidra.program.model.symbol.Namespace
 import ghidrakt.*
@@ -150,10 +149,3 @@ object ClassNaming {
     fun baseFieldName(isVirtual: Boolean, simpleName: String, baseCount: Int) =
         (if (isVirtual) VBASE_PREFIX else BASE_PREFIX) + simpleName.takeIf { baseCount > 1 }.orEmpty()
 }
-
-/**
- * `<Struct>_vftable` in the category named after this struct, next to it: where Ghidra 12.1's
- * `ClassUtils.getClassPath` looks for a class struct's vxtables. For a class's struct, the same path as
- * [ClassNaming.vftablePath].
- */
-fun Composite.vftablePath() = CategoryPath(categoryPath, name).at(ClassNaming.vftableName(name))
