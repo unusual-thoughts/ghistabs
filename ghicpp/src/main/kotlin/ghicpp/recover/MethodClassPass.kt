@@ -8,6 +8,7 @@ import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.recordGuessed
 import ghicpp.dissect.*
 import ghicpp.dissect.CalledObject.FieldPointee
+import ghicpp.dissect.CalledObject.Local
 import ghicpp.dissect.CalledObject.Returned
 import ghicpp.dissect.isOpen
 import ghidra.program.database.data.DataTypeUtilities
@@ -24,8 +25,8 @@ import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
 
 /**
- * A call passing an object as [callee]'s `this`: [caller]'s own, or one of class [built], which [caller] built
- * with a constructor or holds at an offset into its own `this`.
+ * A call passing an object as [callee]'s `this`: [caller]'s own, or one of class [built]. [caller] built that object
+ * with a constructor, holds it at an offset into its own `this`, or holds it in a variable typed as pointing to it.
  */
 data class ThisCall(val caller: Function, val callee: Function, val built: GhidraClass? = null)
 
@@ -165,6 +166,9 @@ fun Function.hasKnownClass() = symbol.source == SourceType.IMPORTED || symbol.so
  * class the field points to ([MethodClassGuesser.memberClass]). A field still undefined becomes a pointer to that
  * class's struct, and the next round counts the calls made through it as calls on an object of that class.
  *
+ * A call on a local or a parameter that the decompiler types as a pointer to a class's struct is a call on an object
+ * of that class. [ParameterTypePass] types such parameters, so the functions that take one are evidence too.
+ *
  * With [trustGuesses], a guess is evidence too: the methods it guessed, in this run or an earlier one
  * ([isGuessedClass]), are decompiled as a known class's are, and it guesses again off their calls. Rounds go on
  * until a round moves nothing and types no field, or [MAX_ROUNDS].
@@ -198,10 +202,15 @@ class MethodClassPass(
      * constructors' callers, then, with [trustGuesses], the methods each round moved.
      *
      * With [typedIn], the ids of classes whose fields changed since an earlier run, it guesses only the functions
-     * that the methods of the classes holding those fields ([classesHolding]) call. A guess weighs every call site
-     * of a function, so all the evidence that calls one of those functions is read, and nothing else.
+     * that the methods of the classes holding those fields ([classesHolding]) call. It also guesses the functions
+     * that [typedParams] call, the functions whose parameters were typed since. A guess weighs every call site of a
+     * function, so all the evidence that calls one of those functions is read, and nothing else.
      */
-    fun run(monitor: TaskMonitor, typedIn: Set<Long>? = null): MethodClassResult {
+    fun run(
+        monitor: TaskMonitor,
+        typedIn: Set<Long>? = null,
+        typedParams: Set<Function> = emptySet(),
+    ): MethodClassResult {
         if (bases.isEmpty() || thisStorage == null) return MethodClassResult()
         val functions = program.functionManager.getFunctions(true).toList()
         val candidates = functions.filterTo(mutableSetOf()) { it.isCandidate() }
@@ -217,10 +226,11 @@ class MethodClassPass(
         // A constructor the debug info names goes by its class's name.
         val ctors = methods.filter { (f, cls) -> f in recordedCtors || (f.hasKnownClass() && f.name == cls.name) }
         monitor.message = "Finding constructors' callers"
-        val evidence = methods.keys + ctors.keys.callers()
+        val takers = functions.filterToSet { f -> f.parameters.any { it.dataType.pointee?.klass != null } }
+        val evidence = methods.keys + ctors.keys.callers() + takers
         if (typedIn != null) {
             val holding = classesHolding(typedIn)
-            candidates.retainAll(methods.filterValues { it.id in holding }.keys.callees())
+            candidates.retainAll(methods.filterValues { it.id in holding }.keys.callees() + typedParams.callees())
         }
         val read = if (typedIn == null) evidence else evidence.intersect(candidates.callers())
         return guessRounds(read, candidates, methods, ctors, trusted, monitor).also { result ->
@@ -493,6 +503,7 @@ class MethodClassPass(
         built: Map<Pair<CalledObject, Long>, GhidraClass>,
     ): ThisCall? = when {
         obj is FieldPointee -> own?.takeIf { offset == 0L }?.memberClassAt(obj.at)?.let { ThisCall(f, callee, it) }
+        obj is Local -> (built[obj to offset] ?: obj.typedClassAt(offset))?.let { ThisCall(f, callee, it) }
         obj != CalledObject.This -> (built[obj to offset] ?: factoryBuilt())?.let { ThisCall(f, callee, it) }
         offset == 0L -> ThisCall(f, callee)
         else -> own?.let { classAt(it, offset) }?.let { ThisCall(f, callee, it) }
@@ -500,6 +511,10 @@ class MethodClassPass(
 
     /** The class of the object a factory returned and this call is on, at its start ([factoryClass]). */
     private fun ObjectCall.factoryBuilt() = (obj as? Returned)?.takeIf { offset == 0L }?.factoryClass()
+
+    /** The class of the object [offset] bytes into what [this] is typed as pointing to ([Local.pointee]). */
+    private fun Local.typedClassAt(offset: Long) =
+        pointee?.let(byStruct::get)?.let { cls -> if (offset == 0L) cls else classAt(cls, offset) }
 
     /**
      * The objects [read]'s calls built with one of [ctors], by where they point, and those a constructor inlined after

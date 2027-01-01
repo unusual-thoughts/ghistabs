@@ -294,7 +294,7 @@ internal fun Program.typeFields(
     val methods = targets.flatMap { (cls, fs) -> fs ?: resolve(cls)?.ownMethods().orEmpty() }.toSet()
     val callers = methods.callers()
     return MethodClassPass(this, sink).typeFields(methods, monitor) +
-        ParameterTypePass(this, sink).run(callers, monitor, callees = methods) +
+        ParameterTypePass(this, sink).run(callers, monitor, callees = methods).values.sum() +
         MethodFieldPass(this, sink).typeFields(methods, monitor, keepTyped = true).values.sum()
 }
 

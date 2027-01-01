@@ -10,6 +10,7 @@ import ghidra.app.services.AnalyzerType
 import ghidra.app.util.importer.MessageLog
 import ghidra.framework.options.Options
 import ghidra.program.model.address.AddressSetView
+import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
 import ghidrakt.diagnose.AnalysisProbe
@@ -31,11 +32,11 @@ import ghidrakt.options.*
  * tables*, asks for a run of it after ([followClassPass]). Parameters are typed before fields ([ParameterTypePass],
  * [MethodFieldPass]), so a field that a typed parameter is stored in takes its type.
  *
- * A field typed as a pointer to a class shows the class of the objects that the methods of its class call through
- * it. The passes therefore run again until a round moves no method, and each round reads only what the round before
- * changed. The functions that the methods of the classes holding newly typed fields call are guessed again, off all
- * their call sites. The methods that moved are read for the objects they pass, and the fields of their classes are
- * typed again.
+ * A field or a parameter typed as a pointer to a class shows the class of the objects that methods are called on
+ * through it. The passes therefore run again until a round moves no method, and each round reads only what the round
+ * before changed. The functions called by the methods of the classes holding newly typed fields, and by the functions
+ * with newly typed parameters, are guessed again, off all their call sites. The methods that moved are read for the
+ * objects they pass, and the fields of their classes are typed again.
  */
 class MethodClassAnalyzer :
     AbstractAnalyzer(
@@ -77,23 +78,26 @@ class MethodClassAnalyzer :
         val params = ParameterTypePass(program, sink).takeIf { options[TYPE_PARAMETERS] }
         val fields = MethodFieldPass(program, sink).takeIf { options[TYPE_FIELDS] }
 
-        tailrec fun settle(typedIn: Set<Long>, round: Int = 2) {
-            if (typedIn.isEmpty() || round > MAX_ROUNDS) return
-            val result = classes.run(monitor, typedIn)
+        tailrec fun settle(typedIn: Set<Long>, typedParams: Set<Function>, round: Int = 2) {
+            if ((typedIn.isEmpty() && typedParams.isEmpty()) || round > MAX_ROUNDS) return
+            val result = classes.run(monitor, typedIn, typedParams)
             if (result.moved == 0) return
-            val typedParams = params?.run(result.placed, monitor) ?: 0
+            val inParams = params?.run(result.placed, monitor).orEmpty()
             val typed = fields?.run(monitor, result.placed.map { it.parentNamespace.id }).orEmpty()
-            report("Round $round: $result, $typedParams parameter(s) and ${typed.values.sum()} field(s) typed")
-            settle(typed.keys, round + 1)
+            val counts = "${inParams.values.sum()} parameter(s) and ${typed.values.sum()} field(s) typed"
+            report("Round $round: $result, $counts")
+            settle(typed.keys, inParams.keys, round + 1)
         }
 
         val result = classes.run(monitor)
         if (result.moved > 0) report("$result")
-        val typedParams = params?.run(monitor) ?: 0
-        if (typedParams > 0) report("$typedParams parameter(s) typed from the objects their callers pass")
+        val inParams = params?.run(monitor).orEmpty()
+        if (inParams.isNotEmpty()) {
+            report("${inParams.values.sum()} parameter(s) typed from the objects their callers pass")
+        }
         val typed = fields?.run(monitor).orEmpty()
         if (typed.isNotEmpty()) report("${typed.values.sum()} field(s) typed from their classes' methods")
-        settle(typed.keys)
+        settle(typed.keys, inParams.keys)
         lastRun = program.uniqueProgramID to program.modificationNumber
         return true
     }
