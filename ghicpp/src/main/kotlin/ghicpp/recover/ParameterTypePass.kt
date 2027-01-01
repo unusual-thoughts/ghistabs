@@ -61,18 +61,21 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     fun run(callers: Collection<Function>, monitor: TaskMonitor, callees: Set<Function>? = null, round: Int = 1): Int {
         val typed = typeFrom(callers.toSet(), callees, monitor)
         if (typed.isEmpty() || round == MAX_ROUNDS) return typed.size
-        return typed.size + run(typed.distinct(), monitor, callees, round + 1)
+        return typed.size + run(typed.mapTo(mutableSetOf()) { it.callee }, monitor, callees, round + 1)
     }
 
     /** The function of each parameter it typed from what [callers] pass. */
-    private fun typeFrom(callers: Set<Function>, callees: Set<Function>?, monitor: TaskMonitor): List<Function> {
+    private fun typeFrom(callers: Set<Function>, callees: Set<Function>?, monitor: TaskMonitor): List<Site> {
         val sites = mutableListOf<Site>()
         program.decompileEach(callers, monitor, "Decompiling callers for the objects they pass") { _, high ->
             high.pcodeOps.asSequence().flatMapTo(sites, ::sitesOf)
         }
         return sites.filter { callees == null || it.callee in callees }
             .groupBy({ it.callee to it.index }, { it.cls })
-            .mapNotNull { (param, classes) -> guesser.commonBase(classes)?.let { type(param.first, param.second, it) } }
+            .mapNotNull { (param, classes) ->
+                val (callee, index) = param
+                guesser.commonBase(classes)?.let { base -> Site(callee, index, base).takeIf { it.tryType() } }
+            }
     }
 
     /** A call passing an object of [cls] as the parameter [index] of [callee]. */
@@ -94,16 +97,18 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     /** Whether this is an open parameter ([isOpen]) as wide as a pointer, and not one the compiler adds. */
     private fun Parameter.mayTake() = !isAutoParameter && length == dtm.dataOrganization.pointerSize && isOpen()
 
-    /** Types the parameter [index] of [f] as a pointer to [cls]'s struct, where it is open, and returns [f] if so. */
-    private fun type(f: Function, index: Int, cls: GhidraClass): Function? {
-        val param = f.getParameter(index)?.takeIf { it.mayTake() } ?: return null
-        val target = PointerDataType(program.classStruct(cls) ?: return null, dtm)
+    /** Attempts to type the parameter [index] of [callee] as a pointer to [cls]'s struct, where it is open */
+    private fun Site.tryType(): Boolean {
+        val param = callee.getParameter(index)?.takeIf { it.mayTake() } ?: return false
+        val target = PointerDataType(program.classStruct(cls) ?: return false, dtm)
         val old = param.dataType.displayName
+        val name = callee.qualifiedName
         return runCatching {
             param.setDataType(target, SourceType.ANALYSIS)
-            debug("parameter-typed", "${f.getName(true)} parameter $index: $old -> ${target.displayName}", f.entryPoint)
-            f
-        }.onFailure { warn("parameter-untyped", "${f.getName(true)} parameter $index: $it", f.entryPoint) }.getOrNull()
+            debug("parameter-typed", "$name parameter $index: $old -> ${target.displayName}", callee.entryPoint)
+        }.onFailure {
+            warn("parameter-untyped", "$name parameter $index: $it", callee.entryPoint)
+        }.isSuccess
     }
 
     private companion object {
