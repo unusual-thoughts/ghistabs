@@ -45,12 +45,19 @@ sealed interface CalledObject {
 private val Varnode.uniqueId get() = (this as VarnodeAST).uniqueId
 
 /**
+ * Whether [this] is a phi that one of its inputs moves on by a constant, as a pointer stepping through an array does.
+ * The decompiler may keep such a pointer in the variable it started from, `this` among them.
+ */
+private fun Varnode.steps(): Boolean = def?.takeIf { it.opcode == PcodeOp.MULTIEQUAL }?.inputs.orEmpty()
+    .any { input -> input.offsetFrom().let { (from, by) -> by != 0L && from.uniqueId == uniqueId } }
+
+/**
  * The object that [pointer] points into, [root] being the variable that holds it. The decompiler may merge what two
  * calls return into one variable, for example the results of two `operator new` calls in EAX. The call that [pointer]
  * comes from tells those objects apart. The variable names the object only when no call is found.
  */
 private fun Program.objectOf(pointer: Varnode, root: HighVariable, thisAt: Address?): CalledObject =
-    This.takeIf { PointerInto(root, 0).isThis(thisAt) }
+    This.takeIf { PointerInto(root, 0).isThis(thisAt) && !pointer.offsetFrom().first.steps() }
         ?: pointer.loadedFromThis(thisAt)?.let(::FieldPointee)
         ?: (pointer.returnedBy() ?: root.instances.firstOrNull { it.def?.opcode == PcodeOp.CALL })?.let { call ->
             Returned(
