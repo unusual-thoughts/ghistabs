@@ -68,7 +68,7 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     private fun typeFrom(callers: Set<Function>, callees: Set<Function>?, monitor: TaskMonitor): List<Site> {
         val sites = mutableListOf<Site>()
         program.decompileEach(callers, monitor, "Decompiling callers for the objects they pass") { _, high ->
-            high.pcodeOps.asSequence().flatMapTo(sites, ::sitesOf)
+            high.pcodeOps.asSequence().ops<Op.Call>().flatMapTo(sites, ::sitesOf)
         }
         return sites.filter { callees == null || it.callee in callees }
             .groupBy({ it.callee to it.index }, { it.cls })
@@ -82,10 +82,9 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     private data class Site(val callee: Function, val index: Int, val cls: GhidraClass)
 
     /** The class objects [call] passes, where its callee takes as many parameters as it passes. */
-    private fun sitesOf(call: PcodeOp): Sequence<Site> {
+    private fun sitesOf(call: Op.Call): Sequence<Site> {
         val callee = call.directCallee(program) ?: return emptySequence()
-        val args =
-            call.asOp<Op.Call>()?.arguments?.takeIf { it.size == callee.parameterCount } ?: return emptySequence()
+        val args = call.arguments.takeIf { it.size == callee.parameterCount } ?: return emptySequence()
         return args.asSequence().mapIndexedNotNull { i, arg -> classPassed(arg)?.let { Site(callee, i, it) } }
     }
 

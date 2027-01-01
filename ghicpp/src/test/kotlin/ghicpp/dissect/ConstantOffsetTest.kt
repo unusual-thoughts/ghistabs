@@ -28,6 +28,18 @@ class ConstantOffsetTest {
     }
 
     @Test
+    fun `reads an add with the constant on the left from the other input`() {
+        op(PcodeOp.INT_ADD, const(8), ecx).constantOffset() mustBe (ecx to 8L)
+    }
+
+    @Test
+    fun `evaluates a subtract of a register from what is known of both inputs`() {
+        val eax = Varnode(regs.getAddress(0), 4)
+        val known = mapOf(ecx to 100L, eax to 30L)
+        op(PcodeOp.INT_SUB, ecx, eax).asOp<Op.Offsetting>()?.evaluate(known::get) mustBe 70L
+    }
+
+    @Test
     fun `reads a subtract as going back`() {
         op(PcodeOp.INT_SUB, ecx, const(4)).constantOffset() mustBe (ecx to -4L)
     }

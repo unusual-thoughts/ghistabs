@@ -163,9 +163,9 @@ fun HighFunction.storesThroughVbtables(self: HighVariable): Map<Address, Long> {
     val vbtables = constantStores()[self].orEmpty().filterValues(program::mayBeVbtable)
     if (vbtables.isEmpty()) return emptyMap()
     return VbaseReader(program, self, vbtables).run {
-        pcodeOps.asSequence().mapNotNull { op ->
-            op.asOp<Op.Store>()?.takeIf { it.value.constant() != null }?.pointer?.read()
-                ?.takeIf { it.root == self && it.throughVbtable }?.let { op.seqnum.target to it.offset }
+        pcodeOps.asSequence().ops<Op.Store>().mapNotNull { store ->
+            store.takeIf { it.value.constant() != null }?.pointer?.read()
+                ?.takeIf { it.root == self && it.throughVbtable }?.let { store.raw.seqnum.target to it.offset }
         }.toMap()
     }
 }

@@ -61,14 +61,14 @@ private fun Program.returnStorage(model: PrototypeModel): List<Varnode> =
 /** The footprint of [insn], one instruction of a function with [body], from what the registers hold before it. */
 private fun VarnodeContext.footprint(insn: Instruction, body: AddressSetView, returns: List<Varnode>): Footprint {
     val readBack = mutableSetOf<Varnode>()
-    val ops = inputValues(insn).map { (op, inputs) ->
+    val ops = inputValues(insn).map { (op, value) ->
         val sets = op.output?.let { out -> returns.any(out::intersects) } == true
-        val works = works(op, inputs, sets, readBack)
-        val reads = (op.typed is Op.Load && !works) || op.asOp<Op.Copy>()?.source?.let { it in readBack } == true
+        val works = works(op, value, sets, readBack)
+        val reads = (op is Op.Load && !works) || (op as? Op.Copy)?.source?.let { it in readBack } == true
         op.output?.let { if (reads) readBack += it }
         Triple(op, sets, works)
     }
-    fun stores(outside: Boolean) = ops.any { (op, _, works) -> op.typed is Op.Store && works == outside }
+    fun stores(outside: Boolean) = ops.any { (op, _, works) -> op is Op.Store && works == outside }
     return Footprint(
         calls = insn.leaves(body),
         storesOutside = stores(outside = true),
@@ -86,15 +86,15 @@ private fun Instruction.jumpsOut(body: AddressSetView) =
     flowType.isJump && (flows.isEmpty() || flows.any { it !in body })
 
 /**
- * Whether [op] works, as [Footprint] defines it, given the values of its [inputs], whether it [sets] the return
- * value, and the varnodes this instruction has [readBack] from the frame so far.
+ * Whether [op] works, as [Footprint] defines it, given the [value] of each of its inputs, whether it [sets] the
+ * return value, and the varnodes this instruction has [readBack] from the frame so far.
  */
-private fun VarnodeContext.works(op: PcodeOp, inputs: List<Varnode?>, sets: Boolean, readBack: Set<Varnode>) =
-    when (op.typed) {
-        is Op.MemoryAccess -> !inFrame(inputs[1])
+private fun VarnodeContext.works(op: Op, value: (Varnode) -> Varnode?, sets: Boolean, readBack: Set<Varnode>) =
+    when (op) {
+        is Op.MemoryAccess -> !inFrame(value(op.pointer))
 
         is Op.CBranch, is Op.BranchInd, is Op.Calling -> true
 
-        else -> sets && op.inputs.zip(inputs).filterNot { it.first.isConstant }
-            .let { vars -> vars.isEmpty() || vars.any { (v, value) -> !inFrame(value) && v !in readBack } }
+        else -> sets && op.inputs.filterNot { it.isConstant }
+            .let { vars -> vars.isEmpty() || vars.any { v -> !inFrame(value(v)) && v !in readBack } }
     }

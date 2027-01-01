@@ -86,7 +86,7 @@ object Msvc : CxxAbi {
 
     /** Whether this tests its flags for bit 2, which a vector deleting destructor does to free an array. */
     private fun Function.testsVectorFlag() = program.listing.getInstructions(body, true).any { insn ->
-        insn.pcode.any { op -> op.opcode == PcodeOp.INT_AND && op.inputs.any { it.asConstant() == 2L } }
+        insn.pcode.any { op -> op.asOp<Op.IntAnd>()?.withConstant()?.second == 2L }
     }
 
     override fun isProbablyMangled(name: String) = name.startsWith("?")

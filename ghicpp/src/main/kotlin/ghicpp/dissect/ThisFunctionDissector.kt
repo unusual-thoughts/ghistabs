@@ -259,9 +259,10 @@ class ThisFunctionDissector(
         high: HighFunction,
         at: Map<Address, List<Pair<ClassDecl, Long>>>,
         objectCalls: List<ObjectCall>,
-    ): List<InlinedConstruction> = high.pcodeOps.asSequence().filter { it.isOperatorNew() }.mapNotNull { newCall ->
-        val size =
-            newCall.asOp<Op.Call>()?.arguments?.firstOrNull()?.asConstant()?.takeIf { it > 0 } ?: return@mapNotNull null
+    ): List<InlinedConstruction> = high.pcodeOps.asSequence().ops<Op.Call>().filter {
+        it.isOperatorNew()
+    }.mapNotNull { newCall ->
+        val size = newCall.arguments.firstOrNull()?.asConstant()?.takeIf { it > 0 } ?: return@mapNotNull null
         val allocated = newCall.output?.high ?: return@mapNotNull null
         processStructure(allocated, high.function, true, false, null)
         val stores = storesThrough(newCall, allocated)
@@ -276,7 +277,7 @@ class ThisFunctionDissector(
         val starts = firsts.values.drop(1)
         fun part(where: Address) = starts.count { it <= where }
         val into: (PointerInto) -> Boolean = { it.root == allocated }
-        val made = newCall.seqnum.target
+        val made = newCall.raw.seqnum.target
         val calls = objectCalls.filter {
             (it.obj as? CalledObject.Returned)?.madeAt == made && it.at > made && !it.slot
         }
@@ -305,14 +306,14 @@ class ThisFunctionDissector(
      * two `operator new`s return into one variable, as a factory building one class or another does. Each allocation
      * then keeps only the stores through the pointer it returned.
      */
-    private fun FillOutStructureHelper.storesThrough(newCall: PcodeOp, allocated: HighVariable) =
-        if (allocated.instances.mapNotNull { it.def }.any { it != newCall && it.isOperatorNew() }) {
-            storePcodeOps.filter { it.pcodeOp.asOp<Op.Store>()?.pointer?.returnedBy()?.def == newCall }
+    private fun FillOutStructureHelper.storesThrough(newCall: Op.Call, allocated: HighVariable) =
+        if (allocated.instances.mapNotNull { it.definedBy<Op.Call>() }.any { it != newCall && it.isOperatorNew() }) {
+            storePcodeOps.filter { it.pcodeOp.asOp<Op.Store>()?.pointer?.returnedBy()?.def == newCall.raw }
         } else {
             storePcodeOps
         }
 
-    private fun PcodeOp.isOperatorNew() = directCallee(program)?.isOperatorNew() == true
+    private fun Op.Call.isOperatorNew() = directCallee(program)?.isOperatorNew() == true
 
     fun Function.isOperatorNew(abi: CxxAbi? = null) = name in (abi?.operatorNewNames ?: operatorNewNames) ||
         orThunked in foundNews
@@ -381,10 +382,12 @@ class ThisFunctionDissector(
     private fun PcodeOp.fill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? = asOp<Op.Store>()?.let { store ->
         val size = store.value.size
         store.pointer.loopArray(into) { step -> Undefined.getUndefinedDataType(size).takeIf { step == size } }
-    } ?: memsetFill(into) ?: asOp<Op.Call>()?.arguments?.firstOrNull()?.let { arg ->
-        val pointee = arg.high?.dataType?.pointee
-        arg.loopArray(into) { step ->
-            pointee?.takeIf { it.length == step } ?: Undefined.getUndefinedDataType(step)
+    } ?: asOp<Op.Call>()?.let { call ->
+        call.memsetFill(into) ?: call.arguments.firstOrNull()?.let { arg ->
+            val pointee = arg.high?.dataType?.pointee
+            arg.loopArray(into) { step ->
+                pointee?.takeIf { it.length == step } ?: Undefined.getUndefinedDataType(step)
+            }
         }
     }
 
@@ -393,19 +396,19 @@ class ThisFunctionDissector(
      * element for the step, or null where the step doesn't fit.
      */
     private fun Varnode.loopArray(into: (PointerInto) -> Boolean, elem: (Int) -> DataType?): Pair<Int, DataType>? {
-        val phi = copySource().def ?: return null
-        val inputs = phi.asOp<Op.MultiEqual>()?.sources?.map { it.copySource() } ?: return null
+        val phi = copySource().definedBy<Op.MultiEqual>() ?: return null
+        val inputs = phi.sources.map { it.copySource() }
         val start = inputs.firstNotNullOfOrNull { it.offsetInto(into) } ?: return null
         val step = inputs.firstNotNullOfOrNull { it.stepFrom(phi.output) }?.takeIf { it in 1..MAX_FILL } ?: return null
         val type = elem(step.toInt()) ?: return null
-        val count = phi.parent.countdown() ?: return null
+        val count = phi.raw.parent.countdown() ?: return null
         return start.toInt() to ArrayDataType(type, count, type.length, program.dataTypeManager)
     }
 
     /** `memset(this + k, c, n)`'s n bytes at k, where `memset` is named so and n is a constant. */
-    private fun PcodeOp.memsetFill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
+    private fun Op.Call.memsetFill(into: (PointerInto) -> Boolean): Pair<Int, DataType>? {
         if (directCallee(program)?.name !in MEMSET_NAMES) return null
-        val (dest, _, size) = asOp<Op.Call>()?.arguments?.takeIf { it.size >= 3 } ?: return null
+        val (dest, _, size) = arguments.takeIf { it.size >= 3 } ?: return null
         val at = dest.offsetInto(into) ?: return null
         val n = size.asConstant()?.toInt()?.takeIf { it in 1..MAX_FILL } ?: return null
         return at.toInt() to ArrayDataType(Undefined1DataType.dataType, n, 1, program.dataTypeManager)
@@ -420,24 +423,19 @@ class ThisFunctionDissector(
      * ends when the counter equals the constant of its exit test, or 0 when the test holds no constant. The test
      * may read the counter before or after the step.
      */
-    private fun PcodeBlockBasic.countdown(): Int? = iterator.asSequence()
+    private fun PcodeBlockBasic.countdown(): Int? = iterator.asSequence().ops<Op.MultiEqual>()
         .mapNotNull { phi ->
-            val inputs = phi.asOp<Op.MultiEqual>()?.sources?.map { it.copySource() } ?: return@mapNotNull null
-            val next = inputs.firstOrNull { input ->
-                input.definedBy<Op.IntAdd>()?.let { add ->
-                    add.left == phi.output && add.right.asSignedConstant() == -1L
-                } == true
-            } ?: return@mapNotNull null
+            val inputs = phi.sources.map { it.copySource() }
+            val next = inputs.firstOrNull { it.stepFrom(phi.output) == -1L } ?: return@mapNotNull null
             val start = inputs.mapNotNull { it.asSignedConstant() }.singleOrNull() ?: return@mapNotNull null
             (start - (phi.output.exitValue ?: next.exitValue ?: 0L)).takeIf { it in 1..MAX_FILL }?.toInt()
         }
         .singleOrNull()
 
     /** The constant that a loop's exit test compares [this] with for equality. */
-    private val Varnode.exitValue: Long? get() = descendants.asSequence()
-        .filter { it.typed.let { cmp -> cmp is Op.IntEqual || cmp is Op.IntNotEqual } }
-        .filter { cmp -> cmp.output?.descendants?.asSequence()?.any { it.typed is Op.CBranch } == true }
-        .firstNotNullOfOrNull { cmp -> cmp.inputs.firstNotNullOfOrNull { it.asSignedConstant() } }
+    private val Varnode.exitValue: Long? get() = uses<Op.Equality>()
+        .filter { cmp -> cmp.output.uses<Op.CBranch>().any() }
+        .firstNotNullOfOrNull { it.withConstant()?.second }
 
     /** The variable `this` comes in as, at [thisAt]; null where nothing reads it. */
     private fun HighFunction.thisVariable(thisAt: Address?): HighVariable? = pcodeOps.asSequence()

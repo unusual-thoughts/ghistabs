@@ -217,7 +217,7 @@ private val STDCALL_SUFFIX = Regex("@(\\d+)$")
 private fun DecompInterface.pointerStores(f: Function, monitor: TaskMonitor): Int? =
     decompileFunction(f, DECOMPILE_TIMEOUT_SECONDS, monitor).highFunction?.stores()
 
-private fun HighFunction.stores() = pcodeOps.asSequence().count { it.opcode == PcodeOp.STORE }
+private fun HighFunction.stores() = pcodeOps.asSequence().ops<Op.Store>().count()
 
 private const val DECOMPILE_TIMEOUT_SECONDS = 60
 
@@ -399,7 +399,7 @@ private class EspWalk(private val program: Program, private val f: Function) {
         fun set(v: Long?) = op.output?.let { if (v == null) remove(it) else put(it, v) }
         when (val typed = op.typed) {
             is Op.Calling -> {
-                val purge = overridden[insn.address] ?: op.calleePurge() ?: return false
+                val purge = overridden[insn.address] ?: typed.calleePurge() ?: return false
                 get(esp)?.let {
                     depthAtCall.putIfAbsent(insn.address, it)
                     put(esp, it + 4 + purge + (pops[insn.address] ?: 0))
@@ -424,8 +424,8 @@ private class EspWalk(private val program: Program, private val f: Function) {
      * pops (the default convention's, for an indirect call or an unknown callee). Null if it never
      * returns, or if neither is known, which also sets [unmodelled].
      */
-    private fun PcodeOp.calleePurge(): Int? {
-        val callee = directCallee(program)
+    private fun Op.Calling.calleePurge(): Int? {
+        val callee = (this as? Op.Call)?.directCallee(program)
         if (callee?.hasNoReturn() == true) return null
         callee?.stackPurgeSize?.takeUnless {
             it == Function.UNKNOWN_STACK_DEPTH_CHANGE || it == Function.INVALID_STACK_DEPTH_CHANGE

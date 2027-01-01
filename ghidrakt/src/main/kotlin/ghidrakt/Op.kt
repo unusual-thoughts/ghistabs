@@ -45,12 +45,18 @@ sealed interface Op {
     sealed interface Commutative : Binary {
         /** What [match] finds in the inputs in their order, or else swapped. */
         fun <T : Any> either(match: (Varnode, Varnode) -> T?): T? = match(left, right) ?: match(right, left)
+
+        /** The other input, and the signed value of the input that is a constant, when one is. */
+        fun withConstant(): Pair<Varnode, Long>? = either { v, k -> k.asSignedConstant()?.let { v to it } }
     }
 
     /** Writes a boolean: a one-byte output that is 0 or 1. */
     sealed interface Predicate : Assignment
 
     sealed interface Comparison : Binary, Predicate
+
+    /** Tests two integers for equality or inequality, bit for bit. */
+    sealed interface Equality : Comparison, Commutative
 
     /** Reads or writes integers as signed, in two's complement. */
     sealed interface Signed : Op
@@ -82,20 +88,22 @@ sealed interface Op {
     sealed interface Offsetting : Assignment {
         val base: Varnode get() = arg(0)
 
-        /** The offset in bytes, when it is a constant. */
-        val constantOffset: Long?
+        /**
+         * The offset in bytes, from what [value] knows of the inputs that aren't constants. A constant offset needs
+         * nothing from [value].
+         */
+        fun offset(value: (Varnode) -> Long?): Long?
 
-        /** What this writes, from what [value] knows of [base], when the offset is a constant. */
-        fun evaluate(value: (Varnode) -> Long?): Long? = constantOffset?.let { k -> value(base)?.plus(k) }
+        /** The offset in bytes, when it is a constant. */
+        val constantOffset get() = offset { null }
+
+        /** What this writes, from what [value] knows of its inputs. */
+        fun evaluate(value: (Varnode) -> Long?): Long? = value(base)?.let { b -> offset(value)?.plus(b) }
     }
 
     /** Writes [base] plus [addend]. */
     sealed interface Sum : Binary, Offsetting {
-        val addend get() = right
-
-        /** What this writes, from what [value] knows of [base], and of [addend] when it is not a constant. */
-        override fun evaluate(value: (Varnode) -> Long?): Long? =
-            value(base)?.let { b -> (constantOffset ?: value(addend))?.plus(b) }
+        val addend: Varnode
     }
 
     /** Reads or writes memory in the space with ID [spaceId], at the offset [pointer] holds. */
@@ -190,8 +198,8 @@ sealed interface Op {
         val value: Varnode? get() = raw.getInput(1)
     }
 
-    data class IntEqual(override val raw: PcodeOp) : Comparison, Commutative
-    data class IntNotEqual(override val raw: PcodeOp) : Comparison, Commutative
+    data class IntEqual(override val raw: PcodeOp) : Equality
+    data class IntNotEqual(override val raw: PcodeOp) : Equality
     data class IntSLess(override val raw: PcodeOp) : Comparison, Signed
     data class IntSLessEqual(override val raw: PcodeOp) : Comparison, Signed
     data class IntLess(override val raw: PcodeOp) : Comparison, Unsigned
@@ -201,11 +209,13 @@ sealed interface Op {
 
     /** An add of a constant offset reads it as signed, so a 32-bit `p + 0xfffffffc` goes back 4 bytes. */
     data class IntAdd(override val raw: PcodeOp) : Sum, Commutative {
-        override val constantOffset get() = right.asSignedConstant()
+        override val base get() = withConstant()?.first ?: left
+        override val addend get() = if (base == left) right else left
+        override fun offset(value: (Varnode) -> Long?) = addend.asSignedConstant() ?: value(addend)
     }
 
     data class IntSub(override val raw: PcodeOp) : Binary, Offsetting {
-        override val constantOffset get() = right.asSignedConstant()?.unaryMinus()
+        override fun offset(value: (Varnode) -> Long?) = (right.asSignedConstant() ?: value(right))?.unaryMinus()
     }
 
     data class IntCarry(override val raw: PcodeOp) : Commutative, Predicate, Unsigned
@@ -282,7 +292,7 @@ sealed interface Op {
         override val arity get() = 3..3
         val index: Varnode get() = arg(1)
         val elementSize get() = constant(2)
-        override val constantOffset get() = index.asSignedConstant()?.times(elementSize)
+        override fun offset(value: (Varnode) -> Long?) = (index.asSignedConstant() ?: value(index))?.times(elementSize)
     }
 
     /**
@@ -290,7 +300,8 @@ sealed interface Op {
      * `PTRSUB 0, addr` is how the decompiler writes an address.
      */
     data class PtrSub(override val raw: PcodeOp) : Sum {
-        override val constantOffset get() = right.asConstant()
+        override val addend get() = right
+        override fun offset(value: (Varnode) -> Long?) = right.asConstant() ?: value(right)
     }
 
     /** The address in the space with ID [spaceId] that a segmented [segment] and [offset] make. */
@@ -453,3 +464,9 @@ inline fun <reified T : Op> PcodeOp.asOp(): T? = typed as? T
 
 /** The op that writes this, when it is a [T]. */
 inline fun <reified T : Op> Varnode.definedBy(): T? = definition as? T
+
+/** The ops among these that are a [T]. */
+inline fun <reified T : Op> Sequence<PcodeOp>.ops(): Sequence<T> = mapNotNull { it.asOp<T>() }
+
+/** The ops that read this and are a [T]. */
+inline fun <reified T : Op> Varnode.uses(): Sequence<T> = descendants.asSequence().ops<T>()

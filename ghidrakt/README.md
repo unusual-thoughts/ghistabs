@@ -29,13 +29,14 @@ P-code ops come typed, with their inputs named and their number checked against 
 ```kotlin
 when (val op = pcode.typed) {                           // a data class per opcode, grouped by interfaces
     is Op.Store -> op.pointer to op.value
-    is Op.Offsetting -> op.evaluate { known[it] }       // IntAdd, IntSub, PtrAdd, PtrSub
+    is Op.Offsetting -> op.evaluate { known[it] }       // base + offset: IntAdd, IntSub, PtrAdd, PtrSub
     is Op.Calling -> op.arguments                       // Call, CallInd
     else -> null
 }
-val size = call.asOp<Op.Call>()?.arguments?.firstOrNull()?.asConstant()
-val loaded = varnode.definedBy<Op.Load>()?.pointer
-val callee = op.directCallee(program)                  // through thunks to the real target
+val loaded = varnode.definedBy<Op.Load>()?.pointer    // definition as? T; asOp<T>() is typed as? T
+val stores = high.pcodeOps.asSequence().ops<Op.Store>() // and varnode.uses<T>() over its descendants
+val callee = call.directCallee(program)                // an Op.Call's callee, through thunks
+val (variable, k) = add.withConstant() ?: return null  // a commutative op's constant, on either side
 ```
 
 Functions, symbols and data types:

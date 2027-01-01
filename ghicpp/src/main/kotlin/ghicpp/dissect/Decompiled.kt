@@ -84,8 +84,7 @@ fun Program.vptrWriters(
  */
 fun HighFunction.constantStores(): Map<HighVariable, Map<Long, Address>> {
     val stores = mutableMapOf<HighVariable, MutableMap<Long, Address>>()
-    for (op in pcodeOps) {
-        val store = op.asOp<Op.Store>() ?: continue
+    for (store in pcodeOps.asSequence().ops<Op.Store>()) {
         val value = store.value.constantAddress(function.program) ?: continue
         val (root, offset) = store.pointer.pointerInto() ?: continue
         stores.getOrPut(root) { mutableMapOf() }[offset] = value

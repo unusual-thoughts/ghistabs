@@ -52,13 +52,14 @@ private val Varnode.uniqueId get() = (this as VarnodeAST).uniqueId
 private fun Program.objectOf(pointer: Varnode, root: HighVariable, thisAt: Address?): CalledObject =
     This.takeIf { PointerInto(root, 0).isThis(thisAt) }
         ?: pointer.loadedFromThis(thisAt)?.let(::FieldPointee)
-        ?: (pointer.returnedBy() ?: root.instances.firstOrNull { it.definition is Op.Call })?.let { call ->
+        ?: (pointer.returnedBy() ?: root.instances.firstOrNull { it.definition is Op.Call })?.let { result ->
+            val call = result.definedBy<Op.Call>()
             Returned(
-                call.uniqueId,
-                call.def.seqnum.target,
-                call.def.directCallee(this),
-                call.definedBy<Op.Call>()?.arguments?.firstOrNull()?.asConstant(),
-                call.def.numInputs - 1,
+                result.uniqueId,
+                result.def.seqnum.target,
+                call?.directCallee(this),
+                call?.arguments?.firstOrNull()?.asConstant(),
+                result.def.numInputs - 1,
             )
         } ?: Local(root.representative.uniqueId)
 
@@ -90,31 +91,32 @@ data class ObjectCall(
  * gives it): each direct call whose callee's `this` argument points into a variable, and each one's result where it
  * points into one.
  */
-internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> = pcodeOps.asSequence().flatMap { op ->
-    val callee = op.directCallee(function.program) ?: return@flatMap emptySequence()
-    val returns = op.output?.let { out ->
-        out.pointerInto()?.let { function.program.objectOf(out, it.root, thisAt) as? Returned }
-    }
-    val arguments = op.asOp<Op.Call>()?.arguments.orEmpty()
-    val slot = arguments.firstOrNull()?.takeIf { callee.returnsInSlot() }
-    val after = arguments.getOrNull(callee.thisIndex() + 1)
-    val next = after?.constantAddress(function.program)
-    listOfNotNull(op.thisArgument(callee)?.let { it to false }, slot?.let { it to true }).asSequence()
-        .mapNotNull { (arg, inSlot) ->
-            val obj = arg.pointerInto() ?: return@mapNotNull null
-            ObjectCall(
-                op.seqnum.target,
-                callee,
-                function.program.objectOf(arg, obj.root, thisAt),
-                obj.offset,
-                returns,
-                inSlot,
-                next = next.takeUnless { inSlot },
-                args = if (inSlot) 0 else (arguments.size - callee.thisIndex() - 1).coerceAtLeast(0),
-                flag = after?.takeUnless { inSlot }?.asConstant(),
-            )
+internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> =
+    pcodeOps.asSequence().ops<Op.Call>().flatMap { call ->
+        val callee = call.directCallee(function.program) ?: return@flatMap emptySequence()
+        val returns = call.output?.let { out ->
+            out.pointerInto()?.let { function.program.objectOf(out, it.root, thisAt) as? Returned }
         }
-}.toList()
+        val arguments = call.arguments
+        val slot = arguments.firstOrNull()?.takeIf { callee.returnsInSlot() }
+        val after = arguments.getOrNull(callee.thisIndex() + 1)
+        val next = after?.constantAddress(function.program)
+        listOfNotNull(call.thisArgument(callee)?.let { it to false }, slot?.let { it to true }).asSequence()
+            .mapNotNull { (arg, inSlot) ->
+                val obj = arg.pointerInto() ?: return@mapNotNull null
+                ObjectCall(
+                    call.raw.seqnum.target,
+                    callee,
+                    function.program.objectOf(arg, obj.root, thisAt),
+                    obj.offset,
+                    returns,
+                    inSlot,
+                    next = next.takeUnless { inSlot },
+                    args = if (inSlot) 0 else (arguments.size - callee.thisIndex() - 1).coerceAtLeast(0),
+                    flag = after?.takeUnless { inSlot }?.asConstant(),
+                )
+            }
+    }.toList()
 
 /** How far into `this` the pointer [this] is offset from was loaded from; null where it wasn't loaded from `this`. */
 private fun Varnode.loadedFromThis(thisAt: Address?): Long? =
@@ -159,8 +161,7 @@ private fun Varnode.loadedFrom(): Varnode? = offsetFrom().takeIf { it.second == 
  * field they go in, [thisAt] being the storage that its `this` arrives in (as `Function.thisAt` gives it).
  */
 internal fun HighFunction.returnedStores(thisAt: Address?): Map<Long, List<Returned>> = buildGroup {
-    for (op in pcodeOps) {
-        val store = op.asOp<Op.Store>() ?: continue
+    for (store in pcodeOps.asSequence().ops<Op.Store>()) {
         val at = store.pointer.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset ?: continue
         val obj = store.value.pointerInto()?.let { function.program.objectOf(store.value, it.root, thisAt) }
         if (obj is Returned) push(at, obj)

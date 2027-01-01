@@ -108,9 +108,10 @@ internal fun Function.frameStores(
 ): Map<Instruction, Long> = buildMap {
     propagate(monitor) { insn ->
         val frame = getRegisterVarnodeValue(base)?.takeIf(::isSymbol) ?: return@propagate
-        for ((op, inputs) in inputValues(insn)) {
-            if (op.opcode != PcodeOp.STORE || inputs.getOrNull(1)?.address != frame.address.addWrap(slot)) continue
-            inputs.getOrNull(2)?.asSignedConstant()?.let { put(insn.address, insn to it) }
+        for ((op, value) in inputValues(insn)) {
+            val store = op as? Op.Store ?: continue
+            if (value(store.pointer)?.address != frame.address.addWrap(slot)) continue
+            value(store.value)?.asSignedConstant()?.let { put(insn.address, insn to it) }
         }
     }
 }.values.toMap()
