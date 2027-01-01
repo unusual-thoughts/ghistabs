@@ -45,18 +45,12 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
         val name = "${struct.name}_$field"
         // In a category of its own, as a class's struct is, with its vftable beside it.
         val pointee = StructureDataType(CategoryPath(struct.categoryPath, name), name, ptr, dtm).apply {
-            description = "$GENERIC_POINTEE_TAG What ${struct.name}'s field at +0x${at.toString(16)} points to, an " +
-                "object with a vtable, as the virtual calls through it show"
+            description = "$GENERIC_POINTEE_TAG What ${struct.name}'s field at +0x${at.toString(16)} points to, " +
+                REASON_VTABLE
         }
-        val laid = dtm.addDataType(pointee, DataTypeConflictHandler.KEEP_HANDLER) as Structure
-        struct.replaceAtOffset(
-            at,
-            PointerDataType(laid, dtm),
-            ptr,
-            field,
-            "points to an object with a vtable, as virtual calls through it show",
-        )
-        return laid
+        return dtm.addDataType(pointee, DataTypeConflictHandler.KEEP_HANDLER).also { laid ->
+            struct.replaceAtOffset(at, PointerDataType(laid, dtm), ptr, field, REASON_VTABLE)
+        } as Structure
     }
 
     /**
@@ -77,13 +71,8 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
         val vftable = found as Structure? ?: newVftable(struct.name, path)
         val grown = vftable.grow(struct, calls)
         if (!laid) {
-            holder.replaceAtOffset(
-                0,
-                PointerDataType(vftable, dtm),
-                ptr,
-                ClassUtils.VFPTR,
-                "vtable pointer, as ${calls.size} virtual call(s) show",
-            )
+            val comment = "vtable pointer, as ${calls.size} virtual call(s) show"
+            holder.replaceAtOffset(0, PointerDataType(vftable, dtm), ptr, ClassUtils.VFPTR, comment)
             debug("vfptr-generic", "$owner: ${vftable.numComponents} slot(s)")
         }
         return grown || !laid
@@ -107,8 +96,7 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
     private fun newVftable(owner: String, path: DataTypePath): Structure {
         val vftable = StructureDataType(path.categoryPath, path.dataTypeName, 0, dtm).apply {
             describeVxTable(owner, ClassNaming.VFTABLE, 0)
-            description =
-                "$GENERIC_VFTABLE_TAG $description, as the virtual calls through it show, no vftable being found"
+            description = "$GENERIC_VFTABLE_TAG $description, $REASON_VCALLS"
         }
         return dtm.addDataType(vftable, DataTypeConflictHandler.KEEP_HANDLER) as Structure
     }
@@ -136,6 +124,9 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
         return true
     }
 }
+
+private const val REASON_VTABLE = "an object with a vtable, as the virtual calls through it show"
+private const val REASON_VCALLS = "as the virtual calls through it show, no vftable being found"
 
 /**
  * The tag in the description of a [GenericVfptrs.pointeeAt] struct, in the `{{name value}}` form of the `{{vtoffset}}`

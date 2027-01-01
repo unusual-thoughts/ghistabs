@@ -241,10 +241,8 @@ class MethodClassPass(
                 .filter { it.callee in candidates }
             val guesses = MethodClassGuesser(bases, known, siblingsShareBase = thisStorage?.isRegisterAddress == true)
                 .guess(calls)
-            val placed = guesses.entries.monitored(
-                monitor,
-                "Moving methods into their guessed classes",
-            ).filter { (f, guess) -> place(f, guess, round) }.associateBy({ it.key }) { it.value }
+            val placed = guesses.entries.monitored(monitor, "Moving methods into their guessed classes")
+                .filter { (f, guess) -> place(f, guess, round) }.associateBy({ it.key }) { it.value }
             if (placed.isEmpty() && fields == 0) break
             perRound += placed.size
             typed += fields
@@ -253,13 +251,17 @@ class MethodClassPass(
             placed.forEach { (f, guess) -> methods[f] = guess.cls }
             evidence = if (trustGuesses) placed.keys else emptyList()
         }
-        val vfptrsLaid = if (placeholderVtables) {
-            val unread = methods.keys.filter { it !in reads }
-            virtualCalls += dissector.readCalls(unread, monitor, "Decompiling methods for their virtual calls")
-                .virtualCalls
-            placeVfptrs(virtualCalls, methods, GenericVfptrs(program, this))
-        } else {
-            0
+        val vfptrsLaid = when {
+            placeholderVtables -> dissector.readCalls(
+                methods.keys.filter { it !in reads },
+                monitor,
+                "Decompiling methods for their virtual calls",
+            ).let {
+                virtualCalls += it.virtualCalls
+                GenericVfptrs(program, this).placeVfptrs(virtualCalls, methods)
+            }
+
+            else -> 0
         }
         return MethodClassResult(perRound.dropLastWhile { it == 0 }, typed, vfptrsLaid)
     }
@@ -270,10 +272,9 @@ class MethodClassPass(
      * points to ([memberClassAt]), or of its own for a field pointing to an object no class is known for
      * ([GenericVfptrs.pointeeAt]): how many it laid or grew.
      */
-    private fun placeVfptrs(
+    private fun GenericVfptrs.placeVfptrs(
         calls: Map<Function, List<VirtualCall>>,
         methods: Map<Function, GhidraClass>,
-        vfptrs: GenericVfptrs,
     ): Int {
         val untyped = mutableMapOf<Pair<Structure, Int>, MutableList<VirtualCall>>()
         val sites = calls.flatMap { (f, fCalls) ->
@@ -294,17 +295,12 @@ class MethodClassPass(
         }.groupBy({ it.first }, { it.second })
         val ofClasses = sites.count { (site, siteCalls) ->
             val (cls, struct, holder) = site
-            vfptrs.place(cls, struct, holder, siteCalls)
+            place(cls, struct, holder, siteCalls)
         }
         return ofClasses + untyped.count { (field, fieldCalls) ->
-            val pointee = vfptrs.pointeeAt(field.first, field.second) ?: return@count false
-            vfptrs.place(
-                pointee.name,
-                pointee.categoryPath.at(ClassNaming.vftableName(pointee.name)),
-                pointee,
-                pointee,
-                fieldCalls,
-            )
+            val pointee = pointeeAt(field.first, field.second) ?: return@count false
+            val path = pointee.categoryPath.at(ClassNaming.vftableName(pointee.name))
+            place(pointee.name, path, pointee, pointee, fieldCalls)
         }
     }
 
