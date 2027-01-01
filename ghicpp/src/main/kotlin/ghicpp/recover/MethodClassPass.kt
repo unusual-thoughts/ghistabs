@@ -195,9 +195,11 @@ class MethodClassPass(
 
     /**
      * How many it moved, round by round. Only the evidence is decompiled: the recorded classes' methods and
-     * constructors' callers, then, with [trustGuesses], the methods each round moved. With [typedIn], the ids of
-     * classes whose fields changed since an earlier run, the evidence is only the methods of the classes whose
-     * structs hold those fields ([classesHolding]).
+     * constructors' callers, then, with [trustGuesses], the methods each round moved.
+     *
+     * With [typedIn], the ids of classes whose fields changed since an earlier run, it guesses only the functions
+     * that the methods of the classes holding those fields ([classesHolding]) call. A guess weighs every call site
+     * of a function, so all the evidence that calls one of those functions is read, and nothing else.
      */
     fun run(monitor: TaskMonitor, typedIn: Set<Long>? = null): MethodClassResult {
         if (bases.isEmpty() || thisStorage == null) return MethodClassResult()
@@ -214,13 +216,14 @@ class MethodClassPass(
             .mapNotNull { f -> f.recordedClass?.let { f to it } }.toMap(mutableMapOf())
         // A constructor the debug info names goes by its class's name.
         val ctors = methods.filter { (f, cls) -> f in recordedCtors || (f.hasKnownClass() && f.name == cls.name) }
-        val evidence = if (typedIn == null) {
-            monitor.message = "Finding constructors' callers"
-            methods.keys + ctors.keys.callers()
-        } else {
-            classesHolding(typedIn).let { holding -> methods.filterValues { it.id in holding }.keys }
+        monitor.message = "Finding constructors' callers"
+        val evidence = methods.keys + ctors.keys.callers()
+        if (typedIn != null) {
+            val holding = classesHolding(typedIn)
+            candidates.retainAll(methods.filterValues { it.id in holding }.keys.callees())
         }
-        return guessRounds(evidence, candidates, methods, ctors, trusted, monitor).also { result ->
+        val read = if (typedIn == null) evidence else evidence.intersect(candidates.callers())
+        return guessRounds(read, candidates, methods, ctors, trusted, monitor).also { result ->
             if (trustGuesses) log("method-class-rounds", "$result: ${result.perRound.joinToString(", ")} per round")
         }
     }

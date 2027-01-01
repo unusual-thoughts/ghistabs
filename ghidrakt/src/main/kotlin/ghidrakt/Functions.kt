@@ -72,6 +72,9 @@ fun Function.callers(): Sequence<Function> {
 /** The functions that call any of these ([Function.callers]). */
 fun Iterable<Function>.callers(): Set<Function> = flatMapTo(mutableSetOf()) { it.callers() }
 
+/** The functions any of these calls ([Function.callees]). */
+fun Iterable<Function>.callees(): Set<Function> = flatMapTo(mutableSetOf()) { it.callees() }
+
 /**
  * The function at [addr], made there if code with none sits there: disassembled first, as nothing may have
  * reached code only a pointer leads to (a function called only through its vtable). Null outside initialized

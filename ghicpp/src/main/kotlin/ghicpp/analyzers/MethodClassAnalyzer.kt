@@ -33,8 +33,9 @@ import ghidrakt.options.*
  *
  * A field typed as a pointer to a class shows the class of the objects that the methods of its class call through
  * it. The passes therefore run again until a round moves no method, and each round reads only what the round before
- * changed. The methods of the classes that hold newly typed fields are read for their calls again. The methods that
- * moved are read for the objects they pass, and the fields of their classes are typed again.
+ * changed. The functions that the methods of the classes holding newly typed fields call are guessed again, off all
+ * their call sites. The methods that moved are read for the objects they pass, and the fields of their classes are
+ * typed again.
  */
 class MethodClassAnalyzer :
     AbstractAnalyzer(
