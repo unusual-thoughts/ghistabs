@@ -7,7 +7,6 @@ import ghidra.app.util.importer.MessageLog
 import ghidra.program.database.SpecExtension
 import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.data.Composite
-import ghidra.program.model.data.Pointer
 import ghidra.program.model.lang.CompilerSpec
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.ParameterImpl

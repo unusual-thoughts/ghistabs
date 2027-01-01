@@ -294,11 +294,12 @@ private fun memberSymbols(context: ActionContext): List<Symbol> =
 
 /**
  * Types the fields of each class of [targets] from the methods paired with it, or from all of its own when they
- * are null ([typeFields]), in a [LoggedTask] that lists the fields it typed and the warnings.
+ * are null, and those methods' parameters ([typeFields]), in a [LoggedTask] that lists what it typed and the
+ * warnings.
  */
 private fun ClassTree.typeFields(targets: List<Pair<ClassView, List<Function>?>>) {
     val p = program ?: return
-    LoggedTask(p, "Type Fields", "Typed", "member-pointer-typed", "field-typed") { log, monitor ->
+    LoggedTask(p, "Type Fields", "Typed", "member-pointer-typed", "parameter-typed", "field-typed") { log, monitor ->
         p.typeFields(targets, monitor, log)
     }.launch(component)
 }
