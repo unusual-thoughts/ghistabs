@@ -52,7 +52,7 @@ private val Varnode.uniqueId get() = (this as VarnodeAST).uniqueId
 private fun Program.objectOf(pointer: Varnode, root: HighVariable, thisAt: Address?): CalledObject =
     This.takeIf { PointerInto(root, 0).isThis(thisAt) }
         ?: pointer.loadedFromThis(thisAt)?.let(::FieldPointee)
-        ?: (pointer.returnedBy() ?: root.instances.firstOrNull { it.def?.opcode == PcodeOp.CALL })?.let { call ->
+        ?: (pointer.returnedBy() ?: root.instances.firstOrNull { it.def?.isCall == true })?.let { call ->
             Returned(
                 call.uniqueId,
                 call.def.seqnum.target,
@@ -140,10 +140,6 @@ internal fun Varnode.returnedBy(): Varnode? = MemoNull<Varnode, Varnode> { vn ->
     // Each varnode traced once: phis that meet again would otherwise be traced once per path, which grows
     // exponentially with their number. A loop back to a varnode still being traced answers null.
     val from = vn.offsetFrom().first
-    val op = from.def
-    when (op?.opcode) {
-        PcodeOp.CALL -> from
-        PcodeOp.MULTIEQUAL -> op.inputs.filter { it.constant() == null }.map(this).distinct().singleOrNull()
-        else -> null
-    }
+    from.takeIf { it.def?.isCall == true }
+        ?: from.def?.asPhi()?.filter { it.constant() == null }?.map(this)?.distinct()?.singleOrNull()
 }(this)

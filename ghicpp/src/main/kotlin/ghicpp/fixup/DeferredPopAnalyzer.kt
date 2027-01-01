@@ -217,7 +217,7 @@ private val STDCALL_SUFFIX = Regex("@(\\d+)$")
 private fun DecompInterface.pointerStores(f: Function, monitor: TaskMonitor): Int? =
     decompileFunction(f, DECOMPILE_TIMEOUT_SECONDS, monitor).highFunction?.stores()
 
-private fun HighFunction.stores() = pcodeOps.asSequence().count { it.opcode == PcodeOp.STORE }
+private fun HighFunction.stores() = pcodeOps.asSequence().count { it.asStore() != null }
 
 private const val DECOMPILE_TIMEOUT_SECONDS = 60
 

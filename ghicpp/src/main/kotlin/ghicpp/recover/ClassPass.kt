@@ -17,7 +17,6 @@ import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.pcode.HighFunctionDBUtil
 import ghidra.program.model.pcode.HighVariable
-import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
 import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
@@ -401,7 +400,7 @@ fun Program.typeAllocations(found: FoundStructors, sink: DiagnosticSink, monitor
     var typed = 0
     val inlined = found.inlinedByFunction
     decompileEach(inlined.keys, monitor, "Typing the objects constructors inlined after new build") { func, high ->
-        val calls = high.pcodeOps.asSequence().filter { it.opcode == PcodeOp.CALL }.associateBy { it.seqnum.target }
+        val calls = high.pcodeOps.asSequence().filter { it.isCall }.associateBy { it.seqnum.target }
         for (construction in inlined.getValue(func)) {
             val struct = construction.built.ns?.toClass()?.let(::classStruct) ?: continue
             val symbol = calls[construction.at]?.output?.namedVariable()?.symbol ?: continue
@@ -427,6 +426,6 @@ private fun Varnode.namedVariable(depth: Int = 0): HighVariable? {
     high?.takeIf { it.symbol != null }?.let { return it }
     if (depth >= MAX_COPIES) return null
     return descendants.asSequence()
-        .filter { it.opcode == PcodeOp.CAST || it.opcode == PcodeOp.COPY }
+        .filter { it.asCopyOrCast() != null }
         .firstNotNullOfOrNull { it.output?.namedVariable(depth + 1) }
 }

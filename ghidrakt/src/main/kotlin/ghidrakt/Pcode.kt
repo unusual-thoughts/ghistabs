@@ -22,13 +22,42 @@ operator fun PcodeOp.get(i: Int): Varnode? = getInput(i)
 fun PcodeOp.asAdd(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.INT_ADD }?.inputs?.let { it[0] to it[1] }
 fun PcodeOp.asStore(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.STORE }?.inputs?.let { it[1] to it[2] }
 fun PcodeOp.asLoad() = takeIf { opcode == PcodeOp.LOAD }?.get(1)
+fun PcodeOp.asPtrSub(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.PTRSUB }?.inputs?.let { it[0] to it[1] }
 
 /** A PTRADD's base, index and element size. */
 fun PcodeOp.asPtrAdd(): Triple<Varnode, Varnode, Varnode>? =
     takeIf { opcode == PcodeOp.PTRADD }?.inputs?.let { Triple(it[0], it[1], it[2]) }
 
+/** The two terms this adds: an INT_ADD, or a PTRADD of one-byte elements. */
+fun PcodeOp.asSum(): Pair<Varnode, Varnode>? =
+    asAdd() ?: asPtrAdd()?.takeIf { (_, _, size) -> size.asConstant() == 1L }?.let { (base, index) -> base to index }
+
+/**
+ * What this offsets by a constant, and by how much: an INT_ADD, INT_SUB or PTRSUB of a constant, or a PTRADD of a
+ * constant index by a constant element size.
+ */
+fun PcodeOp.asConstantOffset(): Pair<Varnode, Long>? = this[1]?.asConstant()?.let { k ->
+    when (opcode) {
+        PcodeOp.INT_ADD, PcodeOp.PTRSUB -> k
+        PcodeOp.INT_SUB -> -k
+        PcodeOp.PTRADD -> this[2]?.asConstant()?.times(k)
+        else -> null
+    }
+}?.let { offset -> this[0]?.let { it to offset } }
+
 fun PcodeOp.asCopy() = takeIf { opcode == PcodeOp.COPY }?.get(0)
-fun PcodeOp.asCast() = takeIf { it.opcode == PcodeOp.CAST }?.get(0)
+fun PcodeOp.asCast() = takeIf { opcode == PcodeOp.CAST }?.get(0)
+fun PcodeOp.asCopyOrCast() = asCopy() ?: asCast()
+fun PcodeOp.asPhi() = takeIf { opcode == PcodeOp.MULTIEQUAL }?.inputs?.toList()
+
+/** The condition a CBRANCH branches on. */
+fun PcodeOp.asCBranch() = takeIf { opcode == PcodeOp.CBRANCH }?.get(1)
+
+/** The two sides an INT_EQUAL or INT_NOTEQUAL compares. */
+fun PcodeOp.asEqualityTest(): Pair<Varnode, Varnode>? =
+    takeIf { opcode == PcodeOp.INT_EQUAL || opcode == PcodeOp.INT_NOTEQUAL }?.inputs?.let { it[0] to it[1] }
+
+val PcodeOp.isCall get() = opcode == PcodeOp.CALL
 fun PcodeOp.asCallAddr() = takeIf { opcode == PcodeOp.CALL }?.get(0)?.address
 fun PcodeOp.asCallArgs() = takeIf { opcode == PcodeOp.CALL }?.inputs?.drop(1)
 

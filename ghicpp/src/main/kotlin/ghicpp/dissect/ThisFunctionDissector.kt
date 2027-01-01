@@ -390,8 +390,8 @@ class ThisFunctionDissector(
      * element for the step, or null where the step doesn't fit.
      */
     private fun Varnode.loopArray(into: (PointerInto) -> Boolean, elem: (Int) -> DataType?): Pair<Int, DataType>? {
-        val phi = copySource().def?.takeIf { it.opcode == PcodeOp.MULTIEQUAL } ?: return null
-        val inputs = phi.inputs.map { it.copySource() }
+        val phi = copySource().def ?: return null
+        val inputs = phi.asPhi()?.map { it.copySource() } ?: return null
         val start = inputs.firstNotNullOfOrNull { it.offsetInto(into) } ?: return null
         val step = inputs.firstNotNullOfOrNull { it.stepFrom(phi.output) }?.takeIf { it in 1..MAX_FILL } ?: return null
         val type = elem(step.toInt()) ?: return null
@@ -408,13 +408,8 @@ class ThisFunctionDissector(
         return at.toInt() to ArrayDataType(Undefined1DataType.dataType, n, 1, program.dataTypeManager)
     }
 
-    /** How many bytes [this] steps [from] by, as `from + n` or as `from[1]` of n-byte elements. */
-    private fun Varnode.stepFrom(from: Varnode): Long? = def?.let { op ->
-        op.asAdd()?.let { (base, n) -> n.asSignedConstant().takeIf { base == from } }
-            ?: op.asPtrAdd()?.let { (base, index, size) ->
-                size.asConstant().takeIf { base == from && index.asConstant() == 1L }
-            }
-    }
+    /** How many bytes [this] steps [from] by, where it adds a constant to [from] ([asConstantOffset]). */
+    private fun Varnode.stepFrom(from: Varnode): Long? = def?.asConstantOffset()?.takeIf { it.first == from }?.second
 
     /**
      * How many turns the loop heading at [this] takes. One counter there counts down by 1 from a constant. The loop
@@ -422,9 +417,8 @@ class ThisFunctionDissector(
      * may read the counter before or after the step.
      */
     private fun PcodeBlockBasic.countdown(): Int? = iterator.asSequence()
-        .filter { it.opcode == PcodeOp.MULTIEQUAL }
         .mapNotNull { phi ->
-            val inputs = phi.inputs.map { it.copySource() }
+            val inputs = phi.asPhi()?.map { it.copySource() } ?: return@mapNotNull null
             val next = inputs.firstOrNull { input ->
                 input.def?.asAdd()?.let { (left, right) ->
                     left == phi.output && right.asSignedConstant() == -1L
@@ -437,9 +431,8 @@ class ThisFunctionDissector(
 
     /** The constant that a loop's exit test compares [this] with for equality. */
     private val Varnode.exitValue: Long? get() = descendants.asSequence()
-        .filter { it.opcode == PcodeOp.INT_NOTEQUAL || it.opcode == PcodeOp.INT_EQUAL }
-        .filter { cmp -> cmp.output?.descendants?.asSequence()?.any { it.opcode == PcodeOp.CBRANCH } == true }
-        .firstNotNullOfOrNull { cmp -> cmp.inputs.firstNotNullOfOrNull { it.asSignedConstant() } }
+        .filter { cmp -> cmp.output?.descendants?.asSequence()?.any { it.asCBranch() != null } == true }
+        .firstNotNullOfOrNull { cmp -> cmp.asEqualityTest()?.toList()?.firstNotNullOfOrNull { it.asSignedConstant() } }
 
     /** The variable `this` comes in as, at [thisAt]; null where nothing reads it. */
     private fun HighFunction.thisVariable(thisAt: Address?): HighVariable? = pcodeOps.asSequence()

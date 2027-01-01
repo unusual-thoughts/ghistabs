@@ -10,7 +10,6 @@ import ghidra.program.model.lang.Register
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Instruction
 import ghidra.program.model.listing.Program
-import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
 import ghidra.program.util.VarnodeContext
 import ghidra.util.task.TaskMonitor
@@ -109,7 +108,7 @@ internal fun Function.frameStores(
     propagate(monitor) { insn ->
         val frame = getRegisterVarnodeValue(base)?.takeIf(::isSymbol) ?: return@propagate
         for ((op, inputs) in inputValues(insn)) {
-            if (op.opcode != PcodeOp.STORE || inputs.getOrNull(1)?.address != frame.address.addWrap(slot)) continue
+            if (op.asStore() == null || inputs.getOrNull(1)?.address != frame.address.addWrap(slot)) continue
             inputs.getOrNull(2)?.asSignedConstant()?.let { put(insn.address, insn to it) }
         }
     }

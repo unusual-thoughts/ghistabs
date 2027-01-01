@@ -9,7 +9,6 @@ import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.program.model.pcode.HighFunction
 import ghidra.program.model.pcode.HighVariable
-import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
 import ghidra.util.task.CancelOnlyWrappingTaskMonitor
 import ghidra.util.task.TaskMonitor
@@ -133,8 +132,7 @@ internal fun Varnode.constantAddress(program: Program): Address? = constant()?.l
 internal fun Varnode.constant(): Long? = offsetFrom().let { (base, offset) -> base.asConstant()?.plus(offset) }
 
 /** [this] and the varnodes it is a copy or a cast of, nearest first. */
-internal fun Varnode.copyChain(): Sequence<Varnode> =
-    generateSequence(this) { it.def?.let { op -> op.asCopy() ?: op.asCast() } }.take(MAX_TRACE)
+internal fun Varnode.copyChain(): Sequence<Varnode> = generateSequence(this) { it.def?.asCopyOrCast() }.take(MAX_TRACE)
 
 /** The varnode that [this] copies or casts, through every copy and cast between them. */
 internal fun Varnode.copySource(): Varnode = copyChain().last()
@@ -153,20 +151,9 @@ data class PointerInto(val root: HighVariable, val offset: Long) {
 }
 
 /** [this] traced back through copies, casts and constant adds: the varnode it is offset from, and by how much. */
-fun Varnode.offsetFrom(offset: Long = 0, depth: Int = 0): Pair<Varnode, Long> = when (
-    (def?.opcode)?.takeIf { depth < MAX_TRACE }
-) {
-    PcodeOp.COPY, PcodeOp.CAST -> def[0]?.offsetFrom(offset, depth + 1)
-
-    PcodeOp.INT_ADD, PcodeOp.PTRSUB -> def[1]?.asConstant()?.let { def[0]?.offsetFrom(offset + it, depth + 1) }
-
-    PcodeOp.INT_SUB -> def[1]?.asConstant()?.let { def[0]?.offsetFrom(offset - it, depth + 1) }
-
-    PcodeOp.PTRADD -> def[1]?.asConstant()?.let { index ->
-        def[2]?.asConstant()?.let { size -> def[0]?.offsetFrom(offset + index * size, depth + 1) }
-    }
-
-    else -> null
+fun Varnode.offsetFrom(offset: Long = 0, depth: Int = 0): Pair<Varnode, Long> = def?.takeIf { depth < MAX_TRACE }?.let {
+    it.asCopyOrCast()?.offsetFrom(offset, depth + 1)
+        ?: it.asConstantOffset()?.let { (base, k) -> base.offsetFrom(offset + k, depth + 1) }
 } ?: (this to offset)
 
 private const val MAX_TRACE = 16

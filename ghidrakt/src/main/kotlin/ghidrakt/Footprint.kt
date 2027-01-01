@@ -64,11 +64,11 @@ private fun VarnodeContext.footprint(insn: Instruction, body: AddressSetView, re
     val ops = inputValues(insn).map { (op, inputs) ->
         val sets = op.output?.let { out -> returns.any(out::intersects) } == true
         val works = works(op, inputs, sets, readBack)
-        val reads = (op.opcode == PcodeOp.LOAD && !works) || (op.opcode == PcodeOp.COPY && op.inputs[0] in readBack)
+        val reads = (op.asLoad() != null && !works) || op.asCopy() in readBack
         op.output?.let { if (reads) readBack += it }
         Triple(op, sets, works)
     }
-    fun stores(outside: Boolean) = ops.any { (op, _, works) -> op.opcode == PcodeOp.STORE && works == outside }
+    fun stores(outside: Boolean) = ops.any { (op, _, works) -> op.asStore() != null && works == outside }
     return Footprint(
         calls = insn.leaves(body),
         storesOutside = stores(outside = true),

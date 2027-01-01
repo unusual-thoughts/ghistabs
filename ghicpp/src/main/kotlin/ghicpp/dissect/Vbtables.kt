@@ -5,7 +5,6 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Program
 import ghidra.program.model.pcode.HighFunction
 import ghidra.program.model.pcode.HighVariable
-import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
 import ghidrakt.*
 
@@ -45,9 +44,7 @@ fun Program.findVbtables(uses: Dissections, vbptrs: Map<ClassDecl, Set<Long>>): 
  * the vbptr, at the offset of the virtual base inside it. Null when [this] is not such a pointer.
  */
 fun HighVariable.throughVbtable(program: Program, stores: Map<HighVariable, Map<Long, Address>>): PointerInto? {
-    val (first, second) = instances.firstNotNullOfOrNull { v ->
-        v.def?.takeIf { it.opcode == PcodeOp.INT_ADD || it.opcode == PcodeOp.PTRADD }
-    }?.takeUnless { it.opcode == PcodeOp.PTRADD && it[2]?.asConstant() != 1L }?.inputs ?: return null
+    val (first, second) = instances.firstNotNullOfOrNull { it.def?.asSum() } ?: return null
 
     fun resolve(ptr: Varnode, table: Varnode): PointerInto? {
         val vbptr = ptr.pointerInto() ?: return null
@@ -94,22 +91,16 @@ private class VbaseReader(
         if (vn.isConstant) return@MemoNull Read(null, vn.offset)
         if (vn.high == self) return@MemoNull Read(self, 0)
         fun Varnode.recurse() = this@MemoNull(this)
-        val op = vn.def
-        when (op?.opcode) {
-            PcodeOp.CAST, PcodeOp.COPY -> op[0]?.recurse()
-
-            PcodeOp.INT_ADD, PcodeOp.PTRSUB -> sum(op[0]?.recurse(), op[1]?.recurse())
-
-            PcodeOp.PTRADD -> op[2]?.asConstant()?.let { size ->
-                op[1]?.recurse()?.takeIf { it.root == null && it.vbtable == null }?.let { index ->
-                    sum(op[0]?.recurse(), index.copy(offset = index.offset * size))
+        val op = vn.def ?: return@MemoNull null
+        op.asCopyOrCast()?.recurse()
+            ?: (op.asAdd() ?: op.asPtrSub())?.let { (a, b) -> sum(a.recurse(), b.recurse()) }
+            ?: op.asPtrAdd()?.let { (base, index, size) ->
+                val n = size.asConstant() ?: return@let null
+                index.recurse()?.takeIf { it.root == null && it.vbtable == null }?.let {
+                    sum(base.recurse(), it.copy(offset = it.offset * n))
                 }
             }
-
-            PcodeOp.LOAD -> op[1]?.recurse()?.load()
-
-            else -> null
-        }
+            ?: op.asLoad()?.recurse()?.load()
     }
 
     private fun sum(a: Read?, b: Read?): Read? {
