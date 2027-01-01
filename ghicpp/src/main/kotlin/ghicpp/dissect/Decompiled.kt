@@ -125,14 +125,14 @@ internal fun HighFunction.objectsBuilt(
 internal fun Varnode.constantAddress(program: Program): Address? = constant()?.let { program.addressIn(it) }
 
 /**
- * The constant [this] is, through copies, casts, and adds and subtracts of inputs that are constants in turn. That
+ * The constant [this] is, through copies, casts, and literal offsets added to a constant. That
  * covers the decompiler's `&DAT_…` (`PTRSUB 0, addr`), and a vbtable address it casts to the vptr type of the field
  * it goes in.
  */
 internal fun Varnode.constant(depth: Int = 0): Long? =
     asConstant() ?: when (val op = definition.takeIf { depth < MAX_TRACE }) {
         is Op.Copying -> op.source.constant(depth + 1)
-        is Op.Offsetting -> op.evaluate { it.constant(depth + 1) }
+        is Op.Offsetting -> op.constantOffset?.let { k -> op.base.constant(depth + 1)?.plus(k) }
         else -> null
     }
 
