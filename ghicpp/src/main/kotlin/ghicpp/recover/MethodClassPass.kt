@@ -253,10 +253,15 @@ class MethodClassPass(
             placed.forEach { (f, guess) -> methods[f] = guess.cls }
             evidence = if (trustGuesses) placed.keys else emptyList()
         }
-        val vfptrs = GenericVfptrs(program, this)
-        val unread = methods.keys.filter { it !in reads }
-        virtualCalls += dissector.readCalls(unread, monitor, "Decompiling methods for their virtual calls").virtualCalls
-        return MethodClassResult(perRound.dropLastWhile { it == 0 }, typed, placeVfptrs(virtualCalls, methods, vfptrs))
+        val vfptrsLaid = if (placeholderVtables) {
+            val unread = methods.keys.filter { it !in reads }
+            virtualCalls += dissector.readCalls(unread, monitor, "Decompiling methods for their virtual calls")
+                .virtualCalls
+            placeVfptrs(virtualCalls, methods, GenericVfptrs(program, this))
+        } else {
+            0
+        }
+        return MethodClassResult(perRound.dropLastWhile { it == 0 }, typed, vfptrsLaid)
     }
 
     /**
@@ -281,7 +286,7 @@ class MethodClassPass(
                     else -> null
                 }
                 // A field no class is known for that's called through at its front points to an object of its own.
-                if (placeholderVtables && cls == null && obj is FieldPointee && call.offset == 0L) {
+                if (cls == null && obj is FieldPointee && call.offset == 0L) {
                     own.innermost(obj.at)?.let { untyped.push(it, call) }
                 }
                 cls?.let { frontStructAt(it, call.offset) }?.let { it to call }

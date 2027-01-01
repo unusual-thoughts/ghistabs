@@ -117,9 +117,11 @@ class GenericVfptrIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
-    fun `an untyped field called through stays untyped where the option is off`() {
-        run(placeholderVtables = false).vfptrsLaid mustBe 2
-        Undefined.isUndefined(program.classStruct(a)!!.getComponentAt(8).dataType) mustBe true
+    fun `nothing is laid where the option is off`() {
+        run(placeholderVtables = false).vfptrsLaid mustBe 0
+        val struct = program.classStruct(a)!!
+        Undefined.isUndefined(struct.getComponentAt(0).dataType) mustBe true
+        Undefined.isUndefined(struct.getComponentAt(8).dataType) mustBe true
     }
 
     @Test

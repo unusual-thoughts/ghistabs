@@ -117,14 +117,15 @@ class MethodClassAnalyzer :
         )
 
         /**
-         * Whether [MethodClassPass] points a field of unknown class that methods make virtual calls through to a
-         * placeholder struct holding a generic vfptr.
+         * Whether [MethodClassPass] lays a generic vfptr where methods make virtual calls through a vtable pointer no
+         * vftable was found for, and points a field of unknown class called through so to a placeholder struct.
          */
         val PLACEHOLDER_VTABLES = BoolOption(
-            "Placeholder vtables for fields",
-            "Where methods make virtual calls through a pointer field and nothing tells the class it points to, " +
-                "type the field as a pointer to a placeholder struct named after it, holding only a vfptr to a " +
-                "vftable with a slot for each one called",
+            "Placeholder vtables",
+            "Where methods make virtual calls through a vtable pointer that no vftable was found for, lay a " +
+                "placeholder vftable with a slot for each one called: in the struct of the class the object is " +
+                "of, or, for a pointer field whose class nothing tells, in a placeholder struct named after it " +
+                "that the field is typed to point to",
             false,
         )
 
