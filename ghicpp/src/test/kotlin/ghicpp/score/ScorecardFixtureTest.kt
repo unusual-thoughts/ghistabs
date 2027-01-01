@@ -1,6 +1,7 @@
 package ghicpp.score
 
 import ghicpp.ClassRecordSource
+import ghicpp.GhidraHeadlessTest
 import ghicpp.analyzers.*
 import ghicpp.ooa.OoFactExporter
 import ghicpp.score.Truth.Companion.withBasesOf
@@ -8,7 +9,6 @@ import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.framework.options.OptionType
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
@@ -88,7 +88,7 @@ data class Shard(val n: Int, val of: Int)
  */
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-abstract class ScorecardFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
+abstract class ScorecardFixtureTest : GhidraHeadlessTest() {
     abstract fun cases(): List<ScorecardCase>
 
     abstract val shard: Shard

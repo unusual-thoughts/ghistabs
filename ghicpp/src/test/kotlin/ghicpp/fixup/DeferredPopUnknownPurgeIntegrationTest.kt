@@ -1,10 +1,10 @@
 package ghicpp.fixup
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.listing.Function
 import ghidra.program.model.pcode.HighFunction
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.mustBe
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test
  * call to `method`, whose convention can't be made to pop more; the walk gives up on the function instead.
  */
 @Tag("integration")
-class DeferredPopUnknownPurgeIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class DeferredPopUnknownPurgeIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 

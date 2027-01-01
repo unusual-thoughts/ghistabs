@@ -1,7 +1,7 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.mustBe
 import ghistabs.importer.runOnRecords
 import ghistabs.parse.StabReader
@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
  * `__pfn` and `__delta2` both at +4. A struct holds one of them; the other is reported, not silently lost.
  */
 @Tag("integration")
-class OverlappingFieldIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class OverlappingFieldIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

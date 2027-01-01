@@ -1,5 +1,6 @@
 package ghicpp.recover
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.classStruct
 import ghicpp.eh.gcc.cleanupLocalDestructors
@@ -14,7 +15,6 @@ import ghidra.program.model.listing.ParameterImpl
 import ghidra.program.model.listing.Program
 import ghidra.program.model.listing.ReturnParameterImpl
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DummySink
@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test
  * cleanup pad after `main` calls too, before `_Unwind_SjLj_Resume`.
  */
 @Tag("integration")
-class CleanupPadStackObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class CleanupPadStackObjectIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program: Program get() = builder.program
 

@@ -1,7 +1,7 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.util.exporter.Exporter
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.classfinder.ClassSearcher
 import ghidrakt.test.mustBe
 import ghistabs.entrypoints.StabsRenderExporter
@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test
  * [Exporter.getDefaultFileExtension] being final is the reason there are two exporters at all.
  */
 @Tag("integration")
-class ExporterDiscoveryIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class ExporterDiscoveryIntegrationTest : GhidraHeadlessTest() {
     @Test
     fun bothExportersAreDiscovered() {
         ClassSearcher.getInstances(Exporter::class.java)

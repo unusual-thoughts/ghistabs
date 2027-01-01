@@ -1,9 +1,9 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.model.data.Composite
 import ghidra.program.model.data.Enum
 import ghidra.program.model.listing.CommentType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.compat.*
@@ -59,7 +59,7 @@ import java.io.File
  * take that form too. C from the same compiler parses cleanly.
  */
 @Tag("integration")
-class AoutStabsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class AoutStabsIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     private val program get() = loaded.program
 

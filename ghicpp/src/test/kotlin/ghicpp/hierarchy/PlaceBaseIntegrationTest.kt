@@ -1,12 +1,12 @@
 package ghicpp.hierarchy
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.hierarchy.ClassHierarchy.ClassView
 import ghicpp.hierarchy.ClassHierarchy.Origin
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.*
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Program
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.diagnose.warningsOf
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Tag
@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test
 
 /** A base placed by hand takes the shape of the class it goes in: split around a vptr the class owns. */
 @Tag("integration")
-class PlaceBaseIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class PlaceBaseIntegrationTest : GhidraHeadlessTest() {
     @Test
     fun `a polymorphic base placed in a class owning its vfptr is split around it`() = withClasses(ownVfptr = true) {
             program,

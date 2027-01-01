@@ -3,6 +3,7 @@ package ghistabs.build
 import com.sun.management.OperatingSystemMXBean
 import ghistabs.build.Fixtures.Companion.fixtures
 import org.gradle.api.Project
+import org.gradle.api.artifacts.ProjectDependency
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.api.tasks.testing.Test
@@ -41,6 +42,13 @@ val Project.headlessJvmArgs get() = GHIDRA_JVM_ARGS + listOfNotNull(
 
 val Project.sourceSets get() = extensions.getByType<SourceSetContainer>()
 
+/** The other projects this one's tests run on that are Ghidra modules, by their `Module.manifest`: their dirs. */
+val Project.bundledModuleDirs: List<String>
+    get() = configurations["testRuntimeClasspath"].allDependencies.withType(ProjectDependency::class.java)
+        .map { rootProject.project(it.path) }
+        .filter { it != this && it.file("Module.manifest").exists() }
+        .map { it.projectDir.absolutePath }
+
 /** Total RAM in MB. */
 private val osMemoryMB get() = (getOperatingSystemMXBean() as OperatingSystemMXBean).totalMemorySize.shr(20).toInt()
 
@@ -67,6 +75,9 @@ fun Test.headlessGhidraConfig(reportName: String, narrowGeneratedClasses: Boolea
     // fixture-parameterised suites (NoReturnFixtureIntegrationTest picks its single binary this way).
     // It deliberately selects no test class: -Pregression is the axis that narrows the fixture matrix.
     systemProperty("fixtureFilter", props.gradleProperty("fixture").getOrElse(""))
+    // The Ghidra modules this project's tests run on, for ghicpp.BundledModulesLayout: as an extension's zip
+    // ships them, their data/ is read alongside this one's.
+    systemProperty("ghicpp.test.bundledModules", project.bundledModuleDirs.joinToString(java.io.File.pathSeparator))
     // -PdisableAnalyzers=<name substring>[,…] turns those analyzers off, for A/B probe runs.
     systemProperty("disableAnalyzers", props.gradleProperty("disableAnalyzers").getOrElse(""))
     // -PanalysisCache=auto|off|refresh, and -PanalysisCacheDir=<dir> to keep the databases somewhere

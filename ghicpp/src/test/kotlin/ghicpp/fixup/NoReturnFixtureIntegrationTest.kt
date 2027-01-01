@@ -1,10 +1,10 @@
 package ghicpp.fixup
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.Fixtures
@@ -34,7 +34,7 @@ import java.io.File
  * zero wrong and also lost `error()`, which was the whole point.
  */
 @Tag("integration")
-class NoReturnFixtureIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class NoReturnFixtureIntegrationTest : GhidraHeadlessTest() {
     @Test
     fun nonReturningRoster() {
         val fixture = Fixtures.singleFile

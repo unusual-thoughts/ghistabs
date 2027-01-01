@@ -1,10 +1,10 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.address.AddressSet
 import ghidra.program.model.listing.CommentType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.Fixtures
@@ -28,7 +28,7 @@ import org.junit.jupiter.params.provider.CsvSource
  * The scope plate comment spells the stab offset, then the whole bias.
  */
 @Tag("integration")
-class StaleFrameShiftIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class StaleFrameShiftIntegrationTest : GhidraHeadlessTest() {
     @ParameterizedTest
     @CsvSource(
         "hello_elf_gcc12, probe, e, -32, Stack[-0xc-20]",

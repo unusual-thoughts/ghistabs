@@ -1,8 +1,8 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.Structure
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.must
 import ghistabs.importer.runOnRecords
 import ghistabs.parse.StabReader
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test
  * `ClonableImpl<…DES::Base>:T(0,42)=s160Base:(0,44),0,10240;;`. The copy whose base is defined is the one to lay.
  */
 @Tag("integration")
-class DefinedBaseCopyWinsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class DefinedBaseCopyWinsIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

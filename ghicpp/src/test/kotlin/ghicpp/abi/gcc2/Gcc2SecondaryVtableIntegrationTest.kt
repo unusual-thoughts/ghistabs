@@ -1,6 +1,6 @@
 package ghicpp.abi.gcc2
 
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghicpp.GhidraHeadlessTest
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeNull
 import org.junit.jupiter.api.Tag
@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
  * behind the primary: `_vt$9TeeStream$3ios`, `_vt.8iostream.3ios`.
  */
 @Tag("integration")
-class Gcc2SecondaryVtableIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class Gcc2SecondaryVtableIntegrationTest : GhidraHeadlessTest() {
     /** The names are [ghidrakt.Demangler]'s, so this needs Ghidra's native demangler: not a unit test. */
     @Test
     fun `reads the class and the base off a secondary vtable symbol`() {

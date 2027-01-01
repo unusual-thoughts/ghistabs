@@ -12,7 +12,6 @@ import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.ParameterImpl
 import ghidra.program.model.listing.ReturnParameterImpl
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.mustBe
@@ -27,7 +26,7 @@ import org.junit.jupiter.api.Test
  * `__stdcall`, its ECX set by every caller and read by none.
  */
 @Tag("integration")
-class MethodConventionIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class MethodConventionIntegrationTest : GhidraHeadlessTest() {
     private val builder = ProgramBuilder("msvc", ProgramBuilder._X86, "windows", this).apply {
         createMemory(".text", "0x401000", 0x100)
     }

@@ -1,6 +1,7 @@
 package ghicpp.abi.generic
 
 import ghicpp.ClassDecl
+import ghicpp.GhidraHeadlessTest
 import ghicpp.dissect.DissectionCache
 import ghicpp.dissect.Dissections
 import ghicpp.dissect.storer
@@ -8,7 +9,6 @@ import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.DataType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.AfterEach
@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
 
 /** [BaseCandidates.inferBases] off what structors store and call, read by hand. */
 @Tag("integration")
-class PlainBasesIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class PlainBasesIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val functions = mutableMapOf<String, Function>()
     private val classes = mutableMapOf<String, PlainClass>()

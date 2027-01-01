@@ -2,6 +2,7 @@ package ghicpp.gui
 
 import ghicpp.Access
 import ghicpp.ClassNaming
+import ghicpp.GhidraHeadlessTest
 import ghicpp.MemberAttrs
 import ghicpp.VirtKind
 import ghicpp.analyzers.GccVftableLayoutAnalyzer
@@ -14,7 +15,6 @@ import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.data.VoidDataType
 import ghidra.program.model.symbol.Namespace
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.mustBe
@@ -38,7 +38,7 @@ import org.junit.jupiter.api.Test
  * ```
  */
 @Tag("integration")
-class LaidClassHierarchyIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class LaidClassHierarchyIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 

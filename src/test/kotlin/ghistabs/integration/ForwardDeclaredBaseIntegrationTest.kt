@@ -1,8 +1,8 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.Structure
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.must
 import ghidrakt.test.mustBe
 import ghistabs.importer.runOnRecords
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test
  * binary gives it.
  */
 @Tag("integration")
-class ForwardDeclaredBaseIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class ForwardDeclaredBaseIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

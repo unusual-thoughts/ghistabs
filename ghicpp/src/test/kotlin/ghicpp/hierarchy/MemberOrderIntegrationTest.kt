@@ -1,12 +1,12 @@
 package ghicpp.hierarchy
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.MemberAttrs
 import ghicpp.MemberAttrs.Companion.writeMember
 import ghicpp.VirtKind
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.VoidDataType
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.AfterEach
@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 
 /** The order a class lists its functions in, in a program with a class `Foo` laid by hand. */
 @Tag("integration")
-class MemberOrderIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class MemberOrderIntegrationTest : GhidraHeadlessTest() {
     private val builder = ProgramBuilder("member-order", ProgramBuilder._X86, "gcc", this)
 
     @AfterEach

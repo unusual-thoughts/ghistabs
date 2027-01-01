@@ -1,5 +1,6 @@
 package ghicpp.analyzers
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.eh.gcc.sjlj.SjljContextPass
 import ghicpp.eh.gcc.sjlj.SjljTypes
 import ghicpp.fixup.HullDisassemblyAnalyzer
@@ -14,7 +15,6 @@ import ghidra.program.model.data.*
 import ghidra.program.model.listing.CommentType
 import ghidra.program.model.listing.FlowOverride
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.MessageLogSink
@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test
  * setup, `_Unwind_SjLj_Register(&fc)`.
  */
 @Tag("integration")
-class SjljContextAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class SjljContextAnalyzerIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 

@@ -1,11 +1,11 @@
 package ghicpp.dwarf
 
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Namespace
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
@@ -19,7 +19,7 @@ import java.io.File
  */
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class DwarfNamespacedStructsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class DwarfNamespacedStructsIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     private val program: Program get() = loaded.program
 

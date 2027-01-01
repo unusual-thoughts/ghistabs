@@ -1,7 +1,7 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.model.data.FunctionDefinition
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.Fixtures
 import ghidrakt.test.must
@@ -21,7 +21,7 @@ import java.io.File
  * TiXmlParsingData*, TiXmlEncoding)`.
  */
 @Tag("integration")
-class StubMethodSlotIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class StubMethodSlotIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
 
     @AfterEach

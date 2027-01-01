@@ -1,9 +1,9 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.DataTypeConflictHandler
 import ghidra.program.model.data.WideCharDataType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.mustBe
 import ghistabs.importer.runOnRecords
 import ghistabs.parse.StabReader
@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test
  * `/wchar_t` (a WideCharDataType, as wide as the compiler spec says) as soon as anything demangles a `w`.
  */
 @Tag("integration")
-class WcharIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class WcharIntegrationTest : GhidraHeadlessTest() {
     private val builders = mutableListOf<ProgramBuilder>()
 
     @AfterEach

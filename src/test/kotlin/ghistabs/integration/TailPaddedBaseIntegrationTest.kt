@@ -1,8 +1,8 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.Structure
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.must
 import ghidrakt.test.mustBe
 import ghistabs.importer.runOnRecords
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test
  * data ends at 60. Here `Base` is 8 bytes whose data ends at 5, and `Derived` puts `c` at +5.
  */
 @Tag("integration")
-class TailPaddedBaseIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class TailPaddedBaseIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

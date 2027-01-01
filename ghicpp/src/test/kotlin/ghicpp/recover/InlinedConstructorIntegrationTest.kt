@@ -1,5 +1,6 @@
 package ghicpp.recover
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.OPERATOR_NEW
 import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.classStruct
@@ -16,7 +17,6 @@ import ghidra.program.model.listing.*
 import ghidra.program.model.listing.Function
 import ghidra.program.model.symbol.RefType
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DummySink
@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test
  * vtable at +0x10 with that member's constructor, then stores the derived class's table and a field at +0x18.
  */
 @Tag("integration")
-class InlinedConstructorIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class InlinedConstructorIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program: Program get() = builder.program
 

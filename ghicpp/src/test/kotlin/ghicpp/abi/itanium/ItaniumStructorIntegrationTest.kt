@@ -1,13 +1,13 @@
 package ghicpp.abi.itanium
 
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghicpp.GhidraHeadlessTest
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /** [ghicpp.abi.itanium.ItaniumStructor.of] asks Ghidra's demangler, which needs the Ghidra application up. */
 @Tag("integration")
-class ItaniumStructorIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class ItaniumStructorIntegrationTest : GhidraHeadlessTest() {
     @Test
     fun `structor variants are read where the demangler places them`() {
         ItaniumStructor.of("_ZN3FooC1Ev") mustBe ItaniumStructor.COMPLETE_CTOR

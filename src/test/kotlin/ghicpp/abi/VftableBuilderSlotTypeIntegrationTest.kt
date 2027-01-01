@@ -1,10 +1,10 @@
 package ghicpp.abi
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.util.demangler.DemangledFunction
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.CategoryPath
 import ghidra.program.model.data.EnumDataType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeSameAs
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
  * `/std`, where Ghidra's own lookup goes.
  */
 @Tag("integration")
-class VftableBuilderSlotTypeIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class VftableBuilderSlotTypeIntegrationTest : GhidraHeadlessTest() {
     private val builder = ProgramBuilder("test", ProgramBuilder._X86)
 
     @AfterEach

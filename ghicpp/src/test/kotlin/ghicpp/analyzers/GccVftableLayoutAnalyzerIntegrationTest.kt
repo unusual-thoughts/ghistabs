@@ -1,6 +1,7 @@
 package ghicpp.analyzers
 
 import ghicpp.ClassNaming
+import ghicpp.GhidraHeadlessTest
 import ghicpp.recover.GccVftableLayoutPass
 import ghicpp.recover.GccVftableLayoutPass.Companion.areVftablesLaid
 import ghidra.app.util.NamespaceUtils
@@ -11,7 +12,6 @@ import ghidra.program.model.data.*
 import ghidra.program.model.listing.Program
 import ghidra.program.model.reloc.Relocation
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.CountingSink
@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test
  * scripts read its namespace back from.
  */
 @Tag("integration")
-class GccVftableLayoutAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class GccVftableLayoutAnalyzerIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 

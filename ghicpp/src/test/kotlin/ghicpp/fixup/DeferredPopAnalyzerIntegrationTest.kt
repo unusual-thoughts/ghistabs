@@ -1,5 +1,6 @@
 package ghicpp.fixup
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.decompiler.DecompInterface
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.database.ProgramBuilder
@@ -9,7 +10,6 @@ import ghidra.program.model.listing.FunctionSignature
 import ghidra.program.model.pcode.HighFunction
 import ghidra.program.model.pcode.HighFunctionDBUtil
 import ghidra.program.model.pcode.PcodeOp
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.mustBe
@@ -48,7 +48,7 @@ import org.junit.jupiter.api.Test
  * ```
  */
 @Tag("integration")
-class DeferredPopAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class DeferredPopAnalyzerIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 

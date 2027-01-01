@@ -1,6 +1,6 @@
 package ghistabs.integration
 
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghicpp.GhidraHeadlessTest
 import ghidrakt.*
 import ghidrakt.test.Fixtures
 import ghidrakt.test.mustBe
@@ -21,7 +21,7 @@ import java.io.File
  * decompiler matches it to a value.
  */
 @Tag("integration")
-class BlockFragmentLocalIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class BlockFragmentLocalIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     private val program get() = loaded.program
 
