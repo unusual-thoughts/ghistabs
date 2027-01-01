@@ -25,9 +25,9 @@ import org.junit.jupiter.api.Test
  * An x86 program of `__thiscall` functions: `K::m` and `L::n`, methods of two recorded classes; `f`, which calls
  * `K::m` on its own `this`, and `g`, which calls `f` so; `p` and `q`, which call no method, `p` storing at `this` + 8
  * and calling `q` on its `this`, which stores at `this` + 12; `r`, which calls both `K::m` and `L::n` on its own;
- * `v`, which `K::caller` calls on its `this`; and `w`, which calls `K`'s constructor on its own. `K::member` calls `s`
- * and `t` on the member at `this` + 8, and `K::pointer` calls `u` and `L::n` on what the field at `this` + 12 points
- * to.
+ * `v`, which `K::caller` calls on its `this`, and `D::dm` too; and `w`, which calls `K`'s constructor on its own.
+ * `K::member` calls `s` and `t` on the member at `this` + 8, and `K::pointer` calls `u` and `L::n` on what the field
+ * at `this` + 12 points to.
  */
 @Tag("integration")
 class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
@@ -69,6 +69,8 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             // call K; ret
             Body(W, "e8 0b 00 00 00 c3"),
             Body(CTOR, "c3", "K"),
+            // call V; ret
+            Body(DM, "e8 bb ff ff ff c3", "dm"),
         )
         for (b in bodies) builder.setBytes(b.at, b.bytes)
         for (b in bodies) builder.disassemble(b.at, b.length)
@@ -86,6 +88,7 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
                 when (b.at) {
                     M, MEMBER, POINTER, CALLER, CTOR -> func.parentNamespace = k
                     N -> func.parentNamespace = l
+                    DM -> func.parentNamespace = d
                 }
                 func.setCallingConvention("__thiscall")
                 // As parameter analysis leaves it, so a call passes `this` though the caller never writes ECX.
@@ -155,6 +158,13 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `a function that methods of a class and of one deriving from it call on this goes in the base`() {
+        build(derived = true)
+        run()
+        fn(V).parentNamespace mustBe k
+    }
+
+    @Test
     fun `functions linked to methods of two classes, or calling those of a class another derives from, stay`() {
         build(derived = true)
         run()
@@ -181,5 +191,6 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         const val V = "0x401150"
         const val W = "0x401160"
         const val CTOR = "0x401170"
+        const val DM = "0x401190"
     }
 }
