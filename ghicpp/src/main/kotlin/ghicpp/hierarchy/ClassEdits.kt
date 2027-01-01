@@ -4,6 +4,8 @@ import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassEdit
 import ghicpp.MemberAttrs.Companion.memberAttrs
+import ghicpp.abi.SlotTable
+import ghicpp.abi.slotTables
 import ghicpp.hierarchy.ClassHierarchy.*
 import ghicpp.recover.MethodClassPass
 import ghicpp.recover.MethodFieldPass
@@ -138,7 +140,7 @@ fun Program.setBases(owner: ClassView, bases: List<BaseRef>) {
     writeClassEdit(owner.id, ClassHierarchyRecords.Entry(owner.structId, entries))
 }
 
-/** [edit] applied to its owner's bases, [added] spelled as [clause] gives it. */
+/** [this] applied to its owner's bases, [added] spelled as [clause] gives it. */
 fun BaseEdit.bases(clause: BaseRef?): List<BaseRef> {
     val kept = of.bases.toMutableList()
     val at = removed?.let(kept::indexOf)?.takeIf { it >= 0 }
@@ -264,12 +266,29 @@ fun Program.moveIntoClass(func: Function, path: String): GhidraClass {
     return cls
 }
 
-fun Program.resolve(cls: ClassView) = symbolTable.getSymbol(cls.id)?.asClass()
+fun Program.resolve(cls: ClassView) = classWithId(cls.id)
 
-/** The functions [ns] holds, its thunks and imports aside. */
-internal fun Program.methodsOf(ns: GhidraClass): List<Function> = ns.children
+/** The functions [this] holds, its thunks and imports aside. */
+internal fun GhidraClass.methods(): List<Function> = children
     .filter { it.symbolType == SymbolType.FUNCTION && !it.isExternal }
-    .mapNotNull { functionManager.getFunctionAt(it.address)?.takeUnless(Function::isThunk) }.toList()
+    .mapNotNull { symbol.program.functionManager.getFunctionAt(it.address)?.takeUnless(Function::isThunk) }
+    .toList()
+
+/**
+ * [methods] except those only [this]'s tables for a base hold. Those may take `this` at that base's vptr, so their
+ * offsets go by the base.
+ */
+internal fun GhidraClass.ownMethods() = methods() - adjustedThis()
+
+/** The functions only [this]'s tables for a base hold. */
+private fun GhidraClass.adjustedThis(): Set<Function> {
+    val program = symbol.program
+    val (own, forBases) = slotTables().partition { it.base == null }
+    fun held(tables: List<SlotTable>) = tables.flatMap { it.pfns }.mapNotNullTo(mutableSetOf()) {
+        runCatching { program.pointerAt(it) }.getOrNull()?.let(program.functionManager::getFunctionAt)?.orThunked
+    }
+    return held(forBases) - held(own)
+}
 
 /** The function at [m]'s address, when it is a function member. */
 internal fun Program.functionOf(m: Member): Function? = m.takeIf { it.kind == MemberKind.FUNCTION }
@@ -290,19 +309,15 @@ internal fun Program.typeFields(
     monitor: TaskMonitor,
     sink: DiagnosticSink,
 ): Int {
-    val fill = MethodFieldPass(this, sink)
-    val methods = targets.mapNotNull { (cls, fs) ->
-        resolve(cls)?.let { ns -> ns to (fs ?: with(fill) { methodsOf(ns) - ns.adjustedThis() }) }
-    }.toMap()
-    val evidence = methods.values.flatten().toSet()
-    val callers = evidence.flatMap { it.getCallingFunctions(monitor) }
-    return MethodClassPass(this, sink).typeFields(evidence, monitor) +
-        ParameterTypePass(this, sink).run(callers, monitor, callees = evidence) +
-        fill.typeFields(methods, monitor, keepTyped = true)
+    val methods = targets.flatMap { (cls, fs) -> fs ?: resolve(cls)?.ownMethods().orEmpty() }.toSet()
+    val callers = methods.callers()
+    return MethodClassPass(this, sink).typeFields(methods, monitor) +
+        ParameterTypePass(this, sink).run(callers, monitor, callees = methods) +
+        MethodFieldPass(this, sink).typeFields(methods, monitor, keepTyped = true)
 }
 
 /**
- * Rename [cls] to [newName] in [program], and everything spelled after it:
+ * Rename [cls] to [newName] in [this], and everything spelled after it:
  *
  * - its namespace, which the class record and member attributes key by id, not name;
  * - its constructors and destructors (`Old`, `~Old`, every variant);

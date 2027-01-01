@@ -93,7 +93,7 @@ class VirtualInheritanceIntegrationTest : FeatureFixtureTest() {
             .mustBeA<DataTypeComponent>("Diamond should own a {vfptr}")
         vfptr.offset mustBe if (gcc2) 24 else 0
         // `Diamond_vftable`, or `Diamond_vftable_for_<Base>` where it has more than one table.
-        (vfptr.dataType as? Pointer)?.dataType?.name?.startsWith("Diamond_vftable").mustBe(true)
+        vfptr.dataType.pointee?.name?.startsWith("Diamond_vftable").mustBe(true)
         if (gcc2) {
             val left = diamond.getComponentAt(0).dataType.mustBeA<Structure>("Diamond +0 should be Left")
             left.definedComponents.any { it.fieldName.orEmpty().startsWith("_vb$") }

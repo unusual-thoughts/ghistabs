@@ -3,7 +3,6 @@ package ghicpp.recover
 import ghicpp.*
 import ghicpp.dissect.VirtualCall
 import ghidra.program.model.data.*
-import ghidra.program.model.data.Pointer
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
@@ -36,7 +35,7 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
      */
     fun pointeeAt(struct: Structure, at: Int): Structure? {
         val part = struct.getComponentAt(at)?.takeIf { it.offset == at }
-        ((part?.dataType as? Pointer)?.dataType as? Structure)?.takeIf { it.isGenericPointee() }?.let { return it }
+        (part?.dataType?.pointee as? Structure)?.takeIf { it.isGenericPointee() }?.let { return it }
         if (!struct.isFreeAt(at)) return null
         val field = part?.fieldName ?: "field_0x${at.toString(16)}"
         val name = "${struct.name}_$field"
@@ -97,7 +96,7 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
     /** Whether a pointer fits [at] bytes into this, over undefined bytes or a pointer-sized field inferred there. */
     private fun Structure.isFreeAt(at: Int) =
         at >= 0 && at + ptr <= length && componentsOverlapping(at, ptr).all { part ->
-            Undefined.isUndefined(part.dataType) || (
+            part.dataType.isUndefined || (
                 part.offset == at && part.length == ptr && part.comment == ClassNaming.INFERRED &&
                     part.dataType !is Structure
                 )
@@ -149,10 +148,10 @@ const val GENERIC_VFTABLE_NOTE = ", as the virtual calls through it show, no vft
 fun DataType.isGenericVftable() = this is Structure && description.orEmpty().endsWith(GENERIC_VFTABLE_NOTE)
 
 /** Whether this is a `{vfptr}` to a vftable laid off virtual calls alone. */
-fun DataTypeComponent.isGenericVfptr() = (dataType as? Pointer)?.dataType?.isGenericVftable() == true
+fun DataTypeComponent.isGenericVfptr() = dataType.pointee?.isGenericVftable() == true
 
 /** Whether this is a struct [GenericVfptrs.pointeeAt] laid for what an untyped field points to. */
 internal fun DataType.isGenericPointee() = description.orEmpty().endsWith(GenericVfptrs.GENERIC_POINTEE_NOTE)
 
 /** Whether this field points to a struct [GenericVfptrs.pointeeAt] laid. */
-internal fun DataTypeComponent.isGenericPointer() = (dataType as? Pointer)?.dataType?.isGenericPointee() == true
+internal fun DataTypeComponent.isGenericPointer() = dataType.pointee?.isGenericPointee() == true

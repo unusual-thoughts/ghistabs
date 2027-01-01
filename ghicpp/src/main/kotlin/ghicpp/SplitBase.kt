@@ -142,8 +142,8 @@ private fun DtmRegistry.bareTail(base: Structure, from: Int, layouts: List<Struc
     val ownName = if (inherited.isEmpty()) tailName else "${base.name}${ClassNaming.FIELDS}_own_${from}_$from"
     val own = there.firstOrNull { base.isOwnFields(it) }?.dataType as? Structure ?: emptyRun(base, ownName)
     layouts.forEach { embedBare(it, from, own) }
-    generateSequence(runSource(base)?.let { (src, at) -> src to at + from }) { (run, at) ->
-        runSource(run)?.let { (src, shift) -> src to at + shift }
+    generateSequence(base.runSource()?.let { (src, at) -> src to at + from }) { (run, at) ->
+        run.runSource()?.let { (src, shift) -> src to at + shift }
     }.take(MAX_RUN_DEPTH).forEach { (src, at) -> embedBare(src, at, own) }
     if (inherited.isEmpty() || own.name == tailName) return own
     val description = "${base.name} as a base subobject: its bases' and its own fields"
@@ -156,12 +156,12 @@ private fun DtmRegistry.bareTail(base: Structure, from: Int, layouts: List<Struc
 }
 
 /**
- * The base [run] is a run of ([baseFieldsRun]), with where the run starts in it: a base split again, as around a
+ * The base this is a run of ([baseFieldsRun]), with where the run starts in it: a base split again, as around a
  * second vptr a deriving class takes over, is that run. Null for a struct that is none.
  */
-private fun DataTypeManager.runSource(run: Structure): Pair<Structure, Int>? {
-    val (base, from) = RUN_NAME.matchEntire(run.name)?.destructured ?: return null
-    val src = getDataType(run.categoryPath, base) as? Structure ?: return null
+internal fun Structure.runSource(): Pair<Structure, Int>? {
+    val (base, from) = RUN_NAME.matchEntire(name)?.destructured ?: return null
+    val src = dataTypeManager?.getDataType(categoryPath, base) as? Structure ?: return null
     return src to from.toInt()
 }
 

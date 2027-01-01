@@ -5,19 +5,11 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.listing.Program
 import ghidra.program.model.pcode.HighFunction
 import ghidra.program.model.pcode.HighVariable
-import ghidra.program.model.pcode.PcodeOp
 import ghidra.program.model.pcode.Varnode
 import ghidrakt.*
 
-/** The address that [this] was loaded from, looking through casts. Null when [this] was not loaded. */
-private fun Varnode.loaded(): Varnode? = when (def?.opcode) {
-    PcodeOp.CAST -> def[0]?.loaded()
-    PcodeOp.LOAD -> def[1]
-    else -> null
-}
-
-private fun Varnode.isConstantPointer(): Boolean = isConstant ||
-    def?.let { it.opcode == PcodeOp.PTRSUB || it.opcode == PcodeOp.COPY || it.opcode == PcodeOp.CAST } == true
+/** The address that [this] was loaded from, looking through copies and casts. Null when [this] was not loaded. */
+private fun Varnode.loaded(): Varnode? = copySource().def?.asLoad()
 
 /**
  * Whether [at] may be an MSVC vbtable. A vbtable's first entry is the offset from the vbptr back to the start of
@@ -52,9 +44,7 @@ fun Program.findVbtables(uses: Dissections, vbptrs: Map<ClassDecl, Set<Long>>): 
  * the vbptr, at the offset of the virtual base inside it. Null when [this] is not such a pointer.
  */
 fun HighVariable.throughVbtable(program: Program, stores: Map<HighVariable, Map<Long, Address>>): PointerInto? {
-    val (first, second) = instances.firstNotNullOfOrNull { v ->
-        v.def?.takeIf { it.opcode == PcodeOp.INT_ADD || it.opcode == PcodeOp.PTRADD }
-    }?.takeUnless { it.opcode == PcodeOp.PTRADD && it[2]?.asConstant() != 1L }?.inputs ?: return null
+    val (first, second) = instances.firstNotNullOfOrNull { it.def?.asSum() } ?: return null
 
     fun resolve(ptr: Varnode, table: Varnode): PointerInto? {
         val vbptr = ptr.pointerInto() ?: return null
@@ -98,25 +88,14 @@ private class VbaseReader(
      * no phi followed, what it reads has no cycle.
      */
     private val reads: MemoNull<Varnode, Read> = MemoNull { vn ->
-        if (vn.isConstant) return@MemoNull Read(null, vn.offset)
+        vn.asSignedConstant()?.let { return@MemoNull Read(null, it) }
         if (vn.high == self) return@MemoNull Read(self, 0)
         fun Varnode.recurse() = this@MemoNull(this)
-        val op = vn.def
-        when (op?.opcode) {
-            PcodeOp.CAST, PcodeOp.COPY -> op[0]?.recurse()
-
-            PcodeOp.INT_ADD, PcodeOp.PTRSUB -> sum(op[0]?.recurse(), op[1]?.recurse())
-
-            PcodeOp.PTRADD -> op[2]?.asConstant()?.let { size ->
-                op[1]?.recurse()?.takeIf { it.root == null && it.vbtable == null }?.let { index ->
-                    sum(op[0]?.recurse(), index.copy(offset = index.offset * size))
-                }
-            }
-
-            PcodeOp.LOAD -> op[1]?.recurse()?.load()
-
-            else -> null
-        }
+        val op = vn.def ?: return@MemoNull null
+        op.asCopyOrCast()?.recurse()
+            ?: op.asConstantOffset()?.let { (base, k) -> base.recurse()?.let { it.copy(offset = it.offset + k) } }
+            ?: op.asSum()?.let { (a, b) -> sum(a.recurse(), b.recurse()) }
+            ?: op.asLoad()?.recurse()?.load()
     }
 
     private fun sum(a: Read?, b: Read?): Read? {
@@ -170,12 +149,9 @@ fun HighFunction.storesThroughVbtables(self: HighVariable): Map<Address, Long> {
     val vbtables = constantStores()[self].orEmpty().filterValues(program::mayBeVbtable)
     if (vbtables.isEmpty()) return emptyMap()
     return VbaseReader(program, self, vbtables).run {
-        pcodeOps.asSequence()
-            .filter { it.opcode == PcodeOp.STORE && it[2]?.isConstantPointer() == true }
-            .mapNotNull { op ->
-                op[1]?.read()?.takeIf { it.root == self && it.throughVbtable }?.let {
-                    (op.seqnum.target to it.offset)
-                }
-            }.toMap()
+        pcodeOps.asSequence().mapNotNull { op ->
+            op.asStore()?.takeIf { (_, value) -> value.constant() != null }?.first?.read()
+                ?.takeIf { it.root == self && it.throughVbtable }?.let { op.seqnum.target to it.offset }
+        }.toMap()
     }
 }

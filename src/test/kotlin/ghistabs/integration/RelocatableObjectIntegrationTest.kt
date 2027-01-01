@@ -1,7 +1,6 @@
 package ghistabs.integration
 
 import ghidra.program.model.data.Array
-import ghidra.program.model.data.Undefined
 import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
@@ -67,7 +66,7 @@ class RelocatableObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest()
                 val dataType = checkNotNull(program.listing.getDataAt(symbol.address)) {
                     "$name at ${symbol.address} holds no data"
                 }.dataType
-                dataType.mustNot("$name at ${symbol.address} left untyped") { Undefined.isUndefined(this) }
+                dataType.mustNot("$name at ${symbol.address} left untyped") { isUndefined }
                 if (name == "table") {
                     dataType.must("table should be short[4], got ${dataType.name}") {
                         this is Array && numElements == 4 && elementLength == 2

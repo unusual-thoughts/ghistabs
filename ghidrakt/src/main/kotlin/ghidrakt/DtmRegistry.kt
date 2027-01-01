@@ -111,7 +111,7 @@ open class DtmRegistry(private val dtm: DataTypeManager, sink: DiagnosticSink) :
     @PublishedApi internal fun <T : DataType> adopt(existing: T): T = existing.also {
         if (!registered.add(it)) return it
         for (c in (it as? Composite)?.definedComponents.orEmpty()) {
-            val fd = (c.dataType as? Pointer)?.dataType as? FunctionDefinition ?: continue
+            val fd = c.dataType.pointee as? FunctionDefinition ?: continue
             if (fd.categoryPath.isAncestorOrSelf(it.categoryPath)) adopt(fd)
         }
     }

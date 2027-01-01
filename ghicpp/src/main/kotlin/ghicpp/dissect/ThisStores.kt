@@ -8,7 +8,6 @@ import ghidra.program.model.data.DataType
 import ghidra.program.model.data.NoisyStructureBuilder
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
-import ghidra.program.model.data.Undefined
 import ghidra.program.model.listing.Function
 import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
@@ -354,7 +353,7 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
      * function that does, and that neither store one nor sit in a slot themselves.
      */
     private fun Map<Function, Set<ClassDecl>>.deleters(convention: StructorConvention, discover: Boolean = true) =
-        thisCalls.values.flatten().filterTo(mutableSetOf()) { it.name in convention.operatorDeleteNames }.let { named ->
+        thisCalls.values.flatten().filterToSet { it.name in convention.operatorDeleteNames }.let { named ->
             when {
                 named.isNotEmpty() || !discover -> named
 
@@ -371,9 +370,7 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
         slots: Map<Function, Set<ClassDecl>>,
         convention: StructorConvention,
         discover: Boolean = true,
-    ): Set<Function> = slots.deleters(convention, discover).filterTo(mutableSetOf()) {
-        it.name !in convention.operatorDeleteNames
-    }
+    ): Set<Function> = slots.deleters(convention, discover).filterToSet { it.name !in convention.operatorDeleteNames }
 }
 
 /**
@@ -450,8 +447,7 @@ class FoundStructors(
 internal fun Structure.isOpen(at: Int, dt: DataType): Boolean {
     val parts = componentsOverlapping(at, dt.length)
     val same = parts.singleOrNull()?.takeIf { it.offset == at && it.length == dt.length }?.dataType
-    val pointee = (same as? Pointer)?.let { it.dataType ?: DataType.DEFAULT }
-    return parts.all { Undefined.isUndefined(it.dataType) } || (dt is Pointer && Undefined.isUndefined(pointee))
+    return parts.all { it.dataType.isUndefined } || (dt is Pointer && same?.pointee?.isUndefined == true)
 }
 
 /**

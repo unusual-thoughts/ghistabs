@@ -40,6 +40,8 @@ fun <K, V> Iterable<Map<K, V>>.collate(): Map<K, List<V>> = flatMap { it.entries
 /** Each key of this map and [other], with its values in map order. */
 fun <K, V> Map<K, V>.collateWith(vararg other: Map<K, V>?): Map<K, List<V>> = listOfNotNull(this, *other).collate()
 
+inline fun <T> Iterable<T>.filterToSet(pred: (T) -> Boolean): Set<T> = filterTo(mutableSetOf(), pred)
+
 inline fun <T> Iterable<T>.chunkNotNull(f: (List<T>?, T) -> Boolean?) =
     fold(mutableListOf<MutableList<T>>()) { acc, item ->
         acc.apply {

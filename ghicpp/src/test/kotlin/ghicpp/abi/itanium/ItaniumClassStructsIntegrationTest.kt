@@ -118,7 +118,7 @@ class ItaniumClassStructsIntegrationTest : ClassStructsFixtureTest("hello_elf_gc
     fun `the window updates a class's field types from its own methods`() {
         // `Diamond::operator+=` adds to `d`, which `Diamond::Diamond` stores a constant in.
         val diamond = ClassHierarchy.of(program).classes.single { it.qualifiedName == "Diamond" }
-        program.methodsOf(program.resolve(diamond)!!).map { it.entryPoint }.sorted() mustBe
+        program.resolve(diamond)?.methods().orEmpty().map { it.entryPoint }.sorted() mustBe
             program.methods("Diamond").filterNot { it.isThunk }.map { it.entryPoint }.sorted()
         program.runTransaction { program.typeFields(listOf(diamond to null), TaskMonitor.DUMMY, DummySink) }
         program.data("Diamond") mustBe listOf(0 to "field_0x1c: int")

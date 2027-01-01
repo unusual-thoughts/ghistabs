@@ -144,5 +144,14 @@ fun Structure.stretch(part: DataTypeComponent, range: IntRange): Structure {
 /** Whether [this] has a parameter's size: neither a stand-in nor a 1-byte `undefined` in disguise. */
 val DataType.isParameterSized get() = !isNotYetDefined && !isZeroLength && withoutTypedefs() != DataType.DEFAULT
 
+/**
+ * Whether this stands for a type not known yet: [DataType.DEFAULT], an `undefinedN`, or an array of them. A bare
+ * `is Undefined` misses [DataType.DEFAULT], Ghidra's gap-fill byte, which doesn't implement [Undefined].
+ */
+val DataType.isUndefined get() = Undefined.isUndefined(this)
+
+/** What this points to, if it is a pointer. A pointer to no type in particular points to [DataType.DEFAULT]. */
+val DataType.pointee get() = (this as? Pointer)?.let { it.dataType ?: DataType.DEFAULT }
+
 /** [this] with the typedefs at its top peeled off. */
 fun DataType.withoutTypedefs(): DataType = generateSequence(this) { (it as? TypeDef)?.dataType }.last()

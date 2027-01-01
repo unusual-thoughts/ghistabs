@@ -5,6 +5,7 @@ import ghicpp.templateLeaf
 import ghidra.app.decompiler.*
 import ghidra.app.decompiler.component.DecompilerUtils
 import ghidra.program.model.listing.Function
+import ghidrakt.*
 import ghistabs.harvest.Func
 import ghistabs.harvest.GhidraSourceFile
 import ghistabs.harvest.blockAt
@@ -76,7 +77,7 @@ private fun ClangLine.storesSjljContext(): Boolean {
 private fun sjljScaffolding(lines: List<ClangLine>): Set<ClangLine> {
     val personality = setOf(SjljTypes.PERSONALITY)
     val calls = SjljTypes.REGISTRATION_CALLS
-    val stores = lines.filterTo(mutableSetOf()) { it.storesSjljContext() }
+    val stores = lines.filterToSet { it.storesSjljContext() }
     if (stores.isEmpty() && lines.none { l -> l.content().any { it.isOneOf(personality) } }) return emptySet()
     // Where nothing typed the context, its `&ctx` passed to _Unwind_SjLj_Register is an address-of,
     // so its ClangVariableToken has no stack varnode — we can't read the context offset from it.

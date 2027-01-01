@@ -21,13 +21,31 @@ import ghidrakt.compat.*
 operator fun PcodeOp.get(i: Int): Varnode? = getInput(i)
 fun PcodeOp.asAdd(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.INT_ADD }?.inputs?.let { it[0] to it[1] }
 fun PcodeOp.asStore(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.STORE }?.inputs?.let { it[1] to it[2] }
+fun PcodeOp.asLoad() = takeIf { opcode == PcodeOp.LOAD }?.get(1)
 
-/** A PTRADD's base, index and element size. */
-fun PcodeOp.asPtrAdd(): Triple<Varnode, Varnode, Varnode>? =
-    takeIf { opcode == PcodeOp.PTRADD }?.inputs?.let { Triple(it[0], it[1], it[2]) }
+/** The two terms this adds: an INT_ADD, or a PTRADD of one-byte elements. */
+fun PcodeOp.asSum(): Pair<Varnode, Varnode>? = asAdd() ?: takeIf { opcode == PcodeOp.PTRADD }?.inputs
+    ?.takeIf { (_, _, size) -> size.asConstant() == 1L }
+    ?.let { (base, index, _) -> base to index }
+
+/**
+ * What this offsets by a constant, and by how much: an INT_ADD, INT_SUB or PTRSUB of a constant, or a PTRADD of a
+ * constant index by a constant element size. Adds and indexes are signed, so a 32-bit `p + -4` goes back 4 bytes.
+ * A PTRSUB's offset is not, because `PTRSUB 0, addr` is how the decompiler writes an address.
+ */
+fun PcodeOp.asConstantOffset(): Pair<Varnode, Long>? = when (opcode) {
+    PcodeOp.INT_ADD -> inputs[1].asSignedConstant()
+    PcodeOp.INT_SUB -> inputs[1].asSignedConstant()?.unaryMinus()
+    PcodeOp.PTRSUB -> inputs[1].asConstant()
+    PcodeOp.PTRADD -> inputs[1].asSignedConstant()?.let { index -> inputs[2].asConstant()?.times(index) }
+    else -> null
+}?.let { offset -> inputs[0] to offset }
 
 fun PcodeOp.asCopy() = takeIf { opcode == PcodeOp.COPY }?.get(0)
-fun PcodeOp.asCast() = takeIf { it.opcode == PcodeOp.CAST }?.get(0)
+fun PcodeOp.asCast() = takeIf { opcode == PcodeOp.CAST }?.get(0)
+fun PcodeOp.asCopyOrCast() = asCopy() ?: asCast()
+fun PcodeOp.asPhi() = takeIf { opcode == PcodeOp.MULTIEQUAL }?.inputs?.toList()
+
 fun PcodeOp.asCallAddr() = takeIf { opcode == PcodeOp.CALL }?.get(0)?.address
 fun PcodeOp.asCallArgs() = takeIf { opcode == PcodeOp.CALL }?.inputs?.drop(1)
 
@@ -38,7 +56,7 @@ fun PcodeOp.directCallee(program: Program): Function? =
 fun Varnode.asConstant() = takeIf { isConstant }?.offset
 
 /** The constant this is, sign-extended from its size. */
-val Varnode.signedConstant get() = asConstant()?.let { Scalar(size * Byte.SIZE_BITS, it).signedValue }
+fun Varnode.asSignedConstant() = asConstant()?.let { Scalar(size * Byte.SIZE_BITS, it).signedValue }
 
 /**
  * Runs [visit] on each instruction of [this] that [SymbolicPropogator] reaches from its entry, before the

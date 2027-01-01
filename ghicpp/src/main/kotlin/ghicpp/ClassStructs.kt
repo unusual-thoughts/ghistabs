@@ -226,7 +226,7 @@ fun Structure.holdsVfptrAt(at: Int): Boolean {
 
 /**
  * Whether this class struct holds [base] at [at] already. The base can be whole, its self-base
- * ([ClassUtils.getBaseClassDataTypePath]), or split around a deriving class's vptr ([BaseSplitter]): a
+ * ([ClassUtils.getBaseClassDataTypePath]), or split around a deriving class's vptr ([splitBase]): a
  * `{vfptr}` at [at], then a `_fields` run of the base.
  */
 fun Structure.holdsBase(at: Int, base: Structure): Boolean {
@@ -368,27 +368,24 @@ fun Structure.copyNonVirtualPart(cls: Structure, onFailure: (DataTypeComponent, 
 /** Whether this is a virtual base's field. */
 fun DataTypeComponent.isVirtualBaseField() = fieldName.orEmpty().startsWith(ClassNaming.VBASE_PREFIX)
 
-/** A base's `_fields` run ([splitBase]): `<Base>_fields_<from>_<to>`, filed beside the base. */
-private val BASE_RUN = Regex("(.+)${ClassNaming.FIELDS}_(\\d+)_(\\d+)")
-
 /**
  * Grows each of [structs], class structs, to hold its bases whole, a base before the classes deriving from it. A
  * member laid past a base's end goes into the base's own tail run ([placeMember]), which each deriving class holds
  * and grows with. But where that run is zero-length, an empty base's, in a class that also ends in its own empty
- * run at the same offset, Ghidra cannot grow it there, and the class would stay as short as it was.
+ * run at the same offset, Ghidra cannot grow it there, and the class would stay as short as it was. A run counts
+ * where it is cut straight from a base filed in a category of the base's name, as class structs are ([runSource]).
  */
 fun DataTypeManager.growToHoldBases(structs: Collection<Structure>) {
     val done = mutableSetOf<Structure>()
     fun grow(struct: Structure) {
-        if (!done.add(struct)) return
-        val end = struct.definedComponents.filter { it.isBaseField() }.mapNotNull { part ->
-            val run = part.dataType as? Structure ?: return@mapNotNull null
-            val match = BASE_RUN.matchEntire(run.name)?.takeIf { it.groupValues[1] == run.categoryPath.name }
-                ?: return@mapNotNull null
-            val base = getDataType(run.categoryPath, match.groupValues[1]) as? Structure ?: return@mapNotNull null
+        fun baseEnd(part: DataTypeComponent): Int? {
+            val run = part.dataType as? Structure ?: return null
+            val (base, from) = run.runSource()?.takeIf { it.first.name == run.categoryPath.name } ?: return null
             grow(base)
-            part.offset - match.groupValues[2].toInt() + base.length
-        }.maxOrNull() ?: return
+            return part.offset - from + base.length
+        }
+        if (!done.add(struct)) return
+        val end = struct.definedComponents.filter { it.isBaseField() }.mapNotNull(::baseEnd).maxOrNull() ?: return
         if (end > struct.length && !struct.isPackingEnabled) struct.growStructure(end - struct.length)
     }
     structs.forEach(::grow)

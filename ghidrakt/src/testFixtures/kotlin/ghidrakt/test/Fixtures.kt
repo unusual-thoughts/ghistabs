@@ -1,5 +1,6 @@
 package ghidrakt.test
 
+import ghidrakt.*
 import org.junit.jupiter.api.Assumptions
 import java.io.File
 import java.util.stream.Stream
@@ -20,7 +21,7 @@ object Fixtures {
 
     private val wanted: Set<String>
         get() = System.getProperty("fixtureFilter").orEmpty()
-            .split(',').map { it.trim() }.filterTo(mutableSetOf()) { it.isNotEmpty() }
+            .split(',').map { it.trim() }.filterToSet { it.isNotEmpty() }
 
     /** Whether [name] passes `-Pfixture` — for suites that skip per name rather than at the source. */
     fun accepts(name: String) = wanted.let { it.isEmpty() || name in it }

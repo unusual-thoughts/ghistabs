@@ -595,7 +595,7 @@ class VirtualSlots(
 private fun Program.slotFieldAt(pfn: Address): Pair<Structure, DataTypeComponent>? {
     val top = listing.getDataContaining(pfn) ?: return null
     val laid = top.getPrimitiveAt(pfn.subtract(top.address).toInt())
-        ?.takeIf { it.address == pfn && (it.dataType as? Pointer)?.dataType is FunctionDefinition } ?: return null
+        ?.takeIf { it.address == pfn && it.dataType.pointee is FunctionDefinition } ?: return null
     val struct = laid.parent?.dataType as? Structure ?: return null
     return struct to struct.getComponent(laid.componentIndex)
 }
@@ -643,7 +643,7 @@ private fun Function.slotFields(): List<DataTypeComponent> =
         }
         .distinct().toList()
 
-private val DataTypeComponent.definition get() = (dataType as? Pointer)?.dataType as? FunctionDefinition
+private val DataTypeComponent.definition get() = dataType.pointee as? FunctionDefinition
 
 /**
  * Names and types each slot holding one of [funcs] that is still as it was laid, its comment the address it

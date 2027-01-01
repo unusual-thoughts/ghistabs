@@ -22,7 +22,7 @@ private fun DataType?.isStringPointee(): Boolean {
         base is CharDataType ||
         base is ByteDataType ||
         base is SignedByteDataType ||
-        Undefined.isUndefined(base)
+        base.isUndefined
 }
 
 /** The type (and byte length to clear) to lay for a pointer whose pointee is [pointee]. */
@@ -40,7 +40,7 @@ private fun Program.desiredPointee(addr: Address, pointee: DataType?): Pair<Data
  * target is satisfied only by an actual string, not the `undefined4` Ghidra may have guessed.
  */
 private fun Data.satisfiedBy(desired: DataType): Boolean = when {
-    !isDefined || Undefined.isUndefined(dataType) || dataType is DefaultDataType -> false
+    !isDefined || dataType.isUndefined || dataType is DefaultDataType -> false
     desired is TerminatedStringDataType -> value is String
     else -> true
 }
@@ -73,7 +73,7 @@ fun Program.sweepPointees(data: Data, depth: Int = 0): Int {
     if (depth > 12) return 0
     (data.value as? Address)?.let { target ->
         val before = listing.getDataAt(target)?.takeIf { it.isDefined }?.dataType
-        val resolved = resolvePointee(target, (data.dataType as? Pointer)?.dataType) ?: return 0
+        val resolved = resolvePointee(target, data.dataType.pointee) ?: return 0
         if (before != null && resolved.dataType.isEquivalent(before)) return 0
         return 1 + sweepPointees(resolved, depth + 1)
     }
