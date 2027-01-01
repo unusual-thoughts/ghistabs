@@ -3910,8 +3910,6 @@ fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+24:4
 fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+28:4
 fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+32:4
 fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+36:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+40:4
-fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+44:1
 fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+48:4
 fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+4:4
 fields-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+52:4
