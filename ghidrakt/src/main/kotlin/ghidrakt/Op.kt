@@ -58,10 +58,13 @@ sealed interface Op {
     /** Tests two integers for equality or inequality, bit for bit. */
     sealed interface Equality : Comparison, Commutative
 
-    /** Reads or writes integers as signed, in two's complement. */
+    /**
+     * Reads or writes integers as signed, in two's complement: its result would differ if they were read as unsigned.
+     * An op whose bits come out the same either way, such as INT_ADD or INT_2COMP, is neither [Signed] nor [Unsigned].
+     */
     sealed interface Signed : Op
 
-    /** Reads or writes integers as unsigned. */
+    /** Reads or writes integers as unsigned: its result would differ if they were read as signed. */
     sealed interface Unsigned : Op
 
     /** Reads or writes floating-point values, in the format the processor's language gives for their size. */
@@ -221,7 +224,7 @@ sealed interface Op {
     data class IntCarry(override val raw: PcodeOp) : Commutative, Predicate, Unsigned
     data class IntSCarry(override val raw: PcodeOp) : Commutative, Predicate, Signed
     data class IntSBorrow(override val raw: PcodeOp) : Binary, Predicate, Signed
-    data class Int2Comp(override val raw: PcodeOp) : Unary, Signed
+    data class Int2Comp(override val raw: PcodeOp) : Unary
     data class IntNegate(override val raw: PcodeOp) : Unary
     data class IntXor(override val raw: PcodeOp) : Commutative
     data class IntAnd(override val raw: PcodeOp) : Commutative

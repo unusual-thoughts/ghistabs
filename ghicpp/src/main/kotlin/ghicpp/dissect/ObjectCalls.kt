@@ -53,13 +53,13 @@ private fun Program.objectOf(pointer: Varnode, root: HighVariable, thisAt: Addre
     This.takeIf { PointerInto(root, 0).isThis(thisAt) }
         ?: pointer.loadedFromThis(thisAt)?.let(::FieldPointee)
         ?: (pointer.returnedBy() ?: root.instances.firstOrNull { it.definition is Op.Call })?.let { result ->
-            val call = result.definedBy<Op.Call>()
+            val call = result.definedBy<Op.Call>() ?: return@let null
             Returned(
                 result.uniqueId,
-                result.def.seqnum.target,
-                call?.directCallee(this),
-                call?.arguments?.firstOrNull()?.asConstant(),
-                result.def.numInputs - 1,
+                call.raw.seqnum.target,
+                call.directCallee(this),
+                call.arguments.firstOrNull()?.asConstant(),
+                call.arguments.size,
             )
         } ?: Local(root.representative.uniqueId)
 
