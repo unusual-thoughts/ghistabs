@@ -298,7 +298,8 @@ class MethodClassPass(
             place(cls, struct, holder, siteCalls)
         }
         return ofClasses + untyped.count { (field, fieldCalls) ->
-            pointeeAt(field.first, field.second)?.let { place(it, fieldCalls) } == true
+            val (struct, at) = field
+            pointeeAt(struct, at)?.let { place(it, fieldCalls) } == true
         }
     }
 

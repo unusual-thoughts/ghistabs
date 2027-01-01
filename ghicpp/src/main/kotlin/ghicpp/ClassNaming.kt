@@ -69,7 +69,7 @@ object ClassNaming {
     private val SLOT_NAME = Regex("""vfun(ction)?\d+(_\p{XDigit}+)?(_for_.+)?""")
 
     /** The name a class pass gives the virtual function at [at] in [slot] of its class's table, from 0. */
-    fun slotName(slot: Int, at: Address) = "vfun${slot}_$at"
+    fun slotName(slot: Int, at: Address?) = listOfNotNull("vfun$slot", at).joinToString("_")
 
     fun isSlotName(name: String) = SLOT_NAME.matches(name)
 

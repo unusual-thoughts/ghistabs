@@ -8,6 +8,7 @@ import ghicpp.describeVxTable
 import ghicpp.dissect.VirtualCall
 import ghidra.program.model.data.*
 import ghidra.program.model.gclass.ClassUtils
+import ghidra.program.model.listing.Function.THIS_PARAM_NAME
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidrakt.*
@@ -91,13 +92,13 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
      */
     private fun fits(holder: Structure) = holder.getComponentAt(0)?.isGenericVfptr() == true || holder.isFreeAt(0)
 
+    private fun DataTypeComponent.isInferredAt(at: Int) =
+        offset == at && length == ptr && comment == ClassNaming.INFERRED && dataType !is Structure
+
     /** Whether a pointer fits [at] bytes into this, over undefined bytes or a pointer-sized field inferred there. */
     private fun Structure.isFreeAt(at: Int) =
         at >= 0 && at + ptr <= length && componentsOverlapping(at, ptr).all { part ->
-            part.dataType.isUndefined || (
-                part.offset == at && part.length == ptr && part.comment == ClassNaming.INFERRED &&
-                    part.dataType !is Structure
-                )
+            part.dataType.isUndefined || part.isInferredAt(at)
         }
 
     private fun newVftable(owner: String, path: DataTypePath): Structure {
@@ -114,11 +115,13 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
         val top = bySlot.keys.max()
         if (top < numComponents) return false
         for (slot in numComponents..top) {
-            val name = "vfun$slot"
+            val sites = bySlot[slot].orEmpty()
+            val call = sites.firstOrNull()
+            val name = ClassNaming.slotName(slot, call?.at)
             val definition = FunctionDefinitionDataType(categoryPath, name, dtm).apply {
                 val args = bySlot[slot]?.first()?.args.orEmpty()
                 setArguments(
-                    ParameterDefinitionImpl("this", PointerDataType(self, dtm), null),
+                    ParameterDefinitionImpl(THIS_PARAM_NAME, PointerDataType(self, dtm), null),
                     *args.mapIndexed { i, size ->
                         ParameterDefinitionImpl("param_${i + 2}", Undefined.getUndefinedDataType(size), null)
                     }.toTypedArray(),
@@ -126,7 +129,7 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
                 if (program.compilerSpec.getCallingConvention(THISCALL) != null) setCallingConvention(THISCALL)
             }
             val slotType = dtm.addDataType(definition, DataTypeConflictHandler.REPLACE_HANDLER)
-            add(PointerDataType(slotType, dtm), name, "called from ${bySlot[slot]?.size ?: 0} site(s)")
+            add(PointerDataType(slotType, dtm), name, "called from ${sites.size} site(s)")
         }
         return true
     }
