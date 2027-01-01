@@ -251,7 +251,7 @@ class MemberObjectPass(
             for ((ctor, classes) in built) {
                 val all = classes.map { it.merged }.distinct()
                 val dtors = all.flatMap { it.dtors }.distinct()
-                if (dtors.size < 2) {
+                if (all.size < 2 || dtors.size < 2) {
                     all.forEach(all.first()::absorb)
                 } else {
                     folded += ctor
@@ -449,8 +449,8 @@ class MemberObjectPass(
             val there = levels.firstNotNullOfOrNull { it[sub] }
             if (there is ContainingClass.Existing) return@mapNotNull null
             val member = (there as? NonPolymorphicClass)?.merged
-            // What shares a constructor is one class or several, as the destructors say once all are read.
-            val before = drafted[structor]?.merged?.takeIf { s.role == DESTRUCTOR }
+            // What only shares a constructor is one class or several, as the destructors say once all are read.
+            val before = drafted[structor]?.merged?.takeIf { s.role == DESTRUCTOR || structor in it.dtors }
             val into = member ?: before ?: NonPolymorphicClass()
             if (member != null && before != null) member.absorb(before)
             if (there == null) levels.last()[sub] = into

@@ -528,13 +528,17 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         symbol("${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401140") mustBe null
     }
 
-    @Test
-    fun `a constructor folded for several classes builds members of as many classes as destroy them`() {
+    /**
+     * Builds the program with a second holder, whose constructor makes [call], the 5 bytes of a call, first on its
+     * member at `this` + 8, and whose destructor calls [MEMBER2_DTOR] last there, where the first holder's destructor
+     * calls [MEMBER_DTOR]; and recovers the member classes, returning how many it made.
+     */
+    private fun recoverTwoHolders(call: String): Int {
         build(
             extra = listOf(
-                // push esi; mov esi, ecx; lea ecx, [esi+8]; call MEMBER_CTOR; mov dword ptr [esi], TABLE2;
-                // mov eax, esi; pop esi; ret: a second holder's constructor
-                Extra(CTOR2, "56 8b f1 8d 4e 08 e8 45 00 00 00 c7 06 20 20 40 00 8b c6 5e c3", fastcall = false),
+                // push esi; mov esi, ecx; lea ecx, [esi+8]; call; mov dword ptr [esi], TABLE2; mov eax, esi; pop esi;
+                // ret
+                Extra(CTOR2, "56 8b f1 8d 4e 08 $call c7 06 20 20 40 00 8b c6 5e c3", fastcall = false),
                 // push esi; mov esi, ecx; mov dword ptr [esi], TABLE2; lea ecx, [esi+8]; call MEMBER2_DTOR;
                 // pop esi; ret
                 Extra(HOLDER2_DTOR, "56 8b f1 c7 06 20 20 40 00 8d 4e 08 e8 0f 00 00 00 5e c3", fastcall = false),
@@ -552,11 +556,17 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         // Each holder's table holds its destructor.
         builder.setBytes(TABLE, "60 11 40 00")
         builder.setBytes(TABLE2, "50 10 40 00")
-        program.runTransaction("recover") {
+        return program.runTransaction("recover") {
             GenericVftableFinder(program).seed() mustBe 2
             val found = ClassPass(program, PlainVtableParser(program), DummySink).run(TaskMonitor.DUMMY).found!!
-            MemberObjectPass(program, DummySink).run(found) mustBe 2
+            MemberObjectPass(program, DummySink).run(found)
         }
+    }
+
+    @Test
+    fun `a constructor folded for several classes builds members of as many classes as destroy them`() {
+        // call MEMBER_CTOR
+        recoverTwoHolders("e8 45 00 00 00") mustBe 2
         program.functionManager.getFunctionAt(addr(MEMBER_CTOR)).parentNamespace.isGlobal.mustBeTrue()
         for ((table, dtor) in listOf(TABLE to MEMBER_DTOR, TABLE2 to MEMBER2_DTOR)) {
             val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}${addr(dtor)}"
@@ -566,6 +576,16 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             val holder = structOf("${GenericVftableFinder.SEEDED_CLASS_PREFIX}${addr(table)}")
             holder.getComponentAt(8).dataType.name mustBe member
         }
+    }
+
+    @Test
+    fun `a function one holder builds a member with and another destroys one with is neither's`() {
+        // call MEMBER_DTOR
+        recoverTwoHolders("e8 85 01 00 00") mustBe 1
+        val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
+        program.functionManager.getFunctionAt(addr(MEMBER_CTOR)).getName(true) mustBe "$member::$member"
+        program.functionManager.getFunctionAt(addr(MEMBER2_DTOR)).getName(true) mustBe "$member::~$member"
+        program.functionManager.getFunctionAt(addr(MEMBER_DTOR)).parentNamespace.isGlobal.mustBeTrue()
     }
 
     /**
