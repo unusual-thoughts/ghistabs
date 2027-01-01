@@ -11,7 +11,6 @@ import ghicpp.dissect.CalledObject
 import ghicpp.dissect.ThisFunctionDissector
 import ghicpp.dissect.ThisStores
 import ghicpp.recover.MemberObjectPass.Companion.NON_POLYMORPHIC_PREFIX
-import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.listing.BookmarkType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
@@ -47,15 +46,16 @@ data class ThisClusterResult(
  * ([hasKnownClass]), a class pass placed it ([isPlacedByClassPass]) or [MethodClassPass] guessed it
  * ([isGuessedClass]). Each function moved is a guess too ([recordGuessed]), and gets an Analysis bookmark.
  *
- * Only where `this` comes in a register of its own, as x86 `__thiscall`'s ECX: where the default convention's
- * first argument comes there too, a function passing its first argument on looks the same as a method.
+ * Only where `this` comes in a register of its own ([hasOwnThisRegister]), as x86 `__thiscall`'s ECX: where the
+ * default convention's first argument comes there too, a function passing its first argument on looks the same as
+ * a method.
  */
 class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : DiagnosticSink by sink {
     private val thisStorage = program.thisStorage()
 
     /** Moves the groups into their classes, old or new. */
     fun run(monitor: TaskMonitor): ThisClusterResult {
-        if (!hasOwnThisRegister) return ThisClusterResult()
+        if (!program.hasOwnThisRegister()) return ThisClusterResult()
         val records = program.readClassRecord().orEmpty()
         val derivedFrom = records.values.flatMapTo(mutableSetOf()) { e -> e.bases.mapNotNull { it.namespaceId } }
         val functions = program.functionManager.getFunctions(true).toList()
@@ -95,13 +95,6 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
         }
         if (entries.isNotEmpty()) program.writeClassRecord(program.readClassRecord().orEmpty() + entries)
         return ThisClusterResult(joined, made, entries.size)
-    }
-
-    /** Whether `this` comes in a register, and the default convention's first argument elsewhere. */
-    private val hasOwnThisRegister: Boolean get() {
-        val pointer = PointerDataType(program.dataTypeManager)
-        val first = program.storageFor(program.compilerSpec.defaultCallingConvention, pointer).args.firstOrNull()
-        return thisStorage?.isRegisterAddress == true && first?.firstVarnode?.address != thisStorage
     }
 
     /**
