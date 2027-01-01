@@ -111,7 +111,7 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
-    fun `functions that only call each other on this become a class, as large as the fields they touch`() {
+    fun `functions that only call each other on this become a class, with the fields they touch`() {
         build()
         val result = run()
         result.classes mustBe 1
@@ -119,6 +119,7 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         cls.name mustBe "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401040"
         fn(Q).parentNamespace mustBe cls
         program.classStruct(cls)?.length mustBe 16
+        program.classStruct(cls)?.definedComponents?.map { it.offset to it.length } mustBe listOf(8 to 4, 12 to 4)
         program.classStruct(cls)?.description mustBe "No vtable: named after its first method, at 00401040"
         (cls.id in program.readClassRecord().orEmpty()).mustBeTrue()
     }

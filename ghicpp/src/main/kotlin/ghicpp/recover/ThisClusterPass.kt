@@ -10,6 +10,8 @@ import ghicpp.abi.generic.PlainClass
 import ghicpp.dissect.CalledObject
 import ghicpp.dissect.ThisFunctionDissector
 import ghicpp.dissect.ThisStores
+import ghicpp.dissect.fillRun
+import ghicpp.dissect.mergedStores
 import ghicpp.recover.MemberObjectPass.Companion.NON_POLYMORPHIC_PREFIX
 import ghidra.program.model.listing.BookmarkType
 import ghidra.program.model.listing.Function
@@ -143,7 +145,7 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
 
     /**
      * A new class for [this] group, named after its first function, with a struct as large as the fields [fields]
-     * shows them loading and storing through `this`.
+     * shows them loading and storing through `this`, and those fields typed in it.
      */
     private fun Set<Function>.newClass(fields: ThisStores) = runCatching {
         val first = minBy { it.entryPoint }
@@ -152,9 +154,12 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
             GenericVftableFinder.SEEDED,
         )
         program.stubClassStruct(ns)
-        val bytes = flatMap { fields[it].orEmpty().entries }.maxOfOrNull { (at, dt) -> at + dt.length } ?: 0
-        program.sizeClassStruct(ns, bytes)
-        program.classStruct(ns)?.description = "No vtable: named after its first method, at ${first.entryPoint}"
+        val stores = mapNotNull(fields::get).mergedStores()
+        program.sizeClassStruct(ns, stores.maxOfOrNull { (at, dt) -> at + dt.length } ?: 0)
+        program.classStruct(ns)?.run {
+            description = "No vtable: named after its first method, at ${first.entryPoint}"
+            fillRun(0, stores, sink = this@ThisClusterPass)
+        }
         ns
     }.onFailure { warn("this-cluster-unmade", "$size function(s): $it", first().entryPoint) }.getOrNull()
 
