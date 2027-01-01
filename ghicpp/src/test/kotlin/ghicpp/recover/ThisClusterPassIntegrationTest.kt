@@ -24,8 +24,8 @@ import org.junit.jupiter.api.Test
 /**
  * An x86 program of `__thiscall` functions: `K::m` and `L::n`, methods of two recorded classes; `f`, which calls
  * `K::m` on its own `this`, and `g`, which calls `f` so; `p` and `q`, which call no method, `p` storing at `this` + 8
- * and calling `q` on its `this`, which stores at `this` + 12; `r`, which calls both `K::m` and `L::n` on its own; and
- * `v`, which `K::caller` calls on its `this`.
+ * and calling `q` on its `this`, which stores at `this` + 12; `r`, which calls both `K::m` and `L::n` on its own;
+ * `v`, which `K::caller` calls on its `this`; and `w`, which calls `K`'s constructor on its own.
  */
 @Tag("integration")
 class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
@@ -56,6 +56,9 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             // call V; ret
             Body(CALLER, "e8 0b 00 00 00 c3", "caller"),
             Body(V, "c3"),
+            // call K; ret
+            Body(W, "e8 0b 00 00 00 c3"),
+            Body(CTOR, "c3", "K"),
         )
         for (b in bodies) builder.setBytes(b.at, b.bytes)
         for (b in bodies) builder.disassemble(b.at, b.length)
@@ -71,7 +74,7 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
                     ?: functions.createFunction(null, builder.addr(b.at), body, SourceType.DEFAULT)
                 b.name?.let { func.setName(it, SourceType.USER_DEFINED) }
                 when (b.at) {
-                    M, CALLER -> func.parentNamespace = k
+                    M, CALLER, CTOR -> func.parentNamespace = k
                     N -> func.parentNamespace = l
                 }
                 func.setCallingConvention("__thiscall")
@@ -111,6 +114,13 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `a function calling a class's constructor on this stays`() {
+        build()
+        run()
+        fn(W).parentNamespace.isGlobal.mustBeTrue()
+    }
+
+    @Test
     fun `functions that only call each other on this become a class, with the fields they touch`() {
         build()
         val result = run()
@@ -143,5 +153,7 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         const val R = "0x401090"
         const val CALLER = "0x401140"
         const val V = "0x401150"
+        const val W = "0x401160"
+        const val CTOR = "0x401170"
     }
 }

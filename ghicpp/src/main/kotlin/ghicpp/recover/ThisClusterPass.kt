@@ -39,15 +39,16 @@ data class ThisClusterResult(
 
 /**
  * Groups the unnamed functions that take a `this` ([isMethodCandidate]) by the calls they make on it. A function that
- * passes its own `this` to another as that one's `this` is a method of the same class, or of a class deriving from
- * it, so such calls link the functions into groups. A group goes into the one recorded class whose methods its
- * functions call on `this` or are called on by, where that leaves no other class: where they call its methods, no
- * class may derive from it. A group of two functions or more that no such method is linked to becomes a class of its
- * own, `NPKlass_<address>` after its first function ([NON_POLYMORPHIC_PREFIX]), with a struct as large as the fields
- * they load and store through `this`. A group linked to methods of several classes stays where it is. A method
- * counts where its class is known ([hasKnownClass]), a class pass placed it ([isPlacedByClassPass]) or
- * [MethodClassPass] guessed it ([isGuessedClass]). Each function moved is a guess too ([recordGuessed]), and gets an
- * Analysis bookmark.
+ * passes its own `this` to another as that one's `this` is a method of the same class, or of a class deriving from it,
+ * so such calls link the functions into groups. A call to a constructor or destructor links nothing: a class's own
+ * methods don't make one on `this`, where a deriving class's do, and so do those of a class holding a member at its
+ * start. A group goes into the one recorded class whose methods its functions call on `this` or are called on by, where
+ * that leaves no other class: where they call its methods, no class may derive from it. A group of two functions or
+ * more that no such method is linked to becomes a class of its own, `NPKlass_<address>` after its first function
+ * ([NON_POLYMORPHIC_PREFIX]), with a struct as large as the fields they load and store through `this`. A group linked
+ * to methods of several classes stays where it is. A method counts where its class is known ([hasKnownClass]), a class
+ * pass placed it ([isPlacedByClassPass]) or [MethodClassPass] guessed it ([isGuessedClass]). Each function moved is a
+ * guess too ([recordGuessed]), and gets an Analysis bookmark.
  *
  * Only where `this` comes in a register of its own ([hasOwnThisRegister]), as x86 `__thiscall`'s ECX: where the
  * default convention's first argument comes there too, a function passing its first argument on looks the same as
@@ -116,6 +117,7 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
         val read = readCalls(readers, monitor, "Decompiling calls on `this`", storedOnly = false)
         return read.objectCalls.flatMap { (f, calls) ->
             calls.filter { it.obj == CalledObject.This && it.offset == 0L && !it.slot && it.callee != f }
+                .filterNot { it.callee.isStructor() }
                 .map { f to it.callee }
                 .filter { (a, b) -> a in nodes && b in nodes && (a in candidates || b in candidates) }
         }
@@ -176,3 +178,7 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
         )
     }.onFailure { warn("this-cluster-unplaced", "$name -> ${cls.qualifiedName}: $it", entryPoint) }.isSuccess
 }
+
+/** Whether [this] is its class's constructor or destructor, as the class passes name them. */
+private fun Function.isStructor() =
+    (parentNamespace as? GhidraClass)?.let { name == it.name || name == "~${it.name}" } == true
