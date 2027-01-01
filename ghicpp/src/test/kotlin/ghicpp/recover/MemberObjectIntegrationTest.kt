@@ -232,8 +232,7 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         // Trusted, the method's guess is evidence, from this run's guesses or, as here, an earlier run's.
         program.runTransaction("trust") {
             // Its first round moves the helper, off the earlier run's guess.
-            MethodClassPass(program, DummySink, trustGuesses = true).run(TaskMonitor.DUMMY) mustBe
-                MethodClassResult(listOf(1))
+            MethodClassPass(program, DummySink, trustGuesses = true).run(TaskMonitor.DUMMY).perRound mustBe listOf(1)
         }
         program.functionManager.getFunctionAt(addr(HELPER)).parentNamespace.name mustBe member
     }
@@ -264,7 +263,7 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         structOf(member).getComponentAt(4).dataType.name mustBe "undefined4"
         program.runTransaction("guess") {
             MethodClassPass(program, DummySink).run(TaskMonitor.DUMMY).moved mustBe 1
-            MethodFieldPass(program, DummySink).run(TaskMonitor.DUMMY) mustBe 1
+            MethodFieldPass(program, DummySink).run(TaskMonitor.DUMMY).values.sum() mustBe 1
         }
         structOf(member).getComponentAt(4).dataType.name mustBe "undefined4 *"
     }

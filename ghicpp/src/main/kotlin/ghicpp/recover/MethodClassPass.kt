@@ -10,6 +10,7 @@ import ghicpp.dissect.*
 import ghicpp.dissect.CalledObject.FieldPointee
 import ghicpp.dissect.CalledObject.Returned
 import ghicpp.dissect.isOpen
+import ghidra.program.database.data.DataTypeUtilities
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
 import ghidra.program.model.data.Pointer
@@ -31,11 +32,12 @@ data class ThisCall(val caller: Function, val callee: Function, val built: Ghidr
 /**
  * What a [MethodClassPass] run moved: [perRound], how many each round that moved any did, the first off the known
  * classes alone, each later one off guesses too. [fieldsTyped] is how many pointer fields it typed as pointers to a
- * class.
+ * class, and [placed] holds the functions it moved.
  */
 data class MethodClassResult(
     val perRound: List<Int> = emptyList(),
     val fieldsTyped: Int = 0,
+    val placed: Set<Function> = emptySet(),
     val vfptrsLaid: Int = 0,
     val factoriesTyped: Int = 0,
 ) {
@@ -193,9 +195,11 @@ class MethodClassPass(
 
     /**
      * How many it moved, round by round. Only the evidence is decompiled: the recorded classes' methods and
-     * constructors' callers, then, with [trustGuesses], the methods each round moved.
+     * constructors' callers, then, with [trustGuesses], the methods each round moved. With [typedIn], the ids of
+     * classes whose fields changed since an earlier run, the evidence is only the methods of the classes whose
+     * structs hold those fields ([classesHolding]).
      */
-    fun run(monitor: TaskMonitor): MethodClassResult {
+    fun run(monitor: TaskMonitor, typedIn: Set<Long>? = null): MethodClassResult {
         if (bases.isEmpty() || thisStorage == null) return MethodClassResult()
         val functions = program.functionManager.getFunctions(true).toList()
         val candidates = functions.filterTo(mutableSetOf()) { it.isCandidate() }
@@ -210,8 +214,12 @@ class MethodClassPass(
             .mapNotNull { f -> f.recordedClass?.let { f to it } }.toMap(mutableMapOf())
         // A constructor the debug info names goes by its class's name.
         val ctors = methods.filter { (f, cls) -> f in recordedCtors || (f.hasKnownClass() && f.name == cls.name) }
-        monitor.message = "Finding constructors' callers"
-        val evidence = methods.keys + ctors.keys.callers()
+        val evidence = if (typedIn == null) {
+            monitor.message = "Finding constructors' callers"
+            methods.keys + ctors.keys.callers()
+        } else {
+            classesHolding(typedIn).let { holding -> methods.filterValues { it.id in holding }.keys }
+        }
         return guessRounds(evidence, candidates, methods, ctors, trusted, monitor).also { result ->
             if (trustGuesses) log("method-class-rounds", "$result: ${result.perRound.joinToString(", ")} per round")
         }
@@ -237,6 +245,7 @@ class MethodClassPass(
         val known = trusted.toMutableSet()
         val reads = mutableMapOf<Function, Read>()
         val perRound = mutableListOf<Int>()
+        val moved = mutableSetOf<Function>()
         var typed = 0
         for (round in 1..MAX_ROUNDS) {
             val what = if (round == 1) "methods and constructors' callers" else "guessed methods, round $round"
@@ -254,6 +263,7 @@ class MethodClassPass(
                 .filter { (f, guess) -> place(f, guess, round) }.associateBy({ it.key }) { it.value }
             if (placed.isEmpty() && fields == 0) break
             perRound += placed.size
+            moved += placed.keys
             typed += fields
             candidates -= placed.keys
             known += placed.keys
@@ -275,7 +285,7 @@ class MethodClassPass(
         } else {
             0
         }
-        return MethodClassResult(perRound.dropLastWhile { it == 0 }, typed, vfptrsLaid, factories)
+        return MethodClassResult(perRound.dropLastWhile { it == 0 }, typed, moved, vfptrsLaid, factories)
     }
 
     /**
@@ -541,6 +551,19 @@ class MethodClassPass(
     private fun vftableClass(at: Address): GhidraClass? = program.symbolTable.getSymbols(at)
         .firstOrNull { ClassNaming.isClassVftableLabel(it.name) }?.parentNamespace?.let { it as? GhidraClass }
         ?.takeIf { it.id in bases }
+
+    /**
+     * The ids of the recorded classes whose structs hold the fields of a class in [ids]. A class's struct holds its
+     * own fields, and those of its bases and member objects through their structs.
+     */
+    private fun classesHolding(ids: Set<Long>): Set<Long> {
+        val fields = ids.mapNotNull(program::classWithId).mapNotNull(program::classStruct)
+            .flatMap { struct -> struct.ownData().map { it.second } }
+        return bases.keys.filterToSet { id ->
+            val struct = program.classWithId(id)?.let(program::classStruct)
+            struct != null && fields.any { DataTypeUtilities.isSecondPartOfFirst(struct, it) }
+        }
+    }
 
     /** The recorded class [this] is a method of, if any. */
     private val Function.recordedClass get() = (parentNamespace as? GhidraClass)?.takeIf { it.id in bases }

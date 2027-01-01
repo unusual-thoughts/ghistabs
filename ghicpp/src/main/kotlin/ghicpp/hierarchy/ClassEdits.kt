@@ -295,7 +295,7 @@ internal fun Program.typeFields(
     val callers = methods.callers()
     return MethodClassPass(this, sink).typeFields(methods, monitor) +
         ParameterTypePass(this, sink).run(callers, monitor, callees = methods) +
-        MethodFieldPass(this, sink).typeFields(methods, monitor, keepTyped = true)
+        MethodFieldPass(this, sink).typeFields(methods, monitor, keepTyped = true).values.sum()
 }
 
 /**

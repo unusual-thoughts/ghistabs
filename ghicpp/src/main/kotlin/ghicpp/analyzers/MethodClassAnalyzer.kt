@@ -30,6 +30,11 @@ import ghidrakt.options.*
  * pass that auto-analysis may not follow with this, as a one-time run of *Vftables and classes from pointer
  * tables*, asks for a run of it after ([followClassPass]). Parameters are typed before fields ([ParameterTypePass],
  * [MethodFieldPass]), so a field that a typed parameter is stored in takes its type.
+ *
+ * A field typed as a pointer to a class shows the class of the objects that the methods of its class call through
+ * it. The passes therefore run again until a round moves no method, and each round reads only what the round before
+ * changed. The methods of the classes that hold newly typed fields are read for their calls again. The methods that
+ * moved are read for the objects they pass, and the fields of their classes are typed again.
  */
 class MethodClassAnalyzer :
     AbstractAnalyzer(
@@ -61,18 +66,33 @@ class MethodClassAnalyzer :
         if (isUpToDate(program)) return true
         val sink = AnalysisProbe.sinkFor(program, MessageLogSink(log, originator = NAME))
         val options = program.analyzerOptions(NAME)
-        val result = MethodClassPass(
+        val classes = MethodClassPass(
             program,
             sink,
             trustGuesses = options[TRUST_GUESSES],
             typePointerFields = options[TYPE_POINTER_FIELDS],
             placeholderVtables = options[PLACEHOLDER_VTABLES],
-        ).run(monitor)
+        )
+        val params = ParameterTypePass(program, sink).takeIf { options[TYPE_PARAMETERS] }
+        val fields = MethodFieldPass(program, sink).takeIf { options[TYPE_FIELDS] }
+
+        tailrec fun settle(typedIn: Set<Long>, round: Int = 2) {
+            if (typedIn.isEmpty() || round > MAX_ROUNDS) return
+            val result = classes.run(monitor, typedIn)
+            if (result.moved == 0) return
+            val typedParams = params?.run(result.placed, monitor) ?: 0
+            val typed = fields?.run(monitor, result.placed.map { it.parentNamespace.id }).orEmpty()
+            report("Round $round: $result, $typedParams parameter(s) and ${typed.values.sum()} field(s) typed")
+            settle(typed.keys, round + 1)
+        }
+
+        val result = classes.run(monitor)
         if (result.moved > 0) report("$result")
-        val params = if (options[TYPE_PARAMETERS]) ParameterTypePass(program, sink).run(monitor) else 0
-        if (params > 0) report("$params parameter(s) typed from the objects their callers pass")
-        val typed = if (options[TYPE_FIELDS]) MethodFieldPass(program, sink).run(monitor) else 0
-        if (typed > 0) report("$typed field(s) typed from their classes' methods")
+        val typedParams = params?.run(monitor) ?: 0
+        if (typedParams > 0) report("$typedParams parameter(s) typed from the objects their callers pass")
+        val typed = fields?.run(monitor).orEmpty()
+        if (typed.isNotEmpty()) report("${typed.values.sum()} field(s) typed from their classes' methods")
+        settle(typed.keys)
         lastRun = program.uniqueProgramID to program.modificationNumber
         return true
     }
@@ -82,6 +102,9 @@ class MethodClassAnalyzer :
 
     companion object {
         const val NAME = "C++ class propagation (guesses)"
+
+        /** How many rounds of the passes a run goes through at most. */
+        private const val MAX_ROUNDS = 8
 
         /** Whether [MethodClassPass] counts its own guesses as evidence, and guesses again off them. */
         val TRUST_GUESSES = BoolOption(
