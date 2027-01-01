@@ -25,7 +25,8 @@ import org.junit.jupiter.api.Test
  * An x86 program of `__thiscall` functions: `K::m` and `L::n`, methods of two recorded classes; `f`, which calls
  * `K::m` on its own `this`, and `g`, which calls `f` so; `p` and `q`, which call no method, `p` storing at `this` + 8
  * and calling `q` on its `this`, which stores at `this` + 12; `r`, which calls both `K::m` and `L::n` on its own;
- * `v`, which `K::caller` calls on its `this`, and `D::dm` too; and `w`, which calls `K`'s constructor on its own.
+ * `v`, which `K::caller` calls on its `this`, and `D::dm` too; `w`, which calls `K`'s constructor on its own; and `x`,
+ * which calls `K::m` and `y` on its own, `y` calling `L::n` on its.
  * `K::member` calls `s` and `t` on the member at `this` + 8, and `K::pointer` calls `u` and `L::n` on what the field
  * at `this` + 12 points to.
  */
@@ -71,6 +72,10 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             Body(CTOR, "c3", "K"),
             // call V; ret
             Body(DM, "e8 bb ff ff ff c3", "dm"),
+            // push esi; mov esi, ecx; call M; mov ecx, esi; call Y; pop esi; ret
+            Body(X, "56 8b f1 e8 58 fe ff ff 8b ce e8 11 00 00 00 5e c3"),
+            // call N; ret
+            Body(Y, "e8 bb fe ff ff c3"),
         )
         for (b in bodies) builder.setBytes(b.at, b.bytes)
         for (b in bodies) builder.disassemble(b.at, b.length)
@@ -158,6 +163,14 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `functions that call methods of two classes on this between them stay`() {
+        build()
+        run()
+        fn(X).parentNamespace.isGlobal.mustBeTrue()
+        fn(Y).parentNamespace.isGlobal.mustBeTrue()
+    }
+
+    @Test
     fun `a function that methods of a class and of one deriving from it call on this goes in the base`() {
         build(derived = true)
         run()
@@ -192,5 +205,7 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         const val W = "0x401160"
         const val CTOR = "0x401170"
         const val DM = "0x401190"
+        const val X = "0x4011a0"
+        const val Y = "0x4011c0"
     }
 }
