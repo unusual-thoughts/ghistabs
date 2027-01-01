@@ -167,7 +167,9 @@ fun Function.hasKnownClass() = symbol.source == SourceType.IMPORTED || symbol.so
  * class's struct, and the next round counts the calls made through it as calls on an object of that class.
  *
  * A call on a local or a parameter that the decompiler types as a pointer to a class's struct is a call on an object
- * of that class. [ParameterTypePass] types such parameters, so the functions that take one are evidence too.
+ * of that class. [ParameterTypePass] types such parameters, so the functions that take one are evidence too. This
+ * holds only where `this` comes in a register of its own ([hasOwnThisRegister]): where it comes as a first argument
+ * does, a function passed such a pointer first looks the same as a method of its class.
  *
  * With [trustGuesses], a guess is evidence too: the methods it guessed, in this run or an earlier one
  * ([isGuessedClass]), are decompiled as a known class's are, and it guesses again off their calls. Rounds go on
@@ -183,6 +185,9 @@ class MethodClassPass(
     private val dtm = program.dataTypeManager
     private val thisStorage = program.thisStorage()
     val DataType.id get() = dtm.getID(this)
+
+    /** Whether a call on a variable typed as a class pointer counts ([Local.pointee]). */
+    private val typedLocals = program.hasOwnThisRegister()
 
     /** Each recorded class by its namespace id, with its primary base ([primaryBases]). */
     private val bases by lazy { program.primaryBases() }
@@ -226,7 +231,8 @@ class MethodClassPass(
         // A constructor the debug info names goes by its class's name.
         val ctors = methods.filter { (f, cls) -> f in recordedCtors || (f.hasKnownClass() && f.name == cls.name) }
         monitor.message = "Finding constructors' callers"
-        val takers = functions.filterToSet { f -> f.parameters.any { it.dataType.pointee?.klass != null } }
+        val takers = functions.takeIf { typedLocals }.orEmpty()
+            .filterToSet { f -> f.parameters.any { it.dataType.pointee?.klass != null } }
         val evidence = methods.keys + ctors.keys.callers() + takers
         if (typedIn != null) {
             val holding = classesHolding(typedIn)
@@ -513,8 +519,8 @@ class MethodClassPass(
     private fun ObjectCall.factoryBuilt() = (obj as? Returned)?.takeIf { offset == 0L }?.factoryClass()
 
     /** The class of the object [offset] bytes into what [this] is typed as pointing to ([Local.pointee]). */
-    private fun Local.typedClassAt(offset: Long) =
-        pointee?.let(byStruct::get)?.let { cls -> if (offset == 0L) cls else classAt(cls, offset) }
+    private fun Local.typedClassAt(offset: Long) = pointee?.takeIf { typedLocals }?.let(byStruct::get)
+        ?.let { cls -> if (offset == 0L) cls else classAt(cls, offset) }
 
     /**
      * The objects [read]'s calls built with one of [ctors], by where they point, and those a constructor inlined after
