@@ -39,10 +39,11 @@ data class ThisClusterResult(
  * Groups the unnamed functions that take a `this` ([isMethodCandidate]) by the calls they make on it. A function that
  * passes its own `this` to another as that one's `this` is a method of the same class, or of a class deriving from
  * it, so such calls link the functions into groups. A group goes into the one recorded class whose methods its
- * functions call on `this` or are called on by, where no class derives from that one. A group of two functions or
- * more that no such method is linked to becomes a class of its own, `NPKlass_<address>` after its first function
- * ([NON_POLYMORPHIC_PREFIX]), with a struct as large as the fields they load and store through `this`. A group
- * linked to methods of several classes stays where it is. A method counts where its class is known
+ * functions call on `this` or are called on by, where that leaves no other class. So where they call its methods, no
+ * class may derive from it, and where its methods call them, it may have no base at its start. A group of two
+ * functions or more that no such method is linked to becomes a class of its own, `NPKlass_<address>` after its first
+ * function ([NON_POLYMORPHIC_PREFIX]), with a struct as large as the fields they load and store through `this`. A
+ * group linked to methods of several classes stays where it is. A method counts where its class is known
  * ([hasKnownClass]), a class pass placed it ([isPlacedByClassPass]) or [MethodClassPass] guessed it
  * ([isGuessedClass]). Each function moved is a guess too ([recordGuessed]), and gets an Analysis bookmark.
  *
@@ -58,6 +59,7 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
         if (!program.hasOwnThisRegister()) return ThisClusterResult()
         val records = program.readClassRecord().orEmpty()
         val derivedFrom = records.values.flatMapTo(mutableSetOf()) { e -> e.bases.mapNotNull { it.namespaceId } }
+        val based = records.filterValues { e -> e.bases.any { !it.isVirtual && (it.offset ?: 0L) == 0L } }.keys
         val functions = program.functionManager.getFunctions(true).toList()
         val candidates = functions.filterToSet { it.isMethodCandidate(thisStorage) }
         val methods = functions.filter { it.hasKnownClass() || it.isPlacedByClassPass() || it.isGuessedClass() }
@@ -65,18 +67,24 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
             .toMap()
         val dissector = ThisFunctionDissector(program, emptyList(), this)
         val links = dissector.linksOnThis(candidates, methods, monitor)
-        val sites = links.groupingBy { it.first }.eachCount()
-        val linkedTo = links.mapNotNull { (a, b) -> methods[b]?.takeIf { a in candidates }?.let { a to it } }
+        val both = links + links.map { (a, b) -> b to a }
+        val sites = both.groupingBy { it.first }.eachCount()
+        val calling = links.mapNotNull { (a, b) -> methods[b]?.takeIf { a in candidates }?.let { a to it } }
+            .groupBy({ it.first }, { it.second })
+        val calledBy = links.mapNotNull { (a, b) -> methods[a]?.takeIf { b in candidates }?.let { b to it } }
             .groupBy({ it.first }, { it.second })
         val joined = mutableSetOf<Function>()
         val made = mutableSetOf<Function>()
         val entries = mutableListOf<Pair<Long, ClassHierarchyRecords.Entry>>()
-        val groups = groups(links, candidates, linkedTo.keys)
+        val groups = groups(both, candidates, calling.keys + calledBy.keys)
         for (g in groups.monitored(monitor, "Moving functions into the classes their calls on `this` show")) {
-            val classes = g.flatMap { linkedTo[it].orEmpty() }.distinctBy { it.id }
+            val up = g.flatMap { calling[it].orEmpty() }
+            val down = g.flatMap { calledBy[it].orEmpty() }
+            val classes = (up + down).distinctBy { it.id }
             val cls = classes.singleOrNull()
+            val barring = up.filter { it.id in derivedFrom } + down.filter { it.id in based }
             when {
-                cls != null && cls.id !in derivedFrom ->
+                cls != null && barring.isEmpty() ->
                     joined += g.filter { f -> f.place(cls, "${sites[f]} call(s) on `this`") }
 
                 classes.isEmpty() && g.size >= 2 -> {
@@ -97,10 +105,7 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
         return ThisClusterResult(joined, made, entries.size)
     }
 
-    /**
-     * The calls on `this` that [candidates] make on each other and on [methods], and [methods] make on them, each as
-     * caller to callee and as callee to caller.
-     */
+    /** The calls on `this` that [candidates] make on each other and on [methods], and [methods] make on them. */
     private fun ThisFunctionDissector.linksOnThis(
         candidates: Set<Function>,
         methods: Map<Function, GhidraClass>,
@@ -109,12 +114,11 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
         val nodes = candidates + methods.keys
         val readers = nodes.filter { f -> f.callees().any { it in candidates || (f in candidates && it in methods) } }
         val read = readCalls(readers, monitor, "Decompiling calls on `this`", storedOnly = false)
-        val links = read.objectCalls.flatMap { (f, calls) ->
+        return read.objectCalls.flatMap { (f, calls) ->
             calls.filter { it.obj == CalledObject.This && it.offset == 0L && !it.slot && it.callee != f }
                 .map { f to it.callee }
                 .filter { (a, b) -> a in nodes && b in nodes && (a in candidates || b in candidates) }
         }
-        return links + links.map { (a, b) -> b to a }
     }
 
     /**
