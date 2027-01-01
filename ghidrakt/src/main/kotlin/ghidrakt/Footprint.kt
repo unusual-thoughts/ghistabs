@@ -64,18 +64,18 @@ private fun VarnodeContext.footprint(insn: Instruction, body: AddressSetView, re
     val ops = inputValues(insn).map { (op, inputs) ->
         val sets = op.output?.let { out -> returns.any(out::intersects) } == true
         val works = works(op, inputs, sets, readBack)
-        val reads = (op.opcode == PcodeOp.LOAD && !works) || (op.opcode == PcodeOp.COPY && op.inputs[0] in readBack)
+        val reads = (op.typed is Op.Load && !works) || op.asCopy()?.let { it in readBack } == true
         op.output?.let { if (reads) readBack += it }
         Triple(op, sets, works)
     }
-    fun stores(outside: Boolean) = ops.any { (op, _, works) -> op.opcode == PcodeOp.STORE && works == outside }
+    fun stores(outside: Boolean) = ops.any { (op, _, works) -> op.typed is Op.Store && works == outside }
     return Footprint(
         calls = insn.leaves(body),
         storesOutside = stores(outside = true),
         storesInside = stores(outside = false),
         setsReturn = ops.any { it.second },
         work = if (ops.any { it.third }) 1 else 0,
-        exits = insn.pcode.any { it.opcode == PcodeOp.RETURN } || insn.jumpsOut(body),
+        exits = insn.pcode.any { it.typed is Op.Return } || insn.jumpsOut(body),
     )
 }
 
@@ -90,10 +90,10 @@ private fun Instruction.jumpsOut(body: AddressSetView) =
  * value, and the varnodes this instruction has [readBack] from the frame so far.
  */
 private fun VarnodeContext.works(op: PcodeOp, inputs: List<Varnode?>, sets: Boolean, readBack: Set<Varnode>) =
-    when (op.opcode) {
-        PcodeOp.STORE, PcodeOp.LOAD -> !inFrame(inputs[1])
+    when (op.typed) {
+        is Op.MemoryAccess -> !inFrame(inputs[1])
 
-        PcodeOp.CBRANCH, PcodeOp.BRANCHIND, PcodeOp.CALL, PcodeOp.CALLIND -> true
+        is Op.CBranch, is Op.BranchInd, is Op.Calling -> true
 
         else -> sets && op.inputs.zip(inputs).filterNot { it.first.isConstant }
             .let { vars -> vars.isEmpty() || vars.any { (v, value) -> !inFrame(value) && v !in readBack } }

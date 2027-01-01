@@ -260,7 +260,7 @@ class ThisFunctionDissector(
         at: Map<Address, List<Pair<ClassDecl, Long>>>,
         objectCalls: List<ObjectCall>,
     ): List<InlinedConstruction> = high.pcodeOps.asSequence().filter { it.isOperatorNew() }.mapNotNull { newCall ->
-        val size = newCall[1]?.asConstant()?.takeIf { it > 0 } ?: return@mapNotNull null
+        val size = newCall.asCallArgs()?.firstOrNull()?.asConstant()?.takeIf { it > 0 } ?: return@mapNotNull null
         val allocated = newCall.output?.high ?: return@mapNotNull null
         processStructure(allocated, high.function, true, false, null)
         val stores = storesThrough(newCall, allocated)
@@ -306,7 +306,7 @@ class ThisFunctionDissector(
      */
     private fun FillOutStructureHelper.storesThrough(newCall: PcodeOp, allocated: HighVariable) =
         if (allocated.instances.mapNotNull { it.def }.any { it != newCall && it.isOperatorNew() }) {
-            storePcodeOps.filter { it.pcodeOp[1]?.returnedBy()?.def == newCall }
+            storePcodeOps.filter { it.pcodeOp.asStore()?.first?.returnedBy()?.def == newCall }
         } else {
             storePcodeOps
         }
@@ -432,8 +432,8 @@ class ThisFunctionDissector(
 
     /** The constant that a loop's exit test compares [this] with for equality. */
     private val Varnode.exitValue: Long? get() = descendants.asSequence()
-        .filter { it.opcode == PcodeOp.INT_NOTEQUAL || it.opcode == PcodeOp.INT_EQUAL }
-        .filter { cmp -> cmp.output?.descendants?.asSequence()?.any { it.opcode == PcodeOp.CBRANCH } == true }
+        .filter { it.typed.let { cmp -> cmp is Op.IntEqual || cmp is Op.IntNotEqual } }
+        .filter { cmp -> cmp.output?.descendants?.asSequence()?.any { it.typed is Op.CBranch } == true }
         .firstNotNullOfOrNull { cmp -> cmp.inputs.firstNotNullOfOrNull { it.asSignedConstant() } }
 
     /** The variable `this` comes in as, at [thisAt]; null where nothing reads it. */

@@ -57,7 +57,7 @@ private fun Program.objectOf(pointer: Varnode, root: HighVariable, thisAt: Addre
                 call.uniqueId,
                 call.def.seqnum.target,
                 call.def.directCallee(this),
-                call.def[1]?.asConstant(),
+                call.def.asCallArgs()?.firstOrNull()?.asConstant(),
                 call.def.numInputs - 1,
             )
         } ?: Local(root.representative.uniqueId)
@@ -95,8 +95,9 @@ internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> = pcod
     val returns = op.output?.let { out ->
         out.pointerInto()?.let { function.program.objectOf(out, it.root, thisAt) as? Returned }
     }
-    val slot = op[1]?.takeIf { callee.returnsInSlot() }
-    val after = op[callee.thisIndex() + 2]
+    val arguments = op.asCallArgs().orEmpty()
+    val slot = arguments.firstOrNull()?.takeIf { callee.returnsInSlot() }
+    val after = arguments.getOrNull(callee.thisIndex() + 1)
     val next = after?.constantAddress(function.program)
     listOfNotNull(op.thisArgument(callee)?.let { it to false }, slot?.let { it to true }).asSequence()
         .mapNotNull { (arg, inSlot) ->
@@ -109,7 +110,7 @@ internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> = pcod
                 returns,
                 inSlot,
                 next = next.takeUnless { inSlot },
-                args = if (inSlot) 0 else (op.numInputs - callee.thisIndex() - 2).coerceAtLeast(0),
+                args = if (inSlot) 0 else (arguments.size - callee.thisIndex() - 1).coerceAtLeast(0),
                 flag = after?.takeUnless { inSlot }?.asConstant(),
             )
         }

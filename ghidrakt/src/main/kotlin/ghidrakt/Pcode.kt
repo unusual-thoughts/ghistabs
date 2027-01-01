@@ -19,35 +19,25 @@ import ghidrakt.compat.*
 
 /** Input [i], or null past the last input. */
 operator fun PcodeOp.get(i: Int): Varnode? = getInput(i)
-fun PcodeOp.asAdd(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.INT_ADD }?.inputs?.let { it[0] to it[1] }
-fun PcodeOp.asStore(): Pair<Varnode, Varnode>? = takeIf { opcode == PcodeOp.STORE }?.inputs?.let { it[1] to it[2] }
-fun PcodeOp.asLoad() = takeIf { opcode == PcodeOp.LOAD }?.get(1)
+fun PcodeOp.asAdd() = (typed as? Op.IntAdd)?.let { it.left to it.right }
+fun PcodeOp.asStore() = (typed as? Op.Store)?.let { it.pointer to it.value }
+fun PcodeOp.asLoad() = (typed as? Op.Load)?.pointer
 
 /** The two terms this adds: an INT_ADD, or a PTRADD of one-byte elements. */
-fun PcodeOp.asSum(): Pair<Varnode, Varnode>? = asAdd() ?: takeIf { opcode == PcodeOp.PTRADD }?.inputs
-    ?.takeIf { (_, _, size) -> size.asConstant() == 1L }
-    ?.let { (base, index, _) -> base to index }
+fun PcodeOp.asSum(): Pair<Varnode, Varnode>? =
+    asAdd() ?: (typed as? Op.PtrAdd)?.takeIf { it.elementSize == 1L }?.let { it.base to it.index }
 
-/**
- * What this offsets by a constant, and by how much: an INT_ADD, INT_SUB or PTRSUB of a constant, or a PTRADD of a
- * constant index by a constant element size. Adds and indexes are signed, so a 32-bit `p + -4` goes back 4 bytes.
- * A PTRSUB's offset is not, because `PTRSUB 0, addr` is how the decompiler writes an address.
- */
-fun PcodeOp.asConstantOffset(): Pair<Varnode, Long>? = when (opcode) {
-    PcodeOp.INT_ADD -> inputs[1].asSignedConstant()
-    PcodeOp.INT_SUB -> inputs[1].asSignedConstant()?.unaryMinus()
-    PcodeOp.PTRSUB -> inputs[1].asConstant()
-    PcodeOp.PTRADD -> inputs[1].asSignedConstant()?.let { index -> inputs[2].asConstant()?.times(index) }
-    else -> null
-}?.let { offset -> inputs[0] to offset }
+/** What this offsets by a constant, and by how much, as [Op.Offsetting] reads it. */
+fun PcodeOp.asConstantOffset(): Pair<Varnode, Long>? =
+    (typed as? Op.Offsetting)?.let { op -> op.constantOffset?.let { op.base to it } }
 
-fun PcodeOp.asCopy() = takeIf { opcode == PcodeOp.COPY }?.get(0)
-fun PcodeOp.asCast() = takeIf { opcode == PcodeOp.CAST }?.get(0)
-fun PcodeOp.asCopyOrCast() = asCopy() ?: asCast()
-fun PcodeOp.asPhi() = takeIf { opcode == PcodeOp.MULTIEQUAL }?.inputs?.toList()
+fun PcodeOp.asCopy() = (typed as? Op.Copy)?.source
+fun PcodeOp.asCast() = (typed as? Op.Cast)?.source
+fun PcodeOp.asCopyOrCast() = (typed as? Op.Copying)?.source
+fun PcodeOp.asPhi() = (typed as? Op.MultiEqual)?.sources
 
-fun PcodeOp.asCallAddr() = takeIf { opcode == PcodeOp.CALL }?.get(0)?.address
-fun PcodeOp.asCallArgs() = takeIf { opcode == PcodeOp.CALL }?.inputs?.drop(1)
+fun PcodeOp.asCallAddr() = (typed as? Op.Call)?.address
+fun PcodeOp.asCallArgs() = (typed as? Op.Call)?.arguments
 
 /** The function this calls directly, through a thunk to what it thunks, or null for no direct call. */
 fun PcodeOp.directCallee(program: Program): Function? =

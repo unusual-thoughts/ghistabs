@@ -397,8 +397,8 @@ private class EspWalk(private val program: Program, private val f: Function) {
     private fun MutableMap<Varnode, Long>.step(insn: Instruction, op: PcodeOp): Boolean {
         fun Varnode.value() = if (isConstant) null else get(this)
         fun set(v: Long?) = op.output?.let { if (v == null) remove(it) else put(it, v) }
-        when (op.opcode) {
-            PcodeOp.CALL, PcodeOp.CALLIND -> {
+        when (val typed = op.typed) {
+            is Op.Calling -> {
                 val purge = overridden[insn.address] ?: op.calleePurge() ?: return false
                 get(esp)?.let {
                     depthAtCall.putIfAbsent(insn.address, it)
@@ -406,21 +406,13 @@ private class EspWalk(private val program: Program, private val f: Function) {
                 }
             }
 
-            PcodeOp.RETURN -> return false
+            is Op.Return -> return false
 
-            PcodeOp.COPY, PcodeOp.INT_AND -> set(op[0]?.value())
+            is Op.Copy -> set(typed.source.value())
 
-            PcodeOp.INT_ADD, PcodeOp.INT_SUB -> {
-                val x = op[0]?.value()
-                val k = op[1]?.asConstant()?.toInt()?.toLong()
-                set(
-                    when {
-                        x == null || k == null -> null
-                        op.opcode == PcodeOp.INT_ADD -> x + k
-                        else -> x - k
-                    },
-                )
-            }
+            is Op.IntAnd -> set(typed.left.value())
+
+            is Op.Offsetting -> set(typed.constantOffset?.let { k -> typed.base.value()?.plus(k) })
 
             else -> set(null)
         }
