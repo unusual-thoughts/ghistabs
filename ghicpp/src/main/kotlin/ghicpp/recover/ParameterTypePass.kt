@@ -3,6 +3,7 @@ package ghicpp.recover
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.StructorRole
 import ghicpp.classStruct
+import ghicpp.dissect.copyChain
 import ghicpp.dissect.decompileEach
 import ghidra.program.model.data.AbstractIntegerDataType
 import ghidra.program.model.data.DataType
@@ -13,7 +14,6 @@ import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Parameter
 import ghidra.program.model.listing.Program
 import ghidra.program.model.pcode.PcodeOp
-import ghidra.program.model.pcode.PcodeOpAST
 import ghidra.program.model.pcode.Varnode
 import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
@@ -68,7 +68,7 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     private fun typeFrom(callers: Set<Function>, callees: Set<Function>?, monitor: TaskMonitor): List<Function> {
         val sites = mutableListOf<Site>()
         program.decompileEach(callers, monitor, "Decompiling callers for the objects they pass") { _, high ->
-            high.pcodeOps.asSequence().filter { it.opcode == PcodeOp.CALL }.flatMapTo(sites, ::sitesOf)
+            high.pcodeOps.asSequence().flatMapTo(sites, ::sitesOf)
         }
         return sites.filter { callees == null || it.callee in callees }
             .groupBy({ it.callee to it.index }, { it.cls })
@@ -79,18 +79,15 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     private data class Site(val callee: Function, val index: Int, val cls: GhidraClass)
 
     /** The class objects [call] passes, where its callee takes as many parameters as it passes. */
-    private fun sitesOf(call: PcodeOpAST): Sequence<Site> {
-        val callee = program.functionManager.getFunctionAt(call.getInput(0).address)?.orThunked
-        if (callee == null || callee.parameterCount != call.numInputs - 1) return emptySequence()
-        return (1 until call.numInputs).asSequence().mapNotNull { i ->
-            classPassed(call.getInput(i))?.let { Site(callee, i - 1, it) }
-        }
+    private fun sitesOf(call: PcodeOp): Sequence<Site> {
+        val callee = call.directCallee(program) ?: return emptySequence()
+        val args = call.asCallArgs()?.takeIf { it.size == callee.parameterCount } ?: return emptySequence()
+        return args.asSequence().mapIndexedNotNull { i, arg -> classPassed(arg)?.let { Site(callee, i, it) } }
     }
 
     /** The class of the object [arg] points to, before the casts the decompiler adds to fit the callee. */
-    private fun classPassed(arg: Varnode): GhidraClass? = generateSequence(arg) { v ->
-        v.def?.takeIf { it.opcode == PcodeOp.CAST || it.opcode == PcodeOp.COPY }?.getInput(0)
-    }.take(MAX_CASTS).filterNot { it.isConstant }.firstNotNullOfOrNull { it.high?.dataType?.let(::classPointedTo) }
+    private fun classPassed(arg: Varnode): GhidraClass? =
+        arg.copyChain().filterNot { it.isConstant }.firstNotNullOfOrNull { it.high?.dataType?.let(::classPointedTo) }
 
     private fun classPointedTo(dt: DataType) = dt.pointee?.let { byStruct[it.id] }
 
@@ -112,9 +109,6 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
     private companion object {
         /** How many rounds a run types parameters in at most. */
         const val MAX_ROUNDS = 8
-
-        /** How many casts and copies [classPassed] looks through. */
-        const val MAX_CASTS = 8
     }
 }
 
