@@ -298,7 +298,7 @@ class MethodClassPass(
         }
         return ofClasses + untyped.count { (field, fieldCalls) ->
             val pointee = vfptrs.pointeeAt(field.first, field.second) ?: return@count false
-            vfptrs.place(pointee.name, vfptrs.vftablePathOf(pointee), pointee, pointee, fieldCalls)
+            vfptrs.place(pointee.name, pointee.vftablePath(), pointee, pointee, fieldCalls)
         }
     }
 

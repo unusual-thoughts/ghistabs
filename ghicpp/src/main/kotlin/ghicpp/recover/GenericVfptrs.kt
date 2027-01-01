@@ -58,10 +58,6 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
         return laid
     }
 
-    /** The vftable path of [pointeeAt]'s struct [pointee], in a category of its own so its slots' names don't clash. */
-    fun vftablePathOf(pointee: Structure) =
-        DataTypePath(CategoryPath(pointee.categoryPath, pointee.name), ClassNaming.vftableName(pointee.name))
-
     /**
      * Lays [owner]'s vfptr at the front of [holder], to the generic vftable at [path]; as the other [place], for a
      * struct of a class or not.
