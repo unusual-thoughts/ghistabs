@@ -14,47 +14,55 @@ import ghidrakt.*
 object ClassNaming {
     val classDataTypesRoot by lazy { CategoryPath(CategoryPath.ROOT, "ClassDataTypes") }
 
-    // Spelled out rather than taken from ClassUtils.VFTABLE, which only arrives in 12.1.
+    /** Spelled out rather than taken from ClassUtils.VFTABLE, which only arrives in 12.1. */
     const val VFTABLE = "vftable"
 
-    // Spelled out rather than taken from ClassUtils.VBPTR, which 10.4 lacks.
+    /** Spelled out rather than taken from ClassUtils.VBPTR, which 10.4 lacks. */
     const val VBPTR = "vbptr"
 
-    // What GnuDemangler names a `_ZTV…` symbol (no f) and a `_ZTI…` one, in the class's namespace: both
-    // take GnuDemanglerParser's AddressTableHandler, whose name is the prefix before " for ".
+    /**
+     * What GnuDemangler names a `_ZTV…` symbol (no f) and a `_ZTI…` one, in the class's namespace: both
+     * take GnuDemanglerParser's AddressTableHandler, whose name is the prefix before " for ".
+     */
     const val VTABLE = "vtable"
     const val TYPEINFO = "typeinfo"
 
-    // RTTIGccClassRecoverer#createVfunctionSymbol prefixes "internal_" onto VFTABLE_LABEL for any
-    // non-primary vtable; nothing exposes that prefix as a constant, so it is spelled out here.
+    /**
+     * RTTIGccClassRecoverer#createVfunctionSymbol prefixes "internal_" onto VFTABLE_LABEL for any
+     * non-primary vtable; nothing exposes that prefix as a constant, so it is spelled out here.
+     */
     const val INTERNAL_PREFIX = "internal_"
 
-    // RTTIGccClassRecoverer#createVtableSymbol/createVfunctionSymbol, after INTERNAL_PREFIX.
+    /** RTTIGccClassRecoverer#createVtableSymbol/createVfunctionSymbol, after INTERNAL_PREFIX. */
     const val CONSTRUCTION_PREFIX = "construction-"
 
     /** How the demangler spells a construction vtable's owner: `Left-in-Diamond`. */
     const val CONSTRUCTION_INFIX = "-in-"
 
-    // RTTIGccClassRecoverer#updateMultiVftableLabels and RecoveredClassHelper#createEmptyVfTableStructs.
-    const val FOR_INFIX = "_for_"
+    /** `RTTIGccClassRecoverer.updateMultiVftableLabels` and `RecoveredClassHelper.createEmptyVfTableStructs`. */
+    const val FOR_INFIX: String = "_for_"
     const val VFTABLE_FOR = "$VFTABLE$FOR_INFIX"
 
-    // This extension's own base-subobject field naming, applied uniformly regardless of the class's ABI.
+    /** This extension's own base-subobject field naming, applied uniformly regardless of the class's ABI. */
     const val BASE_PREFIX = "_base_"
     const val VBASE_PREFIX = "_vbase_"
 
-    // A split base's own fields, embedded in it as the `<Base>_fields_<from>_<until>` its deriving classes hold.
+    /** A split base's own fields, embedded in it as the `<Base>_fields_<from>_<until>` its deriving classes hold. */
     const val FIELDS = "_fields"
 
-    // RecoveredClassHelper.CLASS_DATA_STRUCT_NAME: the struct gathering a class's own fields, `<Class>_data`,
-    // held in a `_data` field ([dataFieldName]).
+    /**
+     * RecoveredClassHelper.CLASS_DATA_STRUCT_NAME: the struct gathering a class's own fields, `<Class>_data`,
+     * held in a `_data` field ([dataFieldName]).
+     */
     const val DATA = "_data"
 
-    // The comment on each field the class pass inferred from its constructors' stores and laid in the class
-    // struct itself, where nothing else is: no `<Class>_data` struct wraps them then ([ghicpp.isFlatInferred]).
+    /**
+     * The comment on each field the class pass inferred from its constructors' stores and laid in the class
+     * struct itself, where nothing else is: no `<Class>_data` struct wraps them then ([ghicpp.isFlatInferred]).
+     */
     const val INFERRED = "inferred"
 
-    // The name a folded stub Ghidra named by default takes, `STUB_<address>` ([ghicpp.hierarchy.nameFoldedStubs]).
+    /** The name a folded stub Ghidra named by default takes, `STUB_<address>` ([ghicpp.hierarchy.nameFoldedStubs]). */
     const val STUB_PREFIX = "STUB_"
 
     /** A name [slotName] gives, or `vfunctionN` as an earlier run and `RecoverClassesFromRTTIScript` gave. */
