@@ -528,6 +528,46 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         symbol("${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401140") mustBe null
     }
 
+    @Test
+    fun `a constructor folded for several classes builds members of as many classes as destroy them`() {
+        build(
+            extra = listOf(
+                // push esi; mov esi, ecx; lea ecx, [esi+8]; call MEMBER_CTOR; mov dword ptr [esi], TABLE2;
+                // mov eax, esi; pop esi; ret: a second holder's constructor
+                Extra(CTOR2, "56 8b f1 8d 4e 08 e8 45 00 00 00 c7 06 20 20 40 00 8b c6 5e c3", fastcall = false),
+                // push esi; mov esi, ecx; mov dword ptr [esi], TABLE2; lea ecx, [esi+8]; call MEMBER2_DTOR;
+                // pop esi; ret
+                Extra(HOLDER2_DTOR, "56 8b f1 c7 06 20 20 40 00 8d 4e 08 e8 0f 00 00 00 5e c3", fastcall = false),
+                // push esi; mov esi, ecx; mov dword ptr [esi], TABLE; lea ecx, [esi+8]; call MEMBER_DTOR; pop esi; ret
+                Extra(HOLDER_DTOR, "56 8b f1 c7 06 10 20 40 00 8d 4e 08 e8 4f 00 00 00 5e c3", fastcall = false),
+                // mov dword ptr [ecx], 0; ret
+                Extra(MEMBER_DTOR, "c7 01 00 00 00 00 c3", fastcall = false),
+                // mov dword ptr [ecx+4], 0; ret
+                Extra(MEMBER2_DTOR, "c7 41 04 00 00 00 00 c3", fastcall = false),
+            ),
+        )
+        for ((at, table) in listOf(HOLDER_DTOR_STORE to TABLE, CTOR2_STORE to TABLE2, HOLDER2_DTOR_STORE to TABLE2)) {
+            builder.createMemoryReference(at, table, RefType.DATA, SourceType.ANALYSIS, 0)
+        }
+        // Each holder's table holds its destructor.
+        builder.setBytes(TABLE, "60 11 40 00")
+        builder.setBytes(TABLE2, "50 10 40 00")
+        program.runTransaction("recover") {
+            GenericVftableFinder(program).seed() mustBe 2
+            val found = ClassPass(program, PlainVtableParser(program), DummySink).run(TaskMonitor.DUMMY).found!!
+            MemberObjectPass(program, DummySink).run(found) mustBe 2
+        }
+        program.functionManager.getFunctionAt(addr(MEMBER_CTOR)).parentNamespace.isGlobal.mustBeTrue()
+        for ((table, dtor) in listOf(TABLE to MEMBER_DTOR, TABLE2 to MEMBER2_DTOR)) {
+            val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}${addr(dtor)}"
+            program.functionManager.getFunctionAt(addr(dtor)).getName(true) mustBe "$member::~$member"
+            // What the shared constructor stores is each one's.
+            structOf(member).length mustBe 8
+            val holder = structOf("${GenericVftableFinder.SEEDED_CLASS_PREFIX}${addr(table)}")
+            holder.getComponentAt(8).dataType.name mustBe member
+        }
+    }
+
     /**
      * A function at [at] of [bytes], a `__fastcall` taking [params] pointers where [fastcall], else a
      * `__thiscall`.
@@ -551,6 +591,11 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
 
         const val CTOR = "0x401000"
         const val TABLE_STORE = "0x401014"
+        const val CTOR2 = "0x401030"
+        const val CTOR2_STORE = "0x40103b"
+        const val HOLDER2_DTOR = "0x401050"
+        const val HOLDER2_DTOR_STORE = "0x401053"
+        const val MEMBER2_DTOR = "0x401070"
         const val MEMBER_CTOR = "0x401080"
         const val MEMBER_METHOD = "0x4010a0"
         const val HELPER = "0x4010c0"
@@ -563,5 +608,6 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         const val BASE_DTOR = "0x4011e0"
         const val STACK_CALLER = "0x401180"
         const val TABLE = "0x402010"
+        const val TABLE2 = "0x402020"
     }
 }
