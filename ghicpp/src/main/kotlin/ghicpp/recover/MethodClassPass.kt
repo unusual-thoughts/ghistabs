@@ -172,6 +172,7 @@ class MethodClassPass(
     sink: DiagnosticSink,
     private val trustGuesses: Boolean = false,
     private val typePointerFields: Boolean = true,
+    private val placeholderVtables: Boolean = false,
 ) : DiagnosticSink by sink {
     private val thisStorage = program.thisStorage()
 
@@ -253,39 +254,46 @@ class MethodClassPass(
             evidence = if (trustGuesses) placed.keys else emptyList()
         }
         val vfptrs = GenericVfptrs(program, this)
-        // Only methods of a class with room for a vfptr at its front, or a field pointing to one, show where one goes.
-        val unread = methods.filter { (f, cls) -> f !in reads && vfptrs.mayGo(cls) }.keys
+        val unread = methods.keys.filter { it !in reads }
         virtualCalls += dissector.readCalls(unread, monitor, "Decompiling methods for their virtual calls").virtualCalls
         return MethodClassResult(perRound.dropLastWhile { it == 0 }, typed, placeVfptrs(virtualCalls, methods, vfptrs))
     }
 
-    /** Whether a generic vfptr may go at the front of [cls]'s struct, or of a class one of its fields points to. */
-    private fun GenericVfptrs.mayGo(cls: GhidraClass) = frontStructAt(cls, 0)?.third?.let(::fits) == true ||
-        program.classStruct(cls)?.definedComponents?.any { it.dataType.pointee is Structure } == true
-
     /**
      * Lays a generic vfptr ([GenericVfptrs]) at the front of each class struct [calls] read an untyped vtable pointer
      * from, the struct of a method's own class, or of a base at the front of it, or of the class a field
-     * points to ([memberClassAt]): how many it laid or grew.
+     * points to ([memberClassAt]), or of its own for a field pointing to an object no class is known for
+     * ([GenericVfptrs.pointeeAt]): how many it laid or grew.
      */
     private fun placeVfptrs(
         calls: Map<Function, List<VirtualCall>>,
         methods: Map<Function, GhidraClass>,
         vfptrs: GenericVfptrs,
     ): Int {
+        val untyped = mutableMapOf<Pair<Structure, Int>, MutableList<VirtualCall>>()
         val sites = calls.flatMap { (f, fCalls) ->
             val own = methods[f] ?: return@flatMap emptyList()
             fCalls.mapNotNull { call ->
-                when (val obj = call.obj) {
+                val obj = call.obj
+                val cls = when (obj) {
                     CalledObject.This -> own
                     is FieldPointee -> own.memberClassAt(obj.at)
                     else -> null
-                }?.let { frontStructAt(it, call.offset) }?.let { it to call }
+                }
+                // A field no class is known for that's called through at its front points to an object of its own.
+                if (placeholderVtables && cls == null && obj is FieldPointee && call.offset == 0L) {
+                    own.innermost(obj.at)?.let { untyped.push(it, call) }
+                }
+                cls?.let { frontStructAt(it, call.offset) }?.let { it to call }
             }
         }.groupBy({ it.first }, { it.second })
-        return sites.count { (site, siteCalls) ->
+        val ofClasses = sites.count { (site, siteCalls) ->
             val (cls, struct, holder) = site
             vfptrs.place(cls, struct, holder, siteCalls)
+        }
+        return ofClasses + untyped.count { (field, fieldCalls) ->
+            val pointee = vfptrs.pointeeAt(field.first, field.second) ?: return@count false
+            vfptrs.place(pointee.name, vfptrs.vftablePathOf(pointee), pointee, pointee, fieldCalls)
         }
     }
 
@@ -360,12 +368,16 @@ class MethodClassPass(
 
     /**
      * Types the field [at] bytes into [this]'s struct, inside its bases and `<Class>_data` structs, as a pointer to
-     * [cls]'s struct, where its bytes are undefined ([isOpen]). True when it changed the field.
+     * [cls]'s struct, where its bytes are undefined ([isOpen]) or point to a struct laid off virtual calls alone
+     * ([GenericVfptrs.pointeeAt]). True when it changed the field.
      */
     private fun GhidraClass.typeMember(at: Long, cls: GhidraClass, uses: Int): Boolean {
         val target = PointerDataType(program.classStruct(cls) ?: return false, program.dataTypeManager)
         val (struct, offset) = innermost(at) ?: return false
-        if (offset < 0 || offset + target.length > struct.length || !struct.isOpen(offset, target)) return false
+        if (offset < 0 || offset + target.length > struct.length) return false
+        // A pointer to a struct laid off virtual calls alone gives way to one to the class the field points to.
+        val generic = struct.getComponentAt(offset)?.takeIf { it.offset == offset }?.isGenericPointer() == true
+        if (!generic && !struct.isOpen(offset, target)) return false
         val name = struct.getComponentAt(offset)?.fieldName ?: "field_0x${at.toString(16)}"
         return runCatching {
             struct.replaceAtOffset(offset, target, target.length, name, "points to a ${cls.name}, as $uses use(s) show")
