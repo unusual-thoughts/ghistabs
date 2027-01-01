@@ -82,7 +82,7 @@ private fun Program.askClause(edit: BaseEdit, tool: PluginTool, component: Compo
     }.apply { tool.showDialog(this, component) }.result
 }
 
-private fun Component.confirm(title: String, message: String) =
+internal fun Component.confirm(title: String, message: String) =
     OptionDialog.showYesNoDialog(this, title, message) == OptionDialog.YES_OPTION
 
 /** Whether each of [edits] whose owner's bases come from somewhere solid is confirmed. */

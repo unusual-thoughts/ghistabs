@@ -1,9 +1,9 @@
 package ghistabs.probe
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.Program
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.Level
@@ -46,7 +46,7 @@ import java.io.File
  * A generator — tagged `probe`, excluded from the default `integrationTest`; run via `probeDump`.
  */
 @Tag("probe")
-class SourceSkeletonProbe : AbstractGhidraHeadlessIntegrationTest() {
+class SourceSkeletonProbe : GhidraHeadlessTest() {
     @ParameterizedTest
     @MethodSource("ghidrakt.test.Fixtures#all")
     fun writeRenderings(binaryName: String) = runPipeline(binaryName)

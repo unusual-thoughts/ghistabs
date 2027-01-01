@@ -6,8 +6,7 @@ import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
 import ghicpp.ClassRecordSource
 import ghicpp.MemberAttrs
-import ghidra.app.util.bin.format.dwarf.DWARFImportOptions
-import ghidra.app.util.bin.format.dwarf.DWARFProgram
+import ghidra.app.util.bin.format.dwarf.*
 import ghidra.app.util.bin.format.dwarf.sectionprovider.BaseSectionProvider
 import ghidra.app.util.bin.format.dwarf.sectionprovider.CompressedSectionProvider
 import ghidra.app.util.bin.format.dwarf.sectionprovider.DWARFSectionId

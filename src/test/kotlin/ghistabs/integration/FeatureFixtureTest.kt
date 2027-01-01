@@ -1,6 +1,6 @@
 package ghistabs.integration
 
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghicpp.GhidraHeadlessTest
 import ghidrakt.*
 import ghidrakt.test.Fixtures
 import ghidrakt.test.TestBinaries
@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.io.File
 
 /** A test over the small programs in `features/`: [load] imports one, and it is closed after each test. */
-abstract class FeatureFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
+abstract class FeatureFixtureTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     protected lateinit var artifacts: ImportArtifacts
     protected val program get() = loaded.program

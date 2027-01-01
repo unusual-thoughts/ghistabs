@@ -1,8 +1,8 @@
 package ghicpp.fixup
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.listing.Function
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.must
 import ghidrakt.test.mustNot
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
  * ```
  */
 @Tag("integration")
-class MingwNoReturnImportIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class MingwNoReturnImportIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 

@@ -119,6 +119,35 @@ private fun Varnode.loadedFromThis(thisAt: Address?): Long? =
     offsetFrom().first.def?.asLoad()?.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset
 
 /**
+ * A call at [at] through slot [slot] of the vtable whose pointer sits [offset] bytes into [obj], passing it
+ * arguments of [args] bytes each after `this`. The decompiler shows it raw, as
+ * `(**(code **)(*(obj + offset) + slot * 4))(obj + offset)`, where nothing types that pointer.
+ */
+data class VirtualCall(val at: Address, val obj: CalledObject, val offset: Long, val slot: Int, val args: List<Int>)
+
+private fun Program.virtualCall(op: PcodeOp, thisAt: Address?): VirtualCall? {
+    if (op.opcode != PcodeOp.CALLIND) return null
+    val (table, byte) = op[0]?.loadedFrom()?.offsetFrom() ?: return null
+    val ptr = defaultPointerSize
+    if (byte < 0 || byte % ptr != 0L) return null
+    val vptrAt = table.loadedFrom() ?: return null
+    val vptr = vptrAt.pointerInto() ?: return null
+    val obj = objectOf(vptrAt, vptr.root, thisAt)
+    val args = op.inputs.drop(if (op[1]?.pointerInto() == vptr) 2 else 1).map { it.size }
+    return VirtualCall(op.seqnum.target, obj, vptr.offset, (byte / ptr).toInt(), args)
+}
+
+/**
+ * The calls through a vtable that [this] makes, `this` being what comes in at [thisAt]. The object the vtable
+ * pointer is read from goes first where the call shows it passed; under `__thiscall` it may not.
+ */
+internal fun HighFunction.virtualCalls(thisAt: Address?): List<VirtualCall> =
+    pcodeOps.asSequence().mapNotNull { function.program.virtualCall(it, thisAt) }.toList()
+
+/** The address the value [this] is a copy of was loaded from; null where it wasn't loaded. */
+private fun Varnode.loadedFrom(): Varnode? = offsetFrom().takeIf { it.second == 0L }?.first?.def?.asLoad()
+
+/**
  * The objects that calls returned and [this] stores a pointer to into `this`, by the offset into `this` of each
  * field they go in, `this` being what comes in at [thisAt].
  */
@@ -128,6 +157,30 @@ internal fun HighFunction.returnedStores(thisAt: Address?): Map<Long, List<Retur
         val at = dst.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset ?: continue
         val obj = value.pointerInto()?.let { function.program.objectOf(value, it.root, thisAt) }
         if (obj is Returned) push(at, obj)
+    }
+}
+
+/**
+ * The object a call returned that [this] returns on every path that returns one, `this` being what comes in at
+ * [thisAt]: what a factory builds and hands back; null where it returns none, or two.
+ */
+internal fun HighFunction.returnedObject(thisAt: Address?): Returned? = pcodeOps.asSequence()
+    .filter { it.opcode == PcodeOp.RETURN }
+    .mapNotNull { op -> op[1]?.takeIf { it.asConstant() == null } }
+    .map { value -> value.pointerInto()?.let { function.program.objectOf(value, it.root, thisAt) } as? Returned }
+    .toList().distinct().singleOrNull()
+
+/**
+ * The constant [this] stores last at the front of each object a call returned, `this` being what comes in at
+ * [thisAt]: the vptr of the most derived constructor inlined after `operator new`, as an address.
+ */
+internal fun HighFunction.vptrsStored(thisAt: Address?): Map<Returned, Address> = buildMap {
+    for (op in pcodeOps) {
+        val (dst, src) = op.asStore() ?: continue
+        val vptr = src.constantAddress(function.program) ?: continue
+        val into = dst.pointerInto()?.takeIf { it.offset == 0L } ?: continue
+        val obj = function.program.objectOf(dst, into.root, thisAt) as? Returned ?: continue
+        put(obj, vptr)
     }
 }
 

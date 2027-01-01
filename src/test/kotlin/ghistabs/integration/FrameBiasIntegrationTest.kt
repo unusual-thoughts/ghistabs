@@ -1,7 +1,7 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.model.listing.CommentType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.Fixtures
 import ghidrakt.test.mustBe
@@ -23,7 +23,7 @@ import java.io.File
  * spells the stab offset, then the frame bias.
  */
 @Tag("integration")
-class FrameBiasIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class FrameBiasIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     private val program get() = loaded.program
 

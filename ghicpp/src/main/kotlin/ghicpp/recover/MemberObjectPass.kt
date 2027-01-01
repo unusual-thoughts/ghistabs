@@ -167,7 +167,8 @@ class MemberObjectPass(
         val laid = atZero + objects.subobjects
         for ((sub, what) in laid.monitored(monitor, "Laying member objects in their classes")) {
             val member = what.decl?.let(::structOf)?.takeUnless { it.isZeroLength } ?: continue
-            val holder = sub.container.decl?.let(::structOf) ?: continue
+            // A runtime's layout ([knownLayout]) holds its members already.
+            val holder = sub.container.decl?.let(::structOf)?.takeUnless { it.isKnownLayout() } ?: continue
             val at = sub.offset.toInt()
             // A base subobject the class pass laid there, a virtual one too, which the constructors build alike.
             if (!holder.holdsBase(at, member)) placeMember(holder, at, member)
@@ -703,7 +704,7 @@ class MemberObjectPass(
      * vtable's.
      */
     private fun describe(ns: GhidraClass, structor: Function, role: StructorRole) {
-        val struct = program.classStruct(ns)?.takeIf { it.description.isNullOrEmpty() } ?: return
+        val struct = program.classStruct(ns)?.takeIf { it.description.isNullOrEmpty() && !it.isKnownLayout() } ?: return
         val what = if (role == CONSTRUCTOR) "constructor" else "destructor"
         struct.description = "No vtable: named after its first $what, at ${structor.entryPoint}"
     }

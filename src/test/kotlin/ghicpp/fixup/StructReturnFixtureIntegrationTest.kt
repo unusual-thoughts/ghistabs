@@ -1,10 +1,10 @@
 package ghicpp.fixup
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.Fixtures
@@ -37,7 +37,7 @@ import org.junit.jupiter.api.assertAll
  * [StructReturnAnalyzerIntegrationTest], which no cspec rule places indirectly.
  */
 @Tag("integration")
-class StructReturnFixtureIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class StructReturnFixtureIntegrationTest : GhidraHeadlessTest() {
     @Test
     fun localeTestStructReturns() = withAnalyzed { program ->
         val corrected = program.functionManager.functionsIterable

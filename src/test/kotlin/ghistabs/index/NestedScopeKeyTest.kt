@@ -1,9 +1,9 @@
 package ghistabs.index
 
 import ghicpp.Access
+import ghicpp.GhidraHeadlessTest
 import ghicpp.VirtKind
 import ghidra.program.model.data.CategoryPath
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.must
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeIn
@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test
  * Headless (real GnuDemangler), like [EnclosingScopeTest]; the harvest is hand-built, no mocks.
  */
 @Tag("integration")
-class NestedScopeKeyTest : AbstractGhidraHeadlessIntegrationTest() {
+class NestedScopeKeyTest : GhidraHeadlessTest() {
     private val cu = SourceFile.CUSource("string-inst.cc")
     private var nextId = 1
     private fun id() = GlobalTypeId(cu, nextId++)

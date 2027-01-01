@@ -17,10 +17,7 @@ import ghidra.framework.Application
 import ghidra.framework.HeadlessGhidraApplicationConfiguration
 import ghidra.util.Msg
 import ghidrakt.*
-import ghidrakt.diagnose.Level
-import ghidrakt.diagnose.MessageLogSink
-import ghidrakt.diagnose.TeeSink
-import ghidrakt.diagnose.WriterSink
+import ghidrakt.diagnose.*
 import ghistabs.harvest.Harvest
 import ghistabs.harvest.StabCursor
 import ghistabs.harvest.Symbol
@@ -32,6 +29,7 @@ import ghistabs.index.StabsDiagnostics
 import ghistabs.parse.GlobalTypeId
 import ghistabs.parse.StabRecord
 import ghistabs.parse.SymbolDecl
+import java.io.File
 
 fun main(args: Array<String>) = Ghistabs()
     .subcommands(
@@ -221,22 +219,25 @@ internal abstract class StabsCommand(name: String) : CliktCommand(name = name) {
         GhidraScriptUtil.acquireBundleHostReference()
         Msg.setErrorLogger(monitor)
         val msgLog = MessageLog()
+        val logging = LoggingMonitor(monitor)
         try {
             when {
-                isPackedProgram(binary) -> loadPackedProgram(binary, monitor)
-                else -> loadProgram(binary, log = msgLog, monitor = monitor)
+                isPackedProgram(binary) -> loadPackedProgram(binary, logging)
+                else -> loadProgram(binary, log = msgLog, monitor = logging)
             }.use { loaded ->
                 val terminal = TeeSink(monitor, fileSink).also { sink -> MessageLogSink.forward = sink }
-                val ctx = ImportContext(loaded.program, monitor, terminal, options)
+                val ctx = ImportContext(loaded.program, logging, terminal, options)
                 ctx.execute()
                 fileWriter?.apply {
                     msgLog.toString().takeIf { it.isNotBlank() }?.let { append("--- loader MessageLog ---\n$it\n") }
                 }
             }
         } finally {
+            monitor.log("events", "${logging.phases.size} ${logging.phases.sumOf { it.events.size }}")
             monitor.stop()
             GhidraScriptUtil.releaseBundleHostReference()
             fileWriter?.close()
+            File("/tmp/monitor.json").writeDump(logging.phases.map { it.summary() })
         }
     }
 }

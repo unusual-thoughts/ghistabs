@@ -156,11 +156,11 @@ class ClassNode private constructor(
     /** Whether it lists the slots no function fills, as its root shows them. */
     internal var showUnfilled = false
 
-    /** Its members' nodes, under its vftables' too: its bases and nested classes left out. */
+    /** Its members' nodes, its RTTI group's too: its bases and nested classes left out. */
     fun memberNodes(): List<MemberNode> {
         fun under(n: GTreeNode): List<MemberNode> = when (n) {
             is VftableNode -> listOf(n) + n.children.flatMap(::under)
-            is RttiNode -> n.children.flatMap(::under)
+            is RttiNode -> n.members().flatMap(::under)
             is ConstructionGroupNode -> n.children.flatMap(::under)
             is BaseSlotsNode -> n.children.flatMap(::under)
             is MemberNode -> listOf(n)

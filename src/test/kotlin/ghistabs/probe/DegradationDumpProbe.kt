@@ -1,7 +1,7 @@
 package ghistabs.probe
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.util.importer.MessageLog
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
@@ -23,7 +23,7 @@ import java.io.File
  */
 @Tag("probe")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class DegradationDumpProbe : AbstractGhidraHeadlessIntegrationTest() {
+class DegradationDumpProbe : GhidraHeadlessTest() {
     @ParameterizedTest
     @MethodSource("ghidrakt.test.Fixtures#all")
     fun dumpDegradations(binaryName: String) {

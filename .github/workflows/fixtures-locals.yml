@@ -1,0 +1,32 @@
+name: Locals fixtures
+
+# Rebuilds the locals fixtures from locals.cc, without stabs: see fixtures-cc.yml.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - ".github/workflows/fixtures-locals.yml"
+      - ".github/workflows/fixtures-cc.yml"
+      - ".github/scripts/pe_cmp.py"
+      - "ghicpp/src/test/resources/binaries/features/locals.cc"
+      - "ghicpp/src/test/resources/binaries/features/build_fixture.sh"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # locals.cc returns 3.
+  locals:
+    uses: ./.github/workflows/fixtures-cc.yml
+    with:
+      source: locals.cc
+      toolchains: gcc12 gcc13 gcc13-aarch64 gcc13-arm mingw421 cl clang-cl
+      stabs: false
+      exit-code: '3'
+      # locals.cc is still on its own branch (PR 278): build it from there until that merges
+      ref: claude/project-thread-am2mrz

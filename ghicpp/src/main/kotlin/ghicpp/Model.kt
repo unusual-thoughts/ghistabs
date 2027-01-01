@@ -151,9 +151,12 @@ data class ClassHierarchyRecords(var classes: Map<Long, Entry> = emptyMap()) : C
         override val source: SourceType = SourceType.IMPORTED,
     ) : BaseDecl
 
-    /** A class's struct by datatype id, and its direct bases in order. */
+    /**
+     * A class's struct by datatype id, and its direct bases in order; [archive] names the data type archive
+     * whose classes file said them ([ghicpp.stl.StlApplier]), where one did.
+     */
     @Serializable
-    data class Entry(val structId: Long?, val bases: List<Base>)
+    data class Entry(val structId: Long?, val bases: List<Base>, val archive: String? = null)
 
     override fun readState(properties: GProperties) {
         classes = GPropertiesFormat.decode<ClassHierarchyRecords>(properties).classes
@@ -199,6 +202,13 @@ data class ClassHierarchyRecords(var classes: Map<Long, Entry> = emptyMap()) : C
         /** Sets class [id]'s bases by hand, over what the record or its typeinfo says. */
         fun Program.writeClassEdit(id: Long, entry: Entry) =
             getOptions(CATEGORY).setCustomOption(EDITS, ClassHierarchyRecords(readClassEdits() + (id to entry)))
+
+        /** Drops class [id] from the record and from the classes whose bases were set by hand. */
+        fun Program.forgetClass(id: Long) {
+            readClassRecord()?.let { writeClassRecord(it - id) }
+            readClassEdits().takeIf { id in it }
+                ?.let { getOptions(CATEGORY).setCustomOption(EDITS, ClassHierarchyRecords(it - id)) }
+        }
     }
 }
 

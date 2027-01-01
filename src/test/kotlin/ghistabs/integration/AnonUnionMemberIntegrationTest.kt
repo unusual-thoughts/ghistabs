@@ -1,8 +1,8 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.Structure
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.must
 import ghistabs.importer.runOnRecords
 import ghistabs.parse.StabReader
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
  * holds it, so the struct's member is an empty placeholder until then.
  */
 @Tag("integration")
-class AnonUnionMemberIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class AnonUnionMemberIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

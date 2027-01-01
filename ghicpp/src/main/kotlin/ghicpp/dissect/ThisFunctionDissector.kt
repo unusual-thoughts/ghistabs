@@ -242,6 +242,9 @@ class ThisFunctionDissector(
                 self?.let { high.constantStores()[it] }.orEmpty().filterValues(program::mayBeVbtable),
                 version,
                 high.returnedStores(thisAt),
+                high.virtualCalls(thisAt),
+                high.vptrsStored(thisAt),
+                high.returnedObject(thisAt),
             )
         }
         return Dissections(funcs.mapNotNull { f -> cache.reads[key(f)]?.let { f to it } }.toMap())
@@ -435,11 +438,6 @@ class ThisFunctionDissector(
         .filter { cmp -> cmp.output?.descendants?.asSequence()?.any { it.opcode == PcodeOp.CBRANCH } == true }
         .firstNotNullOfOrNull { cmp -> cmp.inputs.firstNotNullOfOrNull { it.asSignedConstant() } }
 
-    /** The variable `this` comes in as, at [thisAt]; null where nothing reads it. */
-    private fun HighFunction.thisVariable(thisAt: Address?): HighVariable? = pcodeOps.asSequence()
-        .flatMap { it.inputs.asSequence() }
-        .firstOrNull { it.isInput && it.address == thisAt }?.high
-
     /**
      * The stores of the vptrs [at] holds that the function filled makes through `this`, in address order.
      * [virtual] maps the address of each store it makes through a vbtable to the store's offset. The structure
@@ -506,6 +504,11 @@ class DissectionCache(
         val version: Long = 0,
         /** The objects that calls returned and it stores a pointer to into `this`, by field offset. */
         val returnedStores: Map<Long, List<CalledObject.Returned>> = emptyMap(),
+        val virtualCalls: List<VirtualCall> = emptyList(),
+        /** The vptr each stores last into an object a call returned ([vptrsStored]). */
+        val vptrsStored: Map<CalledObject.Returned, Address> = emptyMap(),
+        /** The object a call returned that it returns ([returnedObject]). */
+        val returnedObject: CalledObject.Returned? = null,
     )
 
     internal val reads = mutableMapOf<Key, Dissection>()

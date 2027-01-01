@@ -1,73 +1,51 @@
 package ghidra.app.util.bin.format.dwarf
 
-import ghidra.app.util.bin.format.dwarf.sectionprovider.DWARFSectionProvider
-import ghidra.program.model.listing.Program
+import ghidra.app.util.bin.format.dwarf.attribs.DWARFAttribute
+import ghidra.app.util.bin.format.dwarf4.encoding.DWARFAttribute.DW_AT_low_pc
 import ghidra.util.task.TaskMonitor
-import java.io.Closeable
-import ghidra.app.util.bin.format.dwarf4.DWARFUtil as Dwarf4Util
-import ghidra.app.util.bin.format.dwarf4.next.DWARFNameInfo
-import ghidra.app.util.bin.format.dwarf4.next.DWARFProgram as Dwarf4Program
-import ghidra.app.util.bin.format.dwarf4.next.DWARFSourceInfo as Dwarf4SourceInfo
-import ghidra.app.util.bin.format.dwarf4.next.DWARFVariable as Dwarf4Variable
 
+// Before 11.1 the DWARF reader is the dwarf4 package. Its classes go by 11.1's names here, with 11.1's members
+// that 10.4 spells otherwise. Its tags and attributes are ints.
+
+typealias DWARFProgram = ghidra.app.util.bin.format.dwarf4.next.DWARFProgram
 typealias DWARFImportOptions = ghidra.app.util.bin.format.dwarf4.next.DWARFImportOptions
+typealias DWARFName = ghidra.app.util.bin.format.dwarf4.next.DWARFNameInfo
+typealias DWARFSourceInfo = ghidra.app.util.bin.format.dwarf4.next.DWARFSourceInfo
+typealias DIEAggregate = ghidra.app.util.bin.format.dwarf4.DIEAggregate
+typealias DebugInfoEntry = ghidra.app.util.bin.format.dwarf4.DebugInfoEntry
+typealias DWARFCompilationUnit = ghidra.app.util.bin.format.dwarf4.DWARFCompilationUnit
+typealias DWARFRange = ghidra.app.util.bin.format.dwarf4.DWARFRange
+typealias DWARFUtil = ghidra.app.util.bin.format.dwarf4.DWARFUtil
+typealias DWARFVariable = ghidra.app.util.bin.format.dwarf4.next.DWARFVariable
 
-/**
- * 10.4's DWARF program as 11.1's. It reads every compilation unit's DIEs at once, where 10.4 reads one unit at a
- * time unless told to preload them, and it reads them when made, so [init] has nothing left to do.
- */
-class DWARFProgram(
-    program: Program,
-    options: DWARFImportOptions,
-    monitor: TaskMonitor,
-    sections: DWARFSectionProvider,
-) : Closeable {
-    private val raw = Dwarf4Program(program, options.apply { isPreloadAllDIEs = true }, monitor, sections)
+/** 10.4 reads one compilation unit's DIEs at a time, unless told to read them all when the program is made. */
+fun DWARFImportOptions.forBulkRead() = apply { isPreloadAllDIEs = true }
 
-    val ghidraProgram: Program get() = raw.ghidraProgram
-    val rootDNI get() = DWARFName(raw.rootDNI)
-    val uncategorizedRootDNI get() = DWARFName(raw.uncategorizedRootDNI)
+/** 10.4 has read the DIEs once the program is made. */
+@Suppress("UNUSED_PARAMETER", "UnusedParameter")
+fun DWARFProgram.init(monitor: TaskMonitor) = Unit
 
-    @Suppress("UNUSED_PARAMETER", "UnusedParameter")
-    fun init(monitor: TaskMonitor) = Unit
+fun DWARFProgram.allAggregates(): Iterable<DIEAggregate> = aggregates
 
-    fun allAggregates(): Iterable<DIEAggregate> = raw.aggregates.map { DIEAggregate(it, this) }
-    fun getAggregate(die: DebugInfoEntry) = DIEAggregate(raw.getAggregate(die.raw), this)
-    fun getName(diea: DIEAggregate) = DWARFName(raw.getName(diea.raw))
-    fun getCodeAddress(offset: Long) = raw.getCodeAddress(offset)
+/** Where the code starts. 11.1's range also has an end, which nothing here reads. */
+val DIEAggregate.pcRange: DWARFRange
+    get() = if (hasAttribute(DW_AT_low_pc)) getLowPC(0).let { DWARFRange(it, it) } else DWARFRange.EMPTY
 
-    override fun close() = raw.close()
+val DWARFRange.isEmpty get() = this === DWARFRange.EMPTY
 
-    companion object {
-        @JvmStatic
-        fun isDWARF(program: Program) = Dwarf4Program.isDWARF(program)
-    }
-}
+val DWARFCompilationUnit.producer: String? get() = compileUnit?.producer
 
-/** 10.4's `DWARFNameInfo` as 11.1's `DWARFName`. */
-class DWARFName(private val raw: DWARFNameInfo) {
-    val namespacePath get() = raw.namespacePath
-    val organizationalCategoryPath get() = raw.organizationalCategoryPath
-    fun asNamespace(program: Program) = raw.asNamespace(program)
-    fun asDataTypePath() = raw.asDataTypePath()
-    fun asCategoryPath() = raw.asCategoryPath()
-}
+/** The unit header's version, which 10.4 reads but keeps private. */
+val DWARFCompilationUnit.dwarfVersion: Short get() = VERSION.getShort(this)
 
-class DWARFSourceInfo(private val raw: Dwarf4SourceInfo) {
-    fun filename(): String? = raw.filename
+private val VERSION = DWARFCompilationUnit::class.java.getDeclaredField("version").apply { isAccessible = true }
 
-    companion object {
-        @JvmStatic
-        fun create(diea: DIEAggregate) = Dwarf4SourceInfo.create(diea.raw)?.let(::DWARFSourceInfo)
-    }
-}
+fun DWARFSourceInfo.filename(): String? = filename
 
-object DWARFUtil {
-    @JvmStatic
-    fun isThisParam(diea: DIEAggregate) = Dwarf4Util.isThisParam(diea.raw)
-}
+fun DIEAggregate.hasAttribute(attribute: DWARFAttribute) = hasAttribute(attribute.code)
 
-object DWARFVariable {
-    @JvmStatic
-    fun readGlobalVariable(diea: DIEAggregate): Dwarf4Variable? = Dwarf4Variable.readGlobalVariable(diea.raw)
-}
+fun DIEAggregate.getUnsignedLong(attribute: DWARFAttribute, defaultValue: Long) =
+    getUnsignedLong(attribute.code, defaultValue)
+
+fun DIEAggregate.parseDataMemberOffset(attribute: DWARFAttribute, defaultValue: Int) =
+    parseDataMemberOffset(attribute.code, defaultValue)

@@ -1,8 +1,8 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.model.data.Array
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.Fixtures
 import ghidrakt.test.must
@@ -25,7 +25,7 @@ import java.io.File
  * stabs must be placed as they read, with no ELF image-base fixup on top.
  */
 @Tag("integration")
-class RelocatableObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class RelocatableObjectIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     private val program get() = loaded.program
 

@@ -1,5 +1,6 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.data.Pointer
@@ -7,7 +8,6 @@ import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test
  * secondary symbols, so the same holds after it.
  */
 @Tag("integration")
-class TypedefShorteningNamespaceIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class TypedefShorteningNamespaceIntegrationTest : GhidraHeadlessTest() {
     @Test
     fun methodsLiveInTheShortenedNamespaceAndBindThis() {
         val monitor = TaskMonitor.DUMMY

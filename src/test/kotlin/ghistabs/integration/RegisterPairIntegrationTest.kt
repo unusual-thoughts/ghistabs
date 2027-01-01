@@ -1,6 +1,6 @@
 package ghistabs.integration
 
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghicpp.GhidraHeadlessTest
 import ghidrakt.*
 import ghidrakt.test.Fixtures
 import ghidrakt.test.mustBe
@@ -19,7 +19,7 @@ import java.io.File
  * say EAX. The local is the pair, high word first.
  */
 @Tag("integration")
-class RegisterPairIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class RegisterPairIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     private val program get() = loaded.program
 

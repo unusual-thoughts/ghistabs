@@ -1,7 +1,7 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.ascii.AsciiCharSetRecognizer
 import ghidra.util.ascii.CharSetRecognizer
 import ghidrakt.*
@@ -18,7 +18,7 @@ import java.nio.charset.Charset
  * unless the caller decodes as UTF-8.
  */
 @Tag("integration")
-class CStringAtIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class CStringAtIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 

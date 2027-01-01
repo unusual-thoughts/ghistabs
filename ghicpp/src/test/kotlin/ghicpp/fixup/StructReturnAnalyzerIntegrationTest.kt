@@ -1,5 +1,6 @@
 package ghicpp.fixup
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.cmd.function.FunctionPurgeAnalysisCmd
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.database.ProgramBuilder
@@ -9,7 +10,6 @@ import ghidra.program.model.data.StructureDataType
 import ghidra.program.model.data.UnionDataType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.must
@@ -46,7 +46,7 @@ import org.junit.jupiter.api.Test
  * the purge answers for the epilogue, and the analyzer's job is to make the two meet.
  */
 @Tag("integration")
-class StructReturnAnalyzerIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class StructReturnAnalyzerIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program get() = builder.program
 

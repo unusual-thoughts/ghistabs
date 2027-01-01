@@ -6,7 +6,6 @@ import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Program
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.AnalysisProbe
@@ -31,7 +30,7 @@ abstract class ClassStructsFixtureTest(
     private val vfptrModel: VfptrModel = VfptrModel.OPTION.default,
     /** Analyzers turned off, by name. */
     private val disabled: List<String> = emptyList(),
-) : AbstractGhidraHeadlessIntegrationTest() {
+) : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     protected val program: Program get() = loaded.program
 

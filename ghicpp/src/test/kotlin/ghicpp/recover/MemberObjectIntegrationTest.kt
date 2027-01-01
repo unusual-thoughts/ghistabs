@@ -18,7 +18,6 @@ import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS
 import ghidra.program.model.symbol.RefType
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
@@ -35,7 +34,7 @@ import org.junit.jupiter.api.Test
  * `this` + 0x10 with `rep stosd`. Where chained, that method calls a helper on its own `this`.
  */
 @Tag("integration")
-class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class MemberObjectIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program: Program get() = builder.program
 

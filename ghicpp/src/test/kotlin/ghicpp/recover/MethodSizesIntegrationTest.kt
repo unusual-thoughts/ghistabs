@@ -1,5 +1,6 @@
 package ghicpp.recover
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.abi.generic.PlainVtableParser
 import ghicpp.classStruct
 import ghidra.program.database.ProgramBuilder
@@ -9,7 +10,6 @@ import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.RefType
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DummySink
@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test
  * call does.
  */
 @Tag("integration")
-class MethodSizesIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class MethodSizesIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val program: Program get() = builder.program
 
