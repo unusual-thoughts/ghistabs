@@ -86,8 +86,9 @@ data class ObjectCall(
 )
 
 /**
- * The calls [this] makes on an object, `this` being what comes in at [thisAt]: each direct call whose
- * callee's `this` argument points into a variable, and each one's result where it points into one.
+ * The calls [this] makes on an object, [thisAt] being the storage that its `this` arrives in (as `Function.thisAt`
+ * gives it): each direct call whose callee's `this` argument points into a variable, and each one's result where it
+ * points into one.
  */
 internal fun HighFunction.objectCalls(thisAt: Address?): List<ObjectCall> = pcodeOps.asSequence().flatMap { op ->
     val callee = op.directCallee(function.program) ?: return@flatMap emptySequence()
@@ -120,7 +121,7 @@ private fun Varnode.loadedFromThis(thisAt: Address?): Long? =
 
 /**
  * The objects that calls returned and [this] stores a pointer to into `this`, by the offset into `this` of each
- * field they go in, `this` being what comes in at [thisAt].
+ * field they go in, [thisAt] being the storage that its `this` arrives in (as `Function.thisAt` gives it).
  */
 internal fun HighFunction.returnedStores(thisAt: Address?): Map<Long, List<Returned>> = buildGroup {
     for (op in pcodeOps) {

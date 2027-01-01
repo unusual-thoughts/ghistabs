@@ -57,8 +57,9 @@ fun Function.returnsInSlot(): Boolean {
 fun Function.thisIndex() = if (returnsInSlot()) 1 else 0
 
 /**
- * Where [this]'s `this` comes in: [thisStorage], the program's, or past a hidden return pointer
- * ([returnsInSlot]), the second argument.
+ * The storage address (a register, or a stack slot) that [this]'s incoming `this` arrives in: an input varnode at
+ * that address is `this`. It is [thisStorage], where the program's `__thiscall` takes its first pointer argument,
+ * unless [this] takes a hidden return pointer first ([returnsInSlot]); then it is its second argument's.
  */
 fun Function.thisAt(thisStorage: Address? = program.thisStorage()): Address? =
     if (returnsInSlot()) argumentAt(1) else thisStorage
