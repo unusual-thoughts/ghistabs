@@ -1,6 +1,10 @@
+@file:UsesShims
+
 package ghicpp.recover
 
-import ghicpp.*
+import ghicpp.ClassNaming
+import ghicpp.THISCALL
+import ghicpp.describeVxTable
 import ghicpp.dissect.VirtualCall
 import ghidra.program.model.data.*
 import ghidra.program.model.gclass.ClassUtils
@@ -132,14 +136,10 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
         }
         return true
     }
-
-    companion object {
-        private const val THISCALL = "__thiscall"
-
-        /** What ends the description of a [pointeeAt] struct. */
-        internal const val GENERIC_POINTEE_NOTE = ", an object with a vtable, as the virtual calls through it show"
-    }
 }
+
+/** What ends the description of a [GenericVfptrs.pointeeAt] struct. */
+internal const val GENERIC_POINTEE_NOTE = ", an object with a vtable, as the virtual calls through it show"
 
 /** What ends the description of a vftable laid off virtual calls alone, which a vftable found takes the place of. */
 const val GENERIC_VFTABLE_NOTE = ", as the virtual calls through it show, no vftable being found"
@@ -151,7 +151,7 @@ fun DataType.isGenericVftable() = this is Structure && description.orEmpty().end
 fun DataTypeComponent.isGenericVfptr() = dataType.pointee?.isGenericVftable() == true
 
 /** Whether this is a struct [GenericVfptrs.pointeeAt] laid for what an untyped field points to. */
-internal fun DataType.isGenericPointee() = description.orEmpty().endsWith(GenericVfptrs.GENERIC_POINTEE_NOTE)
+internal fun DataType.isGenericPointee() = description.orEmpty().endsWith(GENERIC_POINTEE_NOTE)
 
 /** Whether this field points to a struct [GenericVfptrs.pointeeAt] laid. */
 internal fun DataTypeComponent.isGenericPointer() = dataType.pointee?.isGenericPointee() == true
