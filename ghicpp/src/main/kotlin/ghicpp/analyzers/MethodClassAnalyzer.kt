@@ -3,6 +3,7 @@ package ghicpp.analyzers
 import ghicpp.recover.MethodClassPass
 import ghicpp.recover.MethodFieldPass
 import ghicpp.recover.ParameterTypePass
+import ghicpp.recover.ThisClusterPass
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.services.AbstractAnalyzer
 import ghidra.app.services.AnalysisPriority
@@ -22,9 +23,10 @@ import ghidrakt.options.*
  * Spread the classes that a class pass (MSVC or Itanium RTTI classes, or vftables and classes from pointer tables) or
  * a debug-info import recorded to the code that uses their objects. A class pass finds a class's virtual functions
  * and structors through its vtables, but no vtable or RTTI lists its non-virtual methods. This guesses their classes
- * from the objects their callers pass them ([MethodClassPass]). With [TYPE_POINTER_FIELDS], [TYPE_PARAMETERS] and
- * [TYPE_FIELDS], it also types pointer fields, parameters and fields from those objects and methods. Every result is
- * a guess from incomplete evidence.
+ * from the objects their callers pass them ([MethodClassPass]). With [THIS_CLUSTERS], the functions that pass their
+ * own `this` to each other then go into one class, a recorded one or a new one ([ThisClusterPass]). With
+ * [TYPE_POINTER_FIELDS], [TYPE_PARAMETERS] and [TYPE_FIELDS], it also types pointer fields, parameters and fields
+ * from those objects and methods. Every result is a guess from incomplete evidence.
  *
  * The pass moves nothing more when run again over an unchanged program, so a run right after another of this
  * instance, with no change to the program between, by an analyzer or a user, returns at once ([isUpToDate]). A class
@@ -59,8 +61,14 @@ class MethodClassAnalyzer :
         setSupportsOneTimeAnalysis()
     }
 
-    override fun registerOptions(options: Options, program: Program) =
-        options.register(TRUST_GUESSES, TYPE_POINTER_FIELDS, TYPE_PARAMETERS, TYPE_FIELDS, PLACEHOLDER_VTABLES)
+    override fun registerOptions(options: Options, program: Program) = options.register(
+        TRUST_GUESSES,
+        TYPE_POINTER_FIELDS,
+        THIS_CLUSTERS,
+        TYPE_PARAMETERS,
+        TYPE_FIELDS,
+        PLACEHOLDER_VTABLES,
+    )
 
     override fun canAnalyze(program: Program) = program.compilerSpec.callingConventions.any { it.hasThisPointer() }
 
@@ -68,19 +76,22 @@ class MethodClassAnalyzer :
         if (isUpToDate(program)) return true
         val sink = AnalysisProbe.sinkFor(program, MessageLogSink(log, originator = NAME))
         val options = program.analyzerOptions(NAME)
-        val classes = MethodClassPass(
+
+        // Each run reads the recorded classes afresh, the ones a group of calls on `this` made among them.
+        fun classes() = MethodClassPass(
             program,
             sink,
             trustGuesses = options[TRUST_GUESSES],
             typePointerFields = options[TYPE_POINTER_FIELDS],
             placeholderVtables = options[PLACEHOLDER_VTABLES],
         )
+        val clusters = ThisClusterPass(program, sink).takeIf { options[THIS_CLUSTERS] }
         val params = ParameterTypePass(program, sink).takeIf { options[TYPE_PARAMETERS] }
         val fields = MethodFieldPass(program, sink).takeIf { options[TYPE_FIELDS] }
 
         tailrec fun settle(typedIn: Set<Long>, typedParams: Set<Function>, round: Int = 2) {
             if ((typedIn.isEmpty() && typedParams.isEmpty()) || round > MAX_ROUNDS) return
-            val result = classes.run(monitor, typedIn, typedParams)
+            val result = classes().run(monitor, typedIn, typedParams)
             if (result.moved == 0) return
             val inParams = params?.run(result.placed, monitor).orEmpty()
             val typed = fields?.run(monitor, result.placed.map { it.parentNamespace.id }).orEmpty()
@@ -89,8 +100,9 @@ class MethodClassAnalyzer :
             settle(typed.keys, inParams.keys, round + 1)
         }
 
-        val result = classes.run(monitor)
+        val result = classes().run(monitor)
         if (result.moved > 0) report("$result")
+        clusters?.run(monitor)?.takeIf { it.placed.isNotEmpty() }?.let { report("$it") }
         val inParams = params?.run(monitor).orEmpty()
         if (inParams.isNotEmpty()) {
             report("${inParams.values.sum()} parameter(s) typed from the objects their callers pass")
@@ -125,6 +137,15 @@ class MethodClassAnalyzer :
             "Type each undefined pointer field of a class as a pointer to the class whose methods its methods call " +
                 "through it, or whose constructor built the objects they store there. The next round counts the " +
                 "calls made through a typed field as calls on an object of that class.",
+            true,
+        )
+
+        /** Whether [ThisClusterPass] moves the functions that call each other on `this` into one class. */
+        val THIS_CLUSTERS = BoolOption(
+            "Group functions by calls on this",
+            "Put the unnamed functions that pass their own this to each other in one class: that of the methods " +
+                "they call or are called by on this, where those are of one class that no class derives from, " +
+                "else a new one. Only where this comes in a register of its own, as under __thiscall.",
             true,
         )
 

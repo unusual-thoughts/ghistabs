@@ -146,6 +146,10 @@ fun Program.primaryBases(): Map<Long, GhidraClass?> {
  */
 fun Function.hasKnownClass() = symbol.source == SourceType.IMPORTED || symbol.source == SourceType.USER_DEFINED
 
+/** An unnamed global function whose first argument comes in where `this` does ([takesThisAt]). */
+fun Function.isMethodCandidate(thisStorage: Address?) = parentNamespace.isGlobal &&
+    symbol.source == SourceType.DEFAULT && !isThunk && takesThisAt(thisStorage)
+
 /**
  * [MethodClassGuesser] over a program, for any ABI: every unnamed function in the global namespace whose
  * convention takes `this` (`__thiscall`, or `__fastcall`, whose first argument comes in the same register),
@@ -218,7 +222,7 @@ class MethodClassPass(
     ): MethodClassResult {
         if (bases.isEmpty() || thisStorage == null) return MethodClassResult()
         val functions = program.functionManager.getFunctions(true).toList()
-        val candidates = functions.filterTo(mutableSetOf()) { it.isCandidate() }
+        val candidates = functions.filterTo(mutableSetOf()) { it.isMethodCandidate(thisStorage) }
         if (candidates.isEmpty()) return MethodClassResult()
         val recorded = functions.filterToSet { it.isPlacedByClassPass() }
         val recordedCtors = recorded.filterToSet {
@@ -482,10 +486,6 @@ class MethodClassPass(
         val part = struct.getComponentAt(at)?.takeIf { it.offset == at } ?: return null
         return part.dataType.pointee?.klass
     }
-
-    /** An unnamed global function whose first argument comes in where `this` does ([takesThisAt]). */
-    private fun Function.isCandidate() = parentNamespace.isGlobal && symbol.source == SourceType.DEFAULT &&
-        !isThunk && takesThisAt(thisStorage)
 
     /**
      * Of [calls], what [f] calls on objects, those on its own `this`, on objects it built with one of [ctors], and,
