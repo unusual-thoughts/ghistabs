@@ -44,7 +44,8 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
         val field = part?.fieldName ?: "field_0x${at.toString(16)}"
         val name = "${struct.name}_$field"
         val pointee = StructureDataType(struct.categoryPath, name, ptr, dtm).apply {
-            description = "What ${struct.name}'s field at +0x${at.toString(16)} points to$GENERIC_POINTEE_NOTE"
+            description = "$GENERIC_POINTEE_TAG What ${struct.name}'s field at +0x${at.toString(16)} points to, an " +
+                "object with a vtable, as the virtual calls through it show"
         }
         val laid = dtm.addDataType(pointee, DataTypeConflictHandler.KEEP_HANDLER) as Structure
         struct.replaceAtOffset(
@@ -109,7 +110,8 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
     private fun newVftable(owner: String, path: DataTypePath): Structure {
         val vftable = StructureDataType(path.categoryPath, path.dataTypeName, 0, dtm).apply {
             describeVxTable(owner, ClassNaming.VFTABLE, 0)
-            description += GENERIC_VFTABLE_NOTE
+            description =
+                "$GENERIC_VFTABLE_TAG $description, as the virtual calls through it show, no vftable being found"
         }
         return dtm.addDataType(vftable, DataTypeConflictHandler.KEEP_HANDLER) as Structure
     }
@@ -138,20 +140,23 @@ internal class GenericVfptrs(private val program: Program, sink: DiagnosticSink)
     }
 }
 
-/** What ends the description of a [GenericVfptrs.pointeeAt] struct. */
-private const val GENERIC_POINTEE_NOTE = ", an object with a vtable, as the virtual calls through it show"
+/**
+ * The tag in the description of a [GenericVfptrs.pointeeAt] struct, in the `{{name value}}` form of the `{{vtoffset}}`
+ * tag Ghidra's `ClassUtils` keys vxtables off.
+ */
+private const val GENERIC_POINTEE_TAG = "{{generic object}}"
 
-/** What ends the description of a vftable laid off virtual calls alone, which a vftable found takes the place of. */
-private const val GENERIC_VFTABLE_NOTE = ", as the virtual calls through it show, no vftable being found"
+/** The tag in the description of a vftable laid off virtual calls alone, which a vftable found takes the place of. */
+private const val GENERIC_VFTABLE_TAG = "{{generic vftable}}"
 
-/** Whether this is a vftable laid off virtual calls alone ([GENERIC_VFTABLE_NOTE]). */
-fun DataType.isGenericVftable() = this is Structure && description.orEmpty().endsWith(GENERIC_VFTABLE_NOTE)
+/** Whether this is a vftable laid off virtual calls alone ([GENERIC_VFTABLE_TAG]). */
+fun DataType.isGenericVftable() = this is Structure && description.orEmpty().contains(GENERIC_VFTABLE_TAG)
 
 /** Whether this is a `{vfptr}` to a vftable laid off virtual calls alone. */
 fun DataTypeComponent.isGenericVfptr() = dataType.pointee?.isGenericVftable() == true
 
 /** Whether this is a struct [GenericVfptrs.pointeeAt] laid for what an untyped field points to. */
-internal fun DataType.isGenericPointee() = description.orEmpty().endsWith(GENERIC_POINTEE_NOTE)
+internal fun DataType.isGenericPointee() = description.orEmpty().contains(GENERIC_POINTEE_TAG)
 
 /** Whether this field points to a struct [GenericVfptrs.pointeeAt] laid. */
 internal fun DataTypeComponent.isGenericPointer() = dataType.pointee?.isGenericPointee() == true
