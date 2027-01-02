@@ -17,6 +17,7 @@ import ghidra.program.model.data.Array
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
+import ghidra.program.model.listing.Variable
 import ghidra.program.model.symbol.SourceType
 import ghidra.program.model.symbol.SymbolType
 import ghidra.program.model.symbol.SymbolUtilities
@@ -256,6 +257,11 @@ class DemanglerReplacer(
                 else -> stub to repl
             }
         }
+        val swapped = pairs.mapTo(mutableSetOf()) { it.first }
+        for (f in program.functionManager.getFunctions(true)) {
+            f.retypeFromSignature(swapped, ::parameterType)
+            f.unstubByValue(swapped)
+        }
         // Batched: one whole-program reference sweep for all replacements (updateCategoryPath=false keeps
         // each at its real category), instead of Ghidra's per-`replaceDataType` sweep — O(stubs × program).
         try {
@@ -284,7 +290,7 @@ class DemanglerReplacer(
         if (unbound.isEmpty()) return
 
         for (f in program.functionManager.getFunctions(true)) {
-            f.retypeFromSignature(unbound)
+            f.retypeFromSignature(unbound) { d -> registeredType(d)?.let { d.decorated(it, dtm) } }
             f.retypeFromOwner(unbound)
         }
     }
@@ -343,24 +349,45 @@ class DemanglerReplacer(
     }
 
     /**
-     * Retype [this]'s formals and return that reach an [unbound] stub from the types its mangled name
-     * declares. A free function's `std::basic_ostream<char,…>&` has no owning class to retype from,
+     * Retype [this]'s formals and return that reach one of [stubs] to the types its mangled name declares, as
+     * [resolve] finds them. A free function's `std::basic_ostream<char,…>&` has no owning class to retype from,
      * but the declared type itself names the instantiation.
      */
-    private fun Function.retypeFromSignature(unbound: Set<DataType>) {
+    private fun Function.retypeFromSignature(stubs: Set<DataType>, resolve: (DemangledDataType) -> DataType?) {
+        val params = parameters.filterNot { it.isInjected }
+        if ((params.map { it.dataType } + returnType).none { undecorate(it) in stubs }) return
         val demangled = mangledName?.let { Demangler.of(it) as? DemangledFunction } ?: return
         fun DataType.retyped(declared: DemangledDataType?): DataType? = declared
-            ?.takeIf { undecorate(this) in unbound }
-            ?.let { d -> registeredType(d)?.let { d.decorated(it, dtm) } }
+            ?.takeIf { undecorate(this) in stubs }
+            ?.let(resolve)
             ?.takeIf { it.isParameterSized }
             ?.also { debug("demangler-retyped-from-signature", "$name@$entryPoint :: ${it.pathName}") }
-        val params = parameters.filterNot { it.isAutoParameter }
         demangled.formals.takeIf { it.size == params.size }?.let { formals ->
             for ((p, d) in params.zip(formals)) {
                 p.dataType?.retyped(d)?.let { p.setDataType(it, SourceType.IMPORTED) }
             }
         }
         returnType?.retyped(demangled.returnType)?.let { setReturnType(it, SourceType.IMPORTED) }
+    }
+
+    /**
+     * Retype to `undefined` each formal and return that holds one of [stubs] by value, when no declaration typed it.
+     *
+     * A stub reports a length of 1, so the decompiler reads a pointer to it as a pointer into an array of 1-byte
+     * stubs. Each byte that `ctype<wchar_t>::do_narrow` loads through `this` takes the stub's type, and Decompiler
+     * Parameter ID commits that type to the `char` parameter it flows into. Swapping the stub would pass the whole
+     * class by value, which the decompiler can't place when the class is larger than a stack argument.
+     */
+    private fun Function.unstubByValue(stubs: Set<DataType>) {
+        fun Variable.stubbed() = source == SourceType.DEFAULT && dataType.withoutTypedefs() in stubs
+        for (p in parameters.filter { it.stubbed() }) {
+            p.setDataType(Undefined.getUndefinedDataType(p.length), p.source)
+            debug("demangler-unstubbed-by-value", "$name@$entryPoint :: ${p.name}")
+        }
+        if (`return`.stubbed()) {
+            setReturnType(Undefined.getUndefinedDataType(`return`.length), signatureSource)
+            debug("demangler-unstubbed-by-value", "$name@$entryPoint :: return")
+        }
     }
 
     /** Why [ownerSpelling] couldn't name the class owning a site. Each cause is counted separately —

@@ -3,6 +3,10 @@ package ghistabs.integration
 import ghidra.app.util.demangler.DemangledFunction
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.*
+import ghidra.program.model.lang.CompilerSpec
+import ghidra.program.model.listing.Function
+import ghidra.program.model.listing.ParameterImpl
+import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.mustBe
@@ -243,5 +247,68 @@ class DemanglerReplaceIntegrationTest : AbstractGhidraHeadlessIntegrationTest() 
 
         third("_ZNSt5dequeIjSaIjEE15_M_destroy_dataESt15_Deque_iteratorIjRjPjES5_RKS0_") mustBe allocator
         third("_ZSt13__destroy_auxISt15_Deque_iteratorIjRjPjEEvT_S4_11__true_type") mustBe trueType
+    }
+
+    /**
+     * xmltest_gcc421: Decompiler Parameter ID typed the `char` and `char*` of
+     * `ctype<wchar_t>::do_narrow(const wchar_t*, const wchar_t*, char, char*)` as the empty `/Demangler` stub, by
+     * value and by pointer. Swapping the stub for the 720-byte struct made that `char` a struct too large for any
+     * stack slot, and every function whose vftable holds do_narrow failed to decompile.
+     */
+    @Test
+    fun `a parameter typed by the stub it does not declare takes its declared type before the swap`() {
+        val program = builder.program
+        val dtm = program.dataTypeManager
+        val ctx = program.defaultContext()
+        val registry = ctx.defaultTypeRegistry()
+        lateinit var narrow: Function
+        program.runTransaction("setup-test") {
+            registry.register(StructureDataType(CategoryPath("/tinyxml.cpp/multi"), "ctype<wchar_t>", 720))
+            val stub = dtm.createCategory(CategoryPath("/Demangler/std"))
+                .addDataType(StructureDataType("ctype<wchar_t>", 0), DataTypeConflictHandler.KEEP_HANDLER)
+            val wide = PointerDataType(UnsignedShortDataType.dataType)
+            narrow = builder.createEmptyFunction("_ZNKSt5ctypeIwE9do_narrowEPKwS2_cPc", "0x400000", 1, wide)
+            narrow.setCallingConvention(CompilerSpec.CALLING_CONVENTION_thiscall)
+            narrow.replaceParameters(
+                listOf(PointerDataType(stub), wide, wide, stub, PointerDataType(stub)).mapIndexed { i, dt ->
+                    ParameterImpl(if (i == 0) Function.THIS_PARAM_NAME else "param_$i", dt, program, SourceType.DEFAULT)
+                },
+                Function.FunctionUpdateType.DYNAMIC_STORAGE_ALL_PARAMS,
+                true,
+                SourceType.ANALYSIS,
+            )
+            // Parameter ID commits under custom storage, which makes the auto `this` a parameter of its own.
+            narrow.setCustomVariableStorage(true)
+        }
+
+        program.runTransaction("demangler-replace") { ctx.demanglerReplacer(registry).replace() }
+
+        narrow.parameters.drop(1).map { it.dataType.name } mustBe listOf("ushort *", "ushort *", "char", "char *")
+    }
+
+    /** A function with no mangled name to retype from still must not take the swapped class by value. */
+    @Test
+    fun `a stub held by value with no declaration becomes undefined before the swap`() {
+        val program = builder.program
+        val dtm = program.dataTypeManager
+        val ctx = program.defaultContext()
+        val registry = ctx.defaultTypeRegistry()
+        lateinit var narrow: Function
+        program.runTransaction("setup-test") {
+            registry.register(StructureDataType(CategoryPath("/tinyxml.cpp/multi"), "ctype<wchar_t>", 720))
+            val stub = dtm.createCategory(CategoryPath("/Demangler/std"))
+                .addDataType(StructureDataType("ctype<wchar_t>", 0), DataTypeConflictHandler.KEEP_HANDLER)
+            narrow = builder.createEmptyFunction("narrow", "0x400000", 1, DataType.DEFAULT)
+            narrow.replaceParameters(
+                listOf(ParameterImpl("param_1", stub, program, SourceType.DEFAULT)),
+                Function.FunctionUpdateType.DYNAMIC_STORAGE_ALL_PARAMS,
+                true,
+                SourceType.ANALYSIS,
+            )
+        }
+
+        program.runTransaction("demangler-replace") { ctx.demanglerReplacer(registry).replace() }
+
+        narrow.parameters.single().dataType.name mustBe "undefined1"
     }
 }
