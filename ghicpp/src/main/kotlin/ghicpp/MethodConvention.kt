@@ -24,6 +24,17 @@ fun Program.thisStorage(): Address? {
 }
 
 /**
+ * Whether `this` comes in a register of its own, as x86 `__thiscall`'s ECX, one the default convention passes no
+ * first argument in. Where it comes as the default convention's first argument does, a function that takes an object
+ * first looks the same as a method of its class.
+ */
+fun Program.hasOwnThisRegister(): Boolean {
+    val at = thisStorage() ?: return false
+    val first = storageFor(compilerSpec.defaultCallingConvention, PointerDataType(dataTypeManager)).args.firstOrNull()
+    return at.isRegisterAddress && first?.firstVarnode?.address != at
+}
+
+/**
  * Where [this]'s [i]th argument comes in, a pointer, under its calling convention or the program's default:
  * the ones before it taken as pointers too, as a hidden return pointer ahead of `this` is.
  */

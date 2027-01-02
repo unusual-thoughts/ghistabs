@@ -40,11 +40,11 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
 
     /**
      * Types parameters from the calls that the recorded classes' methods, their constructors' callers and the
-     * functions taking a class object make, and returns how many it typed, each logged as `parameter-typed`. It
-     * starts from the functions with a parameter it may type ([mayTake]), and decompiles only those of the callers
-     * above that call one ([callers]).
+     * functions taking a class object make, and returns how many it typed in each function, each logged as
+     * `parameter-typed`. It starts from the functions with a parameter it may type ([mayTake]), and decompiles only
+     * those of the callers above that call one ([callers]).
      */
-    fun run(monitor: TaskMonitor): Int {
+    fun run(monitor: TaskMonitor): Map<Function, Int> {
         val functions = program.functions.filterNot { it.isThunk || it.isExternal }.toList()
         val methods = functions.filterToSet { it.parentNamespace.id in bases }
         val ctors = methods.filter { program.memberAttrs(it.entryPoint)?.structor == StructorRole.CONSTRUCTOR }
@@ -56,12 +56,16 @@ class ParameterTypePass(private val program: Program, sink: DiagnosticSink) : Di
 
     /**
      * Types the parameters of [callees], or of any function when null, from the arguments [callers] pass, and
-     * returns how many it typed. A function whose parameter a round typed passes it on in the next round.
+     * returns how many it typed in each function. A function whose parameter a round typed passes it on in the next
+     * round.
      */
-    fun run(callers: Collection<Function>, monitor: TaskMonitor, callees: Set<Function>? = null, round: Int = 1): Int {
-        val typed = typeFrom(callers.toSet(), callees, monitor)
-        if (typed.isEmpty() || round == MAX_ROUNDS) return typed.size
-        return typed.size + run(typed.map { it.callee }, monitor, callees, round + 1)
+    fun run(callers: Collection<Function>, monitor: TaskMonitor, callees: Set<Function>? = null): Map<Function, Int> {
+        fun rounds(from: Collection<Function>, round: Int): List<Site> {
+            val typed = typeFrom(from.toSet(), callees, monitor)
+            if (typed.isEmpty() || round == MAX_ROUNDS) return typed
+            return typed + rounds(typed.map { it.callee }, round + 1)
+        }
+        return rounds(callers, 1).groupingBy { it.callee }.eachCount()
     }
 
     /** The parameters it typed from what [callers] pass, each with the class it typed it to. */
