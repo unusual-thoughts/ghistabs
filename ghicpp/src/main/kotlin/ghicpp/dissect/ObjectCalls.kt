@@ -129,16 +129,15 @@ private fun Varnode.loadedFromThis(thisAt: Address?): Long? =
  */
 data class VirtualCall(val at: Address, val obj: CalledObject, val offset: Long, val slot: Int, val args: List<Int>)
 
-private fun Program.virtualCall(op: PcodeOp, thisAt: Address?): VirtualCall? {
-    if (op.opcode != PcodeOp.CALLIND) return null
-    val (table, byte) = op[0]?.loadedFrom()?.offsetFrom() ?: return null
+private fun Program.virtualCall(call: Op.CallInd, thisAt: Address?): VirtualCall? {
+    val (table, byte) = call.target.loadedFrom()?.offsetFrom() ?: return null
     val ptr = defaultPointerSize
     if (byte < 0 || byte % ptr != 0L) return null
     val vptrAt = table.loadedFrom() ?: return null
     val vptr = vptrAt.pointerInto() ?: return null
     val obj = objectOf(vptrAt, vptr.root, thisAt)
-    val args = op.inputs.drop(if (op[1]?.pointerInto() == vptr) 2 else 1).map { it.size }
-    return VirtualCall(op.seqnum.target, obj, vptr.offset, (byte / ptr).toInt(), args)
+    val args = call.arguments.drop(if (call.arguments.firstOrNull()?.pointerInto() == vptr) 1 else 0).map { it.size }
+    return VirtualCall(call.raw.seqnum.target, obj, vptr.offset, (byte / ptr).toInt(), args)
 }
 
 /**
@@ -151,10 +150,12 @@ private fun Program.virtualCall(op: PcodeOp, thisAt: Address?): VirtualCall? {
  * it in no argument, and then every argument counts.
  */
 internal fun HighFunction.virtualCalls(thisAt: Address?): List<VirtualCall> =
-    pcodeOps.asSequence().mapNotNull { function.program.virtualCall(it, thisAt) }.toList()
+    pcodeOps.asSequence().ops<Op.CallInd>().mapNotNull { function.program.virtualCall(it, thisAt) }.toList()
 
 /** The address the value [this] is a copy of was loaded from; null where it wasn't loaded. */
-private fun Varnode.loadedFrom(): Varnode? = offsetFrom().takeIf { it.second == 0L }?.first?.def?.asLoad()
+private fun Varnode.loadedFrom(): Varnode? = offsetFrom().takeIf {
+    it.second == 0L
+}?.first?.definedBy<Op.Load>()?.pointer
 
 /**
  * The objects that calls returned and [this] stores a pointer to into `this`, by the offset into `this` of each
