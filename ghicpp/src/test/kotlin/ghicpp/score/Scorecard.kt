@@ -289,8 +289,8 @@ class Scorer(
             tallies["virtual-methods"] =
                 methods("virtual-methods", ::isTrulyVirtual) { it.attrs?.virt == VirtKind.VIRTUAL }
             tallies["structors"] = structors()
-            signatures(tallies)
         }
+        if (truth.membersKnown || truth.sameLayout) signatures(tallies)
         if (truth.sameLayout) {
             tallies["sizes"] = sizes()
             fields(tallies)
@@ -544,16 +544,25 @@ class Scorer(
 
     /**
      * Whether the subject gives each function the truth's return type ("returns") and parameter types ("parameters"):
-     * right, wrong, or left undefined. Only the functions that a truth class and its subject both hold count.
+     * right, wrong, or left undefined. Only the functions that a truth class and its subject both hold count. In
+     * another binary of the same layout, a function is the one of the same name and number of parameters, when only
+     * one function on each side has them.
      */
     private fun signatures(tallies: MutableMap<String, Tally>) {
         var returns = Tally()
         var params = Tally()
         for ((tc, sc) in scoredPairs) {
-            val claimed = (listOf(sc) + splits[tc.id].orEmpty()).flatMap { it.functions() }.associateBy { it.at }
-            for (m in tc.functions()) {
+            val held = (listOf(sc) + splits[tc.id].orEmpty()).flatMap { it.functions() }
+            val claimed: Map<Member, Member> = if (truth.sameBinary) {
+                val byAddress = held.associateBy { it.at }
+                tc.functions().mapNotNull { m -> byAddress[m.at]?.let { m to it } }
+            } else {
+                val byName = held.uniquelyBy(::nameAndArity)
+                tc.functions().uniquelyBy(::nameAndArity).mapNotNull { (key, m) -> byName[key]?.let { m to it } }
+            }.toMap()
+            for ((m, match) in claimed) {
                 val actual = Prototype.of(m) ?: continue
-                val other = claimed[m.at]?.let(Prototype::of) ?: continue
+                val other = Prototype.of(match) ?: continue
                 val hidden = actual.params.size - (m.parameters?.let(::splitParameters)?.size ?: continue)
                 val said = other.params.drop(hidden)
                 val what = { "`${tc.qualifiedName}::${m.name}` ${"%x".format(m.at)}" }
@@ -601,6 +610,14 @@ internal fun splitParameters(list: String): List<String> {
     }
     return (listOf(-1) + cuts + inner.length).zipWithNext { a, b -> inner.substring(a + 1, b).trim() }
 }
+
+/** A function's name and how many parameters it takes besides `this`. */
+private fun nameAndArity(m: Member) = m.parameters?.let { m.name to splitParameters(it).size }
+
+/** These functions by [key], the ones whose key another one shares left out. */
+private fun List<Member>.uniquelyBy(key: (Member) -> Pair<String, Int>?): Map<Pair<String, Int>, Member> =
+    mapNotNull { m -> key(m)?.let { it to m } }.groupBy({ it.first }, { it.second })
+        .filterValues { it.size == 1 }.mapValues { it.value.single() }
 
 /** Whether Ghidra left this type undefined. */
 internal fun isUndefined(type: String) = type.startsWith("undefined")

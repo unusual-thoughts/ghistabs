@@ -56,7 +56,14 @@ data class ScorecardCase(
         subject.substringBefore('.') + "-" + recovery.name.lowercase().replace('_', '-') +
             if (labelled) "-labelled" else ""
 
+    /** The subject is the [source] built again with DWARF instead of stabs, so both lay their classes out alike. */
+    val sourceLayout: Boolean get() = source?.substringBefore('.') == subject.substringBefore('.').replace(DWARF, "")
+
     override fun toString() = id
+
+    private companion object {
+        val DWARF = Regex("_dwarf\\d$")
+    }
 }
 
 /** Slice [n] of [of] of a scorecard's cases: every case whose index is `n - 1` modulo [of]. */
@@ -142,7 +149,12 @@ abstract class ScorecardFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
             }
 
             source != null ->
-                Truth(source, Truth.describedScope(source.hierarchy), sameBinary = false, sameLayout = false)
+                Truth(
+                    source,
+                    Truth.describedScope(source.hierarchy),
+                    sameBinary = false,
+                    sameLayout = case.sourceLayout,
+                )
 
             else -> error("${case.id} has neither a twin nor a source to score against")
         }

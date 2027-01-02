@@ -451,6 +451,49 @@ class ScorerTest {
     }
 
     @Test
+    fun `in another binary of the same layout a function is matched by its name and number of parameters`() {
+        fun sig(at: Long, name: String, signature: String, parameters: String) =
+            fn(at, name).copy(signature = signature, parameters = parameters)
+        val circle = truth.classes[1].copy(
+            members = listOf(
+                sig(0x20, "Circle", "void Circle(Circle * this, double r)", "(double)"),
+                sig(0x24, "area", "double area(Circle * this)", "()"),
+                sig(0x28, "scale", "void scale(Circle * this, int n)", "(int)"),
+                sig(0x2c, "scale", "void scale(Circle * this, long n)", "(long)"),
+            ),
+        )
+        val signed = ClassHierarchy(listOf(truth.classes[0], circle) + truth.classes.drop(2))
+        val subject = ClassHierarchy(
+            listOf(
+                cls(
+                    11,
+                    "Circle",
+                    Origin.described("DWARF"),
+                    0x520,
+                    listOf(
+                        sig(0x520, "Circle", "void Circle(Circle * this, double r)", "(double)"),
+                        sig(0x524, "area", "float area(Circle * this)", "()"),
+                        sig(0x528, "scale", "void scale(Circle * this, int n)", "(int)"),
+                    ),
+                ),
+            ),
+        )
+        val card = Scorer(
+            Truth(
+                truthSnapshot.copy(hierarchy = signed),
+                Truth.describedScope(signed),
+                sameBinary = false,
+                sameLayout = true,
+            ),
+            Snapshot("subject", subject),
+        ).score()
+        // The two scales share a name and a number of parameters, so neither is scored.
+        card.tallies["returns"] mustBe Tally(tp = 1, fp = 1)
+        card.tallies["parameters"] mustBe Tally(tp = 2)
+        card.instances["returns-fp"] mustBe listOf("`Circle::area` 24: float, is double")
+    }
+
+    @Test
     fun `a prototype splits at the commas no template or function type encloses`() {
         val m = fn(0x20, "as<int>").copy(signature = "Box * as<int>(Box * this, map<int, int> * m)")
         Prototype.of(m) mustBe Prototype("Box *", listOf("Box *", "map<int, int> *"))
