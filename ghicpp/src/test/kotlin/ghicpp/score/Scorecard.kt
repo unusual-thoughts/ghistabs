@@ -552,7 +552,8 @@ class Scorer(
         for ((tc, sc) in scoredPairs) {
             val claimed = (listOf(sc) + splits[tc.id].orEmpty()).flatMap { it.functions() }.associateBy { it.at }
             for (m in tc.functions()) {
-                val actual = truth.snapshot.signatures[m.at] ?: continue
+                // A truth signature that nothing set says nothing of the function.
+                val actual = truth.snapshot.signatures[m.at]?.takeUnless { it.guessed } ?: continue
                 val other = claimed[m.at]?.let { subject.signatures[it.at] } ?: continue
                 val said = other.params.drop(actual.hidden)
                 val what = { "`${tc.qualifiedName}::${m.name}` ${"%x".format(m.at)}" }
