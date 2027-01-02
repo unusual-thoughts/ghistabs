@@ -566,13 +566,19 @@ class Scorer(
                 val hidden = actual.params.size - (m.parameters?.let(::splitParameters)?.size ?: continue)
                 val said = other.params.drop(hidden)
                 val what = { "`${tc.qualifiedName}::${m.name}` ${"%x".format(m.at)}" }
-                returns += attribute("returns", other.returns.takeUnless(::isUndefined), actual.returns, what)
-                params += attribute(
-                    "parameters",
-                    said.takeUnless { it.isNotEmpty() && it.all(::isUndefined) }?.joinToString(", ", "(", ")"),
-                    actual.params.drop(hidden).joinToString(", ", "(", ")"),
-                    what,
-                )
+                val truly = actual.params.drop(hidden)
+                // The truth leaves a type undefined where its debug info gives none, as for a stabs constructor.
+                if (!isUndefined(actual.returns)) {
+                    returns += attribute("returns", other.returns.takeUnless(::isUndefined), actual.returns, what)
+                }
+                if (truly.none(::isUndefined)) {
+                    params += attribute(
+                        "parameters",
+                        said.takeUnless { it.isNotEmpty() && it.all(::isUndefined) }?.joinToString(", ", "(", ")"),
+                        truly.joinToString(", ", "(", ")"),
+                        what,
+                    )
+                }
             }
         }
         tallies["returns"] = returns

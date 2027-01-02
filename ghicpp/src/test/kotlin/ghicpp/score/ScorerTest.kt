@@ -402,7 +402,10 @@ class ScorerTest {
             ),
         )
         val circle = truth.classes[1].copy(
-            members = listOf(sig(0x20, "Circle", "void Circle(Circle * this, int r)", "(int)"), fn(0x24, "area", true)),
+            members = listOf(
+                sig(0x20, "Circle", "void Circle(Circle * this, int r)", "(int)"),
+                sig(0x24, "area", "undefined area(Circle * this)", "()"),
+            ),
         )
         val signed = ClassHierarchy(listOf(shape, circle) + truth.classes.drop(2))
         val subject = ClassHierarchy(
@@ -428,7 +431,10 @@ class ScorerTest {
                     "Circle",
                     Origin.ITANIUM_RTTI,
                     0x120,
-                    listOf(sig(0x20, "Circle", "void Circle(Circle * this)", "()")),
+                    listOf(
+                        sig(0x20, "Circle", "void Circle(Circle * this)", "()"),
+                        sig(0x24, "area", "float area(Circle * this)", "()"),
+                    ),
                 ),
             ),
         )
@@ -441,9 +447,9 @@ class ScorerTest {
             ),
             Snapshot("subject", subject),
         ).score()
-        // Circle::area has no signature in the truth, so it isn't scored.
+        // The truth leaves Circle::area's return undefined, so only its parameters are scored.
         card.tallies["returns"] mustBe Tally(tp = 2, fn = 1)
-        card.tallies["parameters"] mustBe Tally(tp = 1, fp = 1, fn = 1)
+        card.tallies["parameters"] mustBe Tally(tp = 2, fp = 1, fn = 1)
         card.instances["returns-fn"] mustBe listOf("`Shape::~Shape` 10: none, is void")
         card.instances["parameters-fp"] mustBe listOf("`Circle::Circle` 20: (), is (int)")
         card.instances["parameters-fn"] mustBe listOf("`Shape::name` 14: none, is (int)")
