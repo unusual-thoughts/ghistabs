@@ -369,4 +369,74 @@ class ScorerTest {
         card.tallies["vftables"] mustBe Tally(fp = 1)
         card.instances["vftables-fp"] mustBe listOf("${DetachedAddresses.at(0x160)} of `Plain`")
     }
+
+    @Test
+    fun `a field typed as the truth types it scores, one typed otherwise is wrong, one left undefined is missed`() {
+        val typed = truthSnapshot.copy(fields = mapOf(2L to mapOf(0L to 4, 4L to 4, 8L to 4, 12L to 8)))
+            .copy(fieldTypes = mapOf(2L to mapOf(0L to VPTR, 4L to "int", 8L to "Shape *", 12L to "double")))
+        val subject = ClassHierarchy(listOf(cls(10, "Circle", Origin.ITANIUM_RTTI, 0x120)))
+        val card = Scorer(
+            Truth(typed, Truth.describedScope(truth), sameBinary = true, sameLayout = true),
+            Snapshot(
+                "subject",
+                subject,
+                // +12 is sized otherwise, so its type isn't compared.
+                mapOf(10L to mapOf(0L to 4, 4L to 4, 8L to 4, 12L to 4)),
+                fieldTypes = mapOf(10L to mapOf(0L to VPTR, 4L to "uint")),
+            ),
+        ).score()
+        card.tallies["field-types"] mustBe Tally(tp = 1, fp = 1, fn = 1)
+        card.instances["field-types-fp"] mustBe listOf("`Circle`+4: uint, is int")
+        card.instances["field-types-fn"] mustBe listOf("`Circle`+8: none, is Shape *")
+        card.mustListEveryMiss()
+    }
+
+    @Test
+    fun `a method with the truth's return and parameter types scores, an undefined one is missed`() {
+        val shape = truth.classes[0].copy(members = listOf(fn(0x10, "~Shape"), fn(0x14, "name")))
+        val circle = truth.classes[1].copy(members = listOf(fn(0x20, "Circle"), fn(0x24, "area")))
+        val signed = ClassHierarchy(listOf(shape, circle) + truth.classes.drop(2))
+        val subject = ClassHierarchy(
+            listOf(
+                cls(10, "Shape", Origin.ITANIUM_RTTI, 0x100, listOf(fn(0x10, "vfunction0"), fn(0x14, "vfunction1"))),
+                cls(11, "Circle", Origin.ITANIUM_RTTI, 0x120, listOf(fn(0x20, "Circle"), fn(0x24, "area"))),
+            ),
+        )
+        val card = Scorer(
+            Truth(
+                truthSnapshot.copy(
+                    hierarchy = signed,
+                    signatures = mapOf(
+                        0x10L to Signature("void", listOf("Shape *"), hidden = 1),
+                        0x14L to Signature("char *", listOf("Shape *", "int"), hidden = 1),
+                        0x20L to Signature("void", listOf("Circle *", "int"), hidden = 1),
+                        0x24L to Signature("undefined", listOf("Circle *"), hidden = 1),
+                    ),
+                ),
+                Truth.describedScope(signed),
+                sameBinary = true,
+                sameLayout = true,
+            ),
+            Snapshot(
+                "subject",
+                subject,
+                signatures = mapOf(
+                    0x10L to Signature("undefined", listOf("Shape *"), hidden = 1),
+                    // Ghidra doesn't know this one is a method, so its `this` is not hidden.
+                    0x14L to Signature("char *", listOf("int *", "undefined4")),
+                    0x20L to Signature("void", listOf("Circle *"), hidden = 1),
+                    // Nothing set this one's signature, so its empty parameters say nothing.
+                    0x24L to Signature("float", listOf("Circle *"), hidden = 1, guessed = true),
+                ),
+            ),
+        ).score()
+        // The truth leaves Circle::area's return undefined, so only its parameters are scored.
+        card.tallies["returns"] mustBe Tally(tp = 2, fn = 1)
+        card.tallies["parameters"] mustBe Tally(tp = 1, fp = 1, fn = 2)
+        card.instances["returns-fn"] mustBe listOf("`Shape::~Shape` 10: none, is void")
+        card.instances["parameters-fp"] mustBe listOf("`Circle::Circle` 20: (), is (int)")
+        card.instances["parameters-fn"] mustBe
+            listOf("`Circle::area` 24: none, is ()", "`Shape::name` 14: none, is (int)")
+        card.mustListEveryMiss()
+    }
 }

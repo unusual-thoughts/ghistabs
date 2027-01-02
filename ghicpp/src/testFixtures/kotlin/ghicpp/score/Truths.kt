@@ -1,5 +1,7 @@
 package ghicpp.score
 
+import ghicpp.abi.gcc2.Gcc2
+import ghicpp.abi.itanium.Itanium
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.MemberKind
 import ghicpp.hierarchy.unattachedVirtuals
@@ -7,9 +9,15 @@ import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.Array
 import ghidra.program.model.data.DataType
+import ghidra.program.model.data.DataTypeComponent
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.data.TypeDef
+import ghidra.program.model.data.Union
+import ghidra.program.model.gclass.ClassUtils
+import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
+import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
@@ -26,13 +34,15 @@ data class TruthFile(val snapshot: Snapshot, val runtime: Map<String, Long> = em
 /**
  * A binary whose class view the scorecards take as known: what the stabs import, or the binary's own symbols,
  * make of it. [recovered] says the view is instead the binary's own classes recovered off its RTTI, for an MSVC
- * build, which has nothing else to tell them; its truth is named `<binary>-rtti`.
+ * build, which has nothing else to tell them; its truth is named `<binary>-rtti`. [symbols] says the binary has no
+ * debug info, so every class in its view is one ghicpp found from its symbols.
  */
 data class TruthSpec(
     val binary: String,
     val dir: File = TestBinaries.HELLOS,
     val compiler: String = "gcc",
     val recovered: Boolean = false,
+    val symbols: Boolean = false,
 ) {
     val name: String get() = binary.substringBefore('.') + if (recovered) "-rtti" else ""
 
@@ -51,7 +61,7 @@ object Truths {
         TruthSpec("xmltest_gcc421_fullstabs.exe", TestBinaries.DIR),
         TruthSpec("hello_gcc421.exe"),
         TruthSpec("hello_elf_gcc12"),
-        TruthSpec("hello_elf64_gcc13_nortti"),
+        TruthSpec("hello_elf64_gcc13_nortti", symbols = true),
         TruthSpec("hello_msvc.exe", compiler = "windows", recovered = true),
         TruthSpec("hello_msvc_clang.exe", compiler = "windows", recovered = true),
         TruthSpec("crypto_elf_gcc12"),
@@ -134,19 +144,28 @@ private fun Program.runtimeFunctions(): Map<String, Long> = RUNTIME_FUNCTIONS.ma
     }?.let { name to it.address.offset }
 }.toMap()
 
-/** This program's [Snapshot]: its class view, each class's struct's leaf fields, its vtables' extents. */
+/** This program's [Snapshot]: its class view, each class's struct's leaf fields and their types, its vtables' extents. */
 fun Program.snapshot(fixture: String): Snapshot {
     val hierarchy = ClassHierarchy.of(this)
-    val fields = hierarchy.classes.mapNotNull { cls ->
+    val leaves = hierarchy.classes.mapNotNull { cls ->
         val struct = cls.structId?.let(dataTypeManager::getDataType) as? Structure ?: return@mapNotNull null
         struct.takeUnless { it.isZeroLength }?.let { cls.id to leafFields(it) }
     }.toMap()
+    val fields = leaves.mapValues { (_, parts) -> parts.mapValues { it.value.length } }
+    val fieldTypes = leaves.mapValues { (_, parts) ->
+        parts.mapNotNull { (at, c) -> c.typeName()?.let { at to it } }.toMap()
+    }
+        .filterValues { it.isNotEmpty() }
     val vtables = hierarchy.classes.flatMap { cls ->
         cls.members.filter { it.kind < MemberKind.RTTI && it.library == null }.map { m ->
             VtableExtent(m.address.offset, nextSymbolAfter(m.address).offset, cls.id)
         }
     }.distinct()
-    return Snapshot(fixture, hierarchy, fields, vtables, hierarchy.unattachedVirtuals().size)
+    val signatures = hierarchy.classes.flatMap { it.members }.filter { it.kind == MemberKind.FUNCTION }
+        .mapNotNull { m ->
+            functionManager.getFunctionAt(m.address)?.let { m.address.offset to it.signature() }
+        }.toMap()
+    return Snapshot(fixture, hierarchy, fields, vtables, fieldTypes, signatures, hierarchy.unattachedVirtuals().size)
 }
 
 private fun Program.nextSymbolAfter(at: Address): Address {
@@ -155,17 +174,77 @@ private fun Program.nextSymbolAfter(at: Address): Address {
         .map { it.address }.firstOrNull { it > at }?.takeIf { it <= end } ?: end.next() ?: end
 }
 
-/** [struct]'s fields, offset to size, every nested struct (a base, a member object) laid out in its place. */
-private fun leafFields(struct: Structure, base: Long = 0, into: MutableMap<Long, Int> = sortedMapOf()): Map<Long, Int> {
+/** [struct]'s leaf fields by offset, every nested struct (a base, a member object) laid out in its place. */
+private fun leafFields(
+    struct: Structure,
+    base: Long = 0,
+    into: MutableMap<Long, DataTypeComponent> = sortedMapOf(),
+): Map<Long, DataTypeComponent> {
     for (c in struct.definedComponents) {
         val type = c.dataType.unwrapped()
         if (type is Structure && !type.isZeroLength) {
             leafFields(type, base + c.offset, into)
         } else if (c.length > 0 && !(type is Array && type.numElements == 0)) {
-            into[base + c.offset] = c.length
+            into[base + c.offset] = c
         }
     }
     return into
 }
+
+/**
+ * This field's type as the scorecard compares it, with typedefs seen through. It is null when the program leaves
+ * the field undefined. Every vtable pointer is [VPTR], since the truth and the subject name their tables differently.
+ */
+private fun DataTypeComponent.typeName(): String? {
+    val type = dataType.unwrapped()
+    val table = type.pointee?.name.orEmpty()
+    return when {
+        ((type as? Array)?.dataType?.unwrapped() ?: type).isUndefined -> null
+        type is Pointer && (fieldName == ClassUtils.VFPTR || fieldName.orEmpty().startsWith("_vptr")) -> VPTR
+        type is Pointer && listOf("vftable", "vtable", "vtbl").any { it in table } -> VPTR
+        else -> type.typeName
+    }
+}
+
+/** This function's [Signature], with the parameters the compiler passes on its own counted as hidden. */
+private fun Function.signature() = Signature(
+    returnType.typeName,
+    parameters.map { it.dataType.typeName },
+    parameters.count { it.isAutoParameter || it.name in HIDDEN_PARAMS },
+    guessed = signatureSource == SourceType.DEFAULT,
+)
+
+private val HIDDEN_PARAMS = Itanium.VTT_PARAMS + Gcc2.IN_CHARGE
+
+/**
+ * This type's name as the scorecard compares it, which is the same however a debug format spells the type. Typedefs
+ * are seen through at every pointer and array level. A sized builtin takes its C name, and a name Ghidra made unique
+ * with `.conflict` loses that suffix.
+ */
+private val DataType.typeName: String get() {
+    val type = unwrapped()
+    return when {
+        type is Pointer -> (type.dataType?.typeName ?: "void") + " *"
+        type is Array -> "${type.dataType.typeName}[${type.numElements}]"
+        ANONYMOUS.containsMatchIn(type.name) -> "anonymous " + if (type is Union) "union" else "struct"
+        else -> BUILTIN_NAMES[type.name] ?: type.displayName.replace(CONFLICT, "")
+    }
+}
+
+/** How stabs (`._anon_3`) and Ghidra's DWARF import (`anon_union_4_2_…_for_Quals_15`) name an anonymous type. */
+private val ANONYMOUS = Regex("""^(\._anon_|anon_(struct|union|class)_)""")
+
+private val BUILTIN_NAMES = mapOf(
+    "sbyte" to "schar",
+    "byte" to "uchar",
+    "sword" to "short",
+    "word" to "ushort",
+    "sdword" to "int",
+    "dword" to "uint",
+    "sqword" to "longlong",
+    "qword" to "ulonglong",
+)
+
+private val CONFLICT = Regex("""\.conflict\d*""")
 
 private fun DataType.unwrapped(): DataType = (this as? TypeDef)?.baseDataType?.unwrapped() ?: this

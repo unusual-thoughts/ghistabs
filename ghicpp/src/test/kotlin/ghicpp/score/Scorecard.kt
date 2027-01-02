@@ -130,7 +130,8 @@ data class Scorecard(
         val ATTRIBUTES = listOf(
             "classes", "polymorphic-classes", "class-splits", "bases", "base-access", "base-offsets", "vftables",
             "abstract",
-            "methods", "virtual-methods", "structors", "sizes", "fields", "field-sizes",
+            "methods", "virtual-methods", "structors", "returns", "parameters",
+            "sizes", "fields", "field-sizes", "field-types",
         )
     }
 }
@@ -288,6 +289,7 @@ class Scorer(
             tallies["virtual-methods"] =
                 methods("virtual-methods", ::isTrulyVirtual) { it.attrs?.virt == VirtKind.VIRTUAL }
             tallies["structors"] = structors()
+            signatures(tallies)
         }
         if (truth.sameLayout) {
             tallies["sizes"] = sizes()
@@ -524,5 +526,59 @@ class Scorer(
         }
         tallies["fields"] = offsets
         tallies["field-sizes"] = sizes
+        tallies["field-types"] = fieldTypes()
+    }
+
+    /**
+     * Whether the subject types each field as the truth does: right, wrong, or left undefined. Only the fields that
+     * both have at the same offset and size count.
+     */
+    private fun fieldTypes(): Tally = scoredPairs.fold(Tally()) { acc, (tc, sc) ->
+        val sizes = truth.snapshot.fields[tc.id].orEmpty()
+        val claimed = subject.fieldTypes[sc.id].orEmpty()
+        truth.snapshot.fieldTypes[tc.id].orEmpty().filterKeys { subject.fields[sc.id]?.get(it) == sizes[it] }
+            .entries.fold(acc) { t, (at, type) ->
+                t + attribute("field-types", claimed[at], type) { "`${tc.qualifiedName}`+$at" }
+            }
+    }
+
+    /**
+     * Whether the subject gives each function the truth's return type ("returns") and parameter types ("parameters"):
+     * right, wrong, or left undefined. Only the functions that a truth class and its subject both hold count.
+     */
+    private fun signatures(tallies: MutableMap<String, Tally>) {
+        var returns = Tally()
+        var params = Tally()
+        for ((tc, sc) in scoredPairs) {
+            val claimed = (listOf(sc) + splits[tc.id].orEmpty()).flatMap { it.functions() }.associateBy { it.at }
+            for (m in tc.functions()) {
+                // A truth signature that nothing set says nothing of the function.
+                val actual = truth.snapshot.signatures[m.at]?.takeUnless { it.guessed } ?: continue
+                val other = claimed[m.at]?.let { subject.signatures[it.at] } ?: continue
+                val said = other.params.drop(actual.hidden)
+                val what = { "`${tc.qualifiedName}::${m.name}` ${"%x".format(m.at)}" }
+                val truly = actual.params.drop(actual.hidden)
+                // The truth leaves a type undefined where its debug info gives none, as for a stabs constructor.
+                if (!isUndefined(actual.returns)) {
+                    returns += attribute("returns", other.returns.takeUnless(::isUndefined), actual.returns, what)
+                }
+                if (truly.none(::isUndefined)) {
+                    params += attribute(
+                        "parameters",
+                        said.takeUnless {
+                            (other.guessed && it.isEmpty()) || (it.isNotEmpty() && it.all(::isUndefined))
+                        }
+                            ?.joinToString(", ", "(", ")"),
+                        truly.joinToString(", ", "(", ")"),
+                        what,
+                    )
+                }
+            }
+        }
+        tallies["returns"] = returns
+        tallies["parameters"] = params
     }
 }
+
+/** Whether Ghidra left this type undefined. */
+internal fun isUndefined(type: String) = type.startsWith("undefined")
