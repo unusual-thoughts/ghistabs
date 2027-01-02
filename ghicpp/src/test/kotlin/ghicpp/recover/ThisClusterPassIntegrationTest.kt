@@ -25,7 +25,9 @@ import org.junit.jupiter.api.Test
  * An x86 program of `__thiscall` functions: `K::m` and `L::n`, methods of two recorded classes; `f`, which calls
  * `K::m` on its own `this`, and `g`, which calls `f` so; `p` and `q`, which call no method, `p` storing at `this` + 8
  * and calling `q` on its `this`, which stores at `this` + 12; `r`, which calls both `K::m` and `L::n` on its own;
- * `v`, which `K::caller` calls on its `this`; and `w`, which calls `K`'s constructor on its own.
+ * `v`, which `K::caller` calls on its `this`; and `w`, which calls `K`'s constructor on its own. `K::member` calls `s`
+ * and `t` on the member at `this` + 8, and `K::pointer` calls `u` and `L::n` on what the field at `this` + 12 points
+ * to.
  */
 @Tag("integration")
 class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
@@ -53,6 +55,14 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
             Body(N, "c3", "n"),
             // push esi; mov esi, ecx; call M; mov ecx, esi; call N; pop esi; ret
             Body(R, "56 8b f1 e8 68 ff ff ff 8b ce e8 e1 ff ff ff 5e c3"),
+            // push esi; mov esi, ecx; lea ecx, [esi+8]; call S; lea ecx, [esi+8]; call T; pop esi; ret
+            Body(MEMBER, "56 8b f1 8d 4e 08 e8 45 00 00 00 8d 4e 08 e8 4d 00 00 00 5e c3", "member"),
+            // push esi; mov esi, ecx; mov ecx, [esi+0xc]; call U; mov ecx, [esi+0xc]; call N; pop esi; ret
+            Body(POINTER, "56 8b f1 8b 4e 0c e8 45 00 00 00 8b 4e 0c e8 9d ff ff ff 5e c3", "pointer"),
+            // mov dword ptr [ecx+4], 1; ret
+            Body(S, "c7 41 04 01 00 00 00 c3"),
+            Body(T, "c3"),
+            Body(U, "c3"),
             // call V; ret
             Body(CALLER, "e8 0b 00 00 00 c3", "caller"),
             Body(V, "c3"),
@@ -74,7 +84,7 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
                     ?: functions.createFunction(null, builder.addr(b.at), body, SourceType.DEFAULT)
                 b.name?.let { func.setName(it, SourceType.USER_DEFINED) }
                 when (b.at) {
-                    M, CALLER, CTOR -> func.parentNamespace = k
+                    M, MEMBER, POINTER, CALLER, CTOR -> func.parentNamespace = k
                     N -> func.parentNamespace = l
                 }
                 func.setCallingConvention("__thiscall")
@@ -106,7 +116,7 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     @Test
     fun `functions that call a class's method on this, directly or through each other, join that class`() {
         build()
-        run().joined.map { it.entryPoint.toString() }.sorted() mustBe listOf("00401010", "00401020", "00401150")
+        run()
         fn(F).parentNamespace mustBe k
         fn(G).parentNamespace mustBe k
         fn(G).isGuessedClass().mustBeTrue()
@@ -123,8 +133,7 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     @Test
     fun `functions that only call each other on this become a class, with the fields they touch`() {
         build()
-        val result = run()
-        result.classes mustBe 1
+        run()
         val cls = fn(P).parentNamespace as GhidraClass
         cls.name mustBe "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401040"
         fn(Q).parentNamespace mustBe cls
@@ -135,11 +144,23 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
     }
 
     @Test
+    fun `functions a class's methods call on one member, or through one pointer field, share a class`() {
+        build()
+        run().classes mustBe 2
+        val member = fn(S).parentNamespace as GhidraClass
+        member.name mustBe "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401100"
+        fn(T).parentNamespace mustBe member
+        program.classStruct(member)?.length mustBe 8
+        fn(U).parentNamespace mustBe l
+    }
+
+    @Test
     fun `functions linked to methods of two classes, or calling those of a class another derives from, stay`() {
         build(derived = true)
-        run().placed.map { it.entryPoint.toString() }.sorted() mustBe listOf("00401040", "00401060", "00401150")
+        run()
         fn(R).parentNamespace.isGlobal.mustBeTrue()
         fn(F).parentNamespace.isGlobal.mustBeTrue()
+        fn(G).parentNamespace.isGlobal.mustBeTrue()
         fn(V).parentNamespace mustBe k
     }
 
@@ -151,6 +172,11 @@ class ThisClusterPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         const val Q = "0x401060"
         const val N = "0x401080"
         const val R = "0x401090"
+        const val MEMBER = "0x4010b0"
+        const val POINTER = "0x4010d0"
+        const val S = "0x401100"
+        const val T = "0x401110"
+        const val U = "0x401120"
         const val CALLER = "0x401140"
         const val V = "0x401150"
         const val W = "0x401160"

@@ -8,6 +8,7 @@ import ghicpp.MemberAttrs.Companion.isPlacedByClassPass
 import ghicpp.MemberAttrs.Companion.recordGuessed
 import ghicpp.abi.generic.PlainClass
 import ghicpp.dissect.CalledObject
+import ghicpp.dissect.ObjectCall
 import ghicpp.dissect.ThisFunctionDissector
 import ghicpp.dissect.ThisStores
 import ghicpp.dissect.fillRun
@@ -38,17 +39,19 @@ data class ThisClusterResult(
 }
 
 /**
- * Groups the unnamed functions that take a `this` ([isMethodCandidate]) by the calls they make on it. A function that
- * passes its own `this` to another as that one's `this` is a method of the same class, or of a class deriving from it,
- * so such calls link the functions into groups. A call to a constructor links nothing: a class's own methods don't make
- * one on `this`, where a deriving class's do, and so do those of a class holding a member at its start. A group goes
- * into the one recorded class whose methods its functions call on `this` or are called on by, where that leaves no
- * other class: where they call its methods, no class may derive from it. A group of two functions or more that no such
- * method is linked to becomes a class of its own, `NPKlass_<address>` after its first function
- * ([NON_POLYMORPHIC_PREFIX]), with a struct as large as the fields they load and store through `this`. A group linked
- * to methods of several classes stays where it is. A method counts where its class is known ([hasKnownClass]), a class
- * pass placed it ([isPlacedByClassPass]) or [MethodClassPass] guessed it ([isGuessedClass]). Each function moved is a
- * guess too ([recordGuessed]), and gets an Analysis bookmark.
+ * Groups the unnamed functions that take a `this` ([isMethodCandidate]) by the objects they are called on. A function
+ * that passes its own `this` to another as that one's `this` is a method of the same class, or of a class deriving from
+ * it. So are the functions that a class's methods call on the member object at one offset into `this`, or on the object
+ * one pointer field of `this` points to: each of those is the same object in every method of the class. Such calls link
+ * the functions into groups. A call to a constructor links nothing: a class's own methods don't make one on `this`,
+ * where a deriving class's do, and so do those of a class holding a member at its start. A group goes into the one
+ * recorded class whose methods its functions are linked to, where that leaves no other class: where they call its
+ * methods on `this`, no class may derive from it. A group of two functions or more that no such method is linked to
+ * becomes a class of its own, `NPKlass_<address>` after its first function ([NON_POLYMORPHIC_PREFIX]), with a struct as
+ * large as the fields they load and store through `this`. A group linked to methods of several classes stays where it
+ * is. A method counts where its class is known ([hasKnownClass]), a class pass placed it ([isPlacedByClassPass]) or
+ * [MethodClassPass] guessed it ([isGuessedClass]). Each function moved is a guess too ([recordGuessed]), and gets an
+ * Analysis bookmark.
  *
  * Only where `this` comes in a register of its own ([hasOwnThisRegister]), as x86 `__thiscall`'s ECX: where the
  * default convention's first argument comes there too, a function passing its first argument on looks the same as
@@ -68,31 +71,23 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
             .mapNotNull { f -> (f.parentNamespace as? GhidraClass)?.takeIf { it.id in records }?.let { f to it } }
             .toMap()
         val dissector = ThisFunctionDissector(program, emptyList(), this)
-        val links = dissector.linksOnThis(candidates, methods, monitor)
-        val both = links + links.map { (a, b) -> b to a }
-        val sites = both.groupingBy { it.first }.eachCount()
-        val calling = links.mapNotNull { (a, b) -> methods[b]?.takeIf { a in candidates }?.let { a to it } }
-            .groupBy({ it.first }, { it.second })
-        val calledBy = links.mapNotNull { (a, b) -> methods[a]?.takeIf { b in candidates }?.let { b to it } }
-            .groupBy({ it.first }, { it.second })
+        val groups = Groups(candidates, methods).apply { settle(dissector.objectCalls(candidates, methods, monitor)) }
         val joined = mutableSetOf<Function>()
         val made = mutableSetOf<Function>()
         val entries = mutableListOf<Pair<Long, ClassHierarchyRecords.Entry>>()
-        val groups = groups(both, candidates, calling.keys + calledBy.keys)
-        for (g in groups.monitored(monitor, "Moving functions into the classes their calls on `this` show")) {
-            val up = g.flatMap { calling[it].orEmpty() }
-            val down = g.flatMap { calledBy[it].orEmpty() }
-            val classes = (up + down).distinctBy { it.id }
+        for ((g, links) in groups.all().monitored(monitor, "Moving functions into the classes their calls show")) {
+            val classes = links.map { it.cls }.distinctBy { it.id }
             val cls = classes.singleOrNull()
             when {
-                cls != null && up.none { it.id in derivedFrom } ->
-                    joined += g.filter { f -> f.place(cls, "${sites[f]} call(s) on `this`") }
+                cls != null && links.none { it.calledInto && it.cls.id in derivedFrom } ->
+                    joined += g.filter { f -> f.place(cls, "the calls on objects that link it to its class's methods") }
 
                 classes.isEmpty() && g.size >= 2 -> {
                     val ns = g.newClass(dissector.thisFields(g, monitor)) ?: continue
                     val struct = program.classStruct(ns)?.let(program.dataTypeManager::getID)
                     ClassHierarchyRecords.entryOf(PlainClass(ns, emptyList()), struct)?.let(entries::add)
-                    made += g.filter { f -> f.place(ns, "the ${g.size} functions that call each other on `this`") }
+                    val evidence = "the calls on objects that link the ${g.size} functions in it"
+                    made += g.filter { f -> f.place(ns, evidence) }
                 }
 
                 else -> debug(
@@ -106,42 +101,23 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
         return ThisClusterResult(joined, made, entries.size)
     }
 
-    /** The calls on `this` that [candidates] make on each other and on [methods], and [methods] make on them. */
-    private fun ThisFunctionDissector.linksOnThis(
+    /**
+     * The calls on objects, each with its caller, that link [candidates] to each other or to [methods]: those that
+     * call one of [candidates], those that [candidates] make, and those that the other methods of a class whose
+     * methods call one of [candidates] make on [methods].
+     */
+    private fun ThisFunctionDissector.objectCalls(
         candidates: Set<Function>,
         methods: Map<Function, GhidraClass>,
         monitor: TaskMonitor,
-    ): List<Pair<Function, Function>> {
+    ): List<Pair<Function, ObjectCall>> {
         val nodes = candidates + methods.keys
-        val readers = nodes.filter { f -> f.callees().any { it in candidates || (f in candidates && it in methods) } }
-        val read = readCalls(readers, monitor, "Decompiling calls on `this`", storedOnly = false)
+        val linking = nodes.filter { f -> f.callees().any { it in candidates || (f in candidates && it in methods) } }
+        val holders = linking.mapNotNullTo(mutableSetOf()) { methods[it]?.id }
+        val siblings = methods.filter { (f, cls) -> cls.id in holders && f.callees().any(methods::containsKey) }.keys
+        val read = readCalls(linking + siblings, monitor, "Decompiling calls on objects", storedOnly = false)
         return read.objectCalls.flatMap { (f, calls) ->
-            calls.filter { it.obj == CalledObject.This && it.offset == 0L && !it.slot && it.callee != f }
-                .filterNot { it.callee.isConstructor() }
-                .map { f to it.callee }
-                .filter { (a, b) -> a in nodes && b in nodes && (a in candidates || b in candidates) }
-        }
-    }
-
-    /**
-     * The groups [links] join [candidates] into, from each of them linked to another or to a method ([linked]), in
-     * the order of their first functions.
-     */
-    private fun groups(
-        links: List<Pair<Function, Function>>,
-        candidates: Set<Function>,
-        linked: Set<Function>,
-    ): List<Set<Function>> {
-        val next = links.filter { (a, b) -> a in candidates && b in candidates }.groupBy({ it.first }, { it.second })
-
-        fun group(start: Function): Set<Function> = buildSet {
-            val todo = ArrayDeque(listOf(start))
-            while (todo.isNotEmpty()) todo.removeFirst().let { if (add(it)) todo += next[it].orEmpty() }
-        }
-
-        val seen = mutableSetOf<Function>()
-        return (next.keys + linked).sortedBy { it.entryPoint }.mapNotNull { f ->
-            f.takeIf { it !in seen }?.let(::group)?.also(seen::addAll)
+            calls.filter { !it.slot && it.callee != f && it.callee in nodes }.map { f to it }
         }
     }
 
@@ -177,6 +153,67 @@ class ThisClusterPass(private val program: Program, sink: DiagnosticSink) : Diag
             "Class guessed from $evidence",
         )
     }.onFailure { warn("this-cluster-unplaced", "$name -> ${cls.qualifiedName}: $it", entryPoint) }.isSuccess
+}
+
+/**
+ * [candidates] joined into groups by the calls that link them, each group with the classes of the [methods] linked
+ * to it.
+ */
+private class Groups(private val candidates: Set<Function>, private val methods: Map<Function, GhidraClass>) {
+    private val parent = mutableMapOf<Function, Function>()
+    private val linked = mutableMapOf<Function, MutableSet<Link>>()
+
+    /** A class whose methods a group is linked to, and whether its functions call them on `this` ([calledInto]). */
+    data class Link(val cls: GhidraClass, val calledInto: Boolean)
+
+    /**
+     * The object that the calls from the methods of the class with id [cls] all make on: the member at [at] bytes
+     * into `this`, or the object the pointer field there points to ([throughField]).
+     */
+    private data class Shared(val cls: Long, val throughField: Boolean, val at: Long)
+
+    private fun find(f: Function): Function = parent[f]?.let(::find)?.also { parent[f] = it } ?: f
+
+    /**
+     * Puts [fs] in one group, its candidates joined and the classes of its methods linked to it, that of [into] as
+     * called into.
+     */
+    private fun share(fs: Collection<Function>, into: Function? = null) {
+        val joining = fs.filter { it in candidates }.map(::find).distinct()
+        val root = joining.firstOrNull() ?: return
+        for (other in joining.drop(1)) {
+            parent[other] = root
+            linked.remove(other)?.let { linked.getOrPut(root, ::mutableSetOf) += it }
+        }
+        linked.getOrPut(root, ::mutableSetOf) += fs.mapNotNull { f -> methods[f]?.let { Link(it, f == into) } }
+    }
+
+    /**
+     * Links the functions [calls] show passing their own `this` on, and the functions that the methods of one class
+     * call on one object they share ([Shared]).
+     */
+    fun settle(calls: List<Pair<Function, ObjectCall>>) {
+        calls.filter { (_, call) -> call.obj == CalledObject.This && call.offset == 0L && !call.callee.isConstructor() }
+            .forEach { (f, call) -> share(listOf(f, call.callee), into = call.callee) }
+        calls.mapNotNull { (f, call) -> sharedBy(f, call)?.let { it to call.callee } }
+            .groupBy({ it.first }, { it.second }).values.forEach(::share)
+    }
+
+    /** The object [call] is made on, where [caller] is a method and shares it with the others of its class. */
+    private fun sharedBy(caller: Function, call: ObjectCall): Shared? {
+        val cls = methods[caller]?.id ?: return null
+        val obj = call.obj
+        return when {
+            obj is CalledObject.FieldPointee && call.offset == 0L -> Shared(cls, throughField = true, obj.at)
+            obj == CalledObject.This && call.offset > 0L -> Shared(cls, throughField = false, call.offset)
+            else -> null
+        }
+    }
+
+    /** Each group, in the order of its first function, with the classes linked to it. */
+    fun all(): List<Pair<Set<Function>, List<Link>>> = (parent.keys + linked.keys).groupBy(::find).values
+        .map { it.toSet() }.sortedBy { g -> g.minOf { it.entryPoint } }
+        .map { g -> g to linked[find(g.first())].orEmpty().distinctBy { it.cls.id to it.calledInto } }
 }
 
 /** Whether [this] is its class's constructor, as the class passes name it. */

@@ -23,8 +23,8 @@ import ghidrakt.options.*
  * Spread the classes that a class pass (MSVC or Itanium RTTI classes, or vftables and classes from pointer tables) or
  * a debug-info import recorded to the code that uses their objects. A class pass finds a class's virtual functions
  * and structors through its vtables, but no vtable or RTTI lists its non-virtual methods. This guesses their classes
- * from the objects their callers pass them ([MethodClassPass]). With [THIS_CLUSTERS], the functions that pass their
- * own `this` to each other then go into one class, a recorded one or a new one ([ThisClusterPass]). With
+ * from the objects their callers pass them ([MethodClassPass]). With [THIS_CLUSTERS], the functions called on one
+ * object then go into one class, a recorded one or a new one ([ThisClusterPass]). With
  * [TYPE_POINTER_FIELDS], [TYPE_PARAMETERS] and [TYPE_FIELDS], it also types pointer fields, parameters and fields
  * from those objects and methods. Every result is a guess from incomplete evidence.
  *
@@ -140,12 +140,13 @@ class MethodClassAnalyzer :
             true,
         )
 
-        /** Whether [ThisClusterPass] moves the functions that call each other on `this` into one class. */
+        /** Whether [ThisClusterPass] moves the functions called on one object into one class. */
         val THIS_CLUSTERS = BoolOption(
             "Group functions by calls on this",
-            "Put the unnamed functions that pass their own this to each other in one class: that of the methods " +
-                "they call or are called by on this, where those are of one class that no class derives from, " +
-                "else a new one. Only where this comes in a register of its own, as under __thiscall.",
+            "Put in one class the unnamed functions that pass their own this to each other, and those that a " +
+                "class's methods call on one member or through one pointer field: the class of the methods linked " +
+                "to them, where those are of one class that no class derives from, else a new one. Only where this " +
+                "comes in a register of its own, as under __thiscall.",
             true,
         )
 
