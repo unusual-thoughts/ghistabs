@@ -1,5 +1,6 @@
 package ghicpp.recover
 
+import ghicpp.MemberAttrs
 import ghicpp.analyzers.GenericVftableAnalyzer
 import ghicpp.analyzers.MethodClassAnalyzer
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
@@ -68,12 +69,16 @@ class GenericVftableOneTimeIntegrationTest : AbstractGhidraHeadlessIntegrationTe
                 b.address to program.functionManager.getFunctionAt(b.address).parentNamespace.getName(true)
             }
 
-    /** Put each guessed function back in the global namespace, its bookmark removed, and run the analyzer once. */
+    /**
+     * Put each guessed function back in the global namespace, its bookmark and the record of its guess removed, and
+     * run the analyzer once. With the record left, the function would read as one a user took out of its class.
+     */
     private fun unguessThenRunOnce(methodClassesEnabled: Boolean) {
         program.runTransaction("unguess") {
             program.setAnalyzerEnabled(MethodClassAnalyzer.NAME, methodClassesEnabled)
             for (address in guessed.keys) {
                 program.functionManager.getFunctionAt(address).parentNamespace = program.globalNamespace
+                program.listing.getCodeUnitAt(address).removeProperty(MemberAttrs.MEMBERS)
                 program.bookmarkManager.removeBookmarks(
                     AddressSet(address),
                     BookmarkType.ANALYSIS,
