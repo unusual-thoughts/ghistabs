@@ -4348,7 +4348,6 @@ methods-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>::operator
 methods-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>::push_back` 596ba8
 methods-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>::reserve` 596aa4
 methods-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>::size` 5295cc
-methods-fn `std::vector<unsigned_short,std::allocator<unsigned_short>>::~vector` 596c18
 methods-fp 402f64 of `CryptoPP::HashFilter`: is `CryptoPP::BufferedTransformation`'s
 methods-fp 4030ce of `CryptoPP::StringStore`: is `CryptoPP::BufferedTransformation`'s
 methods-fp 403280 of `CryptoPP::StringStore`: is `CryptoPP::BufferedTransformation`'s

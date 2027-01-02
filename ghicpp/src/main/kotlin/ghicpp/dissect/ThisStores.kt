@@ -463,7 +463,8 @@ internal fun Structure.fillData(store: Stores, keepTyped: Boolean = false, sink:
  * Fills this, the struct of the own fields at [offset] into the class struct [owner], with the fields of [store] it
  * holds, as [fillData], and returns how many fields it typed. [sink] gets each one by its offset into [owner]. Where
  * this is [owner] itself ([ghicpp.isFlatInferred]), a new field is marked as inferred. A field can't hold the struct
- * it is in, so a type holding this one is left out.
+ * it is in, so a type holding this one is left out. So is a type that runs into a field laid past its offset, such
+ * as a member's struct that has outgrown the room its holder leaves it. The other fields are still typed.
  */
 internal fun Structure.fillRun(
     offset: Int,
@@ -480,15 +481,17 @@ internal fun Structure.fillRun(
     val merged = NoisyStructureBuilder().also { it.populateOriginalStructure(this) }
     for ((at, dt) in inside) merged.addDataType(at.toLong() - offset, dt)
     val mark = ClassNaming.INFERRED.takeIf { owner === this }
-    val typed = merged.iterator().asSequence().filter { (at, dt) ->
+    return merged.iterator().asSequence().filter { (at, dt) ->
         at + dt.length <= length && getComponentAt(at.toInt())?.dataType?.isEquivalent(dt) != true
-    }.toList()
-    for ((at, dt) in typed) {
+    }.toList().count { (at, dt) ->
         val old = getComponentAt(at.toInt())
         val name = old?.fieldName ?: ClassNaming.fieldName(offset + at.toInt())
-        replaceAtOffset(at.toInt(), dt, dt.length, name, old?.comment ?: mark)
         val was = old?.dataType?.takeUnless { it == DataType.DEFAULT }?.displayName ?: "undefined"
-        sink.debug("field-typed", "${owner.name}+0x${(offset + at.toInt()).toString(16)}: $was -> ${dt.displayName}")
+        val field = "${owner.name}+0x${(offset + at.toInt()).toString(16)}"
+        // replaceAtOffset takes the undefined bytes past the old field, and throws where a field is laid there.
+        runCatching { replaceAtOffset(at.toInt(), dt, dt.length, name, old?.comment ?: mark) }
+            .onSuccess { sink.debug("field-typed", "$field: $was -> ${dt.displayName}") }
+            .onFailure { sink.debug("field-untyped", "$field: ${dt.displayName} overlaps the fields after it") }
+            .isSuccess
     }
-    return typed.size
 }

@@ -20,26 +20,27 @@ import ghidrakt.diagnose.DiagnosticSink
  * at that base's vptr, so its offsets go by the base, and it is left out ([ownMethods]).
  */
 class MethodFieldPass(private val program: Program, sink: DiagnosticSink) : DiagnosticSink by sink {
-    /** How many fields it typed. */
-    fun run(monitor: TaskMonitor): Int {
-        val classes = program.readClassRecord().orEmpty().keys.mapNotNull(program::classWithId)
-        return typeFields(classes.flatMap { it.ownMethods() }, monitor)
-    }
+    /**
+     * How many fields it typed in each class it typed any in, by class id. It types the classes [ids] names, by
+     * default all that [ClassHierarchyRecords][readClassRecord] holds.
+     */
+    fun run(monitor: TaskMonitor, ids: Collection<Long> = program.readClassRecord().orEmpty().keys) =
+        typeFields(ids.mapNotNull(program::classWithId).flatMap { it.ownMethods() }, monitor)
 
     /**
      * Types the fields of the class each of [methods] is in from what its methods among them load and store through
-     * `this`, and returns how many fields it typed, each logged as `field-typed`. With [keepTyped], only fields that
-     * are still undefined change ([ghicpp.dissect.isOpen]).
+     * `this`. It returns how many fields it typed in each class it typed any in, by class id, and logs each field as
+     * `field-typed`. With [keepTyped], only fields that are still undefined change ([ghicpp.dissect.isOpen]).
      */
-    fun typeFields(methods: Collection<Function>, monitor: TaskMonitor, keepTyped: Boolean = false): Int {
+    fun typeFields(methods: Collection<Function>, monitor: TaskMonitor, keepTyped: Boolean = false): Map<Long, Int> {
         val fields = ThisFunctionDissector(program, emptyList(), this)
             .thisFields(methods.toSet(), monitor)
-        return methods.groupBy { it.parentNamespace.id }.entries.sumOf { (id, fs) ->
-            val ns = program.classWithId(id) ?: return@sumOf 0
-            val struct = program.classStruct(ns) ?: return@sumOf 0
+        return methods.groupBy { it.parentNamespace.id }.mapValues { (id, fs) ->
+            val ns = program.classWithId(id) ?: return@mapValues 0
+            val struct = program.classStruct(ns) ?: return@mapValues 0
             runCatching { struct.fillData(fs.mapNotNull(fields::get).mergedStores(), keepTyped, this) }.onFailure {
                 warn("class-fields-untyped", "${ns.getName(true)}: $it")
             }.getOrDefault(0)
-        }
+        }.filterValues { it > 0 }
     }
 }

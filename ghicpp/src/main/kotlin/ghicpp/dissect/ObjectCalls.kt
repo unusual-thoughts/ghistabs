@@ -32,8 +32,11 @@ sealed interface CalledObject {
         val args: Int = 1,
     ) : CalledObject
 
-    /** Another object that the caller has, a local or an argument. */
-    data class Local(override val id: Int) : CalledObject
+    /**
+     * Another object that the caller has, a local or an argument. [pointee] is the id of the data type that the
+     * decompiler types its variable as pointing to, if any.
+     */
+    data class Local(override val id: Int, val pointee: Long? = null) : CalledObject
 
     /** The object a pointer field of the caller's `this` points to, the field at [at] bytes into `this`. */
     data class FieldPointee(val at: Long) : CalledObject {
@@ -67,7 +70,7 @@ private fun Program.objectOf(pointer: Varnode, root: HighVariable, thisAt: Addre
                 call.def[1]?.asConstant(),
                 call.def.numInputs - 1,
             )
-        } ?: Local(root.representative.uniqueId)
+        } ?: Local(root.representative.uniqueId, root.dataType?.pointee?.let(dataTypeManager::getID))
 
 /**
  * A call at [at] of [callee], given as its `this` ([thisArgument]) a pointer [offset] bytes into [obj]. With
