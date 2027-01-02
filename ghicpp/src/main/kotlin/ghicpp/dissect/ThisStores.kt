@@ -158,6 +158,13 @@ class Dissections internal constructor(from: AllDissections = emptyMap()) {
     val returnedStores: Map<Function, Map<Long, List<CalledObject.Returned>>> =
         from.mapValues { (_, r) -> r.returnedStores }
 
+    /** The vptr each stores last into each object a call returned ([vptrsStored]). */
+    val vptrsStored: Map<Function, Map<CalledObject.Returned, Address>> = from.mapValues { (_, r) -> r.vptrsStored }
+
+    /** The object a call returned that each returns, where it returns one ([returnedObject]). */
+    val returnedObjects: Map<Function, CalledObject.Returned> =
+        from.mapNotNull { (f, r) -> r.returnedObject?.let { f to it } }.toMap()
+
     /** The calls each makes through a vtable ([virtualCalls]). */
     val virtualCalls: Map<Function, List<VirtualCall>> = from.mapValues { (_, r) -> r.virtualCalls }
 
