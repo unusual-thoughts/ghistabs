@@ -1,7 +1,5 @@
 base-access-fn `Core` of `Down`: none, is public
-base-access-fn `Core` of `Up`: none, is public
 base-access-fn `Down` of `Both`: none, is public
-base-access-fn `Left` of `Diamond`: none, is public
 base-access-fn `Logger` of `Secret`: none, is non-public
 base-access-fn `Named` of `Diamond`: none, is public
 base-access-fn `Named` of `Label`: none, is public
@@ -9,71 +7,72 @@ base-access-fn `Rect` of `Label`: none, is public
 base-access-fn `Right` of `Diamond`: none, is public
 base-access-fn `Shape` of `Circle`: none, is public
 base-access-fn `Shape` of `Rect`: none, is public
-base-access-fn `Up` of `Both`: none, is public
+bases-fn `Left` of `Diamond`
+bases-fn `Up` of `Both`
+bases-fp `?Klass_001040b0` of `Diamond`
+bases-fp `?Klass_00106a88` of `Both`
+class-splits-fp `Klass_001040b0` (inferred, vftable 001040b0) of `Diamond`
+class-splits-fp `Klass_00106a88` (inferred, vftable 00106a88) of `Both`
 classes-fn `Boot` (namespace)
 classes-fn `Box` (namespace)
+classes-fn `Left` (namespace)
 classes-fn `Quals` (namespace)
 classes-fn `Stack<Point,2>` (namespace)
+classes-fn `Up` (namespace)
 classes-fn `extras(int)::Local` (namespace)
 classes-fn `outer::inner::Deep` (namespace)
 methods-fn `Shape::~Shape` 102e00
-parameters-fp `Circle::Circle` 102e46: (), is (double)
-parameters-fp `Circle::Circle` 103914: (), is (Circle *)
-parameters-fp `Diamond::operator+=` 103006: (), is (int)
+methods-fp 102f38 of `Diamond`: is `Left`'s
+methods-fp 10321e of `Both`: is `Up`'s
+methods-fp 10326e of `Both`: is `Up`'s
+methods-fp 103344 of `Both`: is `Up`'s
+parameters-fn `Both::Both` 103458: none, is ()
+parameters-fn `Both::g` 1034e6: none, is ()
+parameters-fn `Both::~Both` 103a4c: none, is ()
+parameters-fn `Both::~Both` 103aec: none, is ()
+parameters-fn `Circle::Circle` 102e46: none, is (double)
+parameters-fn `Circle::Circle` 103914: none, is (Circle *)
+parameters-fn `Circle::vfun2_00102e8c` 102e8c: none, is ()
+parameters-fn `Circle::vfun3_0010257a` 10257a: none, is ()
+parameters-fn `Circle::~Circle` 10395e: none, is ()
+parameters-fn `Circle::~Circle` 10398c: none, is ()
+parameters-fn `Core::Core` 103192: none, is ()
+parameters-fn `Core::f` 103208: none, is ()
+parameters-fn `Core::~Core` 1031ba: none, is ()
+parameters-fn `Core::~Core` 1031d8: none, is ()
+parameters-fn `Diamond::Diamond` 102f7c: none, is ()
+parameters-fn `Diamond::operator+=` 103006: none, is (int)
+parameters-fn `Diamond::~Diamond` 103b7a: none, is ()
+parameters-fn `Diamond::~Diamond` 103bd4: none, is ()
+parameters-fn `Down::Down` 103284: none, is ()
+parameters-fn `Down::Down` 1032d4: none, is ()
+parameters-fn `Down::f` 103322: none, is ()
+parameters-fn `Down::~Down` 103388: none, is ()
+parameters-fn `Down::~Down` 1033cc: none, is ()
+parameters-fn `Down::~Down` 10341c: none, is ()
+parameters-fn `Label::Label` 10311c: none, is ()
+parameters-fn `Label::area` 103174: none, is ()
+parameters-fn `Label::~Label` 1039bc: none, is ()
+parameters-fn `Label::~Label` 103a12: none, is ()
+parameters-fn `Logger::Logger` 1037b0: none, is ()
+parameters-fn `Logger::~Logger` 103762: none, is ()
+parameters-fn `Logger::~Logger` 103780: none, is ()
+parameters-fn `Named::Named` 102ebc: none, is ()
+parameters-fn `Named::~Named` 102eea: none, is ()
+parameters-fn `Named::~Named` 102f08: none, is ()
+parameters-fn `Rect::Rect` 10302e: none, is ()
+parameters-fn `Rect::area` 103076: none, is ()
+parameters-fn `Rect::perim` 10309e: none, is ()
+parameters-fn `Rect::~Rect` 1030be: none, is ()
+parameters-fn `Rect::~Rect` 1030ec: none, is ()
+parameters-fn `Right::Right` 102f5a: none, is ()
+parameters-fn `Secret::Secret` 1037ce: none, is ()
+parameters-fn `Secret::sum` 103810: none, is ()
+parameters-fn `Secret::~Secret` 10386a: none, is ()
+parameters-fn `Secret::~Secret` 103898: none, is ()
+parameters-fn `Shape::Shape` 1038c8: none, is (Shape *)
+parameters-fn `Shape::vfun3_00102e30` 102e30: none, is ()
+parameters-fn `Shape::~Shape` 102de2: none, is ()
 parameters-fp `Logger::log` 10374e: (Klass_00106988 *), is (char *)
-parameters-fp `Shape::Shape` 102da8: (), is (Kind)
-parameters-fp `Shape::Shape` 1038c8: (), is (Shape *)
-returns-fn `Both::Both` 103458: none, is undefined
-returns-fn `Both::g` 1034e6: none, is undefined
-returns-fn `Both::~Both` 103a4c: none, is undefined
-returns-fn `Both::~Both` 103aec: none, is undefined
-returns-fn `Circle::Circle` 102e46: none, is undefined
-returns-fn `Circle::Circle` 103914: none, is undefined
-returns-fn `Circle::vfunction3` 102e8c: none, is undefined
-returns-fn `Circle::vfunction4` 10257a: none, is undefined
-returns-fn `Circle::~Circle` 10395e: none, is undefined
-returns-fn `Circle::~Circle` 10398c: none, is undefined
-returns-fn `Core::Core` 103192: none, is undefined
-returns-fn `Core::f` 103208: none, is undefined
-returns-fn `Core::~Core` 1031ba: none, is undefined
-returns-fn `Core::~Core` 1031d8: none, is undefined
-returns-fn `Diamond::Diamond` 102f7c: none, is undefined
-returns-fn `Diamond::operator+=` 103006: none, is undefined
-returns-fn `Diamond::~Diamond` 103b7a: none, is undefined
-returns-fn `Diamond::~Diamond` 103bd4: none, is undefined
-returns-fn `Down::Down` 103284: none, is undefined
-returns-fn `Down::Down` 1032d4: none, is undefined
-returns-fn `Down::f` 103322: none, is undefined
-returns-fn `Down::~Down` 103388: none, is undefined
-returns-fn `Down::~Down` 1033cc: none, is undefined
-returns-fn `Down::~Down` 10341c: none, is undefined
-returns-fn `Label::Label` 10311c: none, is undefined
-returns-fn `Label::area` 103174: none, is undefined
-returns-fn `Label::~Label` 1039bc: none, is undefined
-returns-fn `Label::~Label` 103a12: none, is undefined
-returns-fn `Left::Left` 102f38: none, is undefined
-returns-fn `Logger::Logger` 1037b0: none, is undefined
-returns-fn `Logger::log` 10374e: none, is undefined
-returns-fn `Logger::~Logger` 103762: none, is undefined
-returns-fn `Logger::~Logger` 103780: none, is undefined
-returns-fn `Named::Named` 102ebc: none, is undefined
-returns-fn `Named::~Named` 102eea: none, is undefined
-returns-fn `Named::~Named` 102f08: none, is undefined
-returns-fn `Rect::Rect` 10302e: none, is undefined
-returns-fn `Rect::area` 103076: none, is undefined
-returns-fn `Rect::perim` 10309e: none, is undefined
-returns-fn `Rect::~Rect` 1030be: none, is undefined
-returns-fn `Rect::~Rect` 1030ec: none, is undefined
-returns-fn `Right::Right` 102f5a: none, is undefined
-returns-fn `Secret::Secret` 1037ce: none, is undefined
-returns-fn `Secret::sum` 103810: none, is undefined
-returns-fn `Secret::~Secret` 10386a: none, is undefined
-returns-fn `Secret::~Secret` 103898: none, is undefined
-returns-fn `Shape::Shape` 102da8: none, is undefined
-returns-fn `Shape::Shape` 1038c8: none, is undefined
-returns-fn `Shape::vfunction4` 102e30: none, is undefined
-returns-fn `Shape::~Shape` 102de2: none, is undefined
-returns-fn `Up::Up` 10321e: none, is undefined
-returns-fn `Up::g` 10326e: none, is undefined
-returns-fn `Up::~Up` 103344: none, is undefined
 structors-fn 102e00 of `Shape`
+virtual-methods-fp 10326e of `Both`: is `Up`'s

@@ -361,31 +361,31 @@ field-types-fn `std::ios_base`+28: none, is void *
 field-types-fn `std::ios_base`+32: none, is int
 field-types-fn `std::ios_base`+4: none, is int
 field-types-fn `std::ios_base`+8: none, is int
-field-types-fp `TiXmlAttribute`+20: size_t *, is char *
-field-types-fp `TiXmlAttribute`+24: size_t *, is char *
+field-types-fp `TiXmlAttribute`+20: uint *, is char *
+field-types-fp `TiXmlAttribute`+24: uint *, is char *
 field-types-fp `TiXmlComment`+24: int *, is TiXmlNode *
-field-types-fp `TiXmlComment`+32: size_t *, is char *
+field-types-fp `TiXmlComment`+32: uint *, is char *
 field-types-fp `TiXmlDeclaration`+24: int *, is TiXmlNode *
-field-types-fp `TiXmlDeclaration`+32: size_t *, is char *
-field-types-fp `TiXmlDeclaration`+44: size_t *, is char *
-field-types-fp `TiXmlDeclaration`+48: size_t *, is char *
-field-types-fp `TiXmlDeclaration`+52: size_t *, is char *
+field-types-fp `TiXmlDeclaration`+32: uint *, is char *
+field-types-fp `TiXmlDeclaration`+44: uint *, is char *
+field-types-fp `TiXmlDeclaration`+48: uint *, is char *
+field-types-fp `TiXmlDeclaration`+52: uint *, is char *
 field-types-fp `TiXmlDocument`+24: int *, is TiXmlNode *
-field-types-fp `TiXmlDocument`+32: size_t *, is char *
-field-types-fp `TiXmlDocument`+52: size_t *, is char *
+field-types-fp `TiXmlDocument`+32: uint *, is char *
+field-types-fp `TiXmlDocument`+52: uint *, is char *
 field-types-fp `TiXmlElement`+24: int *, is TiXmlNode *
-field-types-fp `TiXmlElement`+32: size_t *, is char *
-field-types-fp `TiXmlElement`+64: size_t *, is char *
-field-types-fp `TiXmlElement`+68: size_t *, is char *
+field-types-fp `TiXmlElement`+32: uint *, is char *
+field-types-fp `TiXmlElement`+64: uint *, is char *
+field-types-fp `TiXmlElement`+68: uint *, is char *
 field-types-fp `TiXmlNode`+24: int *, is TiXmlNode *
-field-types-fp `TiXmlNode`+32: size_t *, is char *
-field-types-fp `TiXmlPrinter`+12: size_t *, is char *
-field-types-fp `TiXmlPrinter`+16: size_t *, is char *
-field-types-fp `TiXmlPrinter`+20: size_t *, is char *
+field-types-fp `TiXmlNode`+32: uint *, is char *
+field-types-fp `TiXmlPrinter`+12: uint *, is char *
+field-types-fp `TiXmlPrinter`+16: uint *, is char *
+field-types-fp `TiXmlPrinter`+20: uint *, is char *
 field-types-fp `TiXmlText`+24: int *, is TiXmlNode *
-field-types-fp `TiXmlText`+32: size_t *, is char *
+field-types-fp `TiXmlText`+32: uint *, is char *
 field-types-fp `TiXmlUnknown`+24: int *, is TiXmlNode *
-field-types-fp `TiXmlUnknown`+32: size_t *, is char *
+field-types-fp `TiXmlUnknown`+32: uint *, is char *
 field-types-fp `std::__timepunct<char>`+16: void *, is char *
 field-types-fp `std::__timepunct<char>`+4: uint, is int
 field-types-fp `std::__timepunct<char>`+8: int *, is __timepunct_cache<char> *
@@ -452,7 +452,7 @@ field-types-fp `std::ctype_byname<char>`+24: undefined *, is ushort *
 field-types-fp `std::ctype_byname<char>`+4: uint, is int
 field-types-fp `std::ctype_byname<wchar_t>`+4: uint, is int
 field-types-fp `std::ctype_byname<wchar_t>`+8: int, is int *
-field-types-fp `std::ios_base::failure`+4: size_t *, is char *
+field-types-fp `std::ios_base::failure`+4: uint *, is char *
 field-types-fp `std::ios_base`+104: undefined4 *, is _Words *
 field-types-fp `std::ios_base`+108: facet *, is _Impl *
 field-types-fp `std::ios_base`+24: undefined4 *, is _Callback_list *
@@ -1094,50 +1094,44 @@ methods-fp 46ff60 of `std::time_put<char,std::ostreambuf_iterator<char,std::char
 methods-fp 46ff80 of `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`: is `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>`'s
 methods-fp 470010 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`: is `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`'s
 methods-fp 470030 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`: is `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`'s
-parameters-fn `TiXmlDeclaration::Print` 41daa0: none, is (FILE *, int)
+parameters-fn `TiXmlDeclaration::Print` 41daa0: none, is (_iobuf *, int)
 parameters-fn `TiXmlNode::TiXmlNode` 401ea0: none, is (NodeType)
 parameters-fn `TiXmlNode::TiXmlNode` 401f92: none, is (NodeType)
 parameters-fn `TiXmlText::SetCDATA` 41ae3c: none, is (int)
-parameters-fn `std::codecvt<char,char,int>::do_in` 421dd0: none, is (undefined4, undefined4, undefined4, undefined4 *, undefined4, undefined4, undefined4 *)
-parameters-fn `std::codecvt<char,char,int>::do_out` 421df0: none, is (undefined4, undefined4, undefined4, undefined4 *, undefined4, undefined4, undefined4 *)
-parameters-fn `std::codecvt<char,char,int>::do_unshift` 421d80: none, is (undefined4, undefined4, undefined4, undefined4 *)
-parameters-fn `std::codecvt<wchar_t,char,int>::do_unshift` 421e30: none, is (undefined4, undefined4, undefined4, undefined4 *)
-parameters-fn `std::collate<char>::do_transform` 422430: none, is (basic_string<char,std::char_traits<char>,std::allocator<char>> *, collate<char> *, undefined1 *, undefined1 *)
 parameters-fn `std::collate<wchar_t>::do_transform` 422bb0: none, is (basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *, collate<wchar_t> *, wchar_t *, wchar_t *)
-parameters-fn `std::ios_base::_M_call_callbacks` 47d7b0: none, is (undefined4)
-parameters-fp `TiXmlAttribute::Parse` 40ab7c: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlAttribute::Print` 406686: (FILE *, undefined4, NPKlass_004596d0 *), is (FILE *, int, string *)
-parameters-fp `TiXmlAttribute::Print` 41da48: (FILE *, undefined4), is (FILE *, int)
-parameters-fp `TiXmlAttribute::SetName` 41a0b4: (int *), is (string *)
+parameters-fp `TiXmlAttribute::Parse` 40ab7c: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlAttribute::Print` 406686: (_iobuf *, undefined4, NPKlass_004596d0 *), is (_iobuf *, int, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fp `TiXmlAttribute::Print` 41da48: (_iobuf *, undefined4), is (_iobuf *, int)
+parameters-fp `TiXmlAttribute::SetName` 41a0b4: (int *), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlComment::Accept` 40165c: (int *), is (TiXmlVisitor *)
-parameters-fp `TiXmlComment::Parse` 408d58: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlComment::StreamIn` 408964: (int *, int *), is (istream *, string *)
+parameters-fp `TiXmlComment::Parse` 408d58: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlComment::StreamIn` 408964: (int *, int *), is (basic_istream<char,std::char_traits<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlComment::TiXmlComment` 402f64: (int), is (TiXmlComment *)
 parameters-fp `TiXmlComment::TiXmlComment` 40302e: (int), is (TiXmlComment *)
 parameters-fp `TiXmlDeclaration::Accept` 4016a8: (int *), is (TiXmlVisitor *)
-parameters-fp `TiXmlDeclaration::Parse` 40ae54: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlDeclaration::Print` 4055b6: (FILE *, undefined4, int *), is (FILE *, int, string *)
-parameters-fp `TiXmlDeclaration::StreamIn` 40878c: (int *, int *), is (istream *, string *)
+parameters-fp `TiXmlDeclaration::Parse` 40ae54: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlDeclaration::Print` 4055b6: (_iobuf *, undefined4, int *), is (_iobuf *, int, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fp `TiXmlDeclaration::StreamIn` 40878c: (int *, int *), is (basic_istream<char,std::char_traits<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlDeclaration::TiXmlDeclaration` 4024f8: (int), is (TiXmlDeclaration *)
 parameters-fp `TiXmlDeclaration::TiXmlDeclaration` 402696: (int), is (TiXmlDeclaration *)
-parameters-fp `TiXmlDeclaration::TiXmlDeclaration` 402834: (int *, int *, int *), is (string *, string *, string *)
-parameters-fp `TiXmlDeclaration::TiXmlDeclaration` 402a00: (int *, int *, int *), is (string *, string *, string *)
+parameters-fp `TiXmlDeclaration::TiXmlDeclaration` 402834: (int *, int *, int *), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fp `TiXmlDeclaration::TiXmlDeclaration` 402a00: (int *, int *, int *), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlDocument::Accept` 4015d6: (TiXmlPrinter *), is (TiXmlVisitor *)
-parameters-fp `TiXmlDocument::Parse` 40a574: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlDocument::Print` 40582a: (FILE *, undefined4), is (FILE *, int)
-parameters-fp `TiXmlDocument::SetError` 4086da: (int, byte *, int *, int), is (int, char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlDocument::StreamIn` 40a866: (int *, int *), is (istream *, string *)
-parameters-fp `TiXmlDocument::TiXmlDocument` 4030f8: (int *), is (string *)
-parameters-fp `TiXmlDocument::TiXmlDocument` 40323a: (int *), is (string *)
+parameters-fp `TiXmlDocument::Parse` 40a574: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlDocument::Print` 40582a: (_iobuf *, undefined4), is (_iobuf *, int)
+parameters-fp `TiXmlDocument::SetError` 4086da: (int, uchar *, int *, int), is (int, char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlDocument::StreamIn` 40a866: (int *, int *), is (basic_istream<char,std::char_traits<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fp `TiXmlDocument::TiXmlDocument` 4030f8: (int *), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fp `TiXmlDocument::TiXmlDocument` 40323a: (int *), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlDocument::TiXmlDocument` 4071dc: (int), is (TiXmlDocument *)
 parameters-fp `TiXmlDocument::TiXmlDocument` 4072fa: (int), is (TiXmlDocument *)
 parameters-fp `TiXmlElement::Accept` 40153c: (int *), is (TiXmlVisitor *)
-parameters-fp `TiXmlElement::Parse` 40b30e: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlElement::ReadValue` 409c4e: (byte *, undefined4, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlElement::Parse` 40b30e: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlElement::ReadValue` 409c4e: (uchar *, undefined4, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
 parameters-fp `TiXmlElement::SetAttribute` 405cb2: (char *, undefined4), is (char *, int)
-parameters-fp `TiXmlElement::StreamIn` 409f02: (int *, int *), is (istream *, string *)
-parameters-fp `TiXmlElement::TiXmlElement` 404ef8: (int *), is (string *)
-parameters-fp `TiXmlElement::TiXmlElement` 405022: (int *), is (string *)
+parameters-fp `TiXmlElement::StreamIn` 409f02: (int *, int *), is (basic_istream<char,std::char_traits<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fp `TiXmlElement::TiXmlElement` 404ef8: (int *), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fp `TiXmlElement::TiXmlElement` 405022: (int *), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlElement::TiXmlElement` 407610: (int), is (TiXmlElement *)
 parameters-fp `TiXmlElement::TiXmlElement` 407736: (int), is (TiXmlElement *)
 parameters-fp `TiXmlPrinter::VisitEnter` 401880: (), is (TiXmlDocument *)
@@ -1149,11 +1143,11 @@ parameters-fp `TiXmlPrinter::Visit` 401c68: (int), is (TiXmlUnknown *)
 parameters-fp `TiXmlPrinter::Visit` 401ce2: (int), is (TiXmlComment *)
 parameters-fp `TiXmlPrinter::Visit` 405f28: (int), is (TiXmlText *)
 parameters-fp `TiXmlText::Accept` 401682: (int *), is (TiXmlVisitor *)
-parameters-fp `TiXmlText::Parse` 40944c: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlText::StreamIn` 40881c: (int *, int *), is (istream *, string *)
+parameters-fp `TiXmlText::Parse` 40944c: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlText::StreamIn` 40881c: (int *, int *), is (basic_istream<char,std::char_traits<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlUnknown::Accept` 4016ce: (int *), is (TiXmlVisitor *)
-parameters-fp `TiXmlUnknown::Parse` 408a5c: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlUnknown::StreamIn` 408b96: (int *, int *), is (istream *, string *)
+parameters-fp `TiXmlUnknown::Parse` 408a5c: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlUnknown::StreamIn` 408b96: (int *, int *), is (basic_istream<char,std::char_traits<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlVisitor::VisitEnter` 419d68: (), is (TiXmlElement *, TiXmlAttribute *)
 parameters-fp `TiXmlVisitor::VisitEnter` 419d74: (), is (TiXmlDocument *)
 parameters-fp `TiXmlVisitor::VisitExit` 419db0: (), is (TiXmlElement *)
@@ -1164,46 +1158,42 @@ parameters-fp `TiXmlVisitor::Visit` 419d98: (), is (TiXmlDeclaration *)
 parameters-fp `TiXmlVisitor::Visit` 419da4: (), is (TiXmlText *)
 parameters-fp `std::__timepunct<char>::_M_initialize_timepunct` 45c020: (__timepunct<char> *), is (int)
 parameters-fp `std::__timepunct<wchar_t>::_M_initialize_timepunct` 45cbe0: (__timepunct<wchar_t> *), is (int)
+parameters-fp `std::bad_alloc::what` 4429b0: (bad_alloc *), is ()
+parameters-fp `std::bad_cast::what` 43c2e0: (bad_cast *), is ()
+parameters-fp `std::bad_exception::what` 420970: (bad_exception *), is ()
+parameters-fp `std::bad_typeid::what` 41f410: (bad_typeid *), is ()
 parameters-fp `std::basic_ios<char,std::char_traits<char>>::init` 4814e0: (basic_filebuf<char,std::char_traits<char>> *), is (int)
 parameters-fp `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::init` 481ce0: (basic_filebuf<wchar_t,std::char_traits<wchar_t>> *), is (int)
-parameters-fp `std::basic_streambuf<char,std::char_traits<char>>::seekoff` 46e6d0: (basic_streambuf<char,std::char_traits<char>> *), is (undefined4 *)
-parameters-fp `std::basic_streambuf<char,std::char_traits<char>>::seekpos` 46e6f0: (basic_streambuf<char,std::char_traits<char>> *), is (undefined4 *)
-parameters-fp `std::basic_streambuf<char,std::char_traits<char>>::setbuf` 46e500: (basic_streambuf<char,std::char_traits<char>> *), is (undefined4)
-parameters-fp `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::seekoff` 46eec0: (basic_streambuf<wchar_t,std::char_traits<wchar_t>> *), is (undefined4 *)
-parameters-fp `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::seekpos` 46eee0: (basic_streambuf<wchar_t,std::char_traits<wchar_t>> *), is (undefined4 *)
-parameters-fp `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::setbuf` 46ecc0: (basic_streambuf<wchar_t,std::char_traits<wchar_t>> *), is (undefined4)
+parameters-fp `std::basic_streambuf<char,std::char_traits<char>>::imbue` 46e400: (basic_streambuf<char,std::char_traits<char>> *), is ()
+parameters-fp `std::basic_streambuf<char,std::char_traits<char>>::overflow` 46e770: (basic_streambuf<char,std::char_traits<char>> *), is ()
+parameters-fp `std::basic_streambuf<char,std::char_traits<char>>::pbackfail` 46e840: (basic_streambuf<char,std::char_traits<char>> *), is ()
+parameters-fp `std::basic_streambuf<char,std::char_traits<char>>::showmanyc` 46e860: (basic_streambuf<char,std::char_traits<char>> *), is ()
+parameters-fp `std::basic_streambuf<char,std::char_traits<char>>::sync` 46e3d0: (basic_streambuf<char,std::char_traits<char>> *), is ()
+parameters-fp `std::basic_streambuf<char,std::char_traits<char>>::underflow` 46e8b0: (basic_streambuf<char,std::char_traits<char>> *), is ()
+parameters-fp `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::imbue` 46eb70: (basic_streambuf<wchar_t,std::char_traits<wchar_t>> *), is ()
+parameters-fp `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::overflow` 46ef70: (basic_streambuf<wchar_t,std::char_traits<wchar_t>> *), is ()
+parameters-fp `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::pbackfail` 46f040: (basic_streambuf<wchar_t,std::char_traits<wchar_t>> *), is ()
+parameters-fp `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::showmanyc` 46f060: (basic_streambuf<wchar_t,std::char_traits<wchar_t>> *), is ()
+parameters-fp `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::sync` 46eb40: (basic_streambuf<wchar_t,std::char_traits<wchar_t>> *), is ()
+parameters-fp `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::underflow` 46f0c0: (basic_streambuf<wchar_t,std::char_traits<wchar_t>> *), is ()
 parameters-fp `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::xsgetn` 46ed30: (short *, int), is (wchar_t *, int)
 parameters-fp `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::xsputn` 46edf0: (undefined2 *, int), is (wchar_t *, int)
-parameters-fp `std::codecvt<wchar_t,char,int>::do_in` 421e90: (undefined4 *, byte *, byte *, undefined4 *, ushort *, ushort *, undefined4 *), is (mbstate_t *, char *, char *, undefined4 *, wchar_t *, wchar_t *, undefined4 *)
-parameters-fp `std::codecvt<wchar_t,char,int>::do_length` 422030: (undefined4 *, byte *, byte *, int), is (mbstate_t *, char *, char *, int)
-parameters-fp `std::codecvt<wchar_t,char,int>::do_out` 421f30: (undefined4 *, ushort *, ushort *, undefined4 *, LPSTR, LPSTR, undefined4 *), is (mbstate_t *, ushort *, ushort *, undefined4 *, char *, char *, undefined4 *)
-parameters-fp `std::collate<char>::do_compare` 422100: (collate<char> *, undefined1 *, undefined1 *, undefined1 *, undefined1 *), is (undefined4, undefined1 *, undefined1 *, undefined1 *, undefined1 *)
-parameters-fp `std::collate<wchar_t>::do_compare` 422880: (collate<wchar_t> *, undefined2 *, undefined2 *, undefined2 *, undefined2 *), is (undefined4, wchar_t *, wchar_t *, wchar_t *, wchar_t *)
-parameters-fp `std::ctype<char>::ctype` 4771e0: (undefined *, char, int), is (undefined1 *, char, int)
-parameters-fp `std::ctype<char>::ctype` 477280: (undefined4, undefined *, char, int), is (undefined4, undefined1 *, char, int)
-parameters-fp `std::ctype<char>::ctype` 477320: (undefined *, char, int), is (undefined1 *, char, int)
-parameters-fp `std::ctype<char>::ctype` 4773c0: (undefined4, undefined *, char, int), is (undefined4, undefined1 *, char, int)
-parameters-fp `std::ctype<char>::do_narrow` 421150: (ctype<char> *, char), is (undefined4, char)
+parameters-fp `std::codecvt<char,char,int>::do_always_noconv` 421dc0: (codecvt<char,char,int> *), is ()
+parameters-fp `std::codecvt<char,char,int>::do_encoding` 421da0: (codecvt<char,char,int> *), is ()
+parameters-fp `std::codecvt<char,char,int>::do_max_length` 421db0: (codecvt<char,char,int> *), is ()
+parameters-fp `std::codecvt<wchar_t,char,int>::do_always_noconv` 421e80: (codecvt<wchar_t,char,int> *), is ()
+parameters-fp `std::codecvt<wchar_t,char,int>::do_encoding` 421e50: (codecvt<wchar_t,char,int> *), is ()
+parameters-fp `std::codecvt<wchar_t,char,int>::do_length` 422030: (undefined4 *, uchar *, uchar *, int), is (int *, char *, char *, int)
+parameters-fp `std::codecvt<wchar_t,char,int>::do_max_length` 421e70: (codecvt<wchar_t,char,int> *), is ()
 parameters-fp `std::ctype<wchar_t>::do_narrow` 421580: (ushort *, ushort *, undefined1, undefined1 *), is (ushort *, ushort *, ctype<wchar_t>, ctype<wchar_t> *)
+parameters-fp `std::exception::what` 442da0: (exception *), is ()
 parameters-fp `std::ios_base::failure::failure` 47efb0: (NPKlass_004596d0 *), is (int *)
+parameters-fp `std::messages<char>::do_close` 43c3b0: (messages<char> *), is ()
 parameters-fp `std::messages<char>::do_get` 43c380: (), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fp `std::messages<char>::do_open` 43c3a0: (messages<char> *), is ()
+parameters-fp `std::messages<wchar_t>::do_close` 43c470: (messages<wchar_t> *), is ()
 parameters-fp `std::messages<wchar_t>::do_get` 43c440: (), is (basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *)
-parameters-fp `std::money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract<false>` 442db0: (money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, char * *, char * *, char * *, char * *, char * *, uint *, int *), is (undefined4, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, uint *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
-parameters-fp `std::money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract<true>` 444a30: (money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, char * *, char * *, char * *, char * *, char * *, uint *, int *), is (undefined4, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, uint *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
-parameters-fp `std::money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 446820: (money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, char * *, char * *, char * *, char * *, char, char * *, uint *, int *), is (undefined4, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, char, basic_string<char,std::char_traits<char>,std::allocator<char>> *, uint *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
-parameters-fp `std::money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 446c20: (money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, char * *, char * *, char * *, char * *, char, char * *, uint *, undefined4 *), is (undefined4, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, char, basic_string<char,std::char_traits<char>,std::allocator<char>> *, uint *, undefined4 *)
-parameters-fp `std::money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract<false>` 446e30: (money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, char * *, undefined2, char * *, undefined2, char * *, uint *, int *), is (undefined4, char * *, undefined2, char * *, undefined2, char * *, uint *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
-parameters-fp `std::money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract<true>` 448d10: (money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, char * *, undefined2, char * *, undefined2, char * *, uint *, int *), is (undefined4, char * *, undefined2, char * *, undefined2, char * *, uint *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
-parameters-fp `std::money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 44ac70: (money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, char * *, undefined4, char * *, undefined2, char, char * *, uint *, int *), is (undefined4, char * *, undefined4, char * *, undefined2, char, char * *, uint *, basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *)
-parameters-fp `std::money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 44aee0: (money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, char * *, undefined4, char * *, undefined2, char, char * *, uint *, undefined4 *), is (undefined4, char * *, undefined4, char * *, undefined2, char, char * *, uint *, undefined4 *)
-parameters-fp `std::money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert<false>` 44b690: (money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, undefined4, int, char, undefined4 *), is (undefined4, int *, undefined4, int, char, undefined4 *)
-parameters-fp `std::money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert<true>` 44c230: (money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, undefined4, int, char, undefined4 *), is (undefined4, int *, undefined4, int, char, undefined4 *)
-parameters-fp `std::money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 44b170: (money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, undefined4, char, int, char, undefined4 *), is (undefined4, int *, undefined4, char, int, char, undefined4 *)
-parameters-fp `std::money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 44b1e0: (money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, undefined4, char, int, char, undefined4, undefined4), is (undefined4, int *, undefined4, char, int, char, undefined4, undefined4, undefined4)
-parameters-fp `std::money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert<false>` 44d220: (money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, undefined4, int, ushort, undefined4 *), is (undefined4, int *, undefined4, int, ushort, undefined4 *)
-parameters-fp `std::money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert<true>` 44ddc0: (money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, undefined4, int, ushort, undefined4 *), is (undefined4, int *, undefined4, int, ushort, undefined4 *)
-parameters-fp `std::money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 44ce50: (money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, undefined4, char, int, ushort, undefined4 *), is (undefined4, int *, undefined4, char, int, ushort, undefined4 *)
-parameters-fp `std::money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 44ced0: (money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, undefined4, undefined1, int, undefined2, undefined4, undefined2), is (undefined4, int *, undefined4, undefined1, int, undefined2, undefined4, undefined4, undefined4)
+parameters-fp `std::messages<wchar_t>::do_open` 43c460: (messages<wchar_t> *), is ()
 parameters-fp `std::moneypunct<char,false>::_M_initialize_moneypunct` 45a1a0: (money_base *), is (int)
 parameters-fp `std::moneypunct<char,false>::do_curr_symbol` 41f620: (int), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *, int)
 parameters-fp `std::moneypunct<char,false>::do_grouping` 41f480: (int), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *, int)
@@ -1224,71 +1214,11 @@ parameters-fp `std::moneypunct<wchar_t,true>::do_curr_symbol` 420240: (int), is 
 parameters-fp `std::moneypunct<wchar_t,true>::do_grouping` 4200a0: (int), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *, int)
 parameters-fp `std::moneypunct<wchar_t,true>::do_negative_sign` 420300: (int), is (basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *, int)
 parameters-fp `std::moneypunct<wchar_t,true>::do_positive_sign` 420390: (int), is (basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *, int)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_float` 42a7f0: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, NPKlass_004596d0 *), is (undefined4, int *, uint, int *, uint, int, uint *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_int<long>` 424340: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, uint *), is (undefined4, int *, uint, int *, uint, int, uint *, uint *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_int<long_long>` 427dd0: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, uint *), is (undefined4, int *, uint, int *, uint, int, uint *, uint *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_int<unsigned_int>` 422fe0: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, uint *), is (undefined4, int *, uint, int *, uint, int, uint *, uint *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_int<unsigned_long>` 4256f0: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, uint *), is (undefined4, int *, uint, int *, uint, int, uint *, uint *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_int<unsigned_long_long>` 429350: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, uint *), is (undefined4, int *, uint, int *, uint, int, uint *, uint *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_int<unsigned_short>` 426a50: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, undefined2 *), is (undefined4, int *, uint, int *, uint, int, uint *, undefined2 *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42c710: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, uint *), is (undefined4, int *, uint, int *, uint, int, uint *, uint *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42c790: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, undefined1 *), is (undefined4, int *, uint, int *, uint, int, uint *, undefined1 *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42cde0: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, double *), is (undefined4, int *, uint, int *, uint, int, uint *, double *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42cfb0: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, undefined4 *), is (undefined4, int *, uint, int *, uint, int, uint *, undefined4 *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d180: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, float *), is (undefined4, int *, uint, int *, uint, int, uint *, float *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d350: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, uint *), is (undefined4, int *, uint, int *, uint, int, uint *, uint *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d380: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, uint *), is (undefined4, int *, uint, int *, uint, int, uint *, uint *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d3b0: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, uint *), is (undefined4, int *, uint, int *, uint, int, uint *, uint *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d3e0: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, undefined2 *), is (undefined4, int *, uint, int *, uint, int, uint *, undefined2 *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d410: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, uint *), is (undefined4, int *, uint, int *, uint, int, uint *, uint *)
-parameters-fp `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d440: (num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, uint *), is (undefined4, int *, uint, int *, uint, int, uint *, uint *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_float` 434e50: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, undefined2, int *, undefined2, int, uint *, NPKlass_004596d0 *), is (undefined4, wchar_t *, undefined2, wchar_t *, undefined2, int, uint *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_int<long>` 42e800: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, undefined2, int *, undefined2, int, uint *, uint *), is (undefined4, int *, undefined2, int *, undefined2, int, uint *, uint *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_int<long_long>` 432350: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, short, int *, undefined2, int, uint *, uint *), is (undefined4, int *, short, int *, undefined2, int, uint *, uint *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_int<unsigned_int>` 42d470: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, ushort, int *, undefined2, int, uint *, uint *), is (undefined4, int *, ushort, int *, undefined2, int, uint *, uint *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_int<unsigned_long>` 42fbd0: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, ushort, int *, undefined2, int, uint *, uint *), is (undefined4, int *, ushort, int *, undefined2, int, uint *, uint *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_int<unsigned_long_long>` 4339a0: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, short, int *, undefined2, int, uint *, uint *), is (undefined4, int *, short, int *, undefined2, int, uint *, uint *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_int<unsigned_short>` 430f60: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, ushort, int *, short, int, uint *, ushort *), is (undefined4, int *, ushort, int *, short, int, uint *, ushort *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 436d10: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, ushort, int *, undefined2, int, uint *, uint *), is (undefined4, int *, ushort, int *, undefined2, int, uint *, uint *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 436d80: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, undefined4, int *, short, int, uint *, undefined1 *), is (undefined4, int *, undefined4, int *, short, int, uint *, undefined1 *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437390: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, undefined4, int *, undefined2, int, uint *, double *), is (undefined4, wchar_t *, undefined4, wchar_t *, undefined2, int, uint *, double *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437560: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, undefined4, int *, undefined2, int, uint *, undefined4 *), is (undefined4, wchar_t *, undefined4, wchar_t *, undefined2, int, uint *, undefined4 *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437730: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, undefined4, int *, undefined2, int, uint *, float *), is (undefined4, wchar_t *, undefined4, wchar_t *, undefined2, int, uint *, float *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437900: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, ushort, int *, undefined2, int, uint *, uint *), is (undefined4, int *, ushort, int *, undefined2, int, uint *, uint *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437930: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, undefined2, int *, undefined2, int, uint *, uint *), is (undefined4, int *, undefined2, int *, undefined2, int, uint *, uint *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437960: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, ushort, int *, undefined2, int, uint *, uint *), is (undefined4, int *, ushort, int *, undefined2, int, uint *, uint *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437990: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, ushort, int *, short, int, uint *, ushort *), is (undefined4, int *, ushort, int *, short, int, uint *, ushort *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 4379c0: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, short, int *, undefined2, int, uint *, uint *), is (undefined4, int *, short, int *, undefined2, int, uint *, uint *)
-parameters-fp `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 4379f0: (num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, short, int *, undefined2, int, uint *, uint *), is (undefined4, int *, short, int *, undefined2, int, uint *, uint *)
-parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_float<double>` 438ba0: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, char, int, char, char, undefined8), is (undefined4, int *, char, int, char, char, undefined8)
-parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_float<long_double>` 439250: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, char, int, char, char, undefined4, undefined2), is (undefined4, int *, char, int, char, char, undefined4, undefined4, undefined4)
-parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_int<long>` 437a60: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, char, int, char, uint), is (undefined4, int *, char, int, char, uint)
 parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_int<long_long>` 438260: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, char, int, char, uint, uint), is (int *, int *, char, int, char, uint, uint)
-parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_int<unsigned_long>` 437e90: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, char, int, char, uint), is (undefined4, int *, char, int, char, uint)
-parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_int<unsigned_long_long>` 438710: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, char, int, char, uint, uint), is (undefined4, int *, char, int, char, uint, uint)
-parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439ac0: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, undefined4, int, char, uint), is (undefined4, int *, undefined4, int, char, uint)
-parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439b20: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, undefined4, int, char, byte), is (undefined4, int *, undefined4, int, char, byte)
-parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439e30: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, char, int, char, undefined4, undefined4), is (undefined4, int *, char, int, char, undefined4, undefined4)
-parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439e60: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, char, int, char, undefined4, undefined2), is (undefined4, int *, char, int, char, undefined4, undefined4, undefined4)
-parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439ea0: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, char, int, char, uint), is (undefined4, int *, char, int, char, uint)
-parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439ed0: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, char, int, char, uint), is (undefined4, int *, char, int, char, uint)
 parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439f00: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, char, int, char, uint, uint), is (int *, int *, char, int, char, uint, uint)
-parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439f30: (num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, char, int, char, uint, uint), is (undefined4, int *, char, int, char, uint, uint)
-parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert_float<double>` 43b180: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, char, int, undefined2, char, undefined8), is (undefined4, int *, char, int, ushort, char, undefined8)
-parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert_float<long_double>` 43b6f0: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, char, int, undefined2, char, undefined4, undefined2), is (undefined4, int *, char, int, ushort, char, undefined4, undefined4, undefined4)
-parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert_int<long>` 439fa0: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, char, int, undefined2, uint), is (undefined4, int *, char, int, ushort, uint)
 parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert_int<long_long>` 43a7e0: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, char, int, undefined2, uint, uint), is (int *, int *, char, int, ushort, uint, uint)
-parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert_int<unsigned_long>` 43a400: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, char, int, undefined2, uint), is (undefined4, int *, char, int, ushort, uint)
-parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert_int<unsigned_long_long>` 43acc0: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, char, int *, undefined2, uint, uint), is (undefined4, int *, char, __numpunct_cache<wchar_t> *, ushort, uint, uint)
-parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_pad` 43bdf0: (undefined2, int, int, short *, short *, int *), is (uint, size_t, int, wchar_t *, wchar_t *, size_t *)
-parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43be30: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, undefined4, int, undefined2, uint), is (undefined4, int *, undefined4, int, ushort, uint)
-parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43be90: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, undefined4, int, undefined2, byte), is (undefined4, int *, undefined4, int, ushort, byte)
-parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43c1b0: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, char, int, undefined2, undefined4, undefined4), is (undefined4, int *, char, int, ushort, undefined4, undefined4)
-parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43c1e0: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, char, int, undefined2, undefined4, undefined2), is (undefined4, int *, char, int, ushort, undefined4, undefined4, undefined4)
-parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43c220: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, char, int, undefined2, uint), is (undefined4, int *, char, int, ushort, uint)
-parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43c250: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, char, int, undefined2, uint), is (undefined4, int *, char, int, ushort, uint)
+parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_pad` 43bdf0: (undefined2, int, int, short *, short *, int *), is (uint, uint, int, wchar_t *, wchar_t *, uint *)
 parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43c280: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, char, int, undefined2, uint, uint), is (int *, int *, char, int, ushort, uint, uint)
-parameters-fp `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43c2b0: (num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, char, int *, undefined2, uint, uint), is (undefined4, int *, char, __numpunct_cache<wchar_t> *, ushort, uint, uint)
 parameters-fp `std::numpunct<char>::_M_initialize_numpunct` 480190: (numpunct<char> *), is (int)
 parameters-fp `std::numpunct<char>::do_falsename` 43c5a0: (int), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *, int)
 parameters-fp `std::numpunct<char>::do_grouping` 43c480: (int), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *, int)
@@ -1297,23 +1227,12 @@ parameters-fp `std::numpunct<wchar_t>::_M_initialize_numpunct` 480900: (numpunct
 parameters-fp `std::numpunct<wchar_t>::do_falsename` 43c810: (int), is (basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *, int)
 parameters-fp `std::numpunct<wchar_t>::do_grouping` 43c6f0: (int), is (basic_string<char,std::char_traits<char>,std::allocator<char>> *, int)
 parameters-fp `std::numpunct<wchar_t>::do_truename` 43c780: (int), is (basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *, int)
-parameters-fp `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_name` 43d7f0: (time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int *, int, int * * *, int, uint *), is (undefined4, int *, uint, int *, uint, int *, int, int * * *, int, uint *)
-parameters-fp `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_via_format` 43e400: (time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, undefined8, int *, uint, int, uint *, int *, char *), is (undefined4, undefined8, int *, uint, int, uint *, int *, char *)
-parameters-fp `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get_date` 43c990: (time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, undefined4, undefined4, int *, uint, int, uint *, int *), is (undefined4, undefined4, undefined4, int *, uint, int, uint *, int *)
-parameters-fp `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get_monthname` 43de30: (time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, int), is (undefined4, int *, uint, int *, uint, int, uint *, int)
-parameters-fp `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get_time` 43cae0: (time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, undefined4, undefined4, int *, uint, int, uint *, int *), is (undefined4, undefined4, undefined4, int *, uint, int, uint *, int *)
-parameters-fp `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get_weekday` 43d2b0: (time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, int), is (undefined4, int *, uint, int *, uint, int, uint *, int)
-parameters-fp `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get_year` 43cc30: (time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *, int *, uint, int *, uint, int, uint *, int), is (undefined4, int *, uint, int *, uint, int, uint *, int)
-parameters-fp `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_name` 4405c0: (time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, ushort, int *, short, int *, int, size_t, int, uint *), is (undefined4, int *, ushort, int *, short, int *, int, uint, int, uint *)
-parameters-fp `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_via_format` 441200: (time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, ushort, int *, short, int, uint *, int *, wchar_t *), is (undefined4, int *, ushort, int *, short, int, uint *, int *, wchar_t *)
-parameters-fp `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get_date` 43f7f0: (time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, ushort, int *, short, int, uint *, int *), is (undefined4, int *, ushort, int *, short, int, uint *, int *)
-parameters-fp `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get_monthname` 440c50: (time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, ushort, int *, short, int, uint *, int), is (undefined4, int *, ushort, int *, short, int, uint *, int)
-parameters-fp `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get_time` 43f930: (time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, ushort, int *, short, int, uint *, int *), is (undefined4, int *, ushort, int *, short, int, uint *, int *)
-parameters-fp `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get_weekday` 440080: (time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, ushort, int *, short, int, uint *, int), is (undefined4, int *, ushort, int *, short, int, uint *, int)
-parameters-fp `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get_year` 43fa70: (time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, short, int *, short, int, uint *, int), is (undefined4, int *, short, int *, short, int, uint *, int)
-parameters-fp `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 4424f0: (time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>> *, int *, char, int, undefined4, tm *, char, char), is (undefined4, int *, char, int, undefined4, tm *, char, char)
-parameters-fp `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 442890: (time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *, int *, char, int, undefined4, tm *, char, char), is (undefined4, int *, char, int, undefined4, tm *, char, char)
+parameters-fp `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_date_order` 43cfa0: (time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>> *), is ()
+parameters-fp `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_date_order` 43fdb0: (time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>> *), is ()
 parameters-fp `std::type_info::__do_catch` 44e970: (type_info *, int), is (type_info *, type_info *)
+parameters-fp `std::type_info::__do_upcast` 44e990: (type_info *), is ()
+parameters-fp `std::type_info::__is_function_p` 44e9b0: (type_info *), is ()
+parameters-fp `std::type_info::__is_pointer_p` 44e9a0: (type_info *), is ()
 parameters-fp `std::type_info::operator==` 44e9c0: (int), is (type_info *)
 returns-fn `TiXmlAttribute::Print` 406686: none, is void
 returns-fn `TiXmlAttribute::Print` 41da48: none, is void
@@ -1461,565 +1380,41 @@ returns-fn `TiXmlVisitor::Visit` 419da4: none, is bool
 returns-fn `TiXmlVisitor::~TiXmlVisitor` 419dd8: none, is void
 returns-fn `TiXmlVisitor::~TiXmlVisitor` 419e04: none, is void
 returns-fn `TiXmlVisitor::~TiXmlVisitor` 419e30: none, is void
-returns-fn `std::__codecvt_abstract_base<char,char,int>::~__codecvt_abstract_base` 476aa0: none, is undefined
-returns-fn `std::__codecvt_abstract_base<char,char,int>::~__codecvt_abstract_base` 476ad0: none, is undefined
-returns-fn `std::__codecvt_abstract_base<wchar_t,char,int>::~__codecvt_abstract_base` 476af0: none, is undefined
-returns-fn `std::__codecvt_abstract_base<wchar_t,char,int>::~__codecvt_abstract_base` 476b20: none, is undefined
-returns-fn `std::__ctype_abstract_base<wchar_t>::~__ctype_abstract_base` 476a50: none, is undefined
-returns-fn `std::__ctype_abstract_base<wchar_t>::~__ctype_abstract_base` 476a80: none, is undefined
-returns-fn `std::__timepunct<char>::_M_initialize_timepunct` 45c020: none, is undefined
-returns-fn `std::__timepunct<char>::__timepunct` 45c370: none, is undefined
-returns-fn `std::__timepunct<char>::__timepunct` 45c430: none, is undefined
-returns-fn `std::__timepunct<char>::__timepunct` 45c560: none, is undefined
-returns-fn `std::__timepunct<char>::__timepunct` 45c620: none, is undefined
-returns-fn `std::__timepunct<char>::__timepunct` 45c6e0: none, is undefined
-returns-fn `std::__timepunct<char>::__timepunct` 45c810: none, is undefined
-returns-fn `std::__timepunct<char>::~__timepunct` 45c8d0: none, is undefined
-returns-fn `std::__timepunct<char>::~__timepunct` 45c9e0: none, is undefined
-returns-fn `std::__timepunct<char>::~__timepunct` 45cae0: none, is undefined
-returns-fn `std::__timepunct<wchar_t>::_M_initialize_timepunct` 45cbe0: none, is undefined
-returns-fn `std::__timepunct<wchar_t>::__timepunct` 45cf30: none, is undefined
-returns-fn `std::__timepunct<wchar_t>::__timepunct` 45cff0: none, is undefined
-returns-fn `std::__timepunct<wchar_t>::__timepunct` 45d120: none, is undefined
-returns-fn `std::__timepunct<wchar_t>::__timepunct` 45d1e0: none, is undefined
-returns-fn `std::__timepunct<wchar_t>::__timepunct` 45d2a0: none, is undefined
-returns-fn `std::__timepunct<wchar_t>::__timepunct` 45d3d0: none, is undefined
-returns-fn `std::__timepunct<wchar_t>::~__timepunct` 45d490: none, is undefined
-returns-fn `std::__timepunct<wchar_t>::~__timepunct` 45d5a0: none, is undefined
-returns-fn `std::__timepunct<wchar_t>::~__timepunct` 45d6a0: none, is undefined
-returns-fn `std::__timepunct_cache<char>::__timepunct_cache` 471a00: none, is undefined
-returns-fn `std::__timepunct_cache<char>::__timepunct_cache` 471bb0: none, is undefined
-returns-fn `std::__timepunct_cache<char>::~__timepunct_cache` 471d60: none, is undefined
-returns-fn `std::__timepunct_cache<char>::~__timepunct_cache` 471d90: none, is undefined
-returns-fn `std::__timepunct_cache<char>::~__timepunct_cache` 471db0: none, is undefined
-returns-fn `std::__timepunct_cache<wchar_t>::__timepunct_cache` 471dd0: none, is undefined
-returns-fn `std::__timepunct_cache<wchar_t>::__timepunct_cache` 471f80: none, is undefined
-returns-fn `std::__timepunct_cache<wchar_t>::~__timepunct_cache` 472130: none, is undefined
-returns-fn `std::__timepunct_cache<wchar_t>::~__timepunct_cache` 472160: none, is undefined
-returns-fn `std::__timepunct_cache<wchar_t>::~__timepunct_cache` 472180: none, is undefined
-returns-fn `std::bad_alloc::~bad_alloc` 481330: none, is undefined
-returns-fn `std::bad_alloc::~bad_alloc` 481360: none, is undefined
-returns-fn `std::bad_alloc::~bad_alloc` 481380: none, is undefined
-returns-fn `std::bad_cast::~bad_cast` 47d260: none, is undefined
-returns-fn `std::bad_cast::~bad_cast` 47d290: none, is undefined
-returns-fn `std::bad_cast::~bad_cast` 47d2b0: none, is undefined
-returns-fn `std::bad_exception::~bad_exception` 45e6d0: none, is undefined
-returns-fn `std::bad_exception::~bad_exception` 45e700: none, is undefined
-returns-fn `std::bad_exception::~bad_exception` 45e720: none, is undefined
-returns-fn `std::bad_typeid::~bad_typeid` 45a120: none, is undefined
-returns-fn `std::bad_typeid::~bad_typeid` 45a150: none, is undefined
-returns-fn `std::bad_typeid::~bad_typeid` 45a170: none, is undefined
-returns-fn `std::basic_ios<char,std::char_traits<char>>::basic_ios` 4818d0: none, is undefined
-returns-fn `std::basic_ios<char,std::char_traits<char>>::basic_ios` 4819b0: none, is undefined
-returns-fn `std::basic_ios<char,std::char_traits<char>>::basic_ios` 481a00: none, is undefined
-returns-fn `std::basic_ios<char,std::char_traits<char>>::basic_ios` 481ae0: none, is undefined
-returns-fn `std::basic_ios<char,std::char_traits<char>>::init` 4814e0: none, is undefined
-returns-fn `std::basic_ios<char,std::char_traits<char>>::~basic_ios` 481b30: none, is undefined
-returns-fn `std::basic_ios<char,std::char_traits<char>>::~basic_ios` 481b60: none, is undefined
-returns-fn `std::basic_ios<char,std::char_traits<char>>::~basic_ios` 481b80: none, is undefined
-returns-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::basic_ios` 4820e0: none, is undefined
-returns-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::basic_ios` 4821c0: none, is undefined
-returns-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::basic_ios` 482220: none, is undefined
-returns-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::basic_ios` 482300: none, is undefined
-returns-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::init` 481ce0: none, is undefined
-returns-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::~basic_ios` 482360: none, is undefined
-returns-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::~basic_ios` 482390: none, is undefined
-returns-fn `std::basic_ios<wchar_t,std::char_traits<wchar_t>>::~basic_ios` 4823b0: none, is undefined
-returns-fn `std::basic_iostream<char,std::char_traits<char>>::basic_iostream` 451320: none, is undefined
-returns-fn `std::basic_iostream<char,std::char_traits<char>>::basic_iostream` 451480: none, is undefined
-returns-fn `std::basic_iostream<char,std::char_traits<char>>::~basic_iostream` 451670: none, is undefined
-returns-fn `std::basic_iostream<char,std::char_traits<char>>::~basic_iostream` 4516d0: none, is undefined
-returns-fn `std::basic_iostream<char,std::char_traits<char>>::~basic_iostream` 451720: none, is undefined
-returns-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>::basic_iostream` 46bc60: none, is undefined
-returns-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>::basic_iostream` 46bdc0: none, is undefined
-returns-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>::~basic_iostream` 46bfb0: none, is undefined
-returns-fn `std::basic_iostream<wchar_t,std::char_traits<wchar_t>>::~basic_iostream` 46c010: none, is undefined
-returns-fn `std::basic_istream<char,std::char_traits<char>>::basic_istream` 454da0: none, is undefined
-returns-fn `std::basic_istream<char,std::char_traits<char>>::basic_istream` 454ea0: none, is undefined
-returns-fn `std::basic_istream<char,std::char_traits<char>>::~basic_istream` 454f80: none, is undefined
-returns-fn `std::basic_istream<char,std::char_traits<char>>::~basic_istream` 454fc0: none, is undefined
-returns-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::basic_istream` 467810: none, is undefined
-returns-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::basic_istream` 467910: none, is undefined
-returns-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::~basic_istream` 4679f0: none, is undefined
-returns-fn `std::basic_istream<wchar_t,std::char_traits<wchar_t>>::~basic_istream` 467a30: none, is undefined
-returns-fn `std::basic_ostream<char,std::char_traits<char>>::basic_ostream` 457350: none, is undefined
-returns-fn `std::basic_ostream<char,std::char_traits<char>>::basic_ostream` 457440: none, is undefined
-returns-fn `std::basic_ostream<char,std::char_traits<char>>::~basic_ostream` 4574f0: none, is undefined
-returns-fn `std::basic_ostream<char,std::char_traits<char>>::~basic_ostream` 457520: none, is undefined
-returns-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::basic_ostream` 469de0: none, is undefined
-returns-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::basic_ostream` 469ed0: none, is undefined
-returns-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::~basic_ostream` 469f80: none, is undefined
-returns-fn `std::basic_ostream<wchar_t,std::char_traits<wchar_t>>::~basic_ostream` 469fb0: none, is undefined
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::basic_streambuf` 46e8c0: none, is undefined
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::basic_streambuf` 46e910: none, is undefined
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::basic_streambuf` 46e960: none, is undefined
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::basic_streambuf` 46e9b0: none, is undefined
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::imbue` 46e400: none, is undefined
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::overflow` 46e770: none, is undefined4
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::pbackfail` 46e840: none, is undefined4
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::seekoff` 46e6d0: none, is undefined
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::seekpos` 46e6f0: none, is undefined
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::setbuf` 46e500: none, is undefined4
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::showmanyc` 46e860: none, is undefined4
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::sync` 46e3d0: none, is undefined4
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::underflow` 46e8b0: none, is undefined4
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::~basic_streambuf` 46ea00: none, is undefined
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::~basic_streambuf` 46ea30: none, is undefined
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::~basic_streambuf` 46ea50: none, is undefined
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::basic_streambuf` 46f0d0: none, is undefined
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::basic_streambuf` 46f120: none, is undefined
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::basic_streambuf` 46f170: none, is undefined
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::basic_streambuf` 46f1c0: none, is undefined
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::imbue` 46eb70: none, is undefined
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::overflow` 46ef70: none, is undefined4
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::pbackfail` 46f040: none, is undefined4
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::seekoff` 46eec0: none, is undefined
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::seekpos` 46eee0: none, is undefined
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::setbuf` 46ecc0: none, is undefined4
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::showmanyc` 46f060: none, is undefined4
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::sync` 46eb40: none, is undefined4
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::uflow` 46ec40: none, is undefined2
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::underflow` 46f0c0: none, is undefined4
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::~basic_streambuf` 46f210: none, is undefined
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::~basic_streambuf` 46f240: none, is undefined
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::~basic_streambuf` 46f260: none, is undefined
-returns-fn `std::codecvt<char,char,int>::codecvt` 47bc40: none, is undefined
-returns-fn `std::codecvt<char,char,int>::codecvt` 47bcf0: none, is undefined
-returns-fn `std::codecvt<char,char,int>::codecvt` 47bda0: none, is undefined
-returns-fn `std::codecvt<char,char,int>::codecvt` 47be50: none, is undefined
-returns-fn `std::codecvt<char,char,int>::do_always_noconv` 421dc0: none, is undefined4
-returns-fn `std::codecvt<char,char,int>::do_encoding` 421da0: none, is undefined4
-returns-fn `std::codecvt<char,char,int>::do_in` 421dd0: none, is undefined4
-returns-fn `std::codecvt<char,char,int>::do_max_length` 421db0: none, is undefined4
-returns-fn `std::codecvt<char,char,int>::do_out` 421df0: none, is undefined4
-returns-fn `std::codecvt<char,char,int>::do_unshift` 421d80: none, is undefined4
-returns-fn `std::codecvt<char,char,int>::~codecvt` 47bf00: none, is undefined
-returns-fn `std::codecvt<char,char,int>::~codecvt` 47bfc0: none, is undefined
-returns-fn `std::codecvt<char,char,int>::~codecvt` 47c070: none, is undefined
-returns-fn `std::codecvt<wchar_t,char,int>::codecvt` 47c120: none, is undefined
-returns-fn `std::codecvt<wchar_t,char,int>::codecvt` 47c1d0: none, is undefined
-returns-fn `std::codecvt<wchar_t,char,int>::codecvt` 47c280: none, is undefined
-returns-fn `std::codecvt<wchar_t,char,int>::codecvt` 47c330: none, is undefined
-returns-fn `std::codecvt<wchar_t,char,int>::do_always_noconv` 421e80: none, is undefined4
-returns-fn `std::codecvt<wchar_t,char,int>::do_in` 421e90: none, is undefined4
-returns-fn `std::codecvt<wchar_t,char,int>::do_max_length` 421e70: none, is undefined4
-returns-fn `std::codecvt<wchar_t,char,int>::do_out` 421f30: none, is undefined4
-returns-fn `std::codecvt<wchar_t,char,int>::do_unshift` 421e30: none, is undefined4
-returns-fn `std::codecvt<wchar_t,char,int>::~codecvt` 47c3e0: none, is undefined
-returns-fn `std::codecvt<wchar_t,char,int>::~codecvt` 47c4a0: none, is undefined
-returns-fn `std::codecvt<wchar_t,char,int>::~codecvt` 47c550: none, is undefined
-returns-fn `std::codecvt_byname<char,char,int>::codecvt_byname` 46d3c0: none, is undefined
-returns-fn `std::codecvt_byname<char,char,int>::codecvt_byname` 46d4c0: none, is undefined
-returns-fn `std::codecvt_byname<char,char,int>::~codecvt_byname` 46d5c0: none, is undefined
-returns-fn `std::codecvt_byname<char,char,int>::~codecvt_byname` 46d5f0: none, is undefined
-returns-fn `std::codecvt_byname<char,char,int>::~codecvt_byname` 46d610: none, is undefined
-returns-fn `std::codecvt_byname<wchar_t,char,int>::codecvt_byname` 46d630: none, is undefined
-returns-fn `std::codecvt_byname<wchar_t,char,int>::codecvt_byname` 46d730: none, is undefined
-returns-fn `std::codecvt_byname<wchar_t,char,int>::~codecvt_byname` 46d830: none, is undefined
-returns-fn `std::codecvt_byname<wchar_t,char,int>::~codecvt_byname` 46d860: none, is undefined
-returns-fn `std::codecvt_byname<wchar_t,char,int>::~codecvt_byname` 46d880: none, is undefined
-returns-fn `std::collate<char>::collate` 47c600: none, is undefined
-returns-fn `std::collate<char>::collate` 47c6b0: none, is undefined
-returns-fn `std::collate<char>::collate` 47c760: none, is undefined
-returns-fn `std::collate<char>::collate` 47c810: none, is undefined
-returns-fn `std::collate<char>::do_hash` 4227f0: none, is undefined
-returns-fn `std::collate<char>::~collate` 47c8c0: none, is undefined
-returns-fn `std::collate<char>::~collate` 47c970: none, is undefined
-returns-fn `std::collate<char>::~collate` 47ca20: none, is undefined
-returns-fn `std::collate<wchar_t>::collate` 47cad0: none, is undefined
-returns-fn `std::collate<wchar_t>::collate` 47cb80: none, is undefined
-returns-fn `std::collate<wchar_t>::collate` 47cc30: none, is undefined
-returns-fn `std::collate<wchar_t>::collate` 47cce0: none, is undefined
-returns-fn `std::collate<wchar_t>::do_hash` 422f80: none, is undefined
-returns-fn `std::collate<wchar_t>::~collate` 47cd90: none, is undefined
-returns-fn `std::collate<wchar_t>::~collate` 47ce40: none, is undefined
-returns-fn `std::collate<wchar_t>::~collate` 47cef0: none, is undefined
-returns-fn `std::collate_byname<char>::collate_byname` 46d8a0: none, is undefined
-returns-fn `std::collate_byname<char>::collate_byname` 46da00: none, is undefined
-returns-fn `std::collate_byname<char>::~collate_byname` 46db60: none, is undefined
-returns-fn `std::collate_byname<wchar_t>::collate_byname` 46dd80: none, is undefined
-returns-fn `std::collate_byname<wchar_t>::collate_byname` 46dee0: none, is undefined
-returns-fn `std::collate_byname<wchar_t>::~collate_byname` 46e040: none, is undefined
-returns-fn `std::ctype<char>::ctype` 4771e0: none, is undefined
-returns-fn `std::ctype<char>::ctype` 477280: none, is undefined
-returns-fn `std::ctype<char>::ctype` 477320: none, is undefined
-returns-fn `std::ctype<char>::ctype` 4773c0: none, is undefined
-returns-fn `std::ctype<char>::~ctype` 477460: none, is undefined
-returns-fn `std::ctype<char>::~ctype` 477540: none, is undefined
-returns-fn `std::ctype<char>::~ctype` 477610: none, is undefined
-returns-fn `std::ctype<wchar_t>::_M_initialize_ctype` 4776e0: none, is undefined
-returns-fn `std::ctype<wchar_t>::ctype` 4777c0: none, is undefined
-returns-fn `std::ctype<wchar_t>::ctype` 477880: none, is undefined
-returns-fn `std::ctype<wchar_t>::ctype` 477940: none, is undefined
-returns-fn `std::ctype<wchar_t>::ctype` 477a00: none, is undefined
-returns-fn `std::ctype<wchar_t>::do_is` 4214b0: none, is undefined4
-returns-fn `std::ctype<wchar_t>::do_scan_is` 421160: none, is undefined2 *
-returns-fn `std::ctype<wchar_t>::do_scan_not` 421270: none, is undefined2 *
-returns-fn `std::ctype<wchar_t>::do_widen` 421560: none, is undefined2
-returns-fn `std::ctype<wchar_t>::~ctype` 477ac0: none, is undefined
-returns-fn `std::ctype<wchar_t>::~ctype` 477b80: none, is undefined
-returns-fn `std::ctype<wchar_t>::~ctype` 477c30: none, is undefined
-returns-fn `std::ctype_byname<char>::ctype_byname` 45dfe0: none, is undefined
-returns-fn `std::ctype_byname<char>::ctype_byname` 45e0e0: none, is undefined
-returns-fn `std::ctype_byname<char>::~ctype_byname` 45e1e0: none, is undefined
-returns-fn `std::ctype_byname<char>::~ctype_byname` 45e210: none, is undefined
-returns-fn `std::ctype_byname<char>::~ctype_byname` 45e230: none, is undefined
-returns-fn `std::ctype_byname<wchar_t>::ctype_byname` 45e250: none, is undefined
-returns-fn `std::ctype_byname<wchar_t>::ctype_byname` 45e350: none, is undefined
-returns-fn `std::ctype_byname<wchar_t>::~ctype_byname` 45e450: none, is undefined
-returns-fn `std::ctype_byname<wchar_t>::~ctype_byname` 45e480: none, is undefined
-returns-fn `std::ctype_byname<wchar_t>::~ctype_byname` 45e4a0: none, is undefined
-returns-fn `std::exception::~exception` 4823d0: none, is undefined
-returns-fn `std::exception::~exception` 4823f0: none, is undefined
-returns-fn `std::exception::~exception` 482400: none, is undefined
-returns-fn `std::ios_base::_M_call_callbacks` 47d7b0: none, is undefined
-returns-fn `std::ios_base::_M_dispose_callbacks` 47d8d0: none, is undefined
-returns-fn `std::ios_base::failure::failure` 47efb0: none, is undefined
-returns-fn `std::ios_base::failure::failure` 47f060: none, is undefined
-returns-fn `std::ios_base::failure::what` 43c2f0: none, is undefined4
-returns-fn `std::ios_base::failure::~failure` 47f110: none, is undefined
-returns-fn `std::ios_base::failure::~failure` 47f230: none, is undefined
-returns-fn `std::ios_base::failure::~failure` 47f340: none, is undefined
-returns-fn `std::ios_base::ios_base` 47f450: none, is undefined
-returns-fn `std::ios_base::ios_base` 47f4d0: none, is undefined
-returns-fn `std::ios_base::~ios_base` 47f550: none, is undefined
-returns-fn `std::ios_base::~ios_base` 47f630: none, is undefined
-returns-fn `std::ios_base::~ios_base` 47f710: none, is undefined
-returns-fn `std::locale::facet::~facet` 47b1a0: none, is undefined
-returns-fn `std::locale::facet::~facet` 47b1c0: none, is undefined
-returns-fn `std::locale::facet::~facet` 47b1d0: none, is undefined
-returns-fn `std::messages<char>::do_close` 43c3b0: none, is undefined
 returns-fn `std::messages<char>::do_get` 43c380: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
-returns-fn `std::messages<char>::do_open` 43c3a0: none, is undefined4
-returns-fn `std::messages<char>::messages` 47f7f0: none, is undefined
-returns-fn `std::messages<char>::messages` 47f8a0: none, is undefined
-returns-fn `std::messages<char>::messages` 47f950: none, is undefined
-returns-fn `std::messages<char>::messages` 47fa00: none, is undefined
-returns-fn `std::messages<char>::~messages` 47fab0: none, is undefined
-returns-fn `std::messages<char>::~messages` 47fb60: none, is undefined
-returns-fn `std::messages<char>::~messages` 47fc10: none, is undefined
-returns-fn `std::messages<wchar_t>::do_close` 43c470: none, is undefined
 returns-fn `std::messages<wchar_t>::do_get` 43c440: none, is basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *
-returns-fn `std::messages<wchar_t>::do_open` 43c460: none, is undefined4
-returns-fn `std::messages<wchar_t>::messages` 47fcc0: none, is undefined
-returns-fn `std::messages<wchar_t>::messages` 47fd70: none, is undefined
-returns-fn `std::messages<wchar_t>::messages` 47fe20: none, is undefined
-returns-fn `std::messages<wchar_t>::messages` 47fed0: none, is undefined
-returns-fn `std::messages<wchar_t>::~messages` 47ff80: none, is undefined
-returns-fn `std::messages<wchar_t>::~messages` 480030: none, is undefined
-returns-fn `std::messages<wchar_t>::~messages` 4800e0: none, is undefined
-returns-fn `std::messages_byname<char>::messages_byname` 46f290: none, is undefined
-returns-fn `std::messages_byname<char>::messages_byname` 46f390: none, is undefined
-returns-fn `std::messages_byname<char>::~messages_byname` 46f490: none, is undefined
-returns-fn `std::messages_byname<char>::~messages_byname` 46f4c0: none, is undefined
-returns-fn `std::messages_byname<char>::~messages_byname` 46f4e0: none, is undefined
-returns-fn `std::messages_byname<wchar_t>::messages_byname` 46f500: none, is undefined
-returns-fn `std::messages_byname<wchar_t>::messages_byname` 46f600: none, is undefined
-returns-fn `std::messages_byname<wchar_t>::~messages_byname` 46f700: none, is undefined
-returns-fn `std::messages_byname<wchar_t>::~messages_byname` 46f730: none, is undefined
-returns-fn `std::messages_byname<wchar_t>::~messages_byname` 46f750: none, is undefined
-returns-fn `std::money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract<false>` 442db0: none, is undefined8
-returns-fn `std::money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract<true>` 444a30: none, is undefined8
-returns-fn `std::money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 446820: none, is undefined8
-returns-fn `std::money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 446c20: none, is undefined8
-returns-fn `std::money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::money_get` 482410: none, is undefined
-returns-fn `std::money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::money_get` 482430: none, is undefined
-returns-fn `std::money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~money_get` 482450: none, is undefined
-returns-fn `std::money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~money_get` 482480: none, is undefined
-returns-fn `std::money_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~money_get` 4824a0: none, is undefined
-returns-fn `std::money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract<false>` 446e30: none, is undefined8
-returns-fn `std::money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract<true>` 448d10: none, is undefined8
-returns-fn `std::money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 44ac70: none, is undefined8
-returns-fn `std::money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 44aee0: none, is undefined8
-returns-fn `std::money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::money_get` 4824c0: none, is undefined
-returns-fn `std::money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::money_get` 4824e0: none, is undefined
-returns-fn `std::money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~money_get` 482500: none, is undefined
-returns-fn `std::money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~money_get` 482530: none, is undefined
-returns-fn `std::money_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~money_get` 482550: none, is undefined
-returns-fn `std::money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert<false>` 44b690: none, is undefined8
-returns-fn `std::money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert<true>` 44c230: none, is undefined8
-returns-fn `std::money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 44b1e0: none, is undefined8
-returns-fn `std::money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::money_put` 482570: none, is undefined
-returns-fn `std::money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::money_put` 482590: none, is undefined
-returns-fn `std::money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~money_put` 4825b0: none, is undefined
-returns-fn `std::money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~money_put` 4825e0: none, is undefined
-returns-fn `std::money_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~money_put` 482600: none, is undefined
-returns-fn `std::money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert<false>` 44d220: none, is undefined8
-returns-fn `std::money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert<true>` 44ddc0: none, is undefined8
-returns-fn `std::money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 44ced0: none, is undefined8
-returns-fn `std::money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::money_put` 482620: none, is undefined
-returns-fn `std::money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::money_put` 482640: none, is undefined
-returns-fn `std::money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~money_put` 482660: none, is undefined
-returns-fn `std::money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~money_put` 482690: none, is undefined
-returns-fn `std::money_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~money_put` 4826b0: none, is undefined
-returns-fn `std::moneypunct<char,false>::_M_initialize_moneypunct` 45a1a0: none, is undefined
 returns-fn `std::moneypunct<char,false>::do_curr_symbol` 41f620: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
-returns-fn `std::moneypunct<char,false>::do_frac_digits` 41f6b0: none, is undefined4
 returns-fn `std::moneypunct<char,false>::do_grouping` 41f480: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
-returns-fn `std::moneypunct<char,false>::do_neg_format` 41f540: none, is undefined8
 returns-fn `std::moneypunct<char,false>::do_negative_sign` 41f6d0: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
-returns-fn `std::moneypunct<char,false>::do_pos_format` 41f580: none, is undefined8
 returns-fn `std::moneypunct<char,false>::do_positive_sign` 41f760: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
-returns-fn `std::moneypunct<char,false>::moneypunct` 45a2e0: none, is undefined
-returns-fn `std::moneypunct<char,false>::moneypunct` 45a390: none, is undefined
-returns-fn `std::moneypunct<char,false>::moneypunct` 45a440: none, is undefined
-returns-fn `std::moneypunct<char,false>::moneypunct` 45a4f0: none, is undefined
-returns-fn `std::moneypunct<char,false>::moneypunct` 45a5a0: none, is undefined
-returns-fn `std::moneypunct<char,false>::moneypunct` 45a650: none, is undefined
-returns-fn `std::moneypunct<char,false>::~moneypunct` 45a700: none, is undefined
-returns-fn `std::moneypunct<char,false>::~moneypunct` 45a7c0: none, is undefined
-returns-fn `std::moneypunct<char,false>::~moneypunct` 45a880: none, is undefined
-returns-fn `std::moneypunct<char,true>::_M_initialize_moneypunct` 45a940: none, is undefined
 returns-fn `std::moneypunct<char,true>::do_curr_symbol` 41fa20: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
-returns-fn `std::moneypunct<char,true>::do_frac_digits` 41fab0: none, is undefined4
 returns-fn `std::moneypunct<char,true>::do_grouping` 41f880: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
-returns-fn `std::moneypunct<char,true>::do_neg_format` 41f940: none, is undefined8
 returns-fn `std::moneypunct<char,true>::do_negative_sign` 41fad0: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
-returns-fn `std::moneypunct<char,true>::do_pos_format` 41f980: none, is undefined8
 returns-fn `std::moneypunct<char,true>::do_positive_sign` 41fb60: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
-returns-fn `std::moneypunct<char,true>::moneypunct` 45aa80: none, is undefined
-returns-fn `std::moneypunct<char,true>::moneypunct` 45ab30: none, is undefined
-returns-fn `std::moneypunct<char,true>::moneypunct` 45abe0: none, is undefined
-returns-fn `std::moneypunct<char,true>::moneypunct` 45ac90: none, is undefined
-returns-fn `std::moneypunct<char,true>::moneypunct` 45ad40: none, is undefined
-returns-fn `std::moneypunct<char,true>::moneypunct` 45adf0: none, is undefined
-returns-fn `std::moneypunct<char,true>::~moneypunct` 45aea0: none, is undefined
-returns-fn `std::moneypunct<char,true>::~moneypunct` 45af60: none, is undefined
-returns-fn `std::moneypunct<char,true>::~moneypunct` 45b020: none, is undefined
-returns-fn `std::moneypunct<wchar_t,false>::_M_initialize_moneypunct` 45b0e0: none, is undefined
 returns-fn `std::moneypunct<wchar_t,false>::do_curr_symbol` 41fe20: none, is basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *
-returns-fn `std::moneypunct<wchar_t,false>::do_decimal_point` 41fec0: none, is undefined2
-returns-fn `std::moneypunct<wchar_t,false>::do_frac_digits` 41feb0: none, is undefined4
 returns-fn `std::moneypunct<wchar_t,false>::do_grouping` 41fc80: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
-returns-fn `std::moneypunct<wchar_t,false>::do_neg_format` 41fd40: none, is undefined8
 returns-fn `std::moneypunct<wchar_t,false>::do_negative_sign` 41fee0: none, is basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *
-returns-fn `std::moneypunct<wchar_t,false>::do_pos_format` 41fd80: none, is undefined8
 returns-fn `std::moneypunct<wchar_t,false>::do_positive_sign` 41ff70: none, is basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *
-returns-fn `std::moneypunct<wchar_t,false>::moneypunct` 45b220: none, is undefined
-returns-fn `std::moneypunct<wchar_t,false>::moneypunct` 45b2d0: none, is undefined
-returns-fn `std::moneypunct<wchar_t,false>::moneypunct` 45b380: none, is undefined
-returns-fn `std::moneypunct<wchar_t,false>::moneypunct` 45b430: none, is undefined
-returns-fn `std::moneypunct<wchar_t,false>::moneypunct` 45b4e0: none, is undefined
-returns-fn `std::moneypunct<wchar_t,false>::moneypunct` 45b590: none, is undefined
-returns-fn `std::moneypunct<wchar_t,false>::~moneypunct` 45b640: none, is undefined
-returns-fn `std::moneypunct<wchar_t,false>::~moneypunct` 45b700: none, is undefined
-returns-fn `std::moneypunct<wchar_t,false>::~moneypunct` 45b7c0: none, is undefined
-returns-fn `std::moneypunct<wchar_t,true>::_M_initialize_moneypunct` 45b880: none, is undefined
 returns-fn `std::moneypunct<wchar_t,true>::do_curr_symbol` 420240: none, is basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *
-returns-fn `std::moneypunct<wchar_t,true>::do_decimal_point` 4202e0: none, is undefined2
-returns-fn `std::moneypunct<wchar_t,true>::do_frac_digits` 4202d0: none, is undefined4
 returns-fn `std::moneypunct<wchar_t,true>::do_grouping` 4200a0: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
-returns-fn `std::moneypunct<wchar_t,true>::do_neg_format` 420160: none, is undefined8
 returns-fn `std::moneypunct<wchar_t,true>::do_negative_sign` 420300: none, is basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *
-returns-fn `std::moneypunct<wchar_t,true>::do_pos_format` 4201a0: none, is undefined8
 returns-fn `std::moneypunct<wchar_t,true>::do_positive_sign` 420390: none, is basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *
-returns-fn `std::moneypunct<wchar_t,true>::moneypunct` 45b9c0: none, is undefined
-returns-fn `std::moneypunct<wchar_t,true>::moneypunct` 45ba70: none, is undefined
-returns-fn `std::moneypunct<wchar_t,true>::moneypunct` 45bb20: none, is undefined
-returns-fn `std::moneypunct<wchar_t,true>::moneypunct` 45bbd0: none, is undefined
-returns-fn `std::moneypunct<wchar_t,true>::moneypunct` 45bc80: none, is undefined
-returns-fn `std::moneypunct<wchar_t,true>::moneypunct` 45bd30: none, is undefined
-returns-fn `std::moneypunct<wchar_t,true>::~moneypunct` 45bde0: none, is undefined
-returns-fn `std::moneypunct<wchar_t,true>::~moneypunct` 45bea0: none, is undefined
-returns-fn `std::moneypunct<wchar_t,true>::~moneypunct` 45bf60: none, is undefined
-returns-fn `std::moneypunct_byname<char,false>::moneypunct_byname` 4721a0: none, is undefined
-returns-fn `std::moneypunct_byname<char,false>::moneypunct_byname` 4722f0: none, is undefined
-returns-fn `std::moneypunct_byname<char,false>::~moneypunct_byname` 472440: none, is undefined
-returns-fn `std::moneypunct_byname<char,false>::~moneypunct_byname` 472470: none, is undefined
-returns-fn `std::moneypunct_byname<char,false>::~moneypunct_byname` 472490: none, is undefined
-returns-fn `std::moneypunct_byname<char,true>::moneypunct_byname` 4724b0: none, is undefined
-returns-fn `std::moneypunct_byname<char,true>::moneypunct_byname` 4725f0: none, is undefined
-returns-fn `std::moneypunct_byname<char,true>::~moneypunct_byname` 472740: none, is undefined
-returns-fn `std::moneypunct_byname<char,true>::~moneypunct_byname` 472770: none, is undefined
-returns-fn `std::moneypunct_byname<char,true>::~moneypunct_byname` 472790: none, is undefined
-returns-fn `std::moneypunct_byname<wchar_t,false>::moneypunct_byname` 4727b0: none, is undefined
-returns-fn `std::moneypunct_byname<wchar_t,false>::moneypunct_byname` 472900: none, is undefined
-returns-fn `std::moneypunct_byname<wchar_t,false>::~moneypunct_byname` 472a50: none, is undefined
-returns-fn `std::moneypunct_byname<wchar_t,false>::~moneypunct_byname` 472a80: none, is undefined
-returns-fn `std::moneypunct_byname<wchar_t,false>::~moneypunct_byname` 472aa0: none, is undefined
-returns-fn `std::moneypunct_byname<wchar_t,true>::moneypunct_byname` 472ac0: none, is undefined
-returns-fn `std::moneypunct_byname<wchar_t,true>::moneypunct_byname` 472c10: none, is undefined
-returns-fn `std::moneypunct_byname<wchar_t,true>::~moneypunct_byname` 472d50: none, is undefined
-returns-fn `std::moneypunct_byname<wchar_t,true>::~moneypunct_byname` 472d80: none, is undefined
-returns-fn `std::moneypunct_byname<wchar_t,true>::~moneypunct_byname` 472da0: none, is undefined
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_float` 42a7f0: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_int<long>` 424340: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_int<long_long>` 427dd0: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_int<unsigned_int>` 422fe0: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_int<unsigned_long>` 4256f0: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_int<unsigned_long_long>` 429350: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_int<unsigned_short>` 426a50: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42c710: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42c790: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42cde0: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42cfb0: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d180: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d350: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d380: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d3b0: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d3e0: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d410: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get` 42d440: none, is undefined8
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::num_get` 47cfa0: none, is undefined
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::num_get` 47cfc0: none, is undefined
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~num_get` 47cfe0: none, is undefined
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~num_get` 47d010: none, is undefined
-returns-fn `std::num_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~num_get` 47d030: none, is undefined
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_float` 434e50: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_int<long>` 42e800: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_int<long_long>` 432350: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_int<unsigned_int>` 42d470: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_int<unsigned_long>` 42fbd0: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_int<unsigned_long_long>` 4339a0: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_extract_int<unsigned_short>` 430f60: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 436d80: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437390: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437560: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437730: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437900: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437930: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437960: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 437990: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 4379c0: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_get` 4379f0: none, is undefined8
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::num_get` 47d050: none, is undefined
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::num_get` 47d070: none, is undefined
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~num_get` 47d090: none, is undefined
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~num_get` 47d0c0: none, is undefined
-returns-fn `std::num_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~num_get` 47d0e0: none, is undefined
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_float<double>` 438ba0: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_float<long_double>` 439250: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_int<long>` 437a60: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_int<long_long>` 438260: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_int<unsigned_long>` 437e90: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_int<unsigned_long_long>` 438710: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_pad` 439a80: none, is undefined
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439ac0: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439b20: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439e30: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439e60: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439ea0: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439ed0: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439f00: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 439f30: none, is undefined8
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::num_put` 47d100: none, is undefined
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::num_put` 47d120: none, is undefined
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~num_put` 47d140: none, is undefined
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~num_put` 47d170: none, is undefined
-returns-fn `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~num_put` 47d190: none, is undefined
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert_float<double>` 43b180: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert_float<long_double>` 43b6f0: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert_int<long>` 439fa0: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert_int<long_long>` 43a7e0: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert_int<unsigned_long>` 43a400: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_insert_int<unsigned_long_long>` 43acc0: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::_M_pad` 43bdf0: none, is undefined
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43be30: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43be90: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43c1b0: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43c1e0: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43c220: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43c250: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43c280: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_put` 43c2b0: none, is undefined8
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::num_put` 47d1b0: none, is undefined
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::num_put` 47d1d0: none, is undefined
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~num_put` 47d1f0: none, is undefined
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~num_put` 47d220: none, is undefined
-returns-fn `std::num_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~num_put` 47d240: none, is undefined
-returns-fn `std::numpunct<char>::_M_initialize_numpunct` 480190: none, is undefined
 returns-fn `std::numpunct<char>::do_falsename` 43c5a0: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
 returns-fn `std::numpunct<char>::do_grouping` 43c480: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
 returns-fn `std::numpunct<char>::do_truename` 43c510: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
-returns-fn `std::numpunct<char>::numpunct` 4802a0: none, is undefined
-returns-fn `std::numpunct<char>::numpunct` 480350: none, is undefined
-returns-fn `std::numpunct<char>::numpunct` 480400: none, is undefined
-returns-fn `std::numpunct<char>::numpunct` 4804b0: none, is undefined
-returns-fn `std::numpunct<char>::numpunct` 480560: none, is undefined
-returns-fn `std::numpunct<char>::numpunct` 480610: none, is undefined
-returns-fn `std::numpunct<char>::~numpunct` 4806c0: none, is undefined
-returns-fn `std::numpunct<char>::~numpunct` 480780: none, is undefined
-returns-fn `std::numpunct<char>::~numpunct` 480840: none, is undefined
-returns-fn `std::numpunct<wchar_t>::_M_initialize_numpunct` 480900: none, is undefined
 returns-fn `std::numpunct<wchar_t>::do_falsename` 43c810: none, is basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *
 returns-fn `std::numpunct<wchar_t>::do_grouping` 43c6f0: none, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
-returns-fn `std::numpunct<wchar_t>::do_thousands_sep` 43c900: none, is undefined2
 returns-fn `std::numpunct<wchar_t>::do_truename` 43c780: none, is basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *
-returns-fn `std::numpunct<wchar_t>::numpunct` 480a10: none, is undefined
-returns-fn `std::numpunct<wchar_t>::numpunct` 480ac0: none, is undefined
-returns-fn `std::numpunct<wchar_t>::numpunct` 480b70: none, is undefined
-returns-fn `std::numpunct<wchar_t>::numpunct` 480c20: none, is undefined
-returns-fn `std::numpunct<wchar_t>::numpunct` 480cd0: none, is undefined
-returns-fn `std::numpunct<wchar_t>::numpunct` 480d80: none, is undefined
-returns-fn `std::numpunct<wchar_t>::~numpunct` 480e30: none, is undefined
-returns-fn `std::numpunct<wchar_t>::~numpunct` 480ef0: none, is undefined
-returns-fn `std::numpunct<wchar_t>::~numpunct` 480fb0: none, is undefined
-returns-fn `std::numpunct_byname<char>::numpunct_byname` 46f770: none, is undefined
-returns-fn `std::numpunct_byname<char>::numpunct_byname` 46f8c0: none, is undefined
-returns-fn `std::numpunct_byname<char>::~numpunct_byname` 46fa10: none, is undefined
-returns-fn `std::numpunct_byname<char>::~numpunct_byname` 46fa40: none, is undefined
-returns-fn `std::numpunct_byname<char>::~numpunct_byname` 46fa60: none, is undefined
-returns-fn `std::numpunct_byname<wchar_t>::numpunct_byname` 46fa80: none, is undefined
-returns-fn `std::numpunct_byname<wchar_t>::numpunct_byname` 46fbd0: none, is undefined
-returns-fn `std::numpunct_byname<wchar_t>::~numpunct_byname` 46fd20: none, is undefined
-returns-fn `std::numpunct_byname<wchar_t>::~numpunct_byname` 46fd50: none, is undefined
-returns-fn `std::numpunct_byname<wchar_t>::~numpunct_byname` 46fd70: none, is undefined
-returns-fn `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_name` 43d7f0: none, is undefined8
-returns-fn `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::_M_extract_via_format` 43e400: none, is undefined8
-returns-fn `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_date_order` 43cfa0: none, is undefined4
-returns-fn `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::do_get_year` 43cc30: none, is undefined8
-returns-fn `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::time_get` 481070: none, is undefined
-returns-fn `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::time_get` 481090: none, is undefined
-returns-fn `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~time_get` 4810b0: none, is undefined
-returns-fn `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~time_get` 4810e0: none, is undefined
-returns-fn `std::time_get<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~time_get` 481100: none, is undefined
-returns-fn `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::do_date_order` 43fdb0: none, is undefined4
-returns-fn `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::time_get` 481120: none, is undefined
-returns-fn `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::time_get` 481140: none, is undefined
-returns-fn `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_get` 481160: none, is undefined
-returns-fn `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_get` 481190: none, is undefined
-returns-fn `std::time_get<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_get` 4811b0: none, is undefined
-returns-fn `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>::time_get_byname` 46fd90: none, is undefined
-returns-fn `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>::time_get_byname` 46fdb0: none, is undefined
-returns-fn `std::time_get_byname<char,std::istreambuf_iterator<char,std::char_traits<char>>>::~time_get_byname` 46fdd0: none, is undefined
-returns-fn `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::time_get_byname` 46fe40: none, is undefined
-returns-fn `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::time_get_byname` 46fe60: none, is undefined
-returns-fn `std::time_get_byname<wchar_t,std::istreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_get_byname` 46fe80: none, is undefined
-returns-fn `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::time_put` 4811d0: none, is undefined
-returns-fn `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::time_put` 4811f0: none, is undefined
-returns-fn `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~time_put` 481210: none, is undefined
-returns-fn `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~time_put` 481240: none, is undefined
-returns-fn `std::time_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~time_put` 481260: none, is undefined
-returns-fn `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::time_put` 481280: none, is undefined
-returns-fn `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::time_put` 4812a0: none, is undefined
-returns-fn `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_put` 4812c0: none, is undefined
-returns-fn `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_put` 4812f0: none, is undefined
-returns-fn `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_put` 481310: none, is undefined
-returns-fn `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::time_put_byname` 46fef0: none, is undefined
-returns-fn `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::time_put_byname` 46ff10: none, is undefined
-returns-fn `std::time_put_byname<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::~time_put_byname` 46ff30: none, is undefined
-returns-fn `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::time_put_byname` 46ffa0: none, is undefined
-returns-fn `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::time_put_byname` 46ffc0: none, is undefined
-returns-fn `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>::~time_put_byname` 46ffe0: none, is undefined
-returns-fn `std::type_info::__do_upcast` 44e990: none, is undefined4
-returns-fn `std::type_info::__is_function_p` 44e9b0: none, is undefined4
-returns-fn `std::type_info::__is_pointer_p` 44e9a0: none, is undefined4
-returns-fn `std::type_info::~type_info` 4826d0: none, is undefined
-returns-fn `std::type_info::~type_info` 4826f0: none, is undefined
-returns-fn `std::type_info::~type_info` 482700: none, is undefined
-returns-fp `TiXmlAttribute::Parse` 40ab7c: byte *, is char *
-returns-fp `TiXmlComment::Parse` 408d58: byte *, is char *
-returns-fp `TiXmlDeclaration::Parse` 40ae54: byte *, is char *
-returns-fp `TiXmlDocument::Parse` 40a574: byte *, is char *
-returns-fp `TiXmlElement::Parse` 40b30e: byte *, is char *
-returns-fp `TiXmlElement::ReadValue` 409c4e: byte *, is char *
-returns-fp `TiXmlPrinter::Str` 419770: int, is string *
-returns-fp `TiXmlText::Parse` 40944c: byte *, is char *
-returns-fp `TiXmlUnknown::Parse` 408a5c: byte *, is char *
+returns-fp `TiXmlAttribute::Parse` 40ab7c: uchar *, is char *
+returns-fp `TiXmlComment::Parse` 408d58: uchar *, is char *
+returns-fp `TiXmlDeclaration::Parse` 40ae54: uchar *, is char *
+returns-fp `TiXmlDocument::Parse` 40a574: uchar *, is char *
+returns-fp `TiXmlElement::Parse` 40b30e: uchar *, is char *
+returns-fp `TiXmlElement::ReadValue` 409c4e: uchar *, is char *
+returns-fp `TiXmlPrinter::Str` 419770: int, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
+returns-fp `TiXmlText::Parse` 40944c: uchar *, is char *
+returns-fp `TiXmlUnknown::Parse` 408a5c: uchar *, is char *
 returns-fp `std::collate<char>::do_transform` 422430: int *, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
 returns-fp `std::collate<wchar_t>::do_transform` 422bb0: uint *, is basic_string<wchar_t,std::char_traits<wchar_t>,std::allocator<wchar_t>> *
-returns-fp `std::ctype<wchar_t>::do_tolower` 4211f0: wint_t, is undefined2
-returns-fp `std::ctype<wchar_t>::do_toupper` 421250: wint_t, is undefined2
 sizes-fp `std::__codecvt_abstract_base<char,char,int>`: 4, is 8
 sizes-fp `std::__codecvt_abstract_base<wchar_t,char,int>`: 4, is 8
 sizes-fp `std::__ctype_abstract_base<wchar_t>`: 4, is 8
