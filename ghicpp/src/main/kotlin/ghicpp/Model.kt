@@ -196,6 +196,9 @@ data class ClassHierarchyRecords(var classes: Map<Long, Entry> = emptyMap()) : C
         fun Program.readClassEdits(): Map<Long, Entry> =
             (getOptions(CATEGORY).getCustomOption(EDITS, null) as? ClassHierarchyRecords)?.classes.orEmpty()
 
+        /** The record with the bases set by hand laid over it, as the passes read the classes. */
+        fun Program.readClasses(): Map<Long, Entry> = readClassRecord().orEmpty() + readClassEdits()
+
         /** Sets class [id]'s bases by hand, over what the record or its typeinfo says. */
         fun Program.writeClassEdit(id: Long, entry: Entry) =
             getOptions(CATEGORY).setCustomOption(EDITS, ClassHierarchyRecords(readClassEdits() + (id to entry)))
@@ -306,6 +309,16 @@ data class MemberAttrs(
 
         /** Whether [this]'s class is a guess ([recordGuessed]) nothing has confirmed since. */
         fun Function.isGuessedClass() = program.memberAttrs(entryPoint)?.source == SourceType.DEFAULT
+
+        /**
+         * Whether a user put [this] in its class. The Class Hierarchy window records a member it moves as set by
+         * hand. Ghidra's Symbol Tree moves an unnamed function with its default name, and no pass records it.
+         */
+        fun Function.isPlacedByHand() = parentNamespace is GhidraClass &&
+            when (val attrs = program.memberAttrs(entryPoint)) {
+                null -> symbol.source == SourceType.DEFAULT
+                else -> attrs.source == SourceType.USER_DEFINED
+            }
     }
 }
 

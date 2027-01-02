@@ -1,9 +1,11 @@
 package ghicpp.recover
 
 import ghicpp.*
-import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
+import ghicpp.ClassHierarchyRecords.Companion.readClassEdits
+import ghicpp.ClassHierarchyRecords.Companion.readClasses
 import ghicpp.MemberAttrs.Companion.isGuessedClass
 import ghicpp.MemberAttrs.Companion.isPlacedByClassPass
+import ghicpp.MemberAttrs.Companion.isPlacedByHand
 import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.recordGuessed
 import ghicpp.dissect.CalledObject
@@ -125,23 +127,27 @@ class MethodClassGuesser(
 private const val MAX_DEPTH = 64
 
 /**
- * Each class [ClassHierarchyRecords][readClassRecord] holds, by namespace id, with its primary base: the non-virtual
- * base at offset 0, which a pointer to the class also points to.
+ * Each class [ClassHierarchyRecords][readClasses] holds, by namespace id, with its primary base: the non-virtual
+ * base at offset 0, which a pointer to the class also points to. A class a user only made a base of another by hand
+ * is one of them too.
  */
 fun Program.primaryBases(): Map<Long, GhidraClass?> {
-    val records = readClassRecord().orEmpty()
-    val classes = records.keys.mapNotNull { id -> classWithId(id)?.let { id to it } }.toMap()
+    val records = readClasses()
+    val ids = records.keys + readClassEdits().values.flatMap { it.bases }.mapNotNull { it.namespaceId }
+    val classes = ids.mapNotNull { id -> classWithId(id)?.let { id to it } }.toMap()
     return classes.mapValues { (id, _) ->
-        val base = records.getValue(id).bases.firstOrNull { !it.isVirtual && (it.offset ?: 0L) == 0L }
+        val base = records[id]?.bases?.firstOrNull { !it.isVirtual && (it.offset ?: 0L) == 0L }
         base?.namespaceId?.let(classes::get)
     }
 }
 
 /**
  * Whether [this]'s class is known, not guessed: its name came with the program or its debug info, or from a user,
- * and not from an analysis such as a class pass or `RecoverClassesFromRTTIScript`.
+ * or a user put it in its class ([isPlacedByHand]). Not when an analysis such as a class pass or
+ * `RecoverClassesFromRTTIScript` put it there.
  */
-fun Function.hasKnownClass() = symbol.source == SourceType.IMPORTED || symbol.source == SourceType.USER_DEFINED
+fun Function.hasKnownClass() =
+    symbol.source == SourceType.IMPORTED || symbol.source == SourceType.USER_DEFINED || isPlacedByHand()
 
 /**
  * [MethodClassGuesser] over a program, for any ABI: every unnamed function in the global namespace whose
@@ -414,9 +420,12 @@ class MethodClassPass(
         return byStruct[program.dataTypeManager.getID(pointee)]
     }
 
-    /** An unnamed global function whose first argument comes in where `this` does ([takesThisAt]). */
+    /**
+     * An unnamed global function whose first argument comes in where `this` does ([takesThisAt]), and that no pass
+     * placed in a class before. One a user took back out of the class a pass put it in stays out.
+     */
     private fun Function.isCandidate() = parentNamespace.isGlobal && symbol.source == SourceType.DEFAULT &&
-        !isThunk && takesThisAt(thisStorage)
+        program.memberAttrs(entryPoint) == null && !isThunk && takesThisAt(thisStorage)
 
     /**
      * Of [calls], what [f] calls on objects, those on its own `this`, on objects it built with one of [ctors], and,

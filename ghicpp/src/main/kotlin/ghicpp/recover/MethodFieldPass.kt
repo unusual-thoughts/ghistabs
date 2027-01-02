@@ -1,6 +1,6 @@
 package ghicpp.recover
 
-import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
+import ghicpp.ClassHierarchyRecords.Companion.readClasses
 import ghicpp.classStruct
 import ghicpp.dissect.ThisFunctionDissector
 import ghicpp.dissect.fillData
@@ -13,7 +13,7 @@ import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
 
 /**
- * Types the fields of each class [ClassHierarchyRecords][readClassRecord] holds from what all of its methods load
+ * Types the fields of each class [ClassHierarchyRecords][readClasses] holds from what all of its methods load
  * and store through `this`. The Type Fields action does the same for the classes picked. The class pass reads its
  * constructors' stores alone, before the methods are placed. Only the `<Class>_data` structs its struct holds
  * change, each field taking the more specific type. A function that only a table for a base holds may take `this`
@@ -22,7 +22,7 @@ import ghidrakt.diagnose.DiagnosticSink
 class MethodFieldPass(private val program: Program, sink: DiagnosticSink) : DiagnosticSink by sink {
     /** How many fields it typed. */
     fun run(monitor: TaskMonitor): Int {
-        val classes = program.readClassRecord().orEmpty().keys.mapNotNull(program::classWithId)
+        val classes = program.readClasses().keys.mapNotNull(program::classWithId)
         return typeFields(classes.flatMap { it.ownMethods() }, monitor)
     }
 
