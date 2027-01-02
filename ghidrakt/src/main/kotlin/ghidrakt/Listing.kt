@@ -4,6 +4,7 @@ import ghidra.app.util.PseudoDisassembler
 import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressRange
 import ghidra.program.model.address.AddressSet
+import ghidra.program.model.address.AddressSetView
 import ghidra.program.model.data.Composite
 import ghidra.program.model.data.DataType
 import ghidra.program.model.data.DataUtilities
@@ -22,11 +23,21 @@ fun Data.getScalar(name: String): Scalar? = valueOf(name)
 /** Whether the one-bit field [name] is set. */
 fun Data.flag(name: String) = getScalar(name)?.unsignedValue == 1L
 
-/** Undefined runs in [range]: the gaps between instructions and defined data, as `getUndefinedRanges` walks them. */
-fun Listing.undefinedRangesIn(range: AddressRange, monitor: TaskMonitor? = null) = getCodeUnits(AddressSet(range), true)
-    .filter { (it as? Data)?.isDefined != false } // instructions + defined data
-    .map { it.range }
-    .monitoredGapsIn(range, monitor)
+/**
+ * Undefined runs in [set] - the gaps between instructions and defined data, as `getUndefinedRanges` walks
+ * them - one range of [set] at a time, so no run spans a hole in [set] or crosses an address space.
+ * [monitor] is checked for cancellation and stepped by how far through [set] the walk is, out of
+ * `set.numAddresses`.
+ */
+fun Listing.undefinedRangesIn(set: AddressSetView, monitor: TaskMonitor? = null) =
+    monitor?.apply { maximum = set.numAddresses }.let {
+        set.addressRanges.iterator().asSequence().flatMap { range ->
+            getCodeUnits(AddressSet(range), true).asIterable()
+                .filter { (it as? Data)?.isDefined != false } // instructions + defined data
+                .map { it.range }
+                .monitoredGapsIn(range, monitor)
+        }
+    }
 
 val CodeUnit.range get() = minAddress..maxAddress
 
