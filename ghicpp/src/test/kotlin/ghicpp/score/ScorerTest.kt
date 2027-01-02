@@ -393,59 +393,41 @@ class ScorerTest {
 
     @Test
     fun `a method with the truth's return and parameter types scores, an undefined one is missed`() {
-        fun sig(at: Long, name: String, signature: String, parameters: String) =
-            fn(at, name).copy(signature = signature, parameters = parameters)
-        val shape = truth.classes[0].copy(
-            members = listOf(
-                sig(0x10, "~Shape", "void ~Shape(Shape * this)", "()"),
-                sig(0x14, "name", "char * name(Shape * this, int n)", "(int)"),
-            ),
-        )
-        val circle = truth.classes[1].copy(
-            members = listOf(
-                sig(0x20, "Circle", "void Circle(Circle * this, int r)", "(int)"),
-                sig(0x24, "area", "undefined area(Circle * this)", "()"),
-            ),
-        )
+        val shape = truth.classes[0].copy(members = listOf(fn(0x10, "~Shape"), fn(0x14, "name")))
+        val circle = truth.classes[1].copy(members = listOf(fn(0x20, "Circle"), fn(0x24, "area")))
         val signed = ClassHierarchy(listOf(shape, circle) + truth.classes.drop(2))
         val subject = ClassHierarchy(
             listOf(
-                cls(
-                    10,
-                    "Shape",
-                    Origin.ITANIUM_RTTI,
-                    0x100,
-                    listOf(
-                        sig(0x10, "vfunction0", "undefined vfunction0(Shape * this)", "()"),
-                        // Ghidra doesn't know this one is a method, so `this` stays in its parameters.
-                        sig(
-                            0x14,
-                            "vfunction1",
-                            "char * vfunction1(int * param_1, undefined4 param_2)",
-                            "(int *, undefined4)",
-                        ),
-                    ),
-                ),
-                cls(
-                    11,
-                    "Circle",
-                    Origin.ITANIUM_RTTI,
-                    0x120,
-                    listOf(
-                        sig(0x20, "Circle", "void Circle(Circle * this)", "()"),
-                        sig(0x24, "area", "float area(Circle * this)", "()"),
-                    ),
-                ),
+                cls(10, "Shape", Origin.ITANIUM_RTTI, 0x100, listOf(fn(0x10, "vfunction0"), fn(0x14, "vfunction1"))),
+                cls(11, "Circle", Origin.ITANIUM_RTTI, 0x120, listOf(fn(0x20, "Circle"), fn(0x24, "area"))),
             ),
         )
         val card = Scorer(
             Truth(
-                truthSnapshot.copy(hierarchy = signed),
+                truthSnapshot.copy(
+                    hierarchy = signed,
+                    signatures = mapOf(
+                        0x10L to Signature("void", listOf("Shape *"), hidden = 1),
+                        0x14L to Signature("char *", listOf("Shape *", "int"), hidden = 1),
+                        0x20L to Signature("void", listOf("Circle *", "int"), hidden = 1),
+                        0x24L to Signature("undefined", listOf("Circle *"), hidden = 1),
+                    ),
+                ),
                 Truth.describedScope(signed),
                 sameBinary = true,
                 sameLayout = true,
             ),
-            Snapshot("subject", subject),
+            Snapshot(
+                "subject",
+                subject,
+                signatures = mapOf(
+                    0x10L to Signature("undefined", listOf("Shape *"), hidden = 1),
+                    // Ghidra doesn't know this one is a method, so its `this` is not hidden.
+                    0x14L to Signature("char *", listOf("int *", "undefined4")),
+                    0x20L to Signature("void", listOf("Circle *"), hidden = 1),
+                    0x24L to Signature("float", listOf("Circle *"), hidden = 1),
+                ),
+            ),
         ).score()
         // The truth leaves Circle::area's return undefined, so only its parameters are scored.
         card.tallies["returns"] mustBe Tally(tp = 2, fn = 1)
@@ -454,14 +436,5 @@ class ScorerTest {
         card.instances["parameters-fp"] mustBe listOf("`Circle::Circle` 20: (), is (int)")
         card.instances["parameters-fn"] mustBe listOf("`Shape::name` 14: none, is (int)")
         card.mustListEveryMiss()
-    }
-
-    @Test
-    fun `a prototype splits at the commas no template or function type encloses`() {
-        val m = fn(0x20, "as<int>").copy(signature = "Box * as<int>(Box * this, map<int, int> * m)")
-        Prototype.of(m) mustBe Prototype("Box *", listOf("Box *", "map<int, int> *"))
-        Prototype.of(m.copy(name = "other")) mustBe null
-        splitParameters("()") mustBe emptyList()
-        splitParameters("(map<int, int>, int (*)(int, int))") mustBe listOf("map<int, int>", "int (*)(int, int)")
     }
 }

@@ -1,5 +1,7 @@
 package ghicpp.score
 
+import ghicpp.abi.gcc2.Gcc2
+import ghicpp.abi.itanium.Itanium
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.ClassHierarchy.MemberKind
 import ghicpp.hierarchy.unattachedVirtuals
@@ -12,6 +14,7 @@ import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.data.TypeDef
 import ghidra.program.model.gclass.ClassUtils
+import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
@@ -154,7 +157,11 @@ fun Program.snapshot(fixture: String): Snapshot {
             VtableExtent(m.address.offset, nextSymbolAfter(m.address).offset, cls.id)
         }
     }.distinct()
-    return Snapshot(fixture, hierarchy, fields, vtables, fieldTypes, hierarchy.unattachedVirtuals().size)
+    val signatures = hierarchy.classes.flatMap { it.members }.filter { it.kind == MemberKind.FUNCTION }
+        .mapNotNull { m ->
+            functionManager.getFunctionAt(m.address)?.let { m.address.offset to it.signature() }
+        }.toMap()
+    return Snapshot(fixture, hierarchy, fields, vtables, fieldTypes, signatures, hierarchy.unattachedVirtuals().size)
 }
 
 private fun Program.nextSymbolAfter(at: Address): Address {
@@ -191,8 +198,41 @@ private fun DataTypeComponent.typeName(): String? {
         ((type as? Array)?.dataType?.unwrapped() ?: type).isUndefined -> null
         type is Pointer && (fieldName == ClassUtils.VFPTR || fieldName.orEmpty().startsWith("_vptr")) -> VPTR
         type is Pointer && listOf("vftable", "vtable", "vtbl").any { it in table } -> VPTR
-        else -> type.displayName
+        else -> type.typeName
     }
 }
+
+/** This function's [Signature], with the parameters the compiler passes on its own counted as hidden. */
+private fun Function.signature() = Signature(
+    returnType.typeName,
+    parameters.map { it.dataType.typeName },
+    parameters.count { it.isAutoParameter || it.name in HIDDEN_PARAMS },
+)
+
+private val HIDDEN_PARAMS = Itanium.VTT_PARAMS + Gcc2.IN_CHARGE
+
+/**
+ * This type's name as the scorecard compares it, which is the same however a debug format spells the type. Typedefs
+ * are seen through at every pointer and array level. A sized builtin takes its C name, and a name Ghidra made unique
+ * with `.conflict` loses that suffix.
+ */
+private val DataType.typeName: String get() = when (val type = unwrapped()) {
+    is Pointer -> (type.dataType?.typeName ?: "void") + " *"
+    is Array -> "${type.dataType.typeName}[${type.numElements}]"
+    else -> BUILTIN_NAMES[type.name] ?: type.displayName.replace(CONFLICT, "")
+}
+
+private val BUILTIN_NAMES = mapOf(
+    "sbyte" to "schar",
+    "byte" to "uchar",
+    "sword" to "short",
+    "word" to "ushort",
+    "sdword" to "int",
+    "dword" to "uint",
+    "sqword" to "longlong",
+    "qword" to "ulonglong",
+)
+
+private val CONFLICT = Regex("""\.conflict\d*""")
 
 private fun DataType.unwrapped(): DataType = (this as? TypeDef)?.baseDataType?.unwrapped() ?: this

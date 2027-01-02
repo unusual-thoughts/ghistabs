@@ -552,12 +552,11 @@ class Scorer(
         for ((tc, sc) in scoredPairs) {
             val claimed = (listOf(sc) + splits[tc.id].orEmpty()).flatMap { it.functions() }.associateBy { it.at }
             for (m in tc.functions()) {
-                val actual = Prototype.of(m) ?: continue
-                val other = claimed[m.at]?.let(Prototype::of) ?: continue
-                val hidden = actual.params.size - (m.parameters?.let(::splitParameters)?.size ?: continue)
-                val said = other.params.drop(hidden)
+                val actual = truth.snapshot.signatures[m.at] ?: continue
+                val other = claimed[m.at]?.let { subject.signatures[it.at] } ?: continue
+                val said = other.params.drop(actual.hidden)
                 val what = { "`${tc.qualifiedName}::${m.name}` ${"%x".format(m.at)}" }
-                val truly = actual.params.drop(hidden)
+                val truly = actual.params.drop(actual.hidden)
                 // The truth leaves a type undefined where its debug info gives none, as for a stabs constructor.
                 if (!isUndefined(actual.returns)) {
                     returns += attribute("returns", other.returns.takeUnless(::isUndefined), actual.returns, what)
@@ -575,37 +574,6 @@ class Scorer(
         tallies["returns"] = returns
         tallies["parameters"] = params
     }
-}
-
-/**
- * A function's return type and the types of all its parameters, `this` included, read from its prototype. The return
- * type is what precedes the name.
- */
-internal data class Prototype(val returns: String, val params: List<String>) {
-    companion object {
-        /** [m]'s prototype, or null when the prototype doesn't spell its name. */
-        fun of(m: Member): Prototype? {
-            val prototype = m.signature ?: return null
-            val at = prototype.indexOf(" ${m.name}(").takeIf { it >= 0 } ?: return null
-            val list = prototype.substring(at + m.name.length + 2).removeSuffix(")")
-            return Prototype(prototype.substring(0, at), splitParameters("($list)").map { it.substringBeforeLast(' ') })
-        }
-    }
-}
-
-/** The entries of a parenthesised parameter list, split at the commas that no `<>` or `()` encloses. */
-internal fun splitParameters(list: String): List<String> {
-    val inner = list.trim().removePrefix("(").removeSuffix(")")
-    if (inner.isBlank()) return emptyList()
-    var depth = 0
-    val cuts = inner.indices.filter { i ->
-        when (inner[i]) {
-            '<', '(' -> depth++
-            '>', ')' -> depth--
-        }
-        inner[i] == ',' && depth == 0
-    }
-    return (listOf(-1) + cuts + inner.length).zipWithNext { a, b -> inner.substring(a + 1, b).trim() }
 }
 
 /** Whether Ghidra left this type undefined. */
