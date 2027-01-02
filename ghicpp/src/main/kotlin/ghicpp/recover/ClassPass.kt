@@ -401,7 +401,7 @@ fun Program.typeAllocations(found: FoundStructors, sink: DiagnosticSink, monitor
     var typed = 0
     val inlined = found.inlinedByFunction
     decompileEach(inlined.keys, monitor, "Typing the objects constructors inlined after new build") { func, high ->
-        val calls = high.pcodeOps.asSequence().filter { it.opcode == PcodeOp.CALL }.associateBy { it.seqnum.target }
+        val calls = high.pcodeOps.asSequence().ops<Op.Call>().associateBy { it.raw.seqnum.target }
         for (construction in inlined.getValue(func)) {
             val struct = construction.built.ns?.toClass()?.let(::classStruct) ?: continue
             val symbol = calls[construction.at]?.output?.namedVariable()?.symbol ?: continue
@@ -426,7 +426,5 @@ private const val MAX_COPIES = 4
 private fun Varnode.namedVariable(depth: Int = 0): HighVariable? {
     high?.takeIf { it.symbol != null }?.let { return it }
     if (depth >= MAX_COPIES) return null
-    return descendants.asSequence()
-        .filter { it.opcode == PcodeOp.CAST || it.opcode == PcodeOp.COPY }
-        .firstNotNullOfOrNull { it.output?.namedVariable(depth + 1) }
+    return uses<Op.Copying>().firstNotNullOfOrNull { it.output.namedVariable(depth + 1) }
 }

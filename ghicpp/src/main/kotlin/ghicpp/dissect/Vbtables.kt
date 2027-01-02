@@ -9,7 +9,14 @@ import ghidra.program.model.pcode.Varnode
 import ghidrakt.*
 
 /** The address that [this] was loaded from, looking through copies and casts. Null when [this] was not loaded. */
-private fun Varnode.loaded(): Varnode? = copySource().def?.asLoad()
+private fun Varnode.loaded(): Varnode? = copySource().definedBy<Op.Load>()?.pointer
+
+/** The two terms [this] adds: an INT_ADD, or a PTRADD of one-byte elements. */
+private val Op.addedTerms: Pair<Varnode, Varnode>? get() = when (this) {
+    is Op.IntAdd -> left to right
+    is Op.PtrAdd -> takeIf { elementSize == 1L }?.let { base to index }
+    else -> null
+}
 
 /**
  * Whether [at] may be an MSVC vbtable. A vbtable's first entry is the offset from the vbptr back to the start of
@@ -44,7 +51,7 @@ fun Program.findVbtables(uses: Dissections, vbptrs: Map<ClassDecl, Set<Long>>): 
  * the vbptr, at the offset of the virtual base inside it. Null when [this] is not such a pointer.
  */
 fun HighVariable.throughVbtable(program: Program, stores: Map<HighVariable, Map<Long, Address>>): PointerInto? {
-    val (first, second) = instances.firstNotNullOfOrNull { it.def?.asSum() } ?: return null
+    val (first, second) = instances.firstNotNullOfOrNull { it.definition?.addedTerms } ?: return null
 
     fun resolve(ptr: Varnode, table: Varnode): PointerInto? {
         val vbptr = ptr.pointerInto() ?: return null
@@ -91,11 +98,18 @@ private class VbaseReader(
         vn.asSignedConstant()?.let { return@MemoNull Read(null, it) }
         if (vn.high == self) return@MemoNull Read(self, 0)
         fun Varnode.recurse() = this@MemoNull(this)
-        val op = vn.def ?: return@MemoNull null
-        op.asCopyOrCast()?.recurse()
-            ?: op.asConstantOffset()?.let { (base, k) -> base.recurse()?.let { it.copy(offset = it.offset + k) } }
-            ?: op.asSum()?.let { (a, b) -> sum(a.recurse(), b.recurse()) }
-            ?: op.asLoad()?.recurse()?.load()
+        when (val op = vn.definition) {
+            is Op.Copying -> op.source.recurse()
+
+            is Op.Load -> op.pointer.recurse()?.load()
+
+            is Op.Offsetting -> op.constantOffset?.let { k ->
+                op.base.recurse()?.let { it.copy(offset = it.offset + k) }
+            }
+                ?: op.addedTerms?.let { (a, b) -> sum(a.recurse(), b.recurse()) }
+
+            else -> null
+        }
     }
 
     private fun sum(a: Read?, b: Read?): Read? {
@@ -149,9 +163,9 @@ fun HighFunction.storesThroughVbtables(self: HighVariable): Map<Address, Long> {
     val vbtables = constantStores()[self].orEmpty().filterValues(program::mayBeVbtable)
     if (vbtables.isEmpty()) return emptyMap()
     return VbaseReader(program, self, vbtables).run {
-        pcodeOps.asSequence().mapNotNull { op ->
-            op.asStore()?.takeIf { (_, value) -> value.constant() != null }?.first?.read()
-                ?.takeIf { it.root == self && it.throughVbtable }?.let { op.seqnum.target to it.offset }
+        pcodeOps.asSequence().ops<Op.Store>().mapNotNull { store ->
+            store.takeIf { it.value.constant() != null }?.pointer?.read()
+                ?.takeIf { it.root == self && it.throughVbtable }?.let { store.raw.seqnum.target to it.offset }
         }.toMap()
     }
 }

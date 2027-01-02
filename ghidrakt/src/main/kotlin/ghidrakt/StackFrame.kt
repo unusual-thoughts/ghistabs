@@ -68,7 +68,7 @@ private fun Function.setsFramePointer(fp: Register) = program.run {
         .takeWhile { it.flowType.isFallthrough }
         .firstOrNull { ins ->
             ins.pcode.any { op ->
-                op.asCopy()?.let { getRegister(it) } == sp && getRegister(op.output) == fp
+                op.asOp<Op.Copy>()?.source?.let { getRegister(it) } == sp && getRegister(op.output) == fp
             }
         }
 }
@@ -100,8 +100,8 @@ fun Function.staleFrameShift(offsets: Collection<Int>, span: AddressSetView): In
     if (saves == 0 || offsets.isEmpty()) return 0
     val used = program.listing.getInstructions(span, true).seq
         .flatMap { it.pcode.asSequence() }
-        .mapNotNull { it.asAdd()?.takeIf { (first, _) -> program.getRegister(first) == fp }?.second }
-        .mapNotNull { it.asSignedConstant()?.toInt() }
+        .ops<Op.IntAdd>()
+        .mapNotNull { add -> add.withConstant()?.takeIf { (v, _) -> program.getRegister(v) == fp }?.second?.toInt() }
         // Above that, the saves themselves and the epilogue's `lea -saves(%ebp),%esp`.
         .filterTo(mutableSetOf()) { it < -saves }
     val hfp = 2 * word

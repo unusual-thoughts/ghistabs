@@ -217,7 +217,7 @@ private val STDCALL_SUFFIX = Regex("@(\\d+)$")
 private fun DecompInterface.pointerStores(f: Function, monitor: TaskMonitor): Int? =
     decompileFunction(f, DECOMPILE_TIMEOUT_SECONDS, monitor).highFunction?.stores()
 
-private fun HighFunction.stores() = pcodeOps.asSequence().count { it.opcode == PcodeOp.STORE }
+private fun HighFunction.stores() = pcodeOps.asSequence().ops<Op.Store>().count()
 
 private const val DECOMPILE_TIMEOUT_SECONDS = 60
 
@@ -397,30 +397,22 @@ private class EspWalk(private val program: Program, private val f: Function) {
     private fun MutableMap<Varnode, Long>.step(insn: Instruction, op: PcodeOp): Boolean {
         fun Varnode.value() = if (isConstant) null else get(this)
         fun set(v: Long?) = op.output?.let { if (v == null) remove(it) else put(it, v) }
-        when (op.opcode) {
-            PcodeOp.CALL, PcodeOp.CALLIND -> {
-                val purge = overridden[insn.address] ?: op.calleePurge() ?: return false
+        when (val typed = op.typed) {
+            is Op.Calling -> {
+                val purge = overridden[insn.address] ?: typed.calleePurge() ?: return false
                 get(esp)?.let {
                     depthAtCall.putIfAbsent(insn.address, it)
                     put(esp, it + 4 + purge + (pops[insn.address] ?: 0))
                 }
             }
 
-            PcodeOp.RETURN -> return false
+            is Op.Return -> return false
 
-            PcodeOp.COPY, PcodeOp.INT_AND -> set(op[0]?.value())
+            is Op.Copy -> set(typed.source.value())
 
-            PcodeOp.INT_ADD, PcodeOp.INT_SUB -> {
-                val x = op[0]?.value()
-                val k = op[1]?.asConstant()?.toInt()?.toLong()
-                set(
-                    when {
-                        x == null || k == null -> null
-                        op.opcode == PcodeOp.INT_ADD -> x + k
-                        else -> x - k
-                    },
-                )
-            }
+            is Op.IntAnd -> set(typed.left.value())
+
+            is Op.Offsetting -> set(typed.evaluate { it.value() })
 
             else -> set(null)
         }
@@ -432,8 +424,8 @@ private class EspWalk(private val program: Program, private val f: Function) {
      * pops (the default convention's, for an indirect call or an unknown callee). Null if it never
      * returns, or if neither is known, which also sets [unmodelled].
      */
-    private fun PcodeOp.calleePurge(): Int? {
-        val callee = directCallee(program)
+    private fun Op.Calling.calleePurge(): Int? {
+        val callee = (this as? Op.Call)?.directCallee(program)
         if (callee?.hasNoReturn() == true) return null
         callee?.stackPurgeSize?.takeUnless {
             it == Function.UNKNOWN_STACK_DEPTH_CHANGE || it == Function.INVALID_STACK_DEPTH_CHANGE
