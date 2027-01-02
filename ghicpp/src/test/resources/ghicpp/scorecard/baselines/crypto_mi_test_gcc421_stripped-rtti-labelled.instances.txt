@@ -6600,7 +6600,6 @@ methods-fp 57bf40 of `std::time_put<char,std::ostreambuf_iterator<char,std::char
 methods-fp 57bfd0 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`: is `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`'s
 methods-fp 57bff0 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`: is `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`'s
 methods-fp 5a69e8 of `CryptoPP::Integer`: no method
-methods-fp 5b1c40 of `std::bad_alloc`: no method
 parameters-fn `CryptoPP::ASN1CryptoMaterial<CryptoPP::DL_GroupParameters<CryptoPP::Integer>>::Load` 4b7048: none, is (BufferedTransformation *)
 parameters-fn `CryptoPP::ASN1CryptoMaterial<CryptoPP::DL_GroupParameters<CryptoPP::Integer>>::Save` 5119c0: none, is (BufferedTransformation *)
 parameters-fn `CryptoPP::ASN1CryptoMaterial<CryptoPP::PrivateKey>::Load` 4b6d74: none, is (BufferedTransformation *)

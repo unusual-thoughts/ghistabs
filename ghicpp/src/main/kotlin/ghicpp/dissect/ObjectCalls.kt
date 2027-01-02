@@ -45,12 +45,19 @@ sealed interface CalledObject {
 private val Varnode.uniqueId get() = (this as VarnodeAST).uniqueId
 
 /**
+ * Whether [this] is a phi that one of its inputs moves on by a constant, as a pointer stepping through an array does.
+ * The decompiler may keep such a pointer in the variable it started from, `this` among them.
+ */
+private fun Varnode.steps(): Boolean = def?.takeIf { it.opcode == PcodeOp.MULTIEQUAL }?.inputs.orEmpty()
+    .any { input -> input.offsetFrom().let { (from, by) -> by != 0L && from.uniqueId == uniqueId } }
+
+/**
  * The object that [pointer] points into, [root] being the variable that holds it. The decompiler may merge what two
  * calls return into one variable, for example the results of two `operator new` calls in EAX. The call that [pointer]
  * comes from tells those objects apart. The variable names the object only when no call is found.
  */
 private fun Program.objectOf(pointer: Varnode, root: HighVariable, thisAt: Address?): CalledObject =
-    This.takeIf { PointerInto(root, 0).isThis(thisAt) }
+    This.takeIf { PointerInto(root, 0).isThis(thisAt) && !pointer.offsetFrom().first.steps() }
         ?: pointer.loadedFromThis(thisAt)?.let(::FieldPointee)
         ?: (pointer.returnedBy() ?: root.instances.firstOrNull { it.def?.opcode == PcodeOp.CALL })?.let { call ->
             Returned(
@@ -163,6 +170,30 @@ internal fun HighFunction.returnedStores(thisAt: Address?): Map<Long, List<Retur
         val at = dst.pointerInto()?.takeIf { it.isThis(thisAt) }?.offset ?: continue
         val obj = value.pointerInto()?.let { function.program.objectOf(value, it.root, thisAt) }
         if (obj is Returned) push(at, obj)
+    }
+}
+
+/**
+ * The object a call returned that [this] returns on every path that returns one, `this` being what comes in at
+ * [thisAt]: what a factory builds and hands back; null where it returns none, or two.
+ */
+internal fun HighFunction.returnedObject(thisAt: Address?): Returned? = pcodeOps.asSequence()
+    .filter { it.opcode == PcodeOp.RETURN }
+    .mapNotNull { op -> op[1]?.takeIf { it.asConstant() == null } }
+    .map { value -> value.pointerInto()?.let { function.program.objectOf(value, it.root, thisAt) } as? Returned }
+    .toList().distinct().singleOrNull()
+
+/**
+ * The constant [this] stores last at the front of each object a call returned, `this` being what comes in at
+ * [thisAt]: the vptr of the most derived constructor inlined after `operator new`, as an address.
+ */
+internal fun HighFunction.vptrsStored(thisAt: Address?): Map<Returned, Address> = buildMap {
+    for (op in pcodeOps) {
+        val (dst, src) = op.asStore() ?: continue
+        val vptr = src.constantAddress(function.program) ?: continue
+        val into = dst.pointerInto()?.takeIf { it.offset == 0L } ?: continue
+        val obj = function.program.objectOf(dst, into.root, thisAt) as? Returned ?: continue
+        put(obj, vptr)
     }
 }
 
