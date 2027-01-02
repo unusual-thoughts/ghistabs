@@ -20,9 +20,18 @@ data class Snapshot(
      * undefined field left out.
      */
     val fieldTypes: Map<Long, Map<Long, String>> = emptyMap(),
+    /** Each class function's signature, by address, its type names spelled as [typeName] spells them. */
+    val signatures: Map<Long, Signature> = emptyMap(),
     /** How many virtual functions no class has, folded stubs left out ([ghicpp.hierarchy.unattachedVirtuals]). */
     val unattachedVirtuals: Int = 0,
 )
+
+/**
+ * A function's return type and the types of all its parameters. The first [hidden] of them are the ones the compiler
+ * passes on its own, such as `this` or a VTT pointer.
+ */
+@Serializable
+data class Signature(val returns: String, val params: List<String>, val hidden: Int = 0)
 
 /** What [Snapshot.fieldTypes] calls a vptr, whatever the table it points to is named. */
 const val VPTR = "vptr"

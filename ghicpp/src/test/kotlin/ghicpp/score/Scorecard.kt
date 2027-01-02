@@ -557,16 +557,16 @@ class Scorer(
                 val byAddress = held.associateBy { it.at }
                 tc.functions().mapNotNull { m -> byAddress[m.at]?.let { m to it } }
             } else {
-                val byName = held.uniquelyBy(::nameAndArity)
-                tc.functions().uniquelyBy(::nameAndArity).mapNotNull { (key, m) -> byName[key]?.let { m to it } }
+                val byName = held.uniquelyBy { subject.signatures[it.at]?.arity?.let { n -> it.name to n } }
+                tc.functions().uniquelyBy { truth.snapshot.signatures[it.at]?.arity?.let { n -> it.name to n } }
+                    .mapNotNull { (key, m) -> byName[key]?.let { m to it } }
             }.toMap()
             for ((m, match) in claimed) {
-                val actual = Prototype.of(m) ?: continue
-                val other = Prototype.of(match) ?: continue
-                val hidden = actual.params.size - (m.parameters?.let(::splitParameters)?.size ?: continue)
-                val said = other.params.drop(hidden)
+                val actual = truth.snapshot.signatures[m.at] ?: continue
+                val other = subject.signatures[match.at] ?: continue
+                val said = other.params.drop(actual.hidden)
                 val what = { "`${tc.qualifiedName}::${m.name}` ${"%x".format(m.at)}" }
-                val truly = actual.params.drop(hidden)
+                val truly = actual.params.drop(actual.hidden)
                 // The truth leaves a type undefined where its debug info gives none, as for a stabs constructor.
                 if (!isUndefined(actual.returns)) {
                     returns += attribute("returns", other.returns.takeUnless(::isUndefined), actual.returns, what)
@@ -586,39 +586,8 @@ class Scorer(
     }
 }
 
-/**
- * A function's return type and the types of all its parameters, `this` included, read from its prototype. The return
- * type is what precedes the name.
- */
-internal data class Prototype(val returns: String, val params: List<String>) {
-    companion object {
-        /** [m]'s prototype, or null when the prototype doesn't spell its name. */
-        fun of(m: Member): Prototype? {
-            val prototype = m.signature ?: return null
-            val at = prototype.indexOf(" ${m.name}(").takeIf { it >= 0 } ?: return null
-            val list = prototype.substring(at + m.name.length + 2).removeSuffix(")")
-            return Prototype(prototype.substring(0, at), splitParameters("($list)").map { it.substringBeforeLast(' ') })
-        }
-    }
-}
-
-/** The entries of a parenthesised parameter list, split at the commas that no `<>` or `()` encloses. */
-internal fun splitParameters(list: String): List<String> {
-    val inner = list.trim().removePrefix("(").removeSuffix(")")
-    if (inner.isBlank()) return emptyList()
-    var depth = 0
-    val cuts = inner.indices.filter { i ->
-        when (inner[i]) {
-            '<', '(' -> depth++
-            '>', ')' -> depth--
-        }
-        inner[i] == ',' && depth == 0
-    }
-    return (listOf(-1) + cuts + inner.length).zipWithNext { a, b -> inner.substring(a + 1, b).trim() }
-}
-
-/** A function's name and how many parameters it takes besides `this`. */
-private fun nameAndArity(m: Member) = m.parameters?.let { m.name to splitParameters(it).size }
+/** How many parameters a function takes besides the hidden ones. */
+private val Signature.arity get() = params.size - hidden
 
 /** These functions by [key], the ones whose key another one shares left out. */
 private fun List<Member>.uniquelyBy(key: (Member) -> Pair<String, Int>?): Map<Pair<String, Int>, Member> =
