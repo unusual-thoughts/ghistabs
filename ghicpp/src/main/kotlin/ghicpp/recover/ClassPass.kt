@@ -4,6 +4,7 @@ import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
 import ghicpp.MemberAttrs.Companion.isPlacedByClassPass
+import ghicpp.MemberAttrs.Companion.isPlacedByHand
 import ghicpp.MemberAttrs.Companion.recordPlaced
 import ghicpp.abi.slots
 import ghicpp.dissect.*
@@ -83,6 +84,9 @@ class ClassPass(
     private val abi = parser.abi
     private val dissecting = parser as? DissectingParser
 
+    /** The functions a user put in a class ([isPlacedByHand]), read before this pass moves any. */
+    private val placedByHand by lazy { program.functionManager.getFunctions(true).filterToSet { it.isPlacedByHand() } }
+
     /** Runs the pass over the classes [parser] reads. */
     fun run(monitor: TaskMonitor = DUMMY): Result = dissect(monitor) { read, inspector, found ->
         val owners = read.holders.mapValues { (_, hs) -> introducingClass(hs) }
@@ -125,7 +129,11 @@ class ClassPass(
         val placed = owners.entries.mapNotNull { (f, owner) -> owner?.let { f to it } } +
             structors.map { (f, structor) -> f to structor.first }
         monitor.message = "Recording classes"
-        for ((func, _) in placed) func.recordPlaced(structors[func]?.second, virtual = func in owners)
+        for ((func, cls) in placed) {
+            // A record would make a function a user put in another class this pass's to move on the next run.
+            if (func in placedByHand && func.parentNamespace.id != cls.ns?.toClass()?.id) continue
+            func.recordPlaced(structors[func]?.second, virtual = func in owners)
+        }
         monitor.message = "Naming and typing slots after their functions"
         program.syncLaidSlots(placed.map { it.first })
         writeRecords(read.recorded)
@@ -197,11 +205,13 @@ class ClassPass(
 
     /**
      * Moves [func] into [ns] where it's global or [guessed], and names it [name] where it's [guessed], as an
-     * analysis: what this pass concludes is inferred, though the later analysis's. The labels an analysis left
-     * at its entry in [ns] under either name go first, as `RecoverClassesFromRTTIScript` labels a function in
-     * each class it holds it in, or they collide. Whether it moved, and whether it was renamed.
+     * analysis: what this pass concludes is inferred, though the later analysis's. A function a user put in another
+     * class ([placedByHand]) stays as it is. The labels an analysis left at its entry in [ns] under either name go
+     * first, as `RecoverClassesFromRTTIScript` labels a function in each class it holds it in, or they collide.
+     * Whether it moved, and whether it was renamed.
      */
     private fun claim(func: Function, ns: GhidraClass, name: String?): Pair<Boolean, Boolean> {
+        if (func in placedByHand && func.parentNamespace.id != ns.id) return false to false
         val guessed = func.guessed()
         val moves = (func.parentNamespace.isGlobal || guessed) && func.parentNamespace.id != ns.id
         val renames = guessed && name != null && func.name != name

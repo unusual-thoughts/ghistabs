@@ -2,8 +2,10 @@ package ghicpp.recover
 
 import ghicpp.*
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
+import ghicpp.ClassHierarchyRecords.Companion.readClasses
 import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
 import ghicpp.MemberAttrs.Companion.isGuessedClass
+import ghicpp.MemberAttrs.Companion.isPlacedByHand
 import ghicpp.MemberAttrs.Companion.recordPlaced
 import ghicpp.StructorRole.CONSTRUCTOR
 import ghicpp.StructorRole.DESTRUCTOR
@@ -93,7 +95,9 @@ class MemberObjectPass(
         val functions get() = ctors + dtors
 
         val namedClass get() = functions.firstNotNullOfOrNull { f ->
-            (f.parentNamespace as? GhidraClass)?.takeIf { f.symbol.source != SourceType.DEFAULT || f.isGuessedClass() }
+            (f.parentNamespace as? GhidraClass)?.takeIf {
+                f.symbol.source != SourceType.DEFAULT || f.isGuessedClass() || f.isPlacedByHand()
+            }
         }
 
         private var into: NonPolymorphicClass? = null
@@ -532,8 +536,8 @@ class MemberObjectPass(
          * leaves a polymorphic class's destructor storing no vptr where its own body is empty.
          */
         private val onStack: List<NonPolymorphicClass> get() {
-            // A function of a class a class pass recorded is that class's, which its record describes already.
-            val recorded = program.readClassRecord().orEmpty().keys
+            // A function of a class a class pass recorded, or one given bases by hand, is that class's.
+            val recorded = program.readClasses().keys
             val candidates = program.localDestructors(monitor).filter {
                 it.couldBeStructor() && it.parentNamespace.id !in recorded
             }
@@ -709,12 +713,12 @@ class MemberObjectPass(
     }
 
     /**
-     * Names [this] [ns]'s constructor or destructor and moves it there, where nothing named it, its convention
-     * then a method's ([fixMethodConvention]: the `__fastcall` Ghidra takes a function reading only ECX for
-     * becomes a `__thiscall`).
+     * Names [this] [ns]'s constructor or destructor and moves it there, where nothing named it and no user put it in
+     * another class ([isPlacedByHand]), its convention then a method's ([fixMethodConvention]: the `__fastcall`
+     * Ghidra takes a function reading only ECX for becomes a `__thiscall`).
      */
     private fun Function.name(ns: GhidraClass, role: StructorRole) {
-        if (symbol.source != SourceType.DEFAULT) return
+        if (symbol.source != SourceType.DEFAULT || (isPlacedByHand() && parentNamespace.id != ns.id)) return
         runCatching {
             parentNamespace = ns
             setName(if (role == CONSTRUCTOR) ns.name else "~${ns.name}", SourceType.ANALYSIS)

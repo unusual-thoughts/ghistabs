@@ -24,6 +24,7 @@ import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
 import ghidrakt.diagnose.DummySink
 import ghidrakt.test.mustBe
+import ghidrakt.test.mustBeNull
 import ghidrakt.test.mustBeTrue
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Tag
@@ -236,6 +237,51 @@ class MemberObjectIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
                 MethodClassResult(listOf(1))
         }
         program.functionManager.getFunctionAt(addr(HELPER)).parentNamespace.name mustBe member
+    }
+
+    @Test
+    fun `a method a user put in its class is evidence, and a guess they take out stays out`() {
+        build(chained = true)
+        val member = "${MemberObjectPass.NON_POLYMORPHIC_PREFIX}00401080"
+        val helper = program.functionManager.getFunctionAt(addr(HELPER))
+        program.runTransaction("recover") {
+            GenericVftableFinder(program).seed() mustBe 1
+            val found = ClassPass(program, PlainVtableParser(program), DummySink).run(TaskMonitor.DUMMY).found!!
+            MemberObjectPass(program, DummySink).run(found) mustBe 1
+            // As Ghidra's Symbol Tree moves it: still unnamed, and with no record of who placed it.
+            program.functionManager.getFunctionAt(addr(MEMBER_METHOD)).parentNamespace = classNamed(member)
+            // Untrusted, the helper is guessed off the method placed by hand.
+            MethodClassPass(program, DummySink).run(TaskMonitor.DUMMY).moved mustBe 1
+        }
+        helper.parentNamespace.name mustBe member
+        program.runTransaction("take out") { helper.parentNamespace = program.globalNamespace }
+        program.runTransaction("guess") { MethodClassPass(program, DummySink).run(TaskMonitor.DUMMY).moved mustBe 0 }
+        helper.parentNamespace.isGlobal.mustBeTrue()
+    }
+
+    @Test
+    fun `a table's function and a member's constructor a user put in another class stay there`() {
+        build()
+        builder.disassemble(VF1, 1)
+        val functions = program.functionManager
+        program.runTransaction("by hand") {
+            val mine = program.symbolTable.createClass(program.globalNamespace, "Mine", SourceType.USER_DEFINED)
+            functions.createFunction(null, addr(VF1), AddressSet(addr(VF1)), SourceType.DEFAULT).parentNamespace = mine
+            functions.getFunctionAt(addr(MEMBER_CTOR)).parentNamespace = mine
+        }
+        repeat(2) {
+            program.runTransaction("recover") {
+                GenericVftableFinder(program).seed()
+                val found = ClassPass(program, PlainVtableParser(program), DummySink).run(TaskMonitor.DUMMY).found!!
+                MemberObjectPass(program, DummySink).run(found)
+            }
+            listOf(VF1, MEMBER_CTOR).map { at -> functions.getFunctionAt(addr(at)).parentNamespace.name } mustBe
+                listOf("Mine", "Mine")
+        }
+        program.memberAttrs(addr(VF1)).mustBeNull()
+        // The constructor placed by hand names the member's class, which the holder lays at 8.
+        functions.getFunctionAt(addr(MEMBER_CTOR)).name mustBe "Mine"
+        structOf("${GenericVftableFinder.SEEDED_CLASS_PREFIX}00402010").getComponentAt(8).dataType.name mustBe "Mine"
     }
 
     @Test

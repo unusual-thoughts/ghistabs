@@ -1,11 +1,17 @@
 package ghicpp.recover
 
+import ghicpp.ClassHierarchyRecords
+import ghicpp.ClassHierarchyRecords.Companion.writeClassEdit
+import ghicpp.ClassHierarchyRecords.Companion.writeClassRecord
+import ghicpp.MemberAttrs
+import ghicpp.MemberAttrs.Companion.writeMember
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.DataType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.symbol.SourceType
 import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghidrakt.classWithId
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeNull
 import org.junit.jupiter.api.AfterEach
@@ -103,6 +109,34 @@ class MethodClassPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
         val ctor = fn("ctor", d)
         builder.withTransaction { ctor.setName("D", SourceType.ANALYSIS) }
         guess(listOf(ThisCall(ctor, fn("f"))), setOf(ctor))["f"] mustBe MethodClassGuess(d, 1)
+    }
+
+    @Test
+    fun `a method a user put in its class is evidence though unnamed, and a guessed one is not`() {
+        fun unnamed(name: String, attrs: MemberAttrs?) = fn(name, d).also { f ->
+            builder.withTransaction {
+                f.setName(null, SourceType.DEFAULT)
+                attrs?.let { builder.program.writeMember(f.entryPoint, it) }
+            }
+        }
+        // As Ghidra's Symbol Tree leaves one it moves, and as the Class Hierarchy window records one.
+        val moved = unnamed("moved", null)
+        val windowed = unnamed("windowed", MemberAttrs(source = SourceType.USER_DEFINED))
+        val guessed = unnamed("guessed", MemberAttrs(source = SourceType.DEFAULT))
+        val calls = listOf(ThisCall(moved, fn("f")), ThisCall(windowed, fn("g")), ThisCall(guessed, fn("h")))
+        guess(calls).mapValues { it.value.cls.name } mustBe mapOf("f" to "D", "g" to "D")
+    }
+
+    @Test
+    fun `a base set by hand is a primary base, and a class made a base by hand is one of the classes`() {
+        val program = builder.program
+        builder.withTransaction {
+            val base = ClassHierarchyRecords.Base(a.id, null, isVirtual = false, access = null, offset = 0L)
+            program.writeClassRecord(mapOf(b.id to ClassHierarchyRecords.Entry(null, emptyList())))
+            program.writeClassEdit(b.id, ClassHierarchyRecords.Entry(null, listOf(base)))
+        }
+        program.primaryBases().entries.associate { (id, base) -> program.classWithId(id)?.name to base?.name } mustBe
+            mapOf("B" to "A", "A" to null)
     }
 
     @Test
