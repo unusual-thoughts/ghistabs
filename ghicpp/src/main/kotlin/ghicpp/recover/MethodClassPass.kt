@@ -13,6 +13,7 @@ import ghicpp.dissect.ObjectCall
 import ghicpp.dissect.ThisFunctionDissector
 import ghicpp.dissect.VirtualCall
 import ghicpp.dissect.isOpen
+import ghidra.program.model.data.DataType
 import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.BookmarkType
@@ -174,10 +175,22 @@ class MethodClassPass(
     private val typePointerFields: Boolean = true,
     private val placeholderVtables: Boolean = false,
 ) : DiagnosticSink by sink {
+    private val dtm = program.dataTypeManager
     private val thisStorage = program.thisStorage()
+    val DataType.id get() = dtm.getID(this)
 
     /** Each recorded class by its namespace id, with its primary base ([primaryBases]). */
-    val bases by lazy { program.primaryBases() }
+    private val bases by lazy { program.primaryBases() }
+
+    /** Each recorded class, by the id of its struct. */
+    private val byStruct by lazy {
+        bases.keys.mapNotNull(program::classWithId).mapNotNull { cls ->
+            program.classStruct(cls)?.let { it.id to cls }
+        }.toMap()
+    }
+
+    /** The GhidraClass this [Structure] corresponds to, if any */
+    val DataType.klass get() = (this as? Structure)?.run { byStruct[id] }
 
     /**
      * How many it moved, round by round. Only the evidence is decompiled: the recorded classes' methods and
@@ -316,7 +329,7 @@ class MethodClassPass(
                 ?: return front?.let { (c, s) -> Triple(c, s, struct) }
             struct = part.dataType as Structure
             at -= part.offset
-            if (at == 0) byStruct[program.dataTypeManager.getID(struct)]?.let { front = it to struct }
+            if (at == 0) struct.klass?.let { front = it to struct }
         }
         return null
     }
@@ -378,7 +391,7 @@ class MethodClassPass(
      * ([GenericVfptrs.pointeeAt]). True when it changed the field.
      */
     private fun GhidraClass.typeMember(at: Long, cls: GhidraClass, uses: Int): Boolean {
-        val target = PointerDataType(program.classStruct(cls) ?: return false, program.dataTypeManager)
+        val target = PointerDataType(program.classStruct(cls) ?: return false, dtm)
         val (struct, offset) = innermost(at) ?: return false
         if (offset < 0 || offset + target.length > struct.length) return false
         // A pointer to a struct laid off virtual calls alone gives way to one to the class the field points to.
@@ -410,8 +423,7 @@ class MethodClassPass(
     private fun GhidraClass.memberClassAt(offset: Long): GhidraClass? {
         val (struct, at) = innermost(offset) ?: return null
         val part = struct.getComponentAt(at)?.takeIf { it.offset == at } ?: return null
-        val pointee = part.dataType.pointee ?: return null
-        return byStruct[program.dataTypeManager.getID(pointee)]
+        return part.dataType.pointee?.klass
     }
 
     /** An unnamed global function whose first argument comes in where `this` does ([takesThisAt]). */
@@ -455,13 +467,6 @@ class MethodClassPass(
         }
     }
 
-    /** Each recorded class, by the id of its struct. */
-    private val byStruct by lazy {
-        bases.keys.mapNotNull(program::classWithId).mapNotNull { cls ->
-            program.classStruct(cls)?.let { program.dataTypeManager.getID(it) to cls }
-        }.toMap()
-    }
-
     /** The recorded class [this] is a method of, if any. */
     private val Function.recordedClass get() = (parentNamespace as? GhidraClass)?.takeIf { it.id in bases }
 
@@ -475,7 +480,7 @@ class MethodClassPass(
         repeat(MAX_NESTING) {
             val part = struct.getComponentContaining(at)?.takeIf { it.dataType is Structure } ?: return null
             val inner = part.dataType as Structure
-            if (part.offset == at) byStruct[program.dataTypeManager.getID(inner)]?.let { return it }
+            if (part.offset == at) inner.klass?.let { return it }
             struct = inner
             at -= part.offset
         }
