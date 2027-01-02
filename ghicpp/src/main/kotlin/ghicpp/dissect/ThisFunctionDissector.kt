@@ -151,12 +151,16 @@ class ThisFunctionDissector(
         }
     }.filterValues { it.isNotEmpty() }
 
-    /** What [funcs] store and call through `this`, decompiled, whatever vptrs they store. */
+    /**
+     * What [funcs] store and call through `this`, decompiled, whatever vptrs they store. With [storedOnly] false,
+     * the fields they load count too, as [thisFields] reads them.
+     */
     fun readCalls(
         funcs: Collection<Function>,
         monitor: TaskMonitor,
         message: String = "Decompiling constructors and destructors",
-    ): Dissections = decompile(funcs, emptyMap(), monitor, message)
+        storedOnly: Boolean = true,
+    ): Dissections = decompile(funcs, emptyMap(), monitor, message, storedOnly)
 
     /** The fields each of [funcs] loads or stores through `this`, decompiled, by offset into it, typed off how. */
     fun thisFields(funcs: Collection<Function>, monitor: TaskMonitor) =

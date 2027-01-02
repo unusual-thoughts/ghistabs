@@ -8,8 +8,10 @@ import ghicpp.MemberAttrs.Companion.memberAttrs
 import ghicpp.MemberAttrs.Companion.recordGuessed
 import ghicpp.dissect.*
 import ghicpp.dissect.CalledObject.FieldPointee
+import ghicpp.dissect.CalledObject.Local
 import ghicpp.dissect.CalledObject.Returned
 import ghicpp.dissect.isOpen
+import ghidra.program.database.data.DataTypeUtilities
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
 import ghidra.program.model.data.Pointer
@@ -23,19 +25,20 @@ import ghidrakt.*
 import ghidrakt.diagnose.DiagnosticSink
 
 /**
- * A call passing an object as [callee]'s `this`: [caller]'s own, or one of class [built], which [caller] built
- * with a constructor or holds at an offset into its own `this`.
+ * A call passing an object as [callee]'s `this`: [caller]'s own, or one of class [built]. [caller] built that object
+ * with a constructor, holds it at an offset into its own `this`, or holds it in a variable typed as pointing to it.
  */
 data class ThisCall(val caller: Function, val callee: Function, val built: GhidraClass? = null)
 
 /**
  * What a [MethodClassPass] run moved: [perRound], how many each round that moved any did, the first off the known
  * classes alone, each later one off guesses too. [fieldsTyped] is how many pointer fields it typed as pointers to a
- * class.
+ * class, and [placed] holds the functions it moved.
  */
 data class MethodClassResult(
     val perRound: List<Int> = emptyList(),
     val fieldsTyped: Int = 0,
+    val placed: Set<Function> = emptySet(),
     val vfptrsLaid: Int = 0,
     val factoriesTyped: Int = 0,
 ) {
@@ -143,6 +146,10 @@ fun Program.primaryBases(): Map<Long, GhidraClass?> {
  */
 fun Function.hasKnownClass() = symbol.source == SourceType.IMPORTED || symbol.source == SourceType.USER_DEFINED
 
+/** An unnamed global function whose first argument comes in where `this` does ([takesThisAt]). */
+fun Function.isMethodCandidate(thisStorage: Address?) = parentNamespace.isGlobal &&
+    symbol.source == SourceType.DEFAULT && !isThunk && takesThisAt(thisStorage)
+
 /**
  * [MethodClassGuesser] over a program, for any ABI: every unnamed function in the global namespace whose
  * convention takes `this` (`__thiscall`, or `__fastcall`, whose first argument comes in the same register),
@@ -163,6 +170,11 @@ fun Function.hasKnownClass() = symbol.source == SourceType.IMPORTED || symbol.so
  * class the field points to ([MethodClassGuesser.memberClass]). A field still undefined becomes a pointer to that
  * class's struct, and the next round counts the calls made through it as calls on an object of that class.
  *
+ * A call on a local or a parameter that the decompiler types as a pointer to a class's struct is a call on an object
+ * of that class. [ParameterTypePass] types such parameters, so the functions that take one are evidence too. This
+ * holds only where `this` comes in a register of its own ([hasOwnThisRegister]): where it comes as a first argument
+ * does, a function passed such a pointer first looks the same as a method of its class.
+ *
  * With [trustGuesses], a guess is evidence too: the methods it guessed, in this run or an earlier one
  * ([isGuessedClass]), are decompiled as a known class's are, and it guesses again off their calls. Rounds go on
  * until a round moves nothing and types no field, or [MAX_ROUNDS].
@@ -177,6 +189,9 @@ class MethodClassPass(
     private val dtm = program.dataTypeManager
     private val thisStorage = program.thisStorage()
     val DataType.id get() = dtm.getID(this)
+
+    /** Whether a call on a variable typed as a class pointer counts ([Local.pointee]). */
+    private val typedLocals = program.hasOwnThisRegister()
 
     /** Each recorded class by its namespace id, with its primary base ([primaryBases]). */
     private val bases by lazy { program.primaryBases() }
@@ -194,11 +209,20 @@ class MethodClassPass(
     /**
      * How many it moved, round by round. Only the evidence is decompiled: the recorded classes' methods and
      * constructors' callers, then, with [trustGuesses], the methods each round moved.
+     *
+     * With [typedIn], the ids of classes whose fields changed since an earlier run, it guesses only the functions
+     * that the methods of the classes holding those fields ([classesHolding]) call. It also guesses the functions
+     * that [typedParams] call, the functions whose parameters were typed since. A guess weighs every call site of a
+     * function, so all the evidence that calls one of those functions is read, and nothing else.
      */
-    fun run(monitor: TaskMonitor): MethodClassResult {
+    fun run(
+        monitor: TaskMonitor,
+        typedIn: Set<Long>? = null,
+        typedParams: Set<Function> = emptySet(),
+    ): MethodClassResult {
         if (bases.isEmpty() || thisStorage == null) return MethodClassResult()
         val functions = program.functionManager.getFunctions(true).toList()
-        val candidates = functions.filterTo(mutableSetOf()) { it.isCandidate() }
+        val candidates = functions.filterTo(mutableSetOf()) { it.isMethodCandidate(thisStorage) }
         if (candidates.isEmpty()) return MethodClassResult()
         val recorded = functions.filterToSet { it.isPlacedByClassPass() }
         val recordedCtors = recorded.filterToSet {
@@ -211,8 +235,15 @@ class MethodClassPass(
         // A constructor the debug info names goes by its class's name.
         val ctors = methods.filter { (f, cls) -> f in recordedCtors || (f.hasKnownClass() && f.name == cls.name) }
         monitor.message = "Finding constructors' callers"
-        val evidence = methods.keys + ctors.keys.callers()
-        return guessRounds(evidence, candidates, methods, ctors, trusted, monitor).also { result ->
+        val takers = functions.takeIf { typedLocals }.orEmpty()
+            .filterToSet { f -> f.parameters.any { it.dataType.pointee?.klass != null } }
+        val evidence = methods.keys + ctors.keys.callers() + takers
+        if (typedIn != null) {
+            val holding = classesHolding(typedIn)
+            candidates.retainAll(methods.filterValues { it.id in holding }.keys.callees() + typedParams.callees())
+        }
+        val read = if (typedIn == null) evidence else evidence.intersect(candidates.callers())
+        return guessRounds(read, candidates, methods, ctors, trusted, monitor).also { result ->
             if (trustGuesses) log("method-class-rounds", "$result: ${result.perRound.joinToString(", ")} per round")
         }
     }
@@ -237,6 +268,7 @@ class MethodClassPass(
         val known = trusted.toMutableSet()
         val reads = mutableMapOf<Function, Read>()
         val perRound = mutableListOf<Int>()
+        val moved = mutableSetOf<Function>()
         var typed = 0
         for (round in 1..MAX_ROUNDS) {
             val what = if (round == 1) "methods and constructors' callers" else "guessed methods, round $round"
@@ -254,6 +286,7 @@ class MethodClassPass(
                 .filter { (f, guess) -> place(f, guess, round) }.associateBy({ it.key }) { it.value }
             if (placed.isEmpty() && fields == 0) break
             perRound += placed.size
+            moved += placed.keys
             typed += fields
             candidates -= placed.keys
             known += placed.keys
@@ -275,7 +308,7 @@ class MethodClassPass(
         } else {
             0
         }
-        return MethodClassResult(perRound.dropLastWhile { it == 0 }, typed, vfptrsLaid, factories)
+        return MethodClassResult(perRound.dropLastWhile { it == 0 }, typed, moved, vfptrsLaid, factories)
     }
 
     /**
@@ -454,10 +487,6 @@ class MethodClassPass(
         return part.dataType.pointee?.klass
     }
 
-    /** An unnamed global function whose first argument comes in where `this` does ([takesThisAt]). */
-    private fun Function.isCandidate() = parentNamespace.isGlobal && symbol.source == SourceType.DEFAULT &&
-        !isThunk && takesThisAt(thisStorage)
-
     /**
      * Of [calls], what [f] calls on objects, those on its own `this`, on objects it built with one of [ctors], and,
      * where it's a method of [own], on the object of a class [own]'s struct lays at an offset into `this`
@@ -480,6 +509,7 @@ class MethodClassPass(
         built: Map<Pair<CalledObject, Long>, GhidraClass>,
     ): ThisCall? = when {
         obj is FieldPointee -> own?.takeIf { offset == 0L }?.memberClassAt(obj.at)?.let { ThisCall(f, callee, it) }
+        obj is Local -> (built[obj to offset] ?: obj.typedClassAt(offset))?.let { ThisCall(f, callee, it) }
         obj != CalledObject.This -> (built[obj to offset] ?: factoryBuilt())?.let { ThisCall(f, callee, it) }
         offset == 0L -> ThisCall(f, callee)
         else -> own?.let { classAt(it, offset) }?.let { ThisCall(f, callee, it) }
@@ -487,6 +517,10 @@ class MethodClassPass(
 
     /** The class of the object a factory returned and this call is on, at its start ([factoryClass]). */
     private fun ObjectCall.factoryBuilt() = (obj as? Returned)?.takeIf { offset == 0L }?.factoryClass()
+
+    /** The class of the object [offset] bytes into what [this] is typed as pointing to ([Local.pointee]). */
+    private fun Local.typedClassAt(offset: Long) = pointee?.takeIf { typedLocals }?.let(byStruct::get)
+        ?.let { cls -> if (offset == 0L) cls else classAt(cls, offset) }
 
     /**
      * The objects [read]'s calls built with one of [ctors], by where they point, and those a constructor inlined after
@@ -541,6 +575,19 @@ class MethodClassPass(
     private fun vftableClass(at: Address): GhidraClass? = program.symbolTable.getSymbols(at)
         .firstOrNull { ClassNaming.isClassVftableLabel(it.name) }?.parentNamespace?.let { it as? GhidraClass }
         ?.takeIf { it.id in bases }
+
+    /**
+     * The ids of the recorded classes whose structs hold the fields of a class in [ids]. A class's struct holds its
+     * own fields, and those of its bases and member objects through their structs.
+     */
+    private fun classesHolding(ids: Set<Long>): Set<Long> {
+        val fields = ids.mapNotNull(program::classWithId).mapNotNull(program::classStruct)
+            .flatMap { struct -> struct.ownData().map { it.second } }
+        return bases.keys.filterToSet { id ->
+            val struct = program.classWithId(id)?.let(program::classStruct)
+            struct != null && fields.any { DataTypeUtilities.isSecondPartOfFirst(struct, it) }
+        }
+    }
 
     /** The recorded class [this] is a method of, if any. */
     private val Function.recordedClass get() = (parentNamespace as? GhidraClass)?.takeIf { it.id in bases }
