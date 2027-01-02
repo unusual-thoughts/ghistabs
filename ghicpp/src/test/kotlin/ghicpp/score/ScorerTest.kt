@@ -439,4 +439,52 @@ class ScorerTest {
             listOf("`Circle::area` 24: none, is ()", "`Shape::name` 14: none, is (int)")
         card.mustListEveryMiss()
     }
+
+    @Test
+    fun `in another binary of the same layout a function is matched by its name and number of parameters`() {
+        val circle = truth.classes[1].copy(
+            members = listOf(fn(0x20, "Circle"), fn(0x24, "area"), fn(0x28, "scale"), fn(0x2c, "scale")),
+        )
+        val signed = ClassHierarchy(listOf(truth.classes[0], circle) + truth.classes.drop(2))
+        val subject = ClassHierarchy(
+            listOf(
+                cls(
+                    11,
+                    "Circle",
+                    Origin.described("DWARF"),
+                    0x520,
+                    listOf(fn(0x520, "Circle"), fn(0x524, "area"), fn(0x528, "scale")),
+                ),
+            ),
+        )
+        val card = Scorer(
+            Truth(
+                truthSnapshot.copy(
+                    hierarchy = signed,
+                    signatures = mapOf(
+                        0x20L to Signature("void", listOf("Circle *", "double"), hidden = 1),
+                        0x24L to Signature("double", listOf("Circle *"), hidden = 1),
+                        0x28L to Signature("void", listOf("Circle *", "int"), hidden = 1),
+                        0x2cL to Signature("void", listOf("Circle *", "long"), hidden = 1),
+                    ),
+                ),
+                Truth.describedScope(signed),
+                sameBinary = false,
+                sameLayout = true,
+            ),
+            Snapshot(
+                "subject",
+                subject,
+                signatures = mapOf(
+                    0x520L to Signature("void", listOf("Circle *", "double"), hidden = 1),
+                    0x524L to Signature("float", listOf("Circle *"), hidden = 1),
+                    0x528L to Signature("void", listOf("Circle *", "int"), hidden = 1),
+                ),
+            ),
+        ).score()
+        // The two scales share a name and a number of parameters, so neither is scored.
+        card.tallies["returns"] mustBe Tally(tp = 1, fp = 1)
+        card.tallies["parameters"] mustBe Tally(tp = 2)
+        card.instances["returns-fp"] mustBe listOf("`Circle::area` 24: float, is double")
+    }
 }
