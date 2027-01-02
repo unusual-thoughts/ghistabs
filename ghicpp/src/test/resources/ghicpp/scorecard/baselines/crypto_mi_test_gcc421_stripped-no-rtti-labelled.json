@@ -24,7 +24,7 @@
     "fields-fp": 38,
     "fields-tp": 3998,
     "methods-fn": 1296,
-    "methods-fp": 188,
+    "methods-fp": 187,
     "methods-tp": 4028,
     "polymorphic-classes-fn": 1,
     "polymorphic-classes-fp": 12,
