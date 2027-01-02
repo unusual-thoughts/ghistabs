@@ -28,10 +28,11 @@ data class Snapshot(
 
 /**
  * A function's return type and the types of all its parameters. The first [hidden] of them are the ones the compiler
- * passes on its own, such as `this` or a VTT pointer.
+ * passes on its own, such as `this` or a VTT pointer. [guessed] says nothing set the signature, so its parameter list
+ * is whatever analysis left, empty more often than not.
  */
 @Serializable
-data class Signature(val returns: String, val params: List<String>, val hidden: Int = 0)
+data class Signature(val returns: String, val params: List<String>, val hidden: Int = 0, val guessed: Boolean = false)
 
 /** What [Snapshot.fieldTypes] calls a vptr, whatever the table it points to is named. */
 const val VPTR = "vptr"

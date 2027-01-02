@@ -425,16 +425,18 @@ class ScorerTest {
                     // Ghidra doesn't know this one is a method, so its `this` is not hidden.
                     0x14L to Signature("char *", listOf("int *", "undefined4")),
                     0x20L to Signature("void", listOf("Circle *"), hidden = 1),
-                    0x24L to Signature("float", listOf("Circle *"), hidden = 1),
+                    // Nothing set this one's signature, so its empty parameters say nothing.
+                    0x24L to Signature("float", listOf("Circle *"), hidden = 1, guessed = true),
                 ),
             ),
         ).score()
         // The truth leaves Circle::area's return undefined, so only its parameters are scored.
         card.tallies["returns"] mustBe Tally(tp = 2, fn = 1)
-        card.tallies["parameters"] mustBe Tally(tp = 2, fp = 1, fn = 1)
+        card.tallies["parameters"] mustBe Tally(tp = 1, fp = 1, fn = 2)
         card.instances["returns-fn"] mustBe listOf("`Shape::~Shape` 10: none, is void")
         card.instances["parameters-fp"] mustBe listOf("`Circle::Circle` 20: (), is (int)")
-        card.instances["parameters-fn"] mustBe listOf("`Shape::name` 14: none, is (int)")
+        card.instances["parameters-fn"] mustBe
+            listOf("`Circle::area` 24: none, is ()", "`Shape::name` 14: none, is (int)")
         card.mustListEveryMiss()
     }
 }

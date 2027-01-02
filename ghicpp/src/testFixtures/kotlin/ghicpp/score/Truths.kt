@@ -13,9 +13,11 @@ import ghidra.program.model.data.DataTypeComponent
 import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.data.TypeDef
+import ghidra.program.model.data.Union
 import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.Program
+import ghidra.program.model.symbol.SourceType
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
@@ -32,13 +34,15 @@ data class TruthFile(val snapshot: Snapshot, val runtime: Map<String, Long> = em
 /**
  * A binary whose class view the scorecards take as known: what the stabs import, or the binary's own symbols,
  * make of it. [recovered] says the view is instead the binary's own classes recovered off its RTTI, for an MSVC
- * build, which has nothing else to tell them; its truth is named `<binary>-rtti`.
+ * build, which has nothing else to tell them; its truth is named `<binary>-rtti`. [symbols] says the binary has no
+ * debug info, so every class in its view is one ghicpp found from its symbols.
  */
 data class TruthSpec(
     val binary: String,
     val dir: File = TestBinaries.HELLOS,
     val compiler: String = "gcc",
     val recovered: Boolean = false,
+    val symbols: Boolean = false,
 ) {
     val name: String get() = binary.substringBefore('.') + if (recovered) "-rtti" else ""
 
@@ -57,7 +61,7 @@ object Truths {
         TruthSpec("xmltest_gcc421_fullstabs.exe", TestBinaries.DIR),
         TruthSpec("hello_gcc421.exe"),
         TruthSpec("hello_elf_gcc12"),
-        TruthSpec("hello_elf64_gcc13_nortti"),
+        TruthSpec("hello_elf64_gcc13_nortti", symbols = true),
         TruthSpec("hello_msvc.exe", compiler = "windows", recovered = true),
         TruthSpec("hello_msvc_clang.exe", compiler = "windows", recovered = true),
         TruthSpec("crypto_elf_gcc12"),
@@ -207,6 +211,7 @@ private fun Function.signature() = Signature(
     returnType.typeName,
     parameters.map { it.dataType.typeName },
     parameters.count { it.isAutoParameter || it.name in HIDDEN_PARAMS },
+    guessed = signatureSource == SourceType.DEFAULT,
 )
 
 private val HIDDEN_PARAMS = Itanium.VTT_PARAMS + Gcc2.IN_CHARGE
@@ -216,11 +221,18 @@ private val HIDDEN_PARAMS = Itanium.VTT_PARAMS + Gcc2.IN_CHARGE
  * are seen through at every pointer and array level. A sized builtin takes its C name, and a name Ghidra made unique
  * with `.conflict` loses that suffix.
  */
-private val DataType.typeName: String get() = when (val type = unwrapped()) {
-    is Pointer -> (type.dataType?.typeName ?: "void") + " *"
-    is Array -> "${type.dataType.typeName}[${type.numElements}]"
-    else -> BUILTIN_NAMES[type.name] ?: type.displayName.replace(CONFLICT, "")
+private val DataType.typeName: String get() {
+    val type = unwrapped()
+    return when {
+        type is Pointer -> (type.dataType?.typeName ?: "void") + " *"
+        type is Array -> "${type.dataType.typeName}[${type.numElements}]"
+        ANONYMOUS.containsMatchIn(type.name) -> "anonymous " + if (type is Union) "union" else "struct"
+        else -> BUILTIN_NAMES[type.name] ?: type.displayName.replace(CONFLICT, "")
+    }
 }
+
+/** How stabs (`._anon_3`) and Ghidra's DWARF import (`anon_union_4_2_…_for_Quals_15`) name an anonymous type. */
+private val ANONYMOUS = Regex("""^(\._anon_|anon_(struct|union|class)_)""")
 
 private val BUILTIN_NAMES = mapOf(
     "sbyte" to "schar",

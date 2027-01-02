@@ -32,7 +32,7 @@ class ScorecardTruthTest : AbstractGhidraHeadlessIntegrationTest() {
         assumeTrue(only.isEmpty() || spec.binary in only, "excluded by -Pfixture")
         assumeTrue(File(spec.dir, spec.binary).isFile, "${spec.binary} is not on disk")
         val truth = truthOf(spec)
-        check(spec.recovered || truth.snapshot.hierarchy.classes.any { it.origin.isDescribed }) {
+        check(spec.recovered || spec.symbols || truth.snapshot.hierarchy.classes.any { it.origin.isDescribed }) {
             "${spec.name}: no class came from debug info"
         }
         if (System.getProperty("regenerateTruth") == "true") {
