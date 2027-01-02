@@ -562,7 +562,8 @@ class Scorer(
                     .mapNotNull { (key, m) -> byName[key]?.let { m to it } }
             }.toMap()
             for ((m, match) in claimed) {
-                val actual = truth.snapshot.signatures[m.at] ?: continue
+                // A truth signature that nothing set says nothing of the function.
+                val actual = truth.snapshot.signatures[m.at]?.takeUnless { it.guessed } ?: continue
                 val other = subject.signatures[match.at] ?: continue
                 val said = other.params.drop(actual.hidden)
                 val what = { "`${tc.qualifiedName}::${m.name}` ${"%x".format(m.at)}" }
