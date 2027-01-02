@@ -1,8 +1,8 @@
 package ghistabs.probe
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.util.importer.MessageLog
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.disableWindowsResourceAnalyzer
@@ -17,7 +17,7 @@ import java.io.File
 
 /** Every typedef alias the shortener could use: how many ASTs, which targets, which are xref stubs. */
 @Tag("probe")
-class TypedefAliasProbe : AbstractGhidraHeadlessIntegrationTest() {
+class TypedefAliasProbe : GhidraHeadlessTest() {
     @ParameterizedTest
     @MethodSource("ghidrakt.test.Fixtures#all")
     fun dumpAliases(binaryName: String) {

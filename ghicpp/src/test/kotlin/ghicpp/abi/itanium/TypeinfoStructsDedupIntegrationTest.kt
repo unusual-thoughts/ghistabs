@@ -1,8 +1,8 @@
 package ghicpp.abi.itanium
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.DataUtilities
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.diagnose.DummySink
 import ghidrakt.test.mustBeEmpty
@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test
  * the DTM-resident type, the one already at the layout's path when there is one.
  */
 @Tag("integration")
-class TypeinfoStructsDedupIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class TypeinfoStructsDedupIntegrationTest : GhidraHeadlessTest() {
     @Test
     fun reapplyingTypeinfoLayoutDoesNotForkConflicts() {
         val builder = ProgramBuilder("test", ProgramBuilder._X86)

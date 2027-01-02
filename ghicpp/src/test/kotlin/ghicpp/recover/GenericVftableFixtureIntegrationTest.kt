@@ -2,6 +2,7 @@ package ghicpp.recover
 
 import ghicpp.ClassHierarchyRecords.Companion.readClassRecord
 import ghicpp.ClassNaming
+import ghicpp.GhidraHeadlessTest
 import ghicpp.analyzers.GenericVftableAnalyzer
 import ghicpp.hierarchy.ClassHierarchy
 import ghicpp.hierarchy.VirtualSlots
@@ -11,7 +12,6 @@ import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.Symbol
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
@@ -28,7 +28,7 @@ import java.io.File
  */
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class GenericVftableFixtureIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class GenericVftableFixtureIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     private val program: Program get() = loaded.program
 

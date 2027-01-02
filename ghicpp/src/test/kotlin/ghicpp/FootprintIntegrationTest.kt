@@ -3,7 +3,6 @@ package ghicpp
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.AddressSet
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Tag
@@ -11,7 +10,7 @@ import org.junit.jupiter.api.Test
 
 /** [footprint] of small functions as gcc and MSVC emit them, at -O0 and optimised. */
 @Tag("integration")
-class FootprintIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class FootprintIntegrationTest : GhidraHeadlessTest() {
     /** The footprint of the function [bytes] make up, on [language] under [compiler]. */
     private fun footprintOf(
         bytes: String,

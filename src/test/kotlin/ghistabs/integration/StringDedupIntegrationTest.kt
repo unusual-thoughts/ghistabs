@@ -1,9 +1,9 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.data.Structure
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.CapturingSink
@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test
  * import never sees those symbols demangled. Both shortening modes are checked.
  */
 @Tag("integration")
-class StringDedupIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class StringDedupIntegrationTest : GhidraHeadlessTest() {
     @Test
     fun singleStringTypeShorteningOff() = assertSingleStringType(shorten = false)
 

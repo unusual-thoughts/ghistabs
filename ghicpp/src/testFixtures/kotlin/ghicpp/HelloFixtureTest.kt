@@ -13,7 +13,6 @@ import ghidra.app.plugin.core.analysis.DWARFAnalyzer
 import ghidra.app.plugin.core.analysis.GnuDemanglerAnalyzer
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.Program
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.options.isAnalyzerEnabled
@@ -28,7 +27,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
  * vtable layouts, the class pass off the RTTI, then the methods' classes. The rest of Ghidra's auto-analysis does
  * not run, so a test takes seconds.
  */
-abstract class HelloFixtureTest : AbstractGhidraHeadlessIntegrationTest() {
+abstract class HelloFixtureTest : GhidraHeadlessTest() {
     // Cleared once closed: a test instance kept across fixtures would otherwise close one twice.
     private var loaded: LoadedProgram? = null
     protected val program: Program get() = checkNotNull(loaded) { "no fixture loaded" }.program

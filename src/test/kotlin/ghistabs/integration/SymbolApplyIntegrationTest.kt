@@ -1,9 +1,9 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.*
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.must
 import ghidrakt.test.mustBe
@@ -30,7 +30,7 @@ import ghidra.program.model.data.Enum as GhidraEnum
  * ensuring that stabs are correctly converted to Ghidra symbols without exceptions.
  */
 @Tag("integration")
-class SymbolApplyIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class SymbolApplyIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

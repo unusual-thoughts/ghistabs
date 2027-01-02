@@ -1,10 +1,10 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.Array
 import ghidra.program.model.data.TypeDef
 import ghidra.program.model.data.UnsignedIntegerDataType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.must
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustNotBeNull
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test
  * via the full import pipeline ([ghistabs.importer.runOnRecords]).
  */
 @Tag("integration")
-class DataTypeRegistryIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class DataTypeRegistryIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

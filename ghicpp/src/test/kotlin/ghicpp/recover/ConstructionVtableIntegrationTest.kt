@@ -1,6 +1,7 @@
 package ghicpp.recover
 
 import ghicpp.ClassNaming.CONSTRUCTION_INFIX
+import ghicpp.GhidraHeadlessTest
 import ghicpp.gui.ClassTreeRoot
 import ghicpp.gui.ConstructionGroupNode
 import ghicpp.gui.RttiNode
@@ -12,7 +13,6 @@ import ghidra.app.cmd.label.DemanglerCmd
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.VoidDataType
 import ghidra.program.model.listing.CommentType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DummySink
@@ -28,7 +28,7 @@ import org.junit.jupiter.params.provider.CsvSource
  * namespace on either side of the infix files its label under a namespace that is neither class's.
  */
 @Tag("integration")
-class ConstructionVtableIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class ConstructionVtableIntegrationTest : GhidraHeadlessTest() {
     private val builder = ProgramBuilder("construction-vtable", ProgramBuilder._X86, "gcc", this)
 
     @AfterEach

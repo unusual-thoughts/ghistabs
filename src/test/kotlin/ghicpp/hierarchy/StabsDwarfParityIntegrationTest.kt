@@ -1,9 +1,9 @@
 package ghicpp.hierarchy
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.hierarchy.ClassHierarchy.Member
 import ghicpp.hierarchy.ClassHierarchy.MemberKind
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
@@ -28,7 +28,7 @@ import java.io.File
  */
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class StabsDwarfParityIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class StabsDwarfParityIntegrationTest : GhidraHeadlessTest() {
     private val described = mutableMapOf<String, Set<String>>()
 
     @ParameterizedTest(name = "{0} / {1}")

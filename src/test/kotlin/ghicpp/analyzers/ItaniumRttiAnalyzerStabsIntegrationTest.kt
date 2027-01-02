@@ -1,7 +1,7 @@
 package ghicpp.analyzers
 
 import ghicpp.ClassRecordSource
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghicpp.GhidraHeadlessTest
 import ghidrakt.*
 import ghidrakt.test.mustBe
 import ghistabs.integration.FeatureFixtureTest
@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
  * Ghidra's ClassSearcher finds.
  */
 @Tag("integration")
-class ItaniumRttiAnalyzerStabsIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class ItaniumRttiAnalyzerStabsIntegrationTest : GhidraHeadlessTest() {
     private fun analyzes(fixture: String): Pair<Boolean, Boolean> =
         loadProgram(FeatureFixtureTest.feature(fixture), "gcc").use {
             ClassRecordSource.describedElsewhere(it.program) to ItaniumRttiAnalyzer().canAnalyze(it.program)

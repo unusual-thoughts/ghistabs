@@ -2,7 +2,6 @@ package ghicpp
 
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.program.model.listing.Function
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
@@ -18,7 +17,7 @@ import java.io.File
  * data references point at it, as a vtable slot does.
  */
 @Tag("probe")
-class FootprintProbe : AbstractGhidraHeadlessIntegrationTest() {
+class FootprintProbe : GhidraHeadlessTest() {
     @ParameterizedTest
     @CsvSource(
         "features/hello_msvc.exe, windows",

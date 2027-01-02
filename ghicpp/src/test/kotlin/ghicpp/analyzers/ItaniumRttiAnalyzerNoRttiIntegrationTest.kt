@@ -1,11 +1,11 @@
 package ghicpp.analyzers
 
 import ghicpp.ClassNaming
+import ghicpp.GhidraHeadlessTest
 import ghicpp.abi.itanium.ItaniumRttiParser
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.Program
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.test.TestBinaries
@@ -21,7 +21,7 @@ import java.io.File
  */
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class ItaniumRttiAnalyzerNoRttiIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class ItaniumRttiAnalyzerNoRttiIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     private val program: Program get() = loaded.program
 

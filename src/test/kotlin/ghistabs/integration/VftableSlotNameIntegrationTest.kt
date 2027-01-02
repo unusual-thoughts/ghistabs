@@ -1,7 +1,7 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.model.data.Structure
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.*
 import ghidrakt.test.Fixtures
 import ghidrakt.test.must
@@ -21,7 +21,7 @@ import java.io.File
  * `num_get::do_get` overloads on `long&` and `unsigned long&`, which a leaf `long` can't tell apart.
  */
 @Tag("integration")
-class VftableSlotNameIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class VftableSlotNameIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
 
     @AfterEach

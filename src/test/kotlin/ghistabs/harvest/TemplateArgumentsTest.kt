@@ -1,8 +1,8 @@
 package ghistabs.harvest
 
 import ghicpp.Access
+import ghicpp.GhidraHeadlessTest
 import ghicpp.VirtKind
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.mustBe
 import ghistabs.parse.*
 import ghistabs.parse.TypeDecl.Aggregate.Method
@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
  * initialized Ghidra Application. The manglings are `hello_elf_gcc12`'s and `xmltest`'s.
  */
 @Tag("integration")
-class TemplateArgumentsTest : AbstractGhidraHeadlessIntegrationTest() {
+class TemplateArgumentsTest : GhidraHeadlessTest() {
     private val cu = SourceFile.CUSource("hello.cc")
 
     private fun method(mangled: String) = Method<GlobalTypeId>(

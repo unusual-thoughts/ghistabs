@@ -1,6 +1,6 @@
 package ghistabs.integration
 
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghicpp.GhidraHeadlessTest
 import ghidrakt.*
 import ghidrakt.test.mustBe
 import org.junit.jupiter.api.Tag
@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test
  * template name, which would put every instantiation in one `/CryptoPP/GetValueHelperClass` slot.
  */
 @Tag("integration")
-class DemanglerNamespacesIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class DemanglerNamespacesIntegrationTest : GhidraHeadlessTest() {
     private val helper = "GetValueHelperClass<CryptoPP::DL_GroupParameters<CryptoPP::Integer>," +
         "CryptoPP::DL_GroupParameters<CryptoPP::Integer>>"
 

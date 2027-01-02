@@ -1,6 +1,6 @@
 package ghistabs.integration
 
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghicpp.GhidraHeadlessTest
 import ghidrakt.*
 import ghidrakt.test.must
 import ghidrakt.test.mustBe
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test
  * such answers to zero real ones. `.bss` is the sentinel for that.
  */
 @Tag("integration")
-class Gnu2DemanglerFallbackIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class Gnu2DemanglerFallbackIntegrationTest : GhidraHeadlessTest() {
     private fun sig(mangled: String) = Demangler.of(mangled)?.signature
 
     @Test

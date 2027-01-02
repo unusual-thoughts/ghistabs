@@ -1,7 +1,7 @@
 package ghistabs.integration
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.must
 import ghidrakt.test.mustNot
 import ghistabs.entrypoints.StabsAnalyzer
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
  * from the Tools menu does.
  */
 @Tag("integration")
-class StabsAnalyzerLifecycleIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class StabsAnalyzerLifecycleIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
 
     @BeforeEach

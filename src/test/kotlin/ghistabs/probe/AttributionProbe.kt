@@ -1,9 +1,9 @@
 package ghistabs.probe
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.app.util.importer.MessageLog
 import ghidra.program.model.listing.Program
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.Level
@@ -38,7 +38,7 @@ import java.io.File
  * asks the source what a stretch is part of.
  */
 @Tag("probe")
-class AttributionProbe : AbstractGhidraHeadlessIntegrationTest() {
+class AttributionProbe : GhidraHeadlessTest() {
     @ParameterizedTest
     @MethodSource("ghidrakt.test.Fixtures#all")
     fun grade(binaryName: String) {

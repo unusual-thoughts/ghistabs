@@ -1,9 +1,9 @@
 package ghistabs.index
 
 import ghicpp.Access
+import ghicpp.GhidraHeadlessTest
 import ghicpp.VirtKind
 import ghidra.program.model.data.CategoryPath
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.mustBe
 import ghistabs.harvest.Type
 import ghistabs.harvest.binding
@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test
  * leaf diverge from the stabs spelling (`std::string`, not `std::basic_string<char,…>`).
  */
 @Tag("integration")
-class EnclosingScopeTest : AbstractGhidraHeadlessIntegrationTest() {
+class EnclosingScopeTest : GhidraHeadlessTest() {
     private val cu = SourceFile.CUSource("lexstream.cpp")
 
     private fun method(mangled: String?) = Method<GlobalTypeId>(

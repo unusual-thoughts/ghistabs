@@ -1,5 +1,6 @@
 package ghicpp.recover
 
+import ghicpp.GhidraHeadlessTest
 import ghicpp.analyzers.GenericVftableAnalyzer
 import ghicpp.analyzers.MethodClassAnalyzer
 import ghidra.app.plugin.core.analysis.AutoAnalysisManager
@@ -7,7 +8,6 @@ import ghidra.program.model.address.Address
 import ghidra.program.model.address.AddressSet
 import ghidra.program.model.listing.BookmarkType
 import ghidra.program.model.listing.Program
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
 import ghidrakt.diagnose.DummySink
@@ -27,7 +27,7 @@ import java.io.File
  */
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class GenericVftableOneTimeIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class GenericVftableOneTimeIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
     private val program: Program get() = loaded.program
     private val mgr get() = AutoAnalysisManager.getAnalysisManager(program)

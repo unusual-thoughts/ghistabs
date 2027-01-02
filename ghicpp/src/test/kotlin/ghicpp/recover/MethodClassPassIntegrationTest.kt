@@ -1,11 +1,11 @@
 package ghicpp.recover
 
+import ghicpp.GhidraHeadlessTest
 import ghidra.program.database.ProgramBuilder
 import ghidra.program.model.data.DataType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
 import ghidra.program.model.symbol.SourceType
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
 import ghidrakt.test.mustBe
 import ghidrakt.test.mustBeNull
 import org.junit.jupiter.api.AfterEach
@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 @Tag("integration")
-class MethodClassPassIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class MethodClassPassIntegrationTest : GhidraHeadlessTest() {
     private lateinit var builder: ProgramBuilder
     private val functions = mutableMapOf<String, Function>()
 

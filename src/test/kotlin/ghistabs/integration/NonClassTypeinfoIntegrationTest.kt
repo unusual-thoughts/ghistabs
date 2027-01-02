@@ -1,6 +1,6 @@
 package ghistabs.integration
 
-import ghidra.test.AbstractGhidraHeadlessIntegrationTest
+import ghicpp.GhidraHeadlessTest
 import ghidrakt.*
 import ghidrakt.test.Fixtures
 import ghidrakt.test.must
@@ -20,7 +20,7 @@ import java.io.File
  * `const char*`); a fundamental type's and an enum's only the name (`_ZTIc`).
  */
 @Tag("integration")
-class NonClassTypeinfoIntegrationTest : AbstractGhidraHeadlessIntegrationTest() {
+class NonClassTypeinfoIntegrationTest : GhidraHeadlessTest() {
     private lateinit var loaded: LoadedProgram
 
     @AfterEach
