@@ -10,6 +10,7 @@ import ghicpp.dissect.*
 import ghicpp.dissect.CalledObject.FieldPointee
 import ghicpp.dissect.CalledObject.Returned
 import ghicpp.dissect.isOpen
+import ghidra.program.model.address.Address
 import ghidra.program.model.data.DataType
 import ghidra.program.model.data.PointerDataType
 import ghidra.program.model.data.Structure
@@ -258,17 +259,16 @@ class MethodClassPass(
             placed.forEach { (f, guess) -> methods[f] = guess.cls }
             evidence = if (trustGuesses) placed.keys else emptyList()
         }
-        val vfptrsLaid = when {
-            placeholderVtables -> dissector.readCalls(
-                methods.keys.filter { it !in reads },
-                monitor,
-                "Decompiling methods for their virtual calls",
-            ).let {
-                reads += it.byFunction()
-                GenericVfptrs(program, this).placeVfptrs(reads.mapValues { (_, read) -> read.virtualCalls }, methods)
-            }
-
-            else -> 0
+        // The methods no round read, for their virtual calls and the fields they store what they build in.
+        if (placeholderVtables || typePointerFields) {
+            reads += dissector.readCalls(methods.keys.filter { it !in reads }, monitor, "Decompiling the other methods")
+                .byFunction()
+        }
+        if (typePointerFields) typed += typeMembers(reads, methods, ctors)
+        val vfptrsLaid = if (placeholderVtables) {
+            GenericVfptrs(program, this).placeVfptrs(reads.mapValues { it.value.virtualCalls }, methods)
+        } else {
+            0
         }
         return MethodClassResult(perRound.dropLastWhile { it == 0 }, typed, vfptrsLaid)
     }
@@ -449,28 +449,43 @@ class MethodClassPass(
         else -> own?.let { classAt(it, offset) }?.let { ThisCall(f, callee, it) }
     }
 
-    /** The objects [read]'s calls built with one of [ctors], by where they point. */
+    /**
+     * The objects [read]'s calls built with one of [ctors], by where they point, and those a constructor inlined after
+     * `operator new` built, which [Read.inlined] holds by the class whose vptr it stored.
+     */
     private fun builtBy(read: Read, ctors: Map<Function, GhidraClass>) = buildMap {
         for ((_, callee, obj, offset, returns) in read.calls.filterNot { it.slot }) {
             val cls = ctors[callee] ?: continue
             put(obj to offset, cls)
             returns?.let { put(it to 0L, cls) }
         }
+        read.inlined.forEach { (obj, cls) -> putIfAbsent(obj to 0L, cls) }
     }
 
     /**
      * What one decompile of a function showed: the calls it makes on objects, the objects calls returned that it stores
-     * into `this` by field offset, and its virtual calls.
+     * into `this` by field offset, the classes of the objects it built by storing their vptr, and its virtual calls.
      */
     private data class Read(
         val calls: List<ObjectCall>,
         val stores: Map<Long, List<Returned>>,
+        val inlined: Map<Returned, GhidraClass>,
         val virtualCalls: List<VirtualCall>,
     )
 
     private fun Dissections.byFunction(): Map<Function, Read> = objectCalls.mapValues { (f, calls) ->
-        Read(calls, returnedStores[f].orEmpty(), virtualCalls[f].orEmpty())
+        Read(
+            calls,
+            returnedStores[f].orEmpty(),
+            vptrsStored[f].orEmpty().mapNotNull { (obj, at) -> vftableClass(at)?.let { obj to it } }.toMap(),
+            virtualCalls[f].orEmpty(),
+        )
     }
+
+    /** The recorded class whose own vftable is at [at], by its label there. */
+    private fun vftableClass(at: Address): GhidraClass? = program.symbolTable.getSymbols(at)
+        .firstOrNull { ClassNaming.isClassVftableLabel(it.name) }?.parentNamespace?.let { it as? GhidraClass }
+        ?.takeIf { it.id in bases }
 
     /** The recorded class [this] is a method of, if any. */
     private val Function.recordedClass get() = (parentNamespace as? GhidraClass)?.takeIf { it.id in bases }
