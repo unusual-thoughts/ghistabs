@@ -574,7 +574,10 @@ class Scorer(
                 if (truly.none(::isUndefined)) {
                     params += attribute(
                         "parameters",
-                        said.takeUnless { it.isNotEmpty() && it.all(::isUndefined) }?.joinToString(", ", "(", ")"),
+                        said.takeUnless {
+                            (other.guessed && it.isEmpty()) || (it.isNotEmpty() && it.all(::isUndefined))
+                        }
+                            ?.joinToString(", ", "(", ")"),
                         truly.joinToString(", ", "(", ")"),
                         what,
                     )
