@@ -1,20 +1,24 @@
 base-access-fn `Core` of `Down`: none, is public
 base-access-fn `Core` of `Up`: none, is public
 base-access-fn `Down` of `Both`: none, is public
-base-access-fn `Left` of `Diamond`: none, is public
 base-access-fn `Logger` of `Secret`: none, is non-public
 base-access-fn `Named` of `Diamond`: none, is public
 base-access-fn `Named` of `Label`: none, is public
 base-access-fn `Rect` of `Label`: none, is public
-base-access-fn `Right` of `Diamond`: none, is public
 base-access-fn `Shape` of `Circle`: none, is public
 base-access-fn `Shape` of `Rect`: none, is public
 base-access-fn `Up` of `Both`: none, is public
-bases-fn `Base` (virtual) of `Left`
-bases-fn `Base` (virtual) of `Right`
+bases-fn `Left` of `Diamond`
 bases-fn `Point` of `Secret`
+bases-fn `Right` of `Diamond`
+bases-fp `?Klass_0041138c` of `Diamond`
+bases-fp `?Klass_0041139c` of `Diamond`
+class-splits-fp `Klass_0041138c` (inferred, vftable 0041138c) of `Diamond`
+class-splits-fp `Klass_0041139c` (inferred, vftable 0041139c) of `Diamond`
 classes-fn `Boot` (stabs)
+classes-fn `Left` (stabs)
 classes-fn `Quals` (stabs)
+classes-fn `Right` (stabs)
 classes-fn `Stack<Point,2>` (stabs)
 classes-fn `extras(int)::Local` (stabs)
 classes-fn `outer::inner::Deep` (stabs)
@@ -30,21 +34,86 @@ field-sizes-fp `Rect`+12: 4, is 2
 field-sizes-fp `Rect`+8: 4, is 2
 field-sizes-fp `Shape`+12: 4, is 2
 field-sizes-fp `Shape`+8: 4, is 2
+field-types-fn `Both`+24: none, is int
+field-types-fn `Circle`+4: none, is Kind
+field-types-fn `Core`+4: none, is int
+field-types-fn `Down`+12: none, is int
+field-types-fn `Label`+4: none, is Kind
+field-types-fn `Rect`+4: none, is Kind
+field-types-fn `Secret`+4: none, is short
+field-types-fn `Shape`+4: none, is Kind
+field-types-fn `Up`+12: none, is int
 fields-fn `Circle`+10:2
 fields-fn `Diamond`+12:4
 fields-fn `Diamond`+32:4
 fields-fn `Diamond`+4:4
 fields-fn `Label`+10:2
-fields-fn `Left`+4:4
-fields-fn `Left`+8:4
 fields-fn `Rect`+10:2
-fields-fn `Right`+4:4
-fields-fn `Right`+8:4
 fields-fn `Shape`+10:2
 fields-fp `Circle`+20:4
 fields-fp `Diamond`+27:1
 fields-fp `Label`+35:1
 fields-fp `Named`+11:1
 methods-fp 4019f6 of `Circle`: no method
-sizes-fp `Left`: 4, is 12
-sizes-fp `Right`: 4, is 12
+methods-fp 407d08 of `Diamond`: is `Left`'s
+methods-fp 4080fc of `Diamond`: is `Right`'s
+parameters-fn `Circle::Circle` 408278: none, is (double)
+parameters-fn `Shape::Shape` 408110: none, is (Kind)
+parameters-fp `Circle::Circle` 408244: (Klass_004119b0 *), is (Circle *)
+parameters-fp `Logger::log` 408324: (), is (char *)
+parameters-fp `Shape::Shape` 408134: (Klass_004119b0 *), is (Shape *)
+returns-fn `Both::Both` 407928: none, is void
+returns-fn `Both::g` 40791c: none, is int
+returns-fn `Both::~Both` 40799c: none, is void
+returns-fn `Both::~Both` 407a34: none, is void
+returns-fn `Circle::Circle` 408244: none, is void
+returns-fn `Circle::Circle` 408278: none, is void
+returns-fn `Circle::~Circle` 4082b4: none, is void
+returns-fn `Circle::~Circle` 4082ec: none, is void
+returns-fn `Core::Core` 407ad8: none, is void
+returns-fn `Core::f` 407acc: none, is int
+returns-fn `Core::~Core` 407af4: none, is void
+returns-fn `Core::~Core` 407b20: none, is void
+returns-fn `Core::~Core` 407b4c: none, is void
+returns-fn `Diamond::Diamond` 40846c: none, is void
+returns-fn `Diamond::~Diamond` 4084e8: none, is void
+returns-fn `Diamond::~Diamond` 40853c: none, is void
+returns-fn `Down::Down` 407b84: none, is void
+returns-fn `Down::Down` 407bc0: none, is void
+returns-fn `Down::f` 407b78: none, is int
+returns-fn `Down::~Down` 407bf4: none, is void
+returns-fn `Down::~Down` 407c4c: none, is void
+returns-fn `Down::~Down` 407ca4: none, is void
+returns-fn `Label::Label` 407e10: none, is void
+returns-fn `Label::~Label` 407e50: none, is void
+returns-fn `Label::~Label` 407ea8: none, is void
+returns-fn `Logger::Logger` 40832c: none, is void
+returns-fn `Logger::log` 408324: none, is void
+returns-fn `Logger::~Logger` 40833c: none, is void
+returns-fn `Logger::~Logger` 408368: none, is void
+returns-fn `Logger::~Logger` 408394: none, is void
+returns-fn `Named::Named` 407f00: none, is void
+returns-fn `Named::~Named` 407f20: none, is void
+returns-fn `Named::~Named` 407f4c: none, is void
+returns-fn `Named::~Named` 407f78: none, is void
+returns-fn `Rect::Rect` 407d1c: none, is void
+returns-fn `Rect::~Rect` 407d50: none, is void
+returns-fn `Rect::~Rect` 407d88: none, is void
+returns-fn `Rect::~Rect` 407dc0: none, is void
+returns-fn `Secret::Secret` 4083c0: none, is void
+returns-fn `Secret::~Secret` 4083fc: none, is void
+returns-fn `Secret::~Secret` 408434: none, is void
+returns-fn `Shape::Shape` 408110: none, is void
+returns-fn `Shape::Shape` 408134: none, is void
+returns-fn `Shape::~Shape` 408168: none, is void
+returns-fn `Shape::~Shape` 408194: none, is void
+returns-fn `Shape::~Shape` 4081c0: none, is void
+returns-fn `Up::Up` 4077bc: none, is void
+returns-fn `Up::g` 4077b0: none, is int
+returns-fn `Up::~Up` 4077f0: none, is void
+returns-fn `Up::~Up` 407848: none, is void
+returns-fn `Up::~Up` 4078a0: none, is void
+returns-fp `Circle::area` 409404: longdouble, is double
+returns-fp `Diamond::operator+=` 408590: int, is Diamond *
+returns-fp `Label::area` 40935c: longdouble, is double
+returns-fp `Rect::area` 409304: longdouble, is double
