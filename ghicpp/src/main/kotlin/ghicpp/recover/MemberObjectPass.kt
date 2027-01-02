@@ -30,7 +30,8 @@ import ghidrakt.diagnose.DiagnosticSink
  * is that function's, as it has no vtable, where a `Klass_<address>` [GenericVftableFinder] seeds is its table's.
  * Its struct says so in its description. It is sized and filled off what
  * its constructors store, and laid in each class holding it at its offset. Its own members follow, down to
- * [MAX_DEPTH].
+ * [MAX_DEPTH]. A constructor building members that several destructors destroy is code folded for several classes,
+ * so it is none of theirs, and those members are of as many classes.
  *
  * So does an object `operator new` allocates whose constructor stores no vptr: the first function called on what
  * it returns, where that's no structor the class pass found, builds a class at least as large as allocated.
@@ -73,8 +74,9 @@ class MemberObjectPass(
 
     /**
      * A class with no vtable, known only from its structors: those a found class's structors call on `this` + k,
-     * what its constructors store, and the class it's given. Two that share a structor are one: the later is
-     * [absorb]ed into the earlier, and stands for it ([merged]) from then on.
+     * what its constructors store, and the class it's given. Two that share a destructor are one, and so are two that
+     * share a constructor where that leaves them one destructor at most: the later is [absorb]ed into the earlier,
+     * and stands for it ([merged]) from then on.
      */
     private class NonPolymorphicClass : ContainingClass {
         val ctors = linkedSetOf<Function>()
@@ -196,6 +198,9 @@ class MemberObjectPass(
         /** The class drafted for each structor read, as first drafted: [NonPolymorphicClass.merged] since, maybe. */
         private val drafted = mutableMapOf<Function, NonPolymorphicClass>()
 
+        /** The classes drafted for what each constructor builds, one class or several once all are read. */
+        private val built = mutableMapOf<Function, MutableSet<NonPolymorphicClass>>()
+
         /** The base subobjects' structors no class names, each base's ([baseStructor]). */
         val baseStructors = mutableMapOf<Function, Pair<ClassDecl, StructorRole>>()
 
@@ -224,6 +229,7 @@ class MemberObjectPass(
             for (m in loose) for (f in m.functions) byStructor.getOrPut(f) { m }.merged.absorb(m.merged)
             val standalone = loose.map { it.merged }.distinct()
             for (m in standalone) m.functions.forEach { drafted[it] = m }
+            for ((f, m) in drafted) if (f in m.ctors) built.getOrPut(f, ::mutableSetOf) += m
             // A base's before its deriving classes', so that a class's own fields run follows its bases' grown
             // already. The constructors inlined after `operator new` are their classes' constructors too, with no
             // function.
@@ -241,14 +247,25 @@ class MemberObjectPass(
                 structors = withCalls(structors.flatMap(::members), monitor)
             }
             subobjects = levels.asReversed().flatMap { it.toList() }
-            val merged = drafted.values.map { it.merged }.distinct()
+            val folded = mutableSetOf<Function>()
+            for ((ctor, classes) in built) {
+                val all = classes.map { it.merged }.distinct()
+                val dtors = all.flatMap { it.dtors }.distinct()
+                if (all.size < 2 || dtors.size < 2) {
+                    all.forEach(all.first()::absorb)
+                } else {
+                    folded += ctor
+                    debug("member-folded-constructor", "${ctor.name} builds what ${dtors.size} destructors destroy")
+                }
+            }
+            val merged = (drafted.values + built.values.flatten()).map { it.merged }.distinct()
             val reads = dissector.readCalls(merged.flatMap { it.functions }, monitor)
             for (m in merged) {
                 m.stores = m.ctors.map { reads.thisStores[it].orEmpty() }.mergedStores()
                 for (f in m.functions) m.calls[f] = reads.subobjectCalls[f].orEmpty()
-                // A function that both builds one and destroys one is neither's.
+                // A function that both builds one and destroys one is neither's, and a folded one none of its classes'.
                 val both = m.ctors intersect m.dtors
-                m.ctors -= both
+                m.ctors -= both + folded
                 m.dtors -= both
             }
             drafts = merged + structorBases(merged)
@@ -432,11 +449,13 @@ class MemberObjectPass(
             val there = levels.firstNotNullOfOrNull { it[sub] }
             if (there is ContainingClass.Existing) return@mapNotNull null
             val member = (there as? NonPolymorphicClass)?.merged
-            val before = drafted[structor]?.merged
+            // What only shares a constructor is one class or several, as the destructors say once all are read.
+            val before = drafted[structor]?.merged?.takeIf { s.role == DESTRUCTOR || structor in it.dtors }
             val into = member ?: before ?: NonPolymorphicClass()
             if (member != null && before != null) member.absorb(before)
             if (there == null) levels.last()[sub] = into
             drafted.putIfAbsent(structor, into)
+            if (s.role == CONSTRUCTOR) built.getOrPut(structor, ::mutableSetOf) += into
             val role = if (s.role == CONSTRUCTOR) into.ctors else into.dtors
             Structor(structor, into, s.role).takeIf { role.add(structor) }
         }
