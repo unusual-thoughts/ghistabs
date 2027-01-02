@@ -11,9 +11,8 @@ import ghicpp.dissect.CalledObject.FieldPointee
 import ghicpp.dissect.CalledObject.Returned
 import ghicpp.dissect.isOpen
 import ghidra.program.model.address.Address
-import ghidra.program.model.data.DataType
-import ghidra.program.model.data.PointerDataType
-import ghidra.program.model.data.Structure
+import ghidra.program.model.data.*
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.listing.BookmarkType
 import ghidra.program.model.listing.Function
 import ghidra.program.model.listing.GhidraClass
@@ -38,6 +37,7 @@ data class MethodClassResult(
     val perRound: List<Int> = emptyList(),
     val fieldsTyped: Int = 0,
     val vfptrsLaid: Int = 0,
+    val factoriesTyped: Int = 0,
 ) {
     /** How many it moved in all. */
     val moved get() = perRound.sum()
@@ -52,7 +52,8 @@ data class MethodClassResult(
     override fun toString() = "$moved method class(es) guessed" +
         (if (rounds > 1) " in $rounds round(s), $offGuesses of them off earlier guesses" else "") +
         (if (fieldsTyped > 0) ", $fieldsTyped field(s) typed as class pointers" else "") +
-        if (vfptrsLaid > 0) ", $vfptrsLaid generic vfptr(s) laid or grown" else ""
+        (if (vfptrsLaid > 0) ", $vfptrsLaid generic vfptr(s) laid or grown" else "") +
+        if (factoriesTyped > 0) ", $factoriesTyped factory return(s) typed" else ""
 }
 
 /** A function's class, as [MethodClassGuesser] guessed it, off [sites] calls. */
@@ -259,18 +260,53 @@ class MethodClassPass(
             placed.forEach { (f, guess) -> methods[f] = guess.cls }
             evidence = if (trustGuesses) placed.keys else emptyList()
         }
-        // The methods no round read, for their virtual calls and the fields they store what they build in.
-        if (placeholderVtables || typePointerFields) {
-            reads += dissector.readCalls(methods.keys.filter { it !in reads }, monitor, "Decompiling the other methods")
-                .byFunction()
-        }
+        // The methods no round read, for their virtual calls, the fields they store what they build in, and the
+        // objects they return.
+        reads += dissector.readCalls(methods.keys.filter { it !in reads }, monitor, "Decompiling the other methods")
+            .byFunction()
+        // The functions whose results go into fields, to see which return what they build.
+        val makers = reads.values.flatMap { read -> read.stores.values.flatten().mapNotNull { it.madeBy } }.toSet()
+        reads += dissector.readCalls(makers.filter { it !in reads }, monitor, "Decompiling what fields are stored from")
+            .byFunction()
+        val factories = typeFactories(reads, ctors)
         if (typePointerFields) typed += typeMembers(reads, methods, ctors)
         val vfptrsLaid = if (placeholderVtables) {
             GenericVfptrs(program, this).placeVfptrs(reads.mapValues { it.value.virtualCalls }, methods)
         } else {
             0
         }
-        return MethodClassResult(perRound.dropLastWhile { it == 0 }, typed, vfptrsLaid)
+        return MethodClassResult(perRound.dropLastWhile { it == 0 }, typed, vfptrsLaid, factories)
+    }
+
+    /**
+     * Types the return of each function in [reads] that returns an object a constructor built there, or one a
+     * factory returned: how many it typed. A function returning what a factory returns is one too, so this goes round
+     * until none is typed.
+     */
+    private fun typeFactories(reads: Map<Function, Read>, ctors: Map<Function, GhidraClass>): Int {
+        val returning = reads.filterValues { it.returned != null }
+        var factories = 0
+        do {
+            val more = returning.count { (f, read) ->
+                val obj = read.returned ?: return@count false
+                (builtBy(read, ctors)[obj to 0L] ?: obj.factoryClass())?.let { typeReturn(f, it) } == true
+            }
+            factories += more
+        } while (more > 0 && factories < returning.size)
+        return factories
+    }
+
+    /**
+     * Types [f]'s return as a pointer to [cls]'s struct, where an analysis left it open ([isOpenReturn]). True when
+     * it changed it.
+     */
+    private fun typeReturn(f: Function, cls: GhidraClass): Boolean {
+        val struct = program.classStruct(cls) ?: return false
+        if (!isOpenReturn(f.returnType) || f.signatureSource == SourceType.USER_DEFINED) return false
+        return runCatching {
+            f.setReturnType(PointerDataType(struct, dtm), SourceType.ANALYSIS)
+            debug("factory-return-typed", "${f.getName(true)} -> ${cls.qualifiedName} *", f.entryPoint)
+        }.isSuccess
     }
 
     /**
@@ -365,7 +401,7 @@ class MethodClassPass(
                 val built = builtBy(read, ctors)
                 for ((at, objs) in read.stores) {
                     for (obj in objs) {
-                        built[obj to 0L]?.let { push(own to at, MemberUse(it, false)) }
+                        (built[obj to 0L] ?: obj.factoryClass())?.let { push(own to at, MemberUse(it, false)) }
                     }
                 }
             }
@@ -444,10 +480,13 @@ class MethodClassPass(
         built: Map<Pair<CalledObject, Long>, GhidraClass>,
     ): ThisCall? = when {
         obj is FieldPointee -> own?.takeIf { offset == 0L }?.memberClassAt(obj.at)?.let { ThisCall(f, callee, it) }
-        obj != CalledObject.This -> built[obj to offset]?.let { ThisCall(f, callee, it) }
+        obj != CalledObject.This -> (built[obj to offset] ?: factoryBuilt())?.let { ThisCall(f, callee, it) }
         offset == 0L -> ThisCall(f, callee)
         else -> own?.let { classAt(it, offset) }?.let { ThisCall(f, callee, it) }
     }
+
+    /** The class of the object a factory returned and this call is on, at its start ([factoryClass]). */
+    private fun ObjectCall.factoryBuilt() = (obj as? Returned)?.takeIf { offset == 0L }?.factoryClass()
 
     /**
      * The objects [read]'s calls built with one of [ctors], by where they point, and those a constructor inlined after
@@ -464,12 +503,14 @@ class MethodClassPass(
 
     /**
      * What one decompile of a function showed: the calls it makes on objects, the objects calls returned that it stores
-     * into `this` by field offset, the classes of the objects it built by storing their vptr, and its virtual calls.
+     * into `this` by field offset, the classes of the objects it built by storing their vptr, the object it returns,
+     * and its virtual calls.
      */
     private data class Read(
         val calls: List<ObjectCall>,
         val stores: Map<Long, List<Returned>>,
         val inlined: Map<Returned, GhidraClass>,
+        val returned: Returned?,
         val virtualCalls: List<VirtualCall>,
     )
 
@@ -478,9 +519,23 @@ class MethodClassPass(
             calls,
             returnedStores[f].orEmpty(),
             vptrsStored[f].orEmpty().mapNotNull { (obj, at) -> vftableClass(at)?.let { obj to it } }.toMap(),
+            returnedObjects[f],
             virtualCalls[f].orEmpty(),
         )
     }
+
+    /**
+     * Whether [dt] says nothing of what a function returns but its size: undefined, a pointer-sized integer, or a
+     * pointer to undefined, `void` or an integer, as Decompiler Parameter ID leaves a returned object.
+     */
+    private fun isOpenReturn(dt: DataType): Boolean {
+        fun open(t: DataType?) = t == null || t.isUndefined || t is AbstractIntegerDataType || t is VoidDataType
+        return dt.isUndefined || (dt is AbstractIntegerDataType && dt.length == program.defaultPointerSize) ||
+            (dt is Pointer && open(dt.dataType))
+    }
+
+    /** The class [this]'s maker, a factory, returns a pointer to, by its return type ([typeReturn]). */
+    private fun Returned.factoryClass(): GhidraClass? = madeBy?.returnType?.pointee?.klass
 
     /** The recorded class whose own vftable is at [at], by its label there. */
     private fun vftableClass(at: Address): GhidraClass? = program.symbolTable.getSymbols(at)

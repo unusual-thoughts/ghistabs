@@ -4524,7 +4524,6 @@ methods-fp 57bf40 of `std::time_put<char,std::ostreambuf_iterator<char,std::char
 methods-fp 57bfd0 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`: is `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`'s
 methods-fp 57bff0 of `std::time_put<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`: is `std::time_put_byname<wchar_t,std::ostreambuf_iterator<wchar_t,std::char_traits<wchar_t>>>`'s
 methods-fp 5a69e8 of `CryptoPP::Integer`: no method
-methods-fp 5b1c40 of `std::bad_alloc`: no method
 sizes-fn `CryptoPP::FixedSizeSecBlock<unsigned_char,8u,CryptoPP::FixedSizeAllocatorWithCleanup<unsigned_char,8u,CryptoPP::NullAllocator<unsigned_char>,false>>`: none, is 24
 sizes-fn `CryptoPP::value_ptr<CryptoPP::BlockCipherFinal<(CryptoPP::CipherDir)0,CryptoPP::DES::Base>>`: none, is 4
 sizes-fn `std::deque<CryptoPP::MeterFilter::MessageRange,std::allocator<CryptoPP::MeterFilter::MessageRange>>`: none, is 40

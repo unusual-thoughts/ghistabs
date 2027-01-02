@@ -174,6 +174,16 @@ internal fun HighFunction.returnedStores(thisAt: Address?): Map<Long, List<Retur
 }
 
 /**
+ * The object a call returned that [this] returns on every path that returns one, `this` being what comes in at
+ * [thisAt]: what a factory builds and hands back; null where it returns none, or two.
+ */
+internal fun HighFunction.returnedObject(thisAt: Address?): Returned? = pcodeOps.asSequence()
+    .filter { it.opcode == PcodeOp.RETURN }
+    .mapNotNull { op -> op[1]?.takeIf { it.asConstant() == null } }
+    .map { value -> value.pointerInto()?.let { function.program.objectOf(value, it.root, thisAt) } as? Returned }
+    .toList().distinct().singleOrNull()
+
+/**
  * The constant [this] stores last at the front of each object a call returned, `this` being what comes in at
  * [thisAt]: the vptr of the most derived constructor inlined after `operator new`, as an address.
  */
