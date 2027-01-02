@@ -969,17 +969,14 @@ field-types-fp `TiXmlElement`+60: Klass_00492308 *, is TiXmlDocument *
 field-types-fp `TiXmlNode`+24: int *, is TiXmlNode *
 field-types-fp `TiXmlText`+24: int *, is TiXmlNode *
 field-types-fp `TiXmlUnknown`+24: int *, is TiXmlNode *
-field-types-fp `__gnu_cxx::__scoped_lock`+0: LONG *, is __mutex *
+field-types-fp `__gnu_cxx::__scoped_lock`+0: long *, is __mutex *
 field-types-fp `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>`+104: void *, is char *
 field-types-fp `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>`+28: int *, is _Impl *
-field-types-fp `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>`+40: FILE *, is _iobuf *
 field-types-fp `__gnu_cxx::stdio_filebuf<wchar_t,std::char_traits<wchar_t>>`+108: void *, is char *
 field-types-fp `__gnu_cxx::stdio_filebuf<wchar_t,std::char_traits<wchar_t>>`+28: int *, is _Impl *
-field-types-fp `__gnu_cxx::stdio_filebuf<wchar_t,std::char_traits<wchar_t>>`+40: FILE *, is _iobuf *
 field-types-fp `__gnu_cxx::stdio_sync_filebuf<char,std::char_traits<char>>`+28: int *, is _Impl *
 field-types-fp `__gnu_cxx::stdio_sync_filebuf<wchar_t,std::char_traits<wchar_t>>`+28: int *, is _Impl *
 field-types-fp `__gnu_cxx::stdio_sync_filebuf<wchar_t,std::char_traits<wchar_t>>`+36: short, is ushort
-field-types-fp `std::__basic_file<char>`+0: FILE *, is _iobuf *
 field-types-fp `std::__codecvt_abstract_base<char,char,int>`+4: uint, is int
 field-types-fp `std::__codecvt_abstract_base<wchar_t,char,int>`+4: uint, is int
 field-types-fp `std::__ctype_abstract_base<char>`+4: uint, is int
@@ -1022,38 +1019,32 @@ field-types-fp `std::__timepunct_cache<char>`+4: uint, is int
 field-types-fp `std::__timepunct_cache<wchar_t>`+4: uint, is int
 field-types-fp `std::basic_filebuf<char,std::char_traits<char>>`+104: void *, is char *
 field-types-fp `std::basic_filebuf<char,std::char_traits<char>>`+28: int *, is _Impl *
-field-types-fp `std::basic_filebuf<char,std::char_traits<char>>`+40: FILE *, is _iobuf *
 field-types-fp `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+108: void *, is char *
 field-types-fp `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+28: int *, is _Impl *
-field-types-fp `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`+40: FILE *, is _iobuf *
 field-types-fp `std::basic_fstream<char,std::char_traits<char>>`+116: void *, is char *
 field-types-fp `std::basic_fstream<char,std::char_traits<char>>`+156: NPKlass_00475db8[8], is _Words[8]
 field-types-fp `std::basic_fstream<char,std::char_traits<char>>`+224: undefined4 *, is _Words *
 field-types-fp `std::basic_fstream<char,std::char_traits<char>>`+228: int *, is _Impl *
 field-types-fp `std::basic_fstream<char,std::char_traits<char>>`+240: Klass_00492a28 *, is basic_streambuf<char,std::char_traits<char>> *
 field-types-fp `std::basic_fstream<char,std::char_traits<char>>`+40: int *, is _Impl *
-field-types-fp `std::basic_fstream<char,std::char_traits<char>>`+52: FILE *, is _iobuf *
 field-types-fp `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+120: void *, is char *
 field-types-fp `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+160: NPKlass_00475db8[8], is _Words[8]
 field-types-fp `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+228: undefined4 *, is _Words *
 field-types-fp `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+232: int *, is _Impl *
 field-types-fp `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+244: Klass_00492a68 *, is basic_streambuf<wchar_t,std::char_traits<wchar_t>> *
 field-types-fp `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+40: int *, is _Impl *
-field-types-fp `std::basic_fstream<wchar_t,std::char_traits<wchar_t>>`+52: FILE *, is _iobuf *
 field-types-fp `std::basic_ifstream<char,std::char_traits<char>>`+112: void *, is char *
 field-types-fp `std::basic_ifstream<char,std::char_traits<char>>`+152: NPKlass_00475db8[8], is _Words[8]
 field-types-fp `std::basic_ifstream<char,std::char_traits<char>>`+220: undefined4 *, is _Words *
 field-types-fp `std::basic_ifstream<char,std::char_traits<char>>`+224: int *, is _Impl *
 field-types-fp `std::basic_ifstream<char,std::char_traits<char>>`+236: Klass_00492a28 *, is basic_streambuf<char,std::char_traits<char>> *
 field-types-fp `std::basic_ifstream<char,std::char_traits<char>>`+36: int *, is _Impl *
-field-types-fp `std::basic_ifstream<char,std::char_traits<char>>`+48: FILE *, is _iobuf *
 field-types-fp `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+116: void *, is char *
 field-types-fp `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+156: NPKlass_00475db8[8], is _Words[8]
 field-types-fp `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+224: undefined4 *, is _Words *
 field-types-fp `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+228: int *, is _Impl *
 field-types-fp `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+240: Klass_00492a68 *, is basic_streambuf<wchar_t,std::char_traits<wchar_t>> *
 field-types-fp `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+36: int *, is _Impl *
-field-types-fp `std::basic_ifstream<wchar_t,std::char_traits<wchar_t>>`+48: FILE *, is _iobuf *
 field-types-fp `std::basic_ios<char,std::char_traits<char>>`+104: undefined4 *, is _Words *
 field-types-fp `std::basic_ios<char,std::char_traits<char>>`+108: int *, is _Impl *
 field-types-fp `std::basic_ios<char,std::char_traits<char>>`+120: Klass_00492a28 *, is basic_streambuf<char,std::char_traits<char>> *
@@ -1084,14 +1075,12 @@ field-types-fp `std::basic_ofstream<char,std::char_traits<char>>`+216: undefined
 field-types-fp `std::basic_ofstream<char,std::char_traits<char>>`+220: int *, is _Impl *
 field-types-fp `std::basic_ofstream<char,std::char_traits<char>>`+232: Klass_00492a28 *, is basic_streambuf<char,std::char_traits<char>> *
 field-types-fp `std::basic_ofstream<char,std::char_traits<char>>`+32: int *, is _Impl *
-field-types-fp `std::basic_ofstream<char,std::char_traits<char>>`+44: FILE *, is _iobuf *
 field-types-fp `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+112: void *, is char *
 field-types-fp `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+152: NPKlass_00475db8[8], is _Words[8]
 field-types-fp `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+220: undefined4 *, is _Words *
 field-types-fp `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+224: int *, is _Impl *
 field-types-fp `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+236: Klass_00492a68 *, is basic_streambuf<wchar_t,std::char_traits<wchar_t>> *
 field-types-fp `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+32: int *, is _Impl *
-field-types-fp `std::basic_ofstream<wchar_t,std::char_traits<wchar_t>>`+44: FILE *, is _iobuf *
 field-types-fp `std::basic_ostream<char,std::char_traits<char>>::sentry`+4: int *, is basic_ostream<char,std::char_traits<char>> *
 field-types-fp `std::basic_ostream<char,std::char_traits<char>>`+108: undefined4 *, is _Words *
 field-types-fp `std::basic_ostream<char,std::char_traits<char>>`+112: int *, is _Impl *
@@ -2123,14 +2112,14 @@ methods-fp 4525cc of `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>`: is
 methods-fp 454be8 of `__gnu_cxx::stdio_filebuf<wchar_t,std::char_traits<wchar_t>>`: is `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>`'s
 methods-fp 47f880 of unmatched `NPKlass_0047f880`
 methods-fp 47f960 of unmatched `NPKlass_0047f960`
-parameters-fn `TiXmlAttribute::SetName` 41c99c: none, is (string *)
-parameters-fn `TiXmlDeclaration::Print` 420e84: none, is (FILE *, int)
-parameters-fn `TiXmlDeclaration::TiXmlDeclaration` 402834: none, is (string *, string *, string *)
-parameters-fn `TiXmlDeclaration::TiXmlDeclaration` 402a00: none, is (string *, string *, string *)
-parameters-fn `TiXmlDocument::TiXmlDocument` 4030f8: none, is (string *)
-parameters-fn `TiXmlDocument::TiXmlDocument` 40323a: none, is (string *)
-parameters-fn `TiXmlElement::TiXmlElement` 404ef8: none, is (string *)
-parameters-fn `TiXmlElement::TiXmlElement` 405022: none, is (string *)
+parameters-fn `TiXmlAttribute::SetName` 41c99c: none, is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fn `TiXmlDeclaration::Print` 420e84: none, is (_iobuf *, int)
+parameters-fn `TiXmlDeclaration::TiXmlDeclaration` 402834: none, is (basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fn `TiXmlDeclaration::TiXmlDeclaration` 402a00: none, is (basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fn `TiXmlDocument::TiXmlDocument` 4030f8: none, is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fn `TiXmlDocument::TiXmlDocument` 40323a: none, is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fn `TiXmlElement::TiXmlElement` 404ef8: none, is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fn `TiXmlElement::TiXmlElement` 405022: none, is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fn `TiXmlNode::TiXmlNode` 401ea0: none, is (NodeType)
 parameters-fn `TiXmlNode::TiXmlNode` 401f92: none, is (NodeType)
 parameters-fn `TiXmlText::SetCDATA` 41dac0: none, is (int)
@@ -2168,37 +2157,37 @@ parameters-fn `std::out_of_range::out_of_range` 451d90: none, is (basic_string<c
 parameters-fn `std::overflow_error::overflow_error` 463cb4: none, is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fn `std::range_error::range_error` 4511a0: none, is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fn `std::underflow_error::underflow_error` 4663ec: none, is (basic_string<char,std::char_traits<char>,std::allocator<char>> *)
-parameters-fp `TiXmlAttribute::Parse` 40ab7c: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlAttribute::Print` 406686: (FILE *, undefined4, NPKlass_0044bc44 *), is (FILE *, int, string *)
-parameters-fp `TiXmlAttribute::Print` 420e2c: (FILE *, undefined4), is (FILE *, int)
+parameters-fp `TiXmlAttribute::Parse` 40ab7c: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlAttribute::Print` 406686: (_iobuf *, undefined4, NPKlass_0044bc44 *), is (_iobuf *, int, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fp `TiXmlAttribute::Print` 420e2c: (_iobuf *, undefined4), is (_iobuf *, int)
 parameters-fp `TiXmlAttribute::SetDocument` 41c96c: (Klass_00492308 *), is (TiXmlDocument *)
 parameters-fp `TiXmlComment::Accept` 40165c: (int *), is (TiXmlVisitor *)
 parameters-fp `TiXmlComment::CopyTo` 401a7c: (Klass_00492168 *), is (TiXmlComment *)
-parameters-fp `TiXmlComment::Parse` 408d58: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlComment::StreamIn` 408964: (int *, undefined4 *), is (istream *, string *)
+parameters-fp `TiXmlComment::Parse` 408d58: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlComment::StreamIn` 408964: (int *, undefined4 *), is (basic_istream<char,std::char_traits<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlComment::TiXmlComment` 402f64: (int), is (TiXmlComment *)
 parameters-fp `TiXmlComment::TiXmlComment` 40302e: (int), is (TiXmlComment *)
 parameters-fp `TiXmlDeclaration::Accept` 4016a8: (int *), is (TiXmlVisitor *)
 parameters-fp `TiXmlDeclaration::CopyTo` 401ac4: (Klass_00492388 *), is (TiXmlDeclaration *)
-parameters-fp `TiXmlDeclaration::Parse` 40ae54: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlDeclaration::Print` 4055b6: (FILE *, undefined4, undefined4 *), is (FILE *, int, string *)
-parameters-fp `TiXmlDeclaration::StreamIn` 40878c: (int *, undefined4 *), is (istream *, string *)
+parameters-fp `TiXmlDeclaration::Parse` 40ae54: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlDeclaration::Print` 4055b6: (_iobuf *, undefined4, undefined4 *), is (_iobuf *, int, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
+parameters-fp `TiXmlDeclaration::StreamIn` 40878c: (int *, undefined4 *), is (basic_istream<char,std::char_traits<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlDeclaration::TiXmlDeclaration` 4024f8: (int), is (TiXmlDeclaration *)
 parameters-fp `TiXmlDeclaration::TiXmlDeclaration` 402696: (int), is (TiXmlDeclaration *)
 parameters-fp `TiXmlDocument::Accept` 4015d6: (Klass_00492228 *), is (TiXmlVisitor *)
 parameters-fp `TiXmlDocument::CopyTo` 406ffe: (Klass_00492308 *), is (TiXmlDocument *)
-parameters-fp `TiXmlDocument::Parse` 40a574: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlDocument::Print` 40582a: (FILE *, undefined4), is (FILE *, int)
-parameters-fp `TiXmlDocument::SetError` 4086da: (int, byte *, int *, int), is (int, char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlDocument::StreamIn` 40a866: (int *, undefined4 *), is (istream *, string *)
+parameters-fp `TiXmlDocument::Parse` 40a574: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlDocument::Print` 40582a: (_iobuf *, undefined4), is (_iobuf *, int)
+parameters-fp `TiXmlDocument::SetError` 4086da: (int, uchar *, int *, int), is (int, char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlDocument::StreamIn` 40a866: (int *, undefined4 *), is (basic_istream<char,std::char_traits<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlDocument::TiXmlDocument` 4071dc: (int), is (TiXmlDocument *)
 parameters-fp `TiXmlDocument::TiXmlDocument` 4072fa: (int), is (TiXmlDocument *)
 parameters-fp `TiXmlElement::Accept` 40153c: (int *), is (TiXmlVisitor *)
 parameters-fp `TiXmlElement::CopyTo` 407418: (Klass_004921c8 *), is (TiXmlElement *)
-parameters-fp `TiXmlElement::Parse` 40b30e: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlElement::ReadValue` 409c4e: (byte *, undefined4, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlElement::Parse` 40b30e: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlElement::ReadValue` 409c4e: (uchar *, undefined4, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
 parameters-fp `TiXmlElement::SetAttribute` 405cb2: (char *, undefined4), is (char *, int)
-parameters-fp `TiXmlElement::StreamIn` 409f02: (int *, undefined4 *), is (istream *, string *)
+parameters-fp `TiXmlElement::StreamIn` 409f02: (int *, undefined4 *), is (basic_istream<char,std::char_traits<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlElement::TiXmlElement` 407610: (int), is (TiXmlElement *)
 parameters-fp `TiXmlElement::TiXmlElement` 407736: (int), is (TiXmlElement *)
 parameters-fp `TiXmlPrinter::VisitEnter` 401880: (), is (TiXmlDocument *)
@@ -2211,12 +2200,12 @@ parameters-fp `TiXmlPrinter::Visit` 401ce2: (int), is (TiXmlComment *)
 parameters-fp `TiXmlPrinter::Visit` 405f28: (int), is (TiXmlText *)
 parameters-fp `TiXmlText::Accept` 401682: (int *), is (TiXmlVisitor *)
 parameters-fp `TiXmlText::CopyTo` 401a54: (Klass_00492468 *), is (TiXmlText *)
-parameters-fp `TiXmlText::Parse` 40944c: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlText::StreamIn` 40881c: (int *, undefined4 *), is (istream *, string *)
+parameters-fp `TiXmlText::Parse` 40944c: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlText::StreamIn` 40881c: (int *, undefined4 *), is (basic_istream<char,std::char_traits<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlUnknown::Accept` 4016ce: (int *), is (TiXmlVisitor *)
 parameters-fp `TiXmlUnknown::CopyTo` 401a38: (Klass_00492268 *), is (TiXmlUnknown *)
-parameters-fp `TiXmlUnknown::Parse` 408a5c: (byte *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
-parameters-fp `TiXmlUnknown::StreamIn` 408b96: (int *, undefined4 *), is (istream *, string *)
+parameters-fp `TiXmlUnknown::Parse` 408a5c: (uchar *, int *, int), is (char *, TiXmlParsingData *, TiXmlEncoding)
+parameters-fp `TiXmlUnknown::StreamIn` 408b96: (int *, undefined4 *), is (basic_istream<char,std::char_traits<char>> *, basic_string<char,std::char_traits<char>,std::allocator<char>> *)
 parameters-fp `TiXmlVisitor::VisitEnter` 41c650: (), is (TiXmlElement *, TiXmlAttribute *)
 parameters-fp `TiXmlVisitor::VisitEnter` 41c65c: (), is (TiXmlDocument *)
 parameters-fp `TiXmlVisitor::VisitExit` 41c698: (), is (TiXmlElement *)
@@ -2235,20 +2224,19 @@ parameters-fp `__cxxabiv1::__si_class_type_info::__do_upcast` 420234: (int, unde
 parameters-fp `__cxxabiv1::__vmi_class_type_info::__do_dyncast` 420700: (int, uint, int *, int *, int, int *, int *), is (int, __sub_kind, __class_type_info *, void *, __class_type_info *, void *, __dyncast_result *)
 parameters-fp `__cxxabiv1::__vmi_class_type_info::__do_find_public_src` 420c58: (int, int *, int, int *), is (int, void *, __class_type_info *, void *)
 parameters-fp `__cxxabiv1::__vmi_class_type_info::__do_upcast` 420400: (int, int *, int *), is (__class_type_info *, void *, __upcast_result *)
-parameters-fp `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>::stdio_filebuf` 41ddb0: (int, undefined4, undefined4), is (__c_file *, _Ios_Openmode, uint)
+parameters-fp `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>::stdio_filebuf` 41ddb0: (int, undefined4, undefined4), is (_iobuf *, _Ios_Openmode, uint)
 parameters-fp `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>::stdio_filebuf` 41ded4: (int, uint, undefined4), is (int, _Ios_Openmode, uint)
-parameters-fp `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>::stdio_filebuf` 41e01c: (int, undefined4, undefined4), is (__c_file *, _Ios_Openmode, uint)
+parameters-fp `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>::stdio_filebuf` 41e01c: (int, undefined4, undefined4), is (_iobuf *, _Ios_Openmode, uint)
 parameters-fp `__gnu_cxx::stdio_filebuf<char,std::char_traits<char>>::stdio_filebuf` 41e140: (int, uint, undefined4), is (int, _Ios_Openmode, uint)
-parameters-fp `__gnu_cxx::stdio_filebuf<wchar_t,std::char_traits<wchar_t>>::stdio_filebuf` 41e368: (int, undefined4, undefined4), is (__c_file *, _Ios_Openmode, uint)
+parameters-fp `__gnu_cxx::stdio_filebuf<wchar_t,std::char_traits<wchar_t>>::stdio_filebuf` 41e368: (int, undefined4, undefined4), is (_iobuf *, _Ios_Openmode, uint)
 parameters-fp `__gnu_cxx::stdio_filebuf<wchar_t,std::char_traits<wchar_t>>::stdio_filebuf` 41e48c: (int, uint, undefined4), is (int, _Ios_Openmode, uint)
-parameters-fp `__gnu_cxx::stdio_filebuf<wchar_t,std::char_traits<wchar_t>>::stdio_filebuf` 41e5d4: (int, undefined4, undefined4), is (__c_file *, _Ios_Openmode, uint)
+parameters-fp `__gnu_cxx::stdio_filebuf<wchar_t,std::char_traits<wchar_t>>::stdio_filebuf` 41e5d4: (int, undefined4, undefined4), is (_iobuf *, _Ios_Openmode, uint)
 parameters-fp `__gnu_cxx::stdio_filebuf<wchar_t,std::char_traits<wchar_t>>::stdio_filebuf` 41e6f8: (int, uint, undefined4), is (int, _Ios_Openmode, uint)
 parameters-fp `__gnu_cxx::stdio_sync_filebuf<char,std::char_traits<char>>::seekoff` 41ea9c: (uint, int, int), is (longlong, _Ios_Seekdir, _Ios_Openmode)
-parameters-fp `__gnu_cxx::stdio_sync_filebuf<char,std::char_traits<char>>::xsgetn` 41ea24: (void *, size_t), is (char *, int)
-parameters-fp `__gnu_cxx::stdio_sync_filebuf<char,std::char_traits<char>>::xsputn` 41ea7c: (void *, size_t), is (char *, int)
+parameters-fp `__gnu_cxx::stdio_sync_filebuf<char,std::char_traits<char>>::xsgetn` 41ea24: (void *, uint), is (char *, int)
+parameters-fp `__gnu_cxx::stdio_sync_filebuf<char,std::char_traits<char>>::xsputn` 41ea7c: (void *, uint), is (char *, int)
 parameters-fp `__gnu_cxx::stdio_sync_filebuf<wchar_t,std::char_traits<wchar_t>>::seekoff` 41ef6c: (uint, int, int), is (longlong, _Ios_Seekdir, _Ios_Openmode)
 parameters-fp `__gnu_cxx::stdio_sync_filebuf<wchar_t,std::char_traits<wchar_t>>::syncputc` 41f114: (uint), is (ushort)
-parameters-fp `__gnu_cxx::stdio_sync_filebuf<wchar_t,std::char_traits<wchar_t>>::syncungetc` 41eddc: (wint_t), is (ushort)
 parameters-fp `__gnu_cxx::stdio_sync_filebuf<wchar_t,std::char_traits<wchar_t>>::xsgetn` 41ee60: (int, int), is (ushort *, int)
 parameters-fp `std::__basic_file<char>::__basic_file` 4515cc: (), is ($_1 *)
 parameters-fp `std::__basic_file<char>::sys_open` 45142c: (int), is (_iobuf *, _Ios_Openmode)
@@ -2384,9 +2372,9 @@ parameters-fp `std::codecvt<wchar_t,char,int>::codecvt` 472a94: (undefined4, int
 parameters-fp `std::codecvt<wchar_t,char,int>::codecvt` 472b5c: (int), is (uint)
 parameters-fp `std::codecvt<wchar_t,char,int>::codecvt` 472c18: (undefined4, int), is (int *, uint)
 parameters-fp `std::codecvt<wchar_t,char,int>::codecvt` 472ce0: (int), is (uint)
-parameters-fp `std::codecvt<wchar_t,char,int>::do_in` 427058: (undefined4 *, byte *, byte *, undefined4 *, ushort *, ushort *, undefined4 *), is (int *, char *, char *, char * *, ushort *, ushort *, ushort * *)
-parameters-fp `std::codecvt<wchar_t,char,int>::do_length` 427270: (undefined4 *, byte *, byte *, int), is (int *, char *, char *, uint)
-parameters-fp `std::codecvt<wchar_t,char,int>::do_out` 427114: (undefined4 *, ushort *, ushort *, undefined4 *, LPSTR, LPSTR, undefined4 *), is (int *, ushort *, ushort *, ushort * *, char *, char *, char * *)
+parameters-fp `std::codecvt<wchar_t,char,int>::do_in` 427058: (undefined4 *, uchar *, uchar *, undefined4 *, ushort *, ushort *, undefined4 *), is (int *, char *, char *, char * *, ushort *, ushort *, ushort * *)
+parameters-fp `std::codecvt<wchar_t,char,int>::do_length` 427270: (undefined4 *, uchar *, uchar *, int), is (int *, char *, char *, uint)
+parameters-fp `std::codecvt<wchar_t,char,int>::do_out` 427114: (undefined4 *, ushort *, ushort *, undefined4 *, char *, char *, undefined4 *), is (int *, ushort *, ushort *, ushort * *, char *, char *, char * *)
 parameters-fp `std::codecvt_byname<char,char,int>::codecvt_byname` 46306c: (char *, int), is (char *, uint)
 parameters-fp `std::codecvt_byname<char,char,int>::codecvt_byname` 463180: (char *, int), is (char *, uint)
 parameters-fp `std::codecvt_byname<wchar_t,char,int>::codecvt_byname` 46333c: (char *, int), is (char *, uint)
@@ -2414,23 +2402,17 @@ parameters-fp `std::ctype<char>::ctype` 46c958: (undefined *, char, int), is (us
 parameters-fp `std::ctype<char>::ctype` 46ca28: (undefined4, undefined *, char, int), is (int *, ushort *, bool, uint)
 parameters-fp `std::ctype<char>::do_narrow` 426300: (void *, int, undefined4, void *), is (char *, char *, char, char *)
 parameters-fp `std::ctype<char>::do_narrow` 426330: (char), is (char, char)
-parameters-fp `std::ctype<char>::do_tolower` 425ee0: (byte), is (char)
-parameters-fp `std::ctype<char>::do_toupper` 425f5c: (byte), is (char)
+parameters-fp `std::ctype<char>::do_tolower` 425ee0: (uchar), is (char)
+parameters-fp `std::ctype<char>::do_toupper` 425f5c: (uchar), is (char)
 parameters-fp `std::ctype<char>::do_widen` 42626c: (void *, int, void *), is (char *, char *, char *)
-parameters-fp `std::ctype<char>::is` 426024: (ushort, byte), is (ushort, char)
+parameters-fp `std::ctype<char>::is` 426024: (ushort, uchar), is (ushort, char)
 parameters-fp `std::ctype<wchar_t>::ctype` 46cf40: (undefined4, int), is (int *, uint)
 parameters-fp `std::ctype<wchar_t>::ctype` 46d01c: (int), is (uint)
 parameters-fp `std::ctype<wchar_t>::ctype` 46d0ec: (undefined4, int), is (int *, uint)
 parameters-fp `std::ctype<wchar_t>::ctype` 46d1c8: (int), is (uint)
-parameters-fp `std::ctype<wchar_t>::do_is` 42669c: (wint_t *, wint_t *, ushort *), is (ushort *, ushort *, ushort *)
-parameters-fp `std::ctype<wchar_t>::do_is` 426730: (ushort, wint_t), is (ushort, ushort)
 parameters-fp `std::ctype<wchar_t>::do_narrow` 426838: (ushort *, ushort *, undefined1, undefined1 *), is (ushort *, ushort *, char, char *)
-parameters-fp `std::ctype<wchar_t>::do_tolower` 4263b0: (wint_t *, wint_t *), is (ushort *, ushort *)
-parameters-fp `std::ctype<wchar_t>::do_tolower` 4263e8: (wint_t), is (ushort)
-parameters-fp `std::ctype<wchar_t>::do_toupper` 426410: (wint_t *, wint_t *), is (ushort *, ushort *)
-parameters-fp `std::ctype<wchar_t>::do_toupper` 426448: (wint_t), is (ushort)
-parameters-fp `std::ctype<wchar_t>::do_widen` 4267d8: (byte *, byte *, undefined2 *), is (char *, char *, ushort *)
-parameters-fp `std::ctype<wchar_t>::do_widen` 426810: (byte), is (char)
+parameters-fp `std::ctype<wchar_t>::do_widen` 4267d8: (uchar *, uchar *, undefined2 *), is (char *, char *, ushort *)
+parameters-fp `std::ctype<wchar_t>::do_widen` 426810: (uchar), is (char)
 parameters-fp `std::ctype_byname<char>::ctype_byname` 451634: (char *, int), is (char *, uint)
 parameters-fp `std::ctype_byname<char>::ctype_byname` 45174c: (char *, int), is (char *, uint)
 parameters-fp `std::ctype_byname<wchar_t>::ctype_byname` 45190c: (char *, int), is (char *, uint)
@@ -2568,7 +2550,7 @@ parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<
 parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_int<long_long>` 431520: (undefined4, undefined4, int, char, uint, uint), is (ostreambuf_iterator<char,std::char_traits<char>>, ios_base *, int, longlong)
 parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_int<unsigned_long>` 431214: (undefined4, undefined4, int, char, uint), is (ostreambuf_iterator<char,std::char_traits<char>>, ios_base *, int, uint)
 parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_insert_int<unsigned_long_long>` 431884: (undefined4, undefined4, int, char, uint, uint), is (ostreambuf_iterator<char,std::char_traits<char>>, ios_base *, int, ulonglong)
-parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_pad` 4325c4: (char, size_t, int, char *, char *, size_t *), is (char, int, ios_base *, char *, char *, int *)
+parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::_M_pad` 4325c4: (char, uint, int, char *, char *, uint *), is (char, int, ios_base *, char *, char *, int *)
 parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 432600: (undefined4, undefined4, int, undefined4, uint), is (ostreambuf_iterator<char,std::char_traits<char>>, ios_base *, char, void *)
 parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 4326cc: (undefined4, undefined4, int, undefined4, undefined4), is (ostreambuf_iterator<char,std::char_traits<char>>, ios_base *, char, bool)
 parameters-fp `std::num_put<char,std::ostreambuf_iterator<char,std::char_traits<char>>>::do_put` 432868: (undefined4, undefined4, int, char, undefined4, undefined4), is (ostreambuf_iterator<char,std::char_traits<char>>, ios_base *, char, double)
@@ -2970,8 +2952,8 @@ returns-fn `std::basic_filebuf<char,std::char_traits<char>>::_M_set_buffer` 451e
 returns-fn `std::basic_filebuf<char,std::char_traits<char>>::basic_filebuf` 453e20: none, is void
 returns-fn `std::basic_filebuf<char,std::char_traits<char>>::basic_filebuf` 454010: none, is void
 returns-fn `std::basic_filebuf<char,std::char_traits<char>>::imbue` 452944: none, is void
-returns-fn `std::basic_filebuf<char,std::char_traits<char>>::seekoff` 45317c: none, is streampos *
-returns-fn `std::basic_filebuf<char,std::char_traits<char>>::seekpos` 453390: none, is streampos *
+returns-fn `std::basic_filebuf<char,std::char_traits<char>>::seekoff` 45317c: none, is fpos<int> *
+returns-fn `std::basic_filebuf<char,std::char_traits<char>>::seekpos` 453390: none, is fpos<int> *
 returns-fn `std::basic_filebuf<char,std::char_traits<char>>::sync` 452738: none, is int
 returns-fn `std::basic_filebuf<char,std::char_traits<char>>::~basic_filebuf` 454200: none, is void
 returns-fn `std::basic_filebuf<char,std::char_traits<char>>::~basic_filebuf` 4542f8: none, is void
@@ -2981,8 +2963,8 @@ returns-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::_M_set_buffer
 returns-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::basic_filebuf` 4564c4: none, is void
 returns-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::basic_filebuf` 4566b8: none, is void
 returns-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::imbue` 454f6c: none, is void
-returns-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::seekoff` 4557bc: none, is wstreampos *
-returns-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::seekpos` 4559d4: none, is wstreampos *
+returns-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::seekoff` 4557bc: none, is fpos<int> *
+returns-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::seekpos` 4559d4: none, is fpos<int> *
 returns-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::sync` 454d58: none, is int
 returns-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::~basic_filebuf` 4568ac: none, is void
 returns-fn `std::basic_filebuf<wchar_t,std::char_traits<wchar_t>>::~basic_filebuf` 4569a4: none, is void
@@ -3088,8 +3070,8 @@ returns-fn `std::basic_streambuf<char,std::char_traits<char>>::overflow` 46445c:
 returns-fn `std::basic_streambuf<char,std::char_traits<char>>::pbackfail` 46453c: none, is int
 returns-fn `std::basic_streambuf<char,std::char_traits<char>>::pbump` 463e4c: none, is void
 returns-fn `std::basic_streambuf<char,std::char_traits<char>>::pptr` 425744: none, is char *
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::seekoff` 464318: none, is streampos *
-returns-fn `std::basic_streambuf<char,std::char_traits<char>>::seekpos` 464348: none, is streampos *
+returns-fn `std::basic_streambuf<char,std::char_traits<char>>::seekoff` 464318: none, is fpos<int> *
+returns-fn `std::basic_streambuf<char,std::char_traits<char>>::seekpos` 464348: none, is fpos<int> *
 returns-fn `std::basic_streambuf<char,std::char_traits<char>>::setbuf` 464094: none, is basic_streambuf<char,std::char_traits<char>> *
 returns-fn `std::basic_streambuf<char,std::char_traits<char>>::showmanyc` 46456c: none, is int
 returns-fn `std::basic_streambuf<char,std::char_traits<char>>::sync` 463e20: none, is int
@@ -3108,8 +3090,8 @@ returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::gptr` 4257a
 returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::imbue` 4649ac: none, is void
 returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::pbump` 4649b4: none, is void
 returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::pptr` 4257b0: none, is ushort *
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::seekoff` 464ec4: none, is wstreampos *
-returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::seekpos` 464ef4: none, is wstreampos *
+returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::seekoff` 464ec4: none, is fpos<int> *
+returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::seekpos` 464ef4: none, is fpos<int> *
 returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::setbuf` 464c24: none, is basic_streambuf<wchar_t,std::char_traits<wchar_t>> *
 returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::showmanyc` 465144: none, is int
 returns-fn `std::basic_streambuf<wchar_t,std::char_traits<wchar_t>>::sync` 464988: none, is int
@@ -3664,25 +3646,19 @@ returns-fn `std::underflow_error::underflow_error` 4663c8: none, is void
 returns-fn `std::underflow_error::underflow_error` 4663ec: none, is void
 returns-fn `std::underflow_error::~underflow_error` 466410: none, is void
 returns-fn `std::underflow_error::~underflow_error` 466448: none, is void
-returns-fp `TiXmlAttribute::Parse` 40ab7c: byte *, is char *
-returns-fp `TiXmlComment::Parse` 408d58: byte *, is char *
-returns-fp `TiXmlDeclaration::Parse` 40ae54: byte *, is char *
-returns-fp `TiXmlDocument::Parse` 40a574: byte *, is char *
-returns-fp `TiXmlElement::Parse` 40b30e: byte *, is char *
-returns-fp `TiXmlElement::ReadValue` 409c4e: byte *, is char *
-returns-fp `TiXmlPrinter::Str` 41c058: int, is string *
-returns-fp `TiXmlText::Parse` 40944c: byte *, is char *
-returns-fp `TiXmlUnknown::Parse` 408a5c: byte *, is char *
-returns-fp `__cxxabiv1::__vmi_class_type_info::__do_dyncast` 420700: byte, is bool
+returns-fp `TiXmlAttribute::Parse` 40ab7c: uchar *, is char *
+returns-fp `TiXmlComment::Parse` 408d58: uchar *, is char *
+returns-fp `TiXmlDeclaration::Parse` 40ae54: uchar *, is char *
+returns-fp `TiXmlDocument::Parse` 40a574: uchar *, is char *
+returns-fp `TiXmlElement::Parse` 40b30e: uchar *, is char *
+returns-fp `TiXmlElement::ReadValue` 409c4e: uchar *, is char *
+returns-fp `TiXmlPrinter::Str` 41c058: int, is basic_string<char,std::char_traits<char>,std::allocator<char>> *
+returns-fp `TiXmlText::Parse` 40944c: uchar *, is char *
+returns-fp `TiXmlUnknown::Parse` 408a5c: uchar *, is char *
+returns-fp `__cxxabiv1::__vmi_class_type_info::__do_dyncast` 420700: uchar, is bool
 returns-fp `__cxxabiv1::__vmi_class_type_info::__do_find_public_src` 420c58: uint, is __sub_kind
-returns-fp `__gnu_cxx::stdio_sync_filebuf<char,std::char_traits<char>>::xsgetn` 41ea24: size_t, is int
-returns-fp `__gnu_cxx::stdio_sync_filebuf<wchar_t,std::char_traits<wchar_t>>::overflow` 41f06c: wint_t, is ushort
-returns-fp `__gnu_cxx::stdio_sync_filebuf<wchar_t,std::char_traits<wchar_t>>::pbackfail` 41f144: wint_t, is ushort
-returns-fp `__gnu_cxx::stdio_sync_filebuf<wchar_t,std::char_traits<wchar_t>>::syncgetc` 41f0f4: wint_t, is ushort
-returns-fp `__gnu_cxx::stdio_sync_filebuf<wchar_t,std::char_traits<wchar_t>>::syncputc` 41f114: wint_t, is ushort
-returns-fp `__gnu_cxx::stdio_sync_filebuf<wchar_t,std::char_traits<wchar_t>>::syncungetc` 41eddc: wint_t, is ushort
+returns-fp `__gnu_cxx::stdio_sync_filebuf<char,std::char_traits<char>>::xsgetn` 41ea24: uint, is int
 returns-fp `__gnu_cxx::stdio_sync_filebuf<wchar_t,std::char_traits<wchar_t>>::uflow` 41ee34: uint, is ushort
-returns-fp `__gnu_cxx::stdio_sync_filebuf<wchar_t,std::char_traits<wchar_t>>::underflow` 41f1e4: wint_t, is ushort
 returns-fp `std::__basic_file<char>::close` 4512ec: int *, is __basic_file<char> *
 returns-fp `std::__basic_file<char>::sys_open` 45142c: int *, is __basic_file<char> *
 returns-fp `std::__basic_file<char>::sys_open` 4514c4: int *, is __basic_file<char> *
@@ -3725,13 +3701,8 @@ returns-fp `std::ctype<char>::do_tolower` 425ee0: int, is char
 returns-fp `std::ctype<char>::do_toupper` 425f5c: int, is char
 returns-fp `std::ctype<char>::do_widen` 42626c: int, is char *
 returns-fp `std::ctype<char>::do_widen` 426298: int, is char
-returns-fp `std::ctype<wchar_t>::do_is` 42669c: wint_t *, is ushort *
 returns-fp `std::ctype<wchar_t>::do_narrow` 426910: int, is char
-returns-fp `std::ctype<wchar_t>::do_tolower` 4263b0: wint_t *, is ushort *
-returns-fp `std::ctype<wchar_t>::do_tolower` 4263e8: wint_t, is ushort
-returns-fp `std::ctype<wchar_t>::do_toupper` 426410: wint_t *, is ushort *
-returns-fp `std::ctype<wchar_t>::do_toupper` 426448: wint_t, is ushort
-returns-fp `std::ctype<wchar_t>::do_widen` 4267d8: byte *, is char *
+returns-fp `std::ctype<wchar_t>::do_widen` 4267d8: uchar *, is char *
 returns-fp `std::moneypunct<char,false>::do_decimal_point` 4231e4: int, is char
 returns-fp `std::moneypunct<char,false>::do_thousands_sep` 4233a0: int, is char
 returns-fp `std::moneypunct<char,true>::do_decimal_point` 4236cc: int, is char
