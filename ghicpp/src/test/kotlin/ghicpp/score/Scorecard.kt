@@ -130,7 +130,7 @@ data class Scorecard(
         val ATTRIBUTES = listOf(
             "classes", "polymorphic-classes", "class-splits", "bases", "base-access", "base-offsets", "vftables",
             "abstract",
-            "methods", "virtual-methods", "structors", "sizes", "fields", "field-sizes",
+            "methods", "virtual-methods", "structors", "signatures", "sizes", "fields", "field-sizes", "field-types",
         )
     }
 }
@@ -288,6 +288,7 @@ class Scorer(
             tallies["virtual-methods"] =
                 methods("virtual-methods", ::isTrulyVirtual) { it.attrs?.virt == VirtKind.VIRTUAL }
             tallies["structors"] = structors()
+            tallies["signatures"] = signatures()
         }
         if (truth.sameLayout) {
             tallies["sizes"] = sizes()
@@ -524,5 +525,52 @@ class Scorer(
         }
         tallies["fields"] = offsets
         tallies["field-sizes"] = sizes
+        tallies["field-types"] = fieldTypes()
     }
+
+    /**
+     * Whether the subject types each field as the truth does: right, wrong, or left undefined. Only the fields that
+     * both have at the same offset and size count.
+     */
+    private fun fieldTypes(): Tally = scoredPairs.fold(Tally()) { acc, (tc, sc) ->
+        val sizes = truth.snapshot.fields[tc.id].orEmpty()
+        val claimed = subject.fieldTypes[sc.id].orEmpty()
+        truth.snapshot.fieldTypes[tc.id].orEmpty().filterKeys { subject.fields[sc.id]?.get(it) == sizes[it] }
+            .entries.fold(acc) { t, (at, type) ->
+                t + attribute("field-types", claimed[at], type) { "`${tc.qualifiedName}`+$at" }
+            }
+    }
+
+    /**
+     * Whether the subject gives each function the truth's return and parameter types ([signatureOf]): right, wrong,
+     * or left undefined. Only the functions that a truth class and its subject both hold count.
+     */
+    private fun signatures(): Tally = scoredPairs.fold(Tally()) { acc, (tc, sc) ->
+        val claimed = (listOf(sc) + splits[tc.id].orEmpty()).flatMap { it.functions() }.associateBy { it.at }
+        tc.functions().fold(acc) { t, m ->
+            val actual = signatureOf(m) ?: return@fold t
+            val other = claimed[m.at] ?: return@fold t
+            t + attribute("signatures", signatureOf(other)?.takeUnless(::isUnknown), actual) {
+                "`${tc.qualifiedName}::${m.name}` ${"%x".format(m.at)}"
+            }
+        }
+    }
+}
+
+/**
+ * A function's return and parameter types as `<return>(<parameters>)`, with `this` left out. The return type is
+ * what precedes the name in its prototype. It is null when the prototype doesn't spell the name.
+ */
+internal fun signatureOf(m: Member): String? {
+    val prototype = m.signature ?: return null
+    val params = m.parameters ?: return null
+    val at = prototype.indexOf(" ${m.name}(").takeIf { it >= 0 } ?: return null
+    return prototype.substring(0, at) + params
+}
+
+/** Whether [signature] says nothing of the function: its return and every parameter are undefined. */
+internal fun isUnknown(signature: String): Boolean {
+    val returns = signature.substringBefore('(')
+    val params = signature.substringAfter('(').removeSuffix(")").split(", ").filter { it.isNotEmpty() }
+    return returns.startsWith("undefined") && params.all { it.startsWith("undefined") }
 }

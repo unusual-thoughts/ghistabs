@@ -7,8 +7,11 @@ import ghidra.app.plugin.core.analysis.AutoAnalysisManager
 import ghidra.program.model.address.Address
 import ghidra.program.model.data.Array
 import ghidra.program.model.data.DataType
+import ghidra.program.model.data.DataTypeComponent
+import ghidra.program.model.data.Pointer
 import ghidra.program.model.data.Structure
 import ghidra.program.model.data.TypeDef
+import ghidra.program.model.gclass.ClassUtils
 import ghidra.program.model.listing.Program
 import ghidra.util.task.TaskMonitor
 import ghidrakt.*
@@ -134,19 +137,24 @@ private fun Program.runtimeFunctions(): Map<String, Long> = RUNTIME_FUNCTIONS.ma
     }?.let { name to it.address.offset }
 }.toMap()
 
-/** This program's [Snapshot]: its class view, each class's struct's leaf fields, its vtables' extents. */
+/** This program's [Snapshot]: its class view, each class's struct's leaf fields and their types, its vtables' extents. */
 fun Program.snapshot(fixture: String): Snapshot {
     val hierarchy = ClassHierarchy.of(this)
-    val fields = hierarchy.classes.mapNotNull { cls ->
+    val leaves = hierarchy.classes.mapNotNull { cls ->
         val struct = cls.structId?.let(dataTypeManager::getDataType) as? Structure ?: return@mapNotNull null
         struct.takeUnless { it.isZeroLength }?.let { cls.id to leafFields(it) }
     }.toMap()
+    val fields = leaves.mapValues { (_, parts) -> parts.mapValues { it.value.length } }
+    val fieldTypes = leaves.mapValues { (_, parts) ->
+        parts.mapNotNull { (at, c) -> c.typeName()?.let { at to it } }.toMap()
+    }
+        .filterValues { it.isNotEmpty() }
     val vtables = hierarchy.classes.flatMap { cls ->
         cls.members.filter { it.kind < MemberKind.RTTI && it.library == null }.map { m ->
             VtableExtent(m.address.offset, nextSymbolAfter(m.address).offset, cls.id)
         }
     }.distinct()
-    return Snapshot(fixture, hierarchy, fields, vtables, hierarchy.unattachedVirtuals().size)
+    return Snapshot(fixture, hierarchy, fields, vtables, fieldTypes, hierarchy.unattachedVirtuals().size)
 }
 
 private fun Program.nextSymbolAfter(at: Address): Address {
@@ -155,17 +163,36 @@ private fun Program.nextSymbolAfter(at: Address): Address {
         .map { it.address }.firstOrNull { it > at }?.takeIf { it <= end } ?: end.next() ?: end
 }
 
-/** [struct]'s fields, offset to size, every nested struct (a base, a member object) laid out in its place. */
-private fun leafFields(struct: Structure, base: Long = 0, into: MutableMap<Long, Int> = sortedMapOf()): Map<Long, Int> {
+/** [struct]'s leaf fields by offset, every nested struct (a base, a member object) laid out in its place. */
+private fun leafFields(
+    struct: Structure,
+    base: Long = 0,
+    into: MutableMap<Long, DataTypeComponent> = sortedMapOf(),
+): Map<Long, DataTypeComponent> {
     for (c in struct.definedComponents) {
         val type = c.dataType.unwrapped()
         if (type is Structure && !type.isZeroLength) {
             leafFields(type, base + c.offset, into)
         } else if (c.length > 0 && !(type is Array && type.numElements == 0)) {
-            into[base + c.offset] = c.length
+            into[base + c.offset] = c
         }
     }
     return into
+}
+
+/**
+ * This field's type as the scorecard compares it, with typedefs seen through. It is null when the program leaves
+ * the field undefined. Every vtable pointer is [VPTR], since the truth and the subject name their tables differently.
+ */
+private fun DataTypeComponent.typeName(): String? {
+    val type = dataType.unwrapped()
+    val table = type.pointee?.name.orEmpty()
+    return when {
+        ((type as? Array)?.dataType?.unwrapped() ?: type).isUndefined -> null
+        type is Pointer && (fieldName == ClassUtils.VFPTR || fieldName.orEmpty().startsWith("_vptr")) -> VPTR
+        type is Pointer && listOf("vftable", "vtable", "vtbl").any { it in table } -> VPTR
+        else -> type.displayName
+    }
 }
 
 private fun DataType.unwrapped(): DataType = (this as? TypeDef)?.baseDataType?.unwrapped() ?: this

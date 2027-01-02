@@ -369,4 +369,87 @@ class ScorerTest {
         card.tallies["vftables"] mustBe Tally(fp = 1)
         card.instances["vftables-fp"] mustBe listOf("${DetachedAddresses.at(0x160)} of `Plain`")
     }
+
+    @Test
+    fun `a field typed as the truth types it scores, one typed otherwise is wrong, one left undefined is missed`() {
+        val typed = truthSnapshot.copy(fields = mapOf(2L to mapOf(0L to 4, 4L to 4, 8L to 4, 12L to 8)))
+            .copy(fieldTypes = mapOf(2L to mapOf(0L to VPTR, 4L to "int", 8L to "Shape *", 12L to "double")))
+        val subject = ClassHierarchy(listOf(cls(10, "Circle", Origin.ITANIUM_RTTI, 0x120)))
+        val card = Scorer(
+            Truth(typed, Truth.describedScope(truth), sameBinary = true, sameLayout = true),
+            Snapshot(
+                "subject",
+                subject,
+                // +12 is sized otherwise, so its type isn't compared.
+                mapOf(10L to mapOf(0L to 4, 4L to 4, 8L to 4, 12L to 4)),
+                fieldTypes = mapOf(10L to mapOf(0L to VPTR, 4L to "uint")),
+            ),
+        ).score()
+        card.tallies["field-types"] mustBe Tally(tp = 1, fp = 1, fn = 1)
+        card.instances["field-types-fp"] mustBe listOf("`Circle`+4: uint, is int")
+        card.instances["field-types-fn"] mustBe listOf("`Circle`+8: none, is Shape *")
+        card.mustListEveryMiss()
+    }
+
+    @Test
+    fun `a method with the truth's return and parameter types scores, an undefined one is missed`() {
+        fun sig(at: Long, name: String, signature: String, parameters: String) =
+            fn(at, name).copy(signature = signature, parameters = parameters)
+        val shape = truth.classes[0].copy(
+            members = listOf(
+                sig(0x10, "~Shape", "void ~Shape(Shape * this)", "()"),
+                sig(0x14, "name", "char * name(Shape * this)", "()"),
+            ),
+        )
+        val circle = truth.classes[1].copy(
+            members = listOf(sig(0x20, "Circle", "void Circle(Circle * this, int r)", "(int)"), fn(0x24, "area", true)),
+        )
+        val signed = ClassHierarchy(listOf(shape, circle) + truth.classes.drop(2))
+        val subject = ClassHierarchy(
+            listOf(
+                cls(
+                    10,
+                    "Shape",
+                    Origin.ITANIUM_RTTI,
+                    0x100,
+                    listOf(
+                        sig(0x10, "vfunction0", "undefined vfunction0(Shape * this)", "()"),
+                        sig(0x14, "vfunction1", "char * vfunction1(Shape * this)", "()"),
+                    ),
+                ),
+                cls(
+                    11,
+                    "Circle",
+                    Origin.ITANIUM_RTTI,
+                    0x120,
+                    listOf(sig(0x20, "Circle", "void Circle(Circle * this)", "()")),
+                ),
+            ),
+        )
+        val card = Scorer(
+            Truth(
+                truthSnapshot.copy(hierarchy = signed),
+                Truth.describedScope(signed),
+                sameBinary = true,
+                sameLayout = true,
+            ),
+            Snapshot("subject", subject),
+        ).score()
+        // Circle::area has no signature in the truth, so it isn't scored.
+        card.tallies["signatures"] mustBe Tally(tp = 1, fp = 1, fn = 1)
+        card.instances["signatures-fp"] mustBe listOf("`Circle::Circle` 20: void(), is void(int)")
+        card.instances["signatures-fn"] mustBe listOf("`Shape::~Shape` 10: none, is void()")
+        card.mustListEveryMiss()
+    }
+
+    @Test
+    fun `a signature is its return type and parameters, and says nothing when all of it is undefined`() {
+        val m = fn(0x20, "as<int>").copy(signature = "Box * as<int>(Box * this, int t)", parameters = "(int)")
+        signatureOf(m) mustBe "Box *(int)"
+        signatureOf(m.copy(name = "other")) mustBe null
+        isUnknown("undefined4(undefined4, undefined)") mustBe true
+        isUnknown("undefined()") mustBe true
+        isUnknown("undefined4(int)") mustBe false
+        isUnknown("int()") mustBe false
+    }
 }
