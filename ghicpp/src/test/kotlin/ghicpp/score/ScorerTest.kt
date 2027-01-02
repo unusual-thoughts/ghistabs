@@ -398,7 +398,7 @@ class ScorerTest {
         val shape = truth.classes[0].copy(
             members = listOf(
                 sig(0x10, "~Shape", "void ~Shape(Shape * this)", "()"),
-                sig(0x14, "name", "char * name(Shape * this)", "()"),
+                sig(0x14, "name", "char * name(Shape * this, int n)", "(int)"),
             ),
         )
         val circle = truth.classes[1].copy(
@@ -414,7 +414,13 @@ class ScorerTest {
                     0x100,
                     listOf(
                         sig(0x10, "vfunction0", "undefined vfunction0(Shape * this)", "()"),
-                        sig(0x14, "vfunction1", "char * vfunction1(Shape * this)", "()"),
+                        // Ghidra doesn't know this one is a method, so `this` stays in its parameters.
+                        sig(
+                            0x14,
+                            "vfunction1",
+                            "char * vfunction1(int * param_1, undefined4 param_2)",
+                            "(int *, undefined4)",
+                        ),
                     ),
                 ),
                 cls(
@@ -436,20 +442,20 @@ class ScorerTest {
             Snapshot("subject", subject),
         ).score()
         // Circle::area has no signature in the truth, so it isn't scored.
-        card.tallies["signatures"] mustBe Tally(tp = 1, fp = 1, fn = 1)
-        card.instances["signatures-fp"] mustBe listOf("`Circle::Circle` 20: void(), is void(int)")
-        card.instances["signatures-fn"] mustBe listOf("`Shape::~Shape` 10: none, is void()")
+        card.tallies["returns"] mustBe Tally(tp = 2, fn = 1)
+        card.tallies["parameters"] mustBe Tally(tp = 1, fp = 1, fn = 1)
+        card.instances["returns-fn"] mustBe listOf("`Shape::~Shape` 10: none, is void")
+        card.instances["parameters-fp"] mustBe listOf("`Circle::Circle` 20: (), is (int)")
+        card.instances["parameters-fn"] mustBe listOf("`Shape::name` 14: none, is (int)")
         card.mustListEveryMiss()
     }
 
     @Test
-    fun `a signature is its return type and parameters, and says nothing when all of it is undefined`() {
-        val m = fn(0x20, "as<int>").copy(signature = "Box * as<int>(Box * this, int t)", parameters = "(int)")
-        signatureOf(m) mustBe "Box *(int)"
-        signatureOf(m.copy(name = "other")) mustBe null
-        isUnknown("undefined4(undefined4, undefined)") mustBe true
-        isUnknown("undefined()") mustBe true
-        isUnknown("undefined4(int)") mustBe false
-        isUnknown("int()") mustBe false
+    fun `a prototype splits at the commas no template or function type encloses`() {
+        val m = fn(0x20, "as<int>").copy(signature = "Box * as<int>(Box * this, map<int, int> * m)")
+        Prototype.of(m) mustBe Prototype("Box *", listOf("Box *", "map<int, int> *"))
+        Prototype.of(m.copy(name = "other")) mustBe null
+        splitParameters("()") mustBe emptyList()
+        splitParameters("(map<int, int>, int (*)(int, int))") mustBe listOf("map<int, int>", "int (*)(int, int)")
     }
 }

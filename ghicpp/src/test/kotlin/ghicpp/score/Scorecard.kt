@@ -130,7 +130,8 @@ data class Scorecard(
         val ATTRIBUTES = listOf(
             "classes", "polymorphic-classes", "class-splits", "bases", "base-access", "base-offsets", "vftables",
             "abstract",
-            "methods", "virtual-methods", "structors", "signatures", "sizes", "fields", "field-sizes", "field-types",
+            "methods", "virtual-methods", "structors", "returns", "parameters",
+            "sizes", "fields", "field-sizes", "field-types",
         )
     }
 }
@@ -288,7 +289,7 @@ class Scorer(
             tallies["virtual-methods"] =
                 methods("virtual-methods", ::isTrulyVirtual) { it.attrs?.virt == VirtKind.VIRTUAL }
             tallies["structors"] = structors()
-            tallies["signatures"] = signatures()
+            signatures(tallies)
         }
         if (truth.sameLayout) {
             tallies["sizes"] = sizes()
@@ -542,35 +543,64 @@ class Scorer(
     }
 
     /**
-     * Whether the subject gives each function the truth's return and parameter types ([signatureOf]): right, wrong,
-     * or left undefined. Only the functions that a truth class and its subject both hold count.
+     * Whether the subject gives each function the truth's return type ("returns") and parameter types ("parameters"):
+     * right, wrong, or left undefined. Only the functions that a truth class and its subject both hold count.
      */
-    private fun signatures(): Tally = scoredPairs.fold(Tally()) { acc, (tc, sc) ->
-        val claimed = (listOf(sc) + splits[tc.id].orEmpty()).flatMap { it.functions() }.associateBy { it.at }
-        tc.functions().fold(acc) { t, m ->
-            val actual = signatureOf(m) ?: return@fold t
-            val other = claimed[m.at] ?: return@fold t
-            t + attribute("signatures", signatureOf(other)?.takeUnless(::isUnknown), actual) {
-                "`${tc.qualifiedName}::${m.name}` ${"%x".format(m.at)}"
+    private fun signatures(tallies: MutableMap<String, Tally>) {
+        var returns = Tally()
+        var params = Tally()
+        for ((tc, sc) in scoredPairs) {
+            val claimed = (listOf(sc) + splits[tc.id].orEmpty()).flatMap { it.functions() }.associateBy { it.at }
+            for (m in tc.functions()) {
+                val actual = Prototype.of(m) ?: continue
+                val other = claimed[m.at]?.let(Prototype::of) ?: continue
+                val hidden = actual.params.size - (m.parameters?.let(::splitParameters)?.size ?: continue)
+                val said = other.params.drop(hidden)
+                val what = { "`${tc.qualifiedName}::${m.name}` ${"%x".format(m.at)}" }
+                returns += attribute("returns", other.returns.takeUnless(::isUndefined), actual.returns, what)
+                params += attribute(
+                    "parameters",
+                    said.takeUnless { it.isNotEmpty() && it.all(::isUndefined) }?.joinToString(", ", "(", ")"),
+                    actual.params.drop(hidden).joinToString(", ", "(", ")"),
+                    what,
+                )
             }
         }
+        tallies["returns"] = returns
+        tallies["parameters"] = params
     }
 }
 
 /**
- * A function's return and parameter types as `<return>(<parameters>)`, with `this` left out. The return type is
- * what precedes the name in its prototype. It is null when the prototype doesn't spell the name.
+ * A function's return type and the types of all its parameters, `this` included, read from its prototype. The return
+ * type is what precedes the name.
  */
-internal fun signatureOf(m: Member): String? {
-    val prototype = m.signature ?: return null
-    val params = m.parameters ?: return null
-    val at = prototype.indexOf(" ${m.name}(").takeIf { it >= 0 } ?: return null
-    return prototype.substring(0, at) + params
+internal data class Prototype(val returns: String, val params: List<String>) {
+    companion object {
+        /** [m]'s prototype, or null when the prototype doesn't spell its name. */
+        fun of(m: Member): Prototype? {
+            val prototype = m.signature ?: return null
+            val at = prototype.indexOf(" ${m.name}(").takeIf { it >= 0 } ?: return null
+            val list = prototype.substring(at + m.name.length + 2).removeSuffix(")")
+            return Prototype(prototype.substring(0, at), splitParameters("($list)").map { it.substringBeforeLast(' ') })
+        }
+    }
 }
 
-/** Whether [signature] says nothing of the function: its return and every parameter are undefined. */
-internal fun isUnknown(signature: String): Boolean {
-    val returns = signature.substringBefore('(')
-    val params = signature.substringAfter('(').removeSuffix(")").split(", ").filter { it.isNotEmpty() }
-    return returns.startsWith("undefined") && params.all { it.startsWith("undefined") }
+/** The entries of a parenthesised parameter list, split at the commas that no `<>` or `()` encloses. */
+internal fun splitParameters(list: String): List<String> {
+    val inner = list.trim().removePrefix("(").removeSuffix(")")
+    if (inner.isBlank()) return emptyList()
+    var depth = 0
+    val cuts = inner.indices.filter { i ->
+        when (inner[i]) {
+            '<', '(' -> depth++
+            '>', ')' -> depth--
+        }
+        inner[i] == ',' && depth == 0
+    }
+    return (listOf(-1) + cuts + inner.length).zipWithNext { a, b -> inner.substring(a + 1, b).trim() }
 }
+
+/** Whether Ghidra left this type undefined. */
+internal fun isUndefined(type: String) = type.startsWith("undefined")
