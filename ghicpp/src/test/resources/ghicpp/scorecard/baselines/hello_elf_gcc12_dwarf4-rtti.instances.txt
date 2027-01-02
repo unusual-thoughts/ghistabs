@@ -1,2 +1,6 @@
 classes-fn `extras(int)::Local` (stabs)
 classes-fp invented `extras::Local` (DWARF)
+fields-fn `Left`+8:4
+fields-fn `Right`+8:4
+fields-fn `Up`+12:4
+fields-fn `Up`+8:4
